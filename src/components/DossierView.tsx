@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { cancelClaimAction, claimAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/app/dossier-actions";
 import { AuthPanel } from "@/components/AccountForms";
+import { Icon } from "@/components/Icon";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
 import { CATEGORIES } from "@/lib/catalog";
 import { compressImage } from "@/lib/compress";
@@ -36,7 +37,7 @@ function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
       </div>
       <button
         type="button"
-        className="shrink-0 rounded-full border border-line-strong px-3 py-1.5 text-sm font-semibold"
+        className="shrink-0 rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-sm font-semibold"
         onClick={async () => {
           try { await navigator.clipboard.writeText(value); setCopied(true); } catch { setCopied(false); }
         }}
@@ -158,9 +159,9 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           </ul>
         </div>
         {view.isOwner && (
-          <div role="tablist" className="inline-flex shrink-0 gap-1 rounded-full bg-sand p-1">
+          <div role="tablist" className="inline-flex shrink-0 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
             {(["list", "settings"] as const).map((id) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-[var(--radius-control)] px-4 py-1.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
                 {id === "list" ? t.tabList : t.tabSettings}
               </button>
             ))}
@@ -183,21 +184,21 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         )}
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
-            {password && <span className="text-sm text-muted" title={t.accessTitle}>🔐 <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#1f8f4e] px-4 py-2 text-sm font-bold text-white hover:opacity-90">💬 {t.inviteShort}</a>
+            {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp px-4 py-2 text-sm font-bold text-white hover:opacity-90"><Icon name="whatsapp" className="me-1.5 size-4" />{t.inviteShort}</a>
           </div>
         )}
       </div>
 
       {!view.isOwner && view.shared && view.status === "open" && (
-        <p className="mt-3 text-sm text-ink-soft">👋 {fill(t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
+        <p className="mt-3 text-sm text-ink-soft">{fill(t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
       )}
       {view.status === "open" && view.progress.total > 0 && view.progress.paid === view.progress.total && (
-        <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">🎉 {t.allOffered}</p>
+        <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand"><Icon name="gift" className="me-1.5 size-4" />{t.allOffered}</p>
       )}
       {view.status !== "open" && (
         <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">
-          📦 {view.status === "preparing" ? t.statusPreparing : view.status === "shipped" ? t.statusShipped : t.statusDelivered}
+          <Icon name={view.status === "delivered" ? "check" : view.status === "shipped" ? "truck" : "box"} className="me-1.5 size-4" />{view.status === "preparing" ? t.statusPreparing : view.status === "shipped" ? t.statusShipped : t.statusDelivered}
         </p>
       )}
 
@@ -206,17 +207,17 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <section className="mt-6 grid gap-6 rounded-[var(--radius-card)] bg-surface p-5 sm:max-w-xl">
           {view.shared ? (
             <div>
-              <h2 className="text-lg font-semibold">💬 {t.shareTitle}</h2>
+              <h2 className="text-lg font-semibold"><Icon name="share" className="me-1.5 text-muted" />{t.shareTitle}</h2>
               <p className="mt-1 text-sm text-ink-soft">{t.shareText}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-5 py-2.5 font-bold text-white hover:opacity-90">{t.shareWhatsapp}</a>
-                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(shareBody); setCopied(true); } catch { setCopied(false); } }} className="rounded-full border border-line-strong px-5 py-2.5 font-bold">
+                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp px-5 py-2.5 font-bold text-white hover:opacity-90">{t.shareWhatsapp}</a>
+                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(shareBody); setCopied(true); } catch { setCopied(false); } }} className="rounded-[var(--radius-control)] border border-line-strong px-5 py-2.5 font-bold">
                   {copied ? t.shareCopied : password ? t.shareCopyBoth : t.shareCopy}
                 </button>
               </div>
               {password && (
                 <div className="mt-5 rounded-[var(--radius-control)] bg-sand p-4">
-                  <p className="text-sm font-semibold">🔐 {t.accessTitle}</p>
+                  <p className="text-sm font-semibold"><Icon name="lock" className="me-1.5 text-muted" />{t.accessTitle}</p>
                   <p className="mt-1 text-3xl font-semibold tracking-[0.3em]" dir="ltr">{password}</p>
                   <p className="mt-1 text-sm text-ink-soft">{t.accessText}</p>
                   <button
@@ -225,31 +226,31 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     onClick={() => start(async () => { const r = await resetAccessAction({ code: view.code }); if (r.ok) { setPassword(r.password); setCopied(false); } })}
                     className="mt-3 text-sm font-semibold text-ink-soft underline-offset-4 hover:underline"
                   >
-                    🔄 {t.accessReset}
+                    <Icon name="refresh" className="me-1.5" />{t.accessReset}
                   </button>
                   <p className="text-xs text-muted">{t.accessResetNote}</p>
                 </div>
               )}
               <button type="button" disabled={pending} onClick={() => run(() => setSharedAction({ code: view.code, shared: false }))} className="mt-4 text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
-                🔒 {t.makePrivate}
+                <Icon name="lock" className="me-1.5" />{t.makePrivate}
               </button>
             </div>
           ) : (
             <div>
-              <p className="text-ink-soft">🔒 {t.privateNote}</p>
-              <button type="button" disabled={pending} onClick={() => run(() => setSharedAction({ code: view.code, shared: true }))} className="btn-pill btn-sage mt-3 !text-white">{t.makeShared}</button>
+              <p className="text-ink-soft"><Icon name="lock" className="me-1.5 text-muted" />{t.privateNote}</p>
+              <button type="button" disabled={pending} onClick={() => run(() => setSharedAction({ code: view.code, shared: true }))} className="btn btn-primary mt-3">{t.makeShared}</button>
             </div>
           )}
           <form
             className="grid gap-3 border-t border-line pt-5"
             onSubmit={(e) => { e.preventDefault(); setDeliverySaved(false); run(async () => { const r = await setDeliveryAction({ code: view.code, ...delivery }); setDeliverySaved(r.ok); }); }}
           >
-            <h2 className="text-lg font-semibold">📦 {t.deliveryTitle}</h2>
+            <h2 className="text-lg font-semibold"><Icon name="box" className="me-1.5 text-muted" />{t.deliveryTitle}</h2>
             <label className="text-sm font-semibold">{t.deliveryCity}<input maxLength={60} value={delivery.city} onChange={(e) => setDelivery({ ...delivery, city: e.target.value })} className={field} /></label>
             <label className="text-sm font-semibold">{t.deliveryAddress}<textarea maxLength={300} rows={2} value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} className={field} /></label>
             <label className="text-sm font-semibold">{t.deliveryPhone}<input type="tel" dir="ltr" maxLength={20} value={delivery.phone} onChange={(e) => setDelivery({ ...delivery, phone: e.target.value })} className={field} /></label>
             <div className="flex items-center gap-3">
-              <button type="submit" disabled={pending} className="btn-pill btn-sage !text-white">{t.deliverySave}</button>
+              <button type="submit" disabled={pending} className="btn btn-primary">{t.deliverySave}</button>
               {deliverySaved && <span role="status" className="text-sm font-semibold text-brand">{t.deliverySaved}</span>}
             </div>
           </form>
@@ -261,7 +262,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           {sorted.length === 0 && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
           {groups.map((g) => (
             <section key={g.id} className="mt-6">
-              {g.title && <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">{g.title}</h2>}
+              {g.title && <h2 className="mb-3 section-title">{g.title}</h2>}
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {g.items.map((item) => {
                   const cl = item.claim;
@@ -295,10 +296,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         </p>
                         <div className="mt-auto pt-3">
                           {!cl && item.available && canClaim && (
-                            <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn-pill btn-sage w-full !px-3 !py-2 !text-sm !text-white">{t.give}</button>
+                            <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
                           {cl?.mine && cl.status !== "paid" && (
-                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-full bg-blush px-3 py-2 text-sm font-bold text-ink">{t.toPayGo}</button>
+                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-blush px-3 py-2 text-sm font-bold text-ink">{t.toPayGo}</button>
                           )}
                         </div>
                       </div>
@@ -311,7 +312,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
           {!view.isOwner && (
             <div className="mt-12 rounded-[var(--radius-card)] bg-sand p-6 text-center">
-              <Link href={`/${locale}/quiz`} className="btn-pill btn-sage !text-white">{t.makeMine}</Link>
+              <Link href={`/${locale}/quiz`} className="btn btn-primary">{t.makeMine}</Link>
             </div>
           )}
         </>
@@ -322,14 +323,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <p className="text-sm font-semibold">{fill(toPay.length > 1 ? t.toPayMany : t.toPay, { n: toPay.length })}</p>
-            <button type="button" onClick={() => openItem(toPay[0])} className="rounded-full bg-blush px-6 py-2.5 font-bold text-ink">{t.toPayGo}</button>
+            <button type="button" onClick={() => openItem(toPay[0])} className="rounded-[var(--radius-control)] bg-blush px-6 py-2.5 font-bold text-ink">{t.toPayGo}</button>
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full bg-[#1f8f4e] px-6 py-3.5 text-center font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
-            {password && <p className="mt-1.5 text-center text-xs text-muted">🔐 {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-[var(--radius-control)] bg-whatsapp px-6 py-3.5 text-center font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
+            {password && <p className="mt-1.5 text-center text-xs text-muted"><Icon name="lock" /> {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
         </div>
       ) : null)}
@@ -342,7 +343,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             aria-modal="true"
             aria-label={current.name[locale]}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] bg-surface sm:max-w-lg sm:rounded-[28px]"
+            className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
               {open.step === "detail" ? (
@@ -388,7 +389,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     canClaim && (
                       <>
                         <p className="mt-5 text-sm text-muted">{t.reserveNote}</p>
-                        <button type="button" disabled={pending} onClick={() => reserve(current)} className="btn-pill btn-sage mt-3 w-full !text-white disabled:opacity-50">
+                        <button type="button" disabled={pending} onClick={() => reserve(current)} className="btn btn-primary mt-3 w-full disabled:opacity-50">
                           {pending ? "…" : fill(t.giveFor, { price: formatMad(current.qty * current.unitPrice, locale) })}
                         </button>
                       </>
@@ -396,7 +397,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   ) : (
                     <p className="mt-5 rounded-[var(--radius-control)] bg-sand px-4 py-3 text-sm"><span className="font-semibold">⏳ {t.soon}</span> · {t.soonHint}</p>
                   )}
-                  {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#a63d2f]">{error}</p>}
+                  {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
                   {view.isOwner && !current.claim && (
                     <button type="button" disabled={pending} onClick={() => { run(() => removeItemAction({ code: view.code, itemId: current.id })); setOpen(null); }} className="mt-5 text-sm text-muted underline-offset-4 hover:underline">
                       {t.removeItem}
@@ -434,7 +435,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   <p className="mt-5 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3 font-semibold text-brand">{t.payReview}</p>
                 ) : (
                   <>
-                    {current.claim.adminNote && <p className="mt-4 text-sm font-semibold text-[#a63d2f]">{fill(t.payRejected, { note: current.claim.adminNote })}</p>}
+                    {current.claim.adminNote && <p className="mt-4 text-sm font-semibold text-danger">{fill(t.payRejected, { note: current.claim.adminNote })}</p>}
                     {bankReady ? (
                       <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
                         <CopyRow label={t.payAmount} value={formatMad(current.claim.amount ?? 0, locale)} t={t} />
@@ -448,14 +449,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     )}
                     {current.claim.expiresAt && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(current.claim.expiresAt) })}</p>}
                     {bankReady && (
-                      <label className="btn-pill btn-sage mt-5 w-full cursor-pointer !text-white">
-                        📎 {pending ? t.payUploading : t.payUpload}
+                      <label className="btn btn-primary mt-5 w-full cursor-pointer">
+                        <Icon name="clip" className="me-1.5" />{pending ? t.payUploading : t.payUpload}
                         <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => upload(current, e.target.files?.[0])} />
                       </label>
                     )}
                   </>
                 )}
-                {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#a63d2f]">{error}</p>}
+                {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
                 <button type="button" disabled={pending} onClick={() => { run(() => cancelClaimAction({ code: view.code, itemId: current.id })); setOpen(null); }} className="mt-5 block text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
                   {t.payCancel}
                 </button>
@@ -473,7 +474,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} role={me?.role} seed={me?.id} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
                   </div>
                 )}
-                <button type="button" onClick={() => setOpen(null)} className="btn-pill btn-sage mt-6 w-full !text-white">{t.close}</button>
+                <button type="button" onClick={() => setOpen(null)} className="btn btn-primary mt-6 w-full">{t.close}</button>
               </div>
             )}
           </div>
@@ -494,12 +495,12 @@ function DeleteZone({ locale, code, locked }: { locale: Locale; code: string; lo
   return (
     <div className="border-t border-line pt-5">
       {refused ? (
-        <p className="text-sm text-muted">🗑️ {t.deleteLocked}</p>
+        <p className="text-sm text-muted"><Icon name="trash" className="me-1.5" />{t.deleteLocked}</p>
       ) : !ask ? (
-        <button type="button" onClick={() => setAsk(true)} className="text-sm font-semibold text-[#a63d2f] underline-offset-4 hover:underline">🗑️ {t.deleteTitle}</button>
+        <button type="button" onClick={() => setAsk(true)} className="text-sm font-semibold text-danger underline-offset-4 hover:underline"><Icon name="trash" className="me-1.5" />{t.deleteTitle}</button>
       ) : (
-        <div className="rounded-[var(--radius-control)] border border-[#e8c4bd] bg-[#fbf1ee] p-4">
-          <p className="font-semibold text-[#a63d2f]">{t.deleteTitle} ?</p>
+        <div className="rounded-[var(--radius-control)] border border-danger-line bg-danger-soft p-4">
+          <p className="font-semibold text-danger">{t.deleteTitle} ?</p>
           <p className="mt-1 text-sm text-ink-soft">{t.deleteText}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -510,11 +511,11 @@ function DeleteZone({ locale, code, locked }: { locale: Locale; code: string; lo
                 if (r.ok) { router.push(`/${locale}/moi`); router.refresh(); }
                 else setRefused(true);
               })}
-              className="rounded-full bg-[#a63d2f] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+              className="rounded-[var(--radius-control)] bg-danger px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
             >
               {t.deleteConfirm}
             </button>
-            <button type="button" onClick={() => setAsk(false)} className="rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold">{t.deleteCancel}</button>
+            <button type="button" onClick={() => setAsk(false)} className="rounded-[var(--radius-control)] border border-line-strong px-5 py-2.5 text-sm font-bold">{t.deleteCancel}</button>
           </div>
         </div>
       )}

@@ -40,7 +40,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={lang === "ar" ? "ar-MA" : lang} dir={dir(lang)}>
       <body className="min-h-dvh antialiased">
-        <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
+        <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
           {t.skip}
         </a>
         {/* Dans l'espace connecté, la barre de gauche remplace l'en-tête et le pied de page. */}

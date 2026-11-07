@@ -59,7 +59,7 @@ export default async function GuidePage({ params }: Props) {
       </div>
       <div className="mt-10 rounded-[var(--radius-card)] bg-blush-soft p-6">
         <p className="font-bold">{t.heroTitle}</p>
-        <Link href="/fr/quiz" className="mt-4 inline-block rounded-full bg-pistache px-6 py-3 font-bold text-[#2f3523] hover:brightness-95">{t.guideCta}</Link>
+        <Link href="/fr/quiz" className="mt-4 inline-block rounded-[var(--radius-control)] bg-pistache px-6 py-3 font-bold text-on-pistache hover:brightness-95">{t.guideCta}</Link>
       </div>
       <p className="mt-6 text-xs text-muted">{t.disclaimer}</p>
     </article>

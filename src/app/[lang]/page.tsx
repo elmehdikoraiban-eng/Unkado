@@ -26,7 +26,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         <div className="relative z-10 mx-auto max-w-4xl px-4 pt-14 text-center sm:pt-24">
           <h1 className="display mx-auto whitespace-pre-line text-[2.5rem] text-ink sm:text-6xl lg:text-7xl">{h.heroTitle[lang]}</h1>
           <p className="mx-auto mt-5 whitespace-pre-line text-lg text-ink-soft sm:text-xl">{h.heroText[lang]}</p>
-          <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8 !text-white sm:!px-10 sm:!py-4 sm:!text-lg">{h.heroCta[lang]}</Link>
+          <Link href={`/${lang}/quiz`} className="btn btn-primary mt-8 sm:!px-10 sm:!py-4 sm:!text-lg">{h.heroCta[lang]}</Link>
         </div>
         {/* Le bout du doigt (46 % de la largeur de la photo) tombe pile au centre de l'écran, sous le bouton. */}
         <div className="relative ms-[-9.5vw] -mt-[calc(4vw+16px)] aspect-[1792/708] w-[130vw] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_28%,black_55%,transparent_92%),linear-gradient(to_bottom,transparent,black_7%,black_65%,transparent_95%)] rtl:[mask-image:linear-gradient(to_left,transparent,black_28%,black_55%,transparent_92%),linear-gradient(to_bottom,transparent,black_7%,black_65%,transparent_95%)] sm:ms-[17.9vw] sm:-mt-[calc(2.15vw+20px)] sm:w-[70vw]">
@@ -123,10 +123,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       </section>
 
       {/* Bande finale sauge. */}
-      <section className="mt-8 bg-pistache px-4 py-20 text-center text-[#2f3523]">
+      <section className="mt-8 bg-pistache px-4 py-20 text-center text-on-pistache">
         <h2 className="display mx-auto max-w-3xl text-4xl sm:text-5xl">{h.bandTitle[lang]}</h2>
         <p className="mt-4">{h.bandText[lang]}</p>
-        <Link href={`/${lang}/quiz`} className="btn-pill mt-8 rounded-[4px] bg-canvas px-8 text-ink hover:bg-surface">{h.bandCta[lang]}</Link>
+        <Link href={`/${lang}/quiz`} className="btn-pill mt-8 rounded-[var(--radius-small)] bg-canvas px-8 text-ink hover:bg-surface">{h.bandCta[lang]}</Link>
       </section>
     </>
   );

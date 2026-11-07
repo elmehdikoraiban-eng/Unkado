@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Les captures de reçu (réduites dans le navigateur) passent par une action serveur.
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  // Anciennes pages de la v1, retirées : on renvoie vers le nouveau parcours.
+  async redirects() {
+    return [
+      { source: "/:lang(fr|ar|en)/ma-liste", destination: "/:lang/moi", permanent: false },
+      { source: "/:lang(fr|ar|en)/liste/:code", destination: "/:lang", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

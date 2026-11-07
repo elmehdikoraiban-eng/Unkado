@@ -23,7 +23,7 @@ export function Avatar({ star, starLabel, ...rest }: { name: string; url: string
   return (
     <span className="relative inline-flex shrink-0" title={starLabel}>
       <AvatarImage {...rest} />
-      <span aria-label={starLabel} role="img" className={`absolute -end-1 -top-1 flex items-center justify-center rounded-full bg-[#f2c94c] text-white shadow ring-2 ring-surface ${big ? "size-7 text-sm" : "size-4 text-[0.55rem]"}`}>★</span>
+      <span aria-label={starLabel} role="img" className={`absolute -end-1 -top-1 flex items-center justify-center rounded-full bg-star text-white shadow ring-2 ring-surface ${big ? "size-7 text-sm" : "size-4 text-[0.55rem]"}`}>★</span>
     </span>
   );
 }
@@ -65,7 +65,7 @@ export function AvatarPicker({ name, url, role, seed, label, removeLabel, onChan
       <div className="grid gap-1 text-start">
         <button type="button" onClick={() => input.current?.click()} disabled={pending} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{label}</button>
         {current && <button type="button" onClick={() => send(null)} disabled={pending} className="text-sm text-muted underline-offset-4 hover:underline">{removeLabel}</button>}
-        {error && <span className="text-xs font-semibold text-[#a63d2f]">⚠️</span>}
+        {error && <span className="text-xs font-semibold text-danger">⚠️</span>}
       </div>
       <input
         ref={input}

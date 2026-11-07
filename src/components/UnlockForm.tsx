@@ -44,8 +44,8 @@ export function UnlockForm({ locale, code }: { locale: Locale; code: string }) {
           placeholder="••••••"
           className="block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3.5 text-center text-2xl font-semibold tracking-[0.5em]"
         />
-        {error && <p role="alert" className="text-sm font-semibold text-[#a63d2f]">{error}</p>}
-        <button type="submit" disabled={pending || password.length !== 6} className="btn-pill btn-sage mt-2 !text-white disabled:opacity-50">
+        {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+        <button type="submit" disabled={pending || password.length !== 6} className="btn btn-primary mt-2 disabled:opacity-50">
           {pending ? "…" : t.lockedGo}
         </button>
       </form>

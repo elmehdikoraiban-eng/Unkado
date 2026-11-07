@@ -94,7 +94,7 @@ export function AuthPanel({
       role="tab"
       aria-selected={tab === id}
       onClick={() => { setTab(id); setError(null); setPassword(""); setPassword2(""); }}
-      className={`flex-1 rounded-full px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
+      className={`flex-1 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
     >
       {text}
     </button>
@@ -102,7 +102,7 @@ export function AuthPanel({
 
   return (
     <div>
-      <div role="tablist" className="flex gap-1 rounded-full bg-sand p-1">
+      <div role="tablist" className="flex gap-1 rounded-[var(--radius-control)] bg-sand p-1">
         {tabBtn("signup", t.authSignup)}
         {tabBtn("login", t.authLogin)}
       </div>
@@ -135,8 +135,8 @@ export function AuthPanel({
             <label className={label}>{t.authPassword}<input type="password" required maxLength={100} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} /></label>
           </>
         )}
-        {error && <p role="alert" className="text-sm font-semibold text-[#a63d2f]">{error}</p>}
-        <button type="submit" disabled={pending} className="btn-pill btn-sage !text-white disabled:opacity-50">
+        {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+        <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-50">
           {pending ? "…" : tab === "signup" ? t.authSignupGo : t.authLogin}
         </button>
         <p className="text-center text-sm text-muted">
@@ -196,8 +196,8 @@ export function AccountForm({ locale, user }: { locale: Locale; user: { id: stri
           <label className={label}>{t.authPassword2}<input type="password" required minLength={MIN} maxLength={100} autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} className={field} /></label>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={pending} className="btn-pill btn-sage !text-white">{t.accountSave}</button>
-          {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-brand" : "text-[#a63d2f]"}`}>{msg.text}</span>}
+          <button type="submit" disabled={pending} className="btn btn-primary">{t.accountSave}</button>
+          {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-brand" : "text-danger"}`}>{msg.text}</span>}
         </div>
       </form>
     </section>

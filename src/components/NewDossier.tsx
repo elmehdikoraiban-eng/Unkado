@@ -98,7 +98,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
   return (
     <div className="mx-auto max-w-xl px-4 py-8 sm:py-12">
       <div className="flex items-center justify-between text-sm text-muted">
-        <button type="button" onClick={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} className="rounded-full px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible">
+        <button type="button" onClick={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible">
           <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t.back}
         </button>
         <span aria-live="polite">{fill(t.stepOf, { n: index + 1, total: steps.length })}</span>
@@ -112,9 +112,9 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
           <fieldset>
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>
             <p className="mt-2 text-ink-soft">{t.whoHelp}</p>
-            <div role="tablist" className="mt-6 inline-flex gap-1 rounded-full bg-sand p-1">
+            <div role="tablist" className="mt-6 inline-flex gap-1 rounded-[var(--radius-control)] bg-sand p-1">
               {(["f", "m"] as const).map((g) => (
-                <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => setGender(g)} className={`rounded-full px-5 py-2 text-sm font-semibold transition ${gender === g ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => setGender(g)} className={`rounded-[var(--radius-control)] px-5 py-2 text-sm font-semibold transition ${gender === g ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
                   {g === "f" ? t.genderF : t.genderM}
                 </button>
               ))}
@@ -165,7 +165,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
               <input type="checkbox" checked={babyUnknown} onChange={(e) => setBabyUnknown(e.target.checked)} className="size-5 accent-[var(--color-brand)]" />
               {t.babyUnknown}
             </label>
-            <button type="submit" disabled={!babyUnknown && !baby.trim()} className="btn-pill btn-sage mt-8 w-full !text-white disabled:opacity-50">{t.next}</button>
+            <button type="submit" disabled={!babyUnknown && !baby.trim()} className="btn btn-primary mt-8 w-full disabled:opacity-50">{t.next}</button>
           </form>
         )}
 
@@ -185,7 +185,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
                 );
               })}
             </div>
-            <button type="button" disabled={topics.length === 0} onClick={go} className="btn-pill btn-sage mt-8 w-full !text-white disabled:opacity-50">{t.next}</button>
+            <button type="button" disabled={topics.length === 0} onClick={go} className="btn btn-primary mt-8 w-full disabled:opacity-50">{t.next}</button>
           </fieldset>
         )}
 
@@ -217,7 +217,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
               <>
                 {CATEGORIES.filter((c) => products.some((p) => p.category === c.id)).map((c) => (
                   <section key={c.id} className="mt-6">
-                    {topics.length > 1 && <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-muted">{c.name[locale]}</h3>}
+                    {topics.length > 1 && <h3 className="mb-2 section-title">{c.name[locale]}</h3>}
                     <ul className="grid gap-2">
                       {products.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
@@ -249,11 +249,11 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
                     type="button"
                     disabled={picked.size === 0 || pending}
                     onClick={() => (user ? submit() : go())}
-                    className="btn-pill btn-sage w-full !text-white disabled:opacity-50"
+                    className="btn btn-primary w-full disabled:opacity-50"
                   >
                     {pending ? t.creating : picked.size === 0 ? t.pickNone : fill(picked.size > 1 ? t.pickGoMany : t.pickGo, { n: picked.size })}
                   </button>
-                  {error && <p role="alert" className="mt-2 text-sm font-semibold text-[#a63d2f]">{error}</p>}
+                  {error && <p role="alert" className="mt-2 text-sm font-semibold text-danger">{error}</p>}
                 </div>
               </>
             )}
@@ -265,7 +265,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
             {user || joined ? (
               <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
                 {user && <p className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{fill(t.meAlready, { name: user.name })}</p>}
-                <button type="submit" disabled={pending} className="btn-pill btn-sage mt-8 w-full !text-white disabled:opacity-50">
+                <button type="submit" disabled={pending} className="btn btn-primary mt-8 w-full disabled:opacity-50">
                   {pending ? t.creating : t.create}
                 </button>
               </form>
@@ -278,7 +278,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
                 </div>
               </>
             )}
-            {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#a63d2f]">{error}</p>}
+            {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
           </div>
         )}
       </div>

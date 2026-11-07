@@ -83,16 +83,16 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{me.name}</p>
           <Link role="menuitem" href={`/${locale}/moi`} className={item}><Icon name="list" />{L.dossiers[locale]}</Link>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" />{L.account[locale]}</Link>
-          <div className="flex items-center gap-3 px-4 py-2.5">
-            <Icon name="globe" />
-            <span className="text-[0.95rem] text-ink">{L.language[locale]}</span>
-            <span className="ms-auto flex gap-1">
+          <div className="my-1 border-t border-line" />
+          <div className="px-4 py-2.5">
+            <p className="flex items-center gap-3 text-[0.95rem] text-ink"><Icon name="globe" />{L.language[locale]}</p>
+            <div className="mt-2 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
               {LOCALES.map((l) => (
-                <Link key={l} href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${l === locale ? "bg-brand-soft text-brand" : "text-muted hover:text-ink"}`}>
+                <Link key={l} href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`rounded-[var(--radius-small)] py-1.5 text-center text-sm font-semibold transition ${l === locale ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
                   {LANG[l]}
                 </Link>
               ))}
-            </span>
+            </div>
           </div>
           <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setMe({ signedIn: false }); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { logoutAction, pinDossierAction } from "@/app/dossier-actions";
 import { Avatar } from "@/components/Avatar";
+import { Icon as UiIcon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { CATEGORIES } from "@/lib/catalog";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
@@ -199,9 +200,9 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
       <Link href={`/${locale}/d/${d.code}`} aria-current={on ? "page" : undefined} className="flex min-w-0 flex-1 items-center gap-3 py-1.5 pe-9 ps-3">
         {icon}
         <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>
-          {d.owner && <span aria-hidden="true" className="me-1 text-[0.8rem] text-[#e0b232]">★</span>}{name}
+          {d.owner && <span aria-hidden="true" className="me-1 text-[0.8rem] text-star">★</span>}{name}
         </span>
-        <span className="shrink-0 text-[0.7rem] font-semibold text-muted" dir="ltr">{done ? "🎉" : `${d.paid}/${d.total}`}</span>
+        <span className="shrink-0 text-[0.7rem] font-semibold text-muted" dir="ltr">{done ? <IconCheck /> : `${d.paid}/${d.total}`}</span>
       </Link>
       <button
         type="button"
@@ -219,7 +220,7 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
 export function TopBar({ locale, user, active }: { locale: Locale; user: User; active: Props["active"] }) {
-  const link = (on: boolean) => `rounded-full px-4 py-2 text-[0.95rem] transition ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
+  const link = (on: boolean) => `rounded-[var(--radius-control)] px-4 py-2 text-[0.95rem] transition ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
   return (
     <div className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
       <Link href={`/${locale}/moi`} aria-current={active === "home" ? "page" : undefined} className={link(active === "home")}>{L.home[locale]}</Link>
@@ -258,16 +259,16 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
-          <div className="flex items-center gap-3 px-4 py-2.5">
-            <Icon name="globe" className="size-[1.1rem] text-muted" />
-            <span className="text-[0.95rem] text-ink">{L.language[locale]}</span>
-            <span className="ms-auto flex gap-1">
+          <div className="my-1 border-t border-line" />
+          <div className="px-4 py-2.5">
+            <p className="flex items-center gap-3 text-[0.95rem] text-ink"><Icon name="globe" className="size-[1.1rem] text-muted" />{L.language[locale]}</p>
+            <div className="mt-2 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
               {LOCALES.map((l) => (
-                <Link key={l} href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${l === locale ? "bg-brand-soft text-brand" : "text-muted hover:text-ink"}`}>
+                <Link key={l} href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`rounded-[var(--radius-small)] py-1.5 text-center text-sm font-semibold transition ${l === locale ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
                   {LANG[l]}
                 </Link>
               ))}
-            </span>
+            </div>
           </div>
           <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>
@@ -277,4 +278,8 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
       )}
     </div>
   );
+}
+
+function IconCheck() {
+  return <UiIcon name="check" className="size-4 text-brand" />;
 }

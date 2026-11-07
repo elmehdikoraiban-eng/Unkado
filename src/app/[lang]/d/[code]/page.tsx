@@ -44,7 +44,7 @@ export default async function DossierPage({ params }: Props) {
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <h1 className="display text-3xl">{view === "private" ? t.privateTitle : t.notFound}</h1>
         {view === "private" && <p className="mt-3 text-ink-soft">{t.privateText}</p>}
-        <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8 !text-white">{t.makeMine}</Link>
+        <Link href={`/${lang}/quiz`} className="btn btn-primary mt-8">{t.makeMine}</Link>
       </div>
     );
   }

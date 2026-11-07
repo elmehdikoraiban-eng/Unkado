@@ -27,9 +27,9 @@ const TABS = [
   { id: "reglages", label: "Réglages" },
 ] as const;
 
-const input = "rounded-[10px] border border-line-strong bg-surface px-2.5 py-1.5 text-sm";
-const btn = "rounded-full bg-pistache px-4 py-1.5 text-sm font-bold text-[#2f3523] hover:brightness-95";
-const btnGhost = "rounded-full border border-line-strong px-4 py-1.5 text-sm font-semibold";
+const input = "rounded-[var(--radius-small)] border border-line-strong bg-surface px-2.5 py-1.5 text-sm";
+const btn = "rounded-[var(--radius-control)] bg-pistache px-4 py-1.5 text-sm font-bold text-on-pistache hover:brightness-95";
+const btnGhost = "rounded-[var(--radius-control)] border border-line-strong px-4 py-1.5 text-sm font-semibold";
 const when = (d: string | null) => (d ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(d)) : "—");
 
 const CLAIM_LABEL = { reserved: "🟡 Réservé, sans reçu", review: "🔵 Reçu à vérifier", paid: "🟢 Payé" } as const;
@@ -58,7 +58,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             Mot de passe
             <input name="password" type="password" required autoFocus className={`${input} mt-1 block w-full !py-2.5 !text-base`} />
           </label>
-          {erreur && <p role="alert" className="text-sm font-semibold text-[#a63d2f]">Mot de passe incorrect.</p>}
+          {erreur && <p role="alert" className="text-sm font-semibold text-danger">Mot de passe incorrect.</p>}
           <button type="submit" className={`${btn} !py-2.5`}>Entrer</button>
         </form>
       </div>
@@ -91,7 +91,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       )}
       <nav className="mt-6 flex flex-wrap gap-2">
         {TABS.map((t) => (
-          <Link key={t.id} href={`/fr/admin?onglet=${t.id}`} className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === t.id ? "bg-ink text-canvas" : "bg-sand"}`}>
+          <Link key={t.id} href={`/fr/admin?onglet=${t.id}`} className={`rounded-[var(--radius-control)] px-4 py-2 text-sm font-semibold ${tab === t.id ? "bg-ink text-canvas" : "bg-sand"}`}>
             {t.label}
           </Link>
         ))}
@@ -135,7 +135,7 @@ async function Claims() {
               Par {c.payer} ({roleLabel(c.payer_role)?.fr}){c.payer_phone ? ` · ${c.payer_phone}` : ""} · réservé le {when(c.created_at)}
               {c.status === "reserved" && c.expires_at ? ` · expire le ${when(c.expires_at)}` : ""}
             </p>
-            {c.admin_note && <p className="mt-1 text-sm text-[#a63d2f]">Note envoyée : {c.admin_note}</p>}
+            {c.admin_note && <p className="mt-1 text-sm text-danger">Note envoyée : {c.admin_note}</p>}
             {c.status !== "paid" && (
               <div className="mt-3 flex flex-wrap items-end gap-2">
                 <form action={confirmClaimAction}><input type="hidden" name="id" value={c.id} /><button className={btn}>Confirmer le paiement</button></form>
@@ -234,7 +234,7 @@ async function Products() {
             <h2 className="text-xl font-medium">{c.name.fr}</h2>
             <div className="mt-2 grid gap-2">
               {rows.map((p) => (
-                <div key={p.id} className={`flex flex-col gap-3 rounded-[14px] border bg-surface p-3 sm:flex-row sm:items-center ${p.stock === null && p.active ? "border-sun" : "border-line"}`}>
+                <div key={p.id} className={`flex flex-col gap-3 rounded-[var(--radius-control)] border bg-surface p-3 sm:flex-row sm:items-center ${p.stock === null && p.active ? "border-sun" : "border-line"}`}>
                 <AdminPhoto id={p.id} url={p.image_url} emoji={p.emoji} />
                 <form action={productAction} className="grid flex-1 items-center gap-2 sm:grid-cols-[2.5rem_1fr_7rem_6rem_auto_auto]">
                   <input type="hidden" name="id" value={p.id} />

@@ -7,7 +7,7 @@
 @font-face { font-family: "Montserrat Arabic"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/montserrat-arabic-600.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: "Montserrat Arabic"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/montserrat-arabic-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 
-/* Style doux et éditorial : fond crème chaud, texte brun au lieu du noir, accent sauge, coins très arrondis. */
+/* Style doux et éditorial : fond crème chaud, texte brun au lieu du noir, accent sauge, coins arrondis avec mesure. */
 @theme {
   --color-ink: #4a3c36;
   --color-ink-soft: #65554e;
@@ -31,7 +31,18 @@
   --color-pistache: #b8c4a0;
   --color-taupe: #7a706c;
   --color-footer: #ede5e0;
-  --radius-card: 22px;
+  /* Couleurs par rôle : on n'écrit plus de code couleur directement dans les pages. */
+  --color-danger: #a63d2f;
+  --color-danger-soft: #fbf1ee;
+  --color-danger-line: #e8c4bd;
+  --color-whatsapp: #1f8f4e;
+  --color-star: #e0b232;
+  --color-star-soft: #fbf1d6;
+  --color-star-ink: #8a6a12;
+  --color-on-pistache: #2f3523;
+  /* Trois arrondis seulement : 8 (petits éléments), 12 (champs et boutons), 16 (cartes). Le rond complet reste pour les avatars et les pastilles. */
+  --radius-small: 8px;
+  --radius-card: 16px;
   --radius-control: 12px;
   --font-sans: "Figtree Variable", "Montserrat Arabic", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
@@ -57,12 +68,22 @@ body { background: var(--color-canvas); color: var(--color-ink); font-family: va
 
 /* Titres éditoriaux : grands, poids moyen, lettres resserrées. */
 .display { font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
-/* Bouton pilule sauge, avec un texte foncé pour rester lisible (contraste AA). */
-.btn-pill { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; padding: 0.8rem 1.6rem; font-weight: 600; font-size: 0.95rem; transition: background-color .2s, transform .2s; }
-.btn-sage { background: var(--color-pistache); color: #2f3523; }
-.btn-sage:hover { background: color-mix(in srgb, var(--color-pistache) 85%, black); }
-.btn-ghost { border: 1px solid var(--color-ink); color: var(--color-ink); border-radius: 4px; }
+/* Boutons : un seul gabarit, trois variantes (principal, secondaire, danger) + WhatsApp. */
+.btn, .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--radius-control); padding: 0.75rem 1.4rem; font-weight: 600; font-size: 0.95rem; line-height: 1.2; transition: background-color .2s, opacity .2s; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-sm { padding: 0.5rem 1rem; font-size: 0.875rem; }
+.btn-primary, .btn-sage { background: var(--color-pistache); color: var(--color-on-pistache); }
+.btn-primary:hover, .btn-sage:hover { background: color-mix(in srgb, var(--color-pistache) 85%, black); }
+.btn-secondary { border: 1px solid var(--color-line-strong); background: var(--color-surface); color: var(--color-ink); }
+.btn-secondary:hover { background: var(--color-sand); }
+.btn-danger { background: var(--color-danger); color: #fff; }
+.btn-danger:hover { opacity: .9; }
+.btn-whatsapp { background: var(--color-whatsapp); color: #fff; }
+.btn-whatsapp:hover { opacity: .9; }
+.btn-ghost { border: 1px solid var(--color-ink); color: var(--color-ink); border-radius: var(--radius-small); }
 .btn-ghost:hover { background: var(--color-ink); color: var(--color-canvas); }
+/* Titre de section : petit, gris, en minuscules comme dans la barre de gauche. */
+.section-title { font-size: 0.875rem; font-weight: 600; color: var(--color-muted); }
 .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
 details > summary { list-style: none; cursor: pointer; } details > summary::-webkit-details-marker { display: none; }
 details[open] .faq-plus { transform: rotate(45deg); }

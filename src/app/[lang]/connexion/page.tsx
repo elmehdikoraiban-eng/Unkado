@@ -29,7 +29,7 @@ export default async function LoginPage({ params, searchParams }: { params: Prom
       {user ? (
         <>
           <p className="mt-4 text-lg">{fill(t.alreadyIn, { name: user.name })}</p>
-          <Link href={next} className="btn-pill btn-sage mt-6 !text-white">{t.next}</Link>
+          <Link href={next} className="btn btn-primary mt-6">{t.next}</Link>
         </>
       ) : (
         <>

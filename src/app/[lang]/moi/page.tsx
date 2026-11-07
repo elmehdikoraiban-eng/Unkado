@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AuthPanel } from "@/components/AccountForms";
 import { AppShell } from "@/components/AppShell";
+import { Icon } from "@/components/Icon";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill, messages } from "@/lib/i18n/messages";
 import { GUIDES } from "@/lib/guides";
@@ -64,7 +65,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
 
       {vue === "listes" && list.length > 0 && (
         <section className="mt-12">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{t.sideTitle}</h2>
+          <h2 className="section-title">{t.sideTitle}</h2>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((d) => {
               const cats = CATEGORIES.filter((c) => d.topics.includes(c.id));
@@ -79,12 +80,12 @@ export default async function MePage({ params, searchParams }: { params: Promise
                           <img key={c.id} src={`/illus/${c.id}.webp`} alt="" width={56} height={56} className="size-14 rounded-2xl bg-sand p-1" />
                         ))}
                       </div>
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${d.owner ? "bg-[#fbf1d6] text-[#8a6a12]" : "bg-sand text-ink-soft"}`}>{d.owner ? `★ ${t.dashMine}` : t.meGuest}</span>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${d.owner ? "bg-star-soft text-star-ink" : "bg-sand text-ink-soft"}`}>{d.owner ? `★ ${t.dashMine}` : t.meGuest}</span>
                     </div>
                     <p className="mt-4 text-lg font-semibold">{cap(d.babyName)}</p>
                     {done(d) && (
                       <p className="mt-1 inline-flex w-fit rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
-                        {d.status === "preparing" ? `📦 ${t.dashPreparing}` : d.status === "shipped" ? `🚚 ${t.dashShipped}` : d.status === "delivered" ? `✅ ${t.dashDelivered}` : `🎉 ${t.dashComplete}`}
+                        <Icon name={d.status === "preparing" ? "box" : d.status === "shipped" ? "truck" : d.status === "delivered" ? "check" : "gift"} className="me-1 size-3.5" />{d.status === "preparing" ? t.dashPreparing : d.status === "shipped" ? t.dashShipped : d.status === "delivered" ? t.dashDelivered : t.dashComplete}
                       </p>
                     )}
                     <p className="truncate text-sm text-muted">{cats.map((c) => c.name[lang]).join(", ")}</p>
@@ -116,7 +117,7 @@ function Articles({ lang }: { lang: "fr" | "ar" | "en" }) {
   return (
     <section className="mt-12">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{title}</h2>
+        <h2 className="section-title">{title}</h2>
         <Link href={`/${lang}/guides`} className="text-sm font-semibold text-brand hover:underline">{m.navGuides} →</Link>
       </div>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

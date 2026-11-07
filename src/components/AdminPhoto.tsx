@@ -51,7 +51,7 @@ export function AdminPhoto({ id, url, emoji }: { id: string; url: string | null;
       {current && !pending && (
         <button type="button" onClick={() => send(null)} className="text-xs text-muted underline-offset-4 hover:underline">Retirer</button>
       )}
-      {error && <span className="text-xs font-semibold text-[#a63d2f]">Échec, réessaie</span>}
+      {error && <span className="text-xs font-semibold text-danger">Échec, réessaie</span>}
       <span className="sr-only">{emoji}</span>
     </div>
   );

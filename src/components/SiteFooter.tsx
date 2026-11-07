@@ -25,7 +25,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <p className="font-semibold text-ink">{L.explore[locale]}</p>
           <nav className="flex flex-col gap-1.5 text-ink-soft">
             <Link href={`/${locale}/quiz`} className="underline-offset-4 hover:underline">{t.navQuiz}</Link>
-            <Link href={`/${locale}/ma-liste`} className="underline-offset-4 hover:underline">{t.navList}</Link>
+            <Link href={`/${locale}/moi`} className="underline-offset-4 hover:underline">{t.navList}</Link>
             <Link href={`/${locale}/confidentialite`} className="underline-offset-4 hover:underline">{t.privacy}</Link>
           </nav>
         </div>
