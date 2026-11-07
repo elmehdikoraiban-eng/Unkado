@@ -51,5 +51,5 @@ export default async function DossierPage({ params }: Props) {
   const s = hasClaim ? await getSettings() : null;
   const bank = { holder: s?.bank_holder ?? "", name: s?.bank_name ?? "", rib: s?.bank_rib ?? "" };
   const accessCode = view.isOwner && user ? await ownerAccessCode(code, user.id).catch(() => null) : null;
-  return <DossierView locale={lang} view={view} bank={bank} signedIn={!!user} me={user ? { name: user.name, avatarUrl: user.avatarUrl } : null} accessCode={accessCode} />;
+  return <DossierView locale={lang} view={view} bank={bank} signedIn={!!user} me={user ? { name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} accessCode={accessCode} />;
 }

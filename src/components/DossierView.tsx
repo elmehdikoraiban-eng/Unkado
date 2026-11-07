@@ -64,7 +64,7 @@ function Picture({ item, className }: { item: ViewItem; className: string }) {
   );
 }
 
-export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { name: string; avatarUrl: string | null } | null; accessCode?: string | null }) {
+export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { name: string; role: string; avatarUrl: string | null } | null; accessCode?: string | null }) {
   const t = v2(locale);
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -184,7 +184,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.shared && view.members.length > 0 && (
           <div className="flex items-center gap-2" title={view.members.map((m) => `${m.name} · ${roleLabel(m.role)?.[locale] ?? ""}`).join(", ")}>
             <div className="flex -space-x-2 rtl:space-x-reverse">
-              {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} />)}
+              {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} role={m.role} />)}
             </div>
             <span className="text-sm text-muted">{fill(view.members.length > 1 ? t.participantsMany : t.participants, { n: view.members.length })}</span>
           </div>
@@ -312,8 +312,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         )}
                         {bought && cl && (
                           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center">
-                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} className="size-20 text-xl shadow-md sm:size-24" />
-                            <span className="rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-ink">{fill(t.offeredBy, { name: cl.mine ? t.you : cl.byName })}</span>
+                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} className="size-20 text-xl shadow-md sm:size-24" />
                           </span>
                         )}
                         {soldOut && <span className="absolute start-2 top-2 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-bold text-muted">⏳ {t.soon}</span>}
@@ -502,7 +501,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 {(!me?.avatarUrl || avatarSet) && (
                   <div className="mt-6 rounded-[var(--radius-control)] bg-sand p-4 text-start">
                     <p className="mb-3 text-sm text-ink-soft">{t.thanksAvatar}</p>
-                    <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
+                    <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} role={me?.role} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
                   </div>
                 )}
                 <button type="button" onClick={() => setOpen(null)} className="btn-pill btn-sage mt-6 w-full !text-white">{t.close}</button>

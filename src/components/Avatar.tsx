@@ -5,7 +5,12 @@ import { avatarAction } from "@/app/dossier-actions";
 import { compressImage } from "@/lib/compress";
 
 /** Photo ronde de la personne, ou ses initiales si elle n'a pas mis de photo. */
-export function Avatar({ name, url, className = "size-9 text-xs" }: { name: string; url: string | null; className?: string }) {
+/** Illustration par type de compte, utilisée tant que la personne n'a pas mis sa photo. */
+const ROLE_IMAGES = new Set(["maman", "papa", "grand-mere", "grand-pere", "tante", "oncle", "soeur", "frere", "amie", "autre"]);
+export const roleImage = (role?: string | null) => (role && ROLE_IMAGES.has(role) ? `/avatars/${role}.webp` : null);
+
+export function Avatar({ name, url, role, className = "size-9 text-xs" }: { name: string; url: string | null; role?: string | null; className?: string }) {
+  url = url ?? roleImage(role);
   const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -16,7 +21,7 @@ export function Avatar({ name, url, className = "size-9 text-xs" }: { name: stri
 }
 
 /** Choisir ou changer sa photo de profil (réduite à 320 px dans le navigateur). */
-export function AvatarPicker({ name, url, label, removeLabel, onChange }: { name: string; url: string | null; label: string; removeLabel: string; onChange?: (url: string | null) => void }) {
+export function AvatarPicker({ name, url, role, label, removeLabel, onChange }: { name: string; url: string | null; role?: string | null; label: string; removeLabel: string; onChange?: (url: string | null) => void }) {
   const [current, setCurrent] = useState(url);
   const [error, setError] = useState(false);
   const [pending, start] = useTransition();
@@ -34,7 +39,7 @@ export function AvatarPicker({ name, url, label, removeLabel, onChange }: { name
   return (
     <div className="flex items-center gap-4">
       <button type="button" onClick={() => input.current?.click()} disabled={pending} className="relative rounded-full" aria-label={label}>
-        <Avatar name={name} url={current} className="size-20 text-xl" />
+        <Avatar name={name} url={current} role={role} className="size-20 text-xl" />
         <span className="absolute -bottom-1 -end-1 flex size-8 items-center justify-center rounded-full bg-ink text-sm text-white">📷</span>
         {pending && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70">…</span>}
       </button>
