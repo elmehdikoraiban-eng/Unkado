@@ -11,7 +11,7 @@ export function LanguageSwitch({ current }: { current: Locale }) {
   const search = useSearchParams()?.toString();
   const rest = pathname.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
   return (
-    <nav aria-label="Langue / Language / اللغة" className="flex items-center gap-1 text-sm">
+    <nav aria-label="Langue / Language / اللغة" className="flex items-center gap-1 text-sm sm:text-base">
       {LOCALES.map((l) => (
         <Link
           key={l}
