@@ -37,6 +37,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             alt={h.heroAlt[lang]}
             fill
             priority
+            unoptimized
             sizes="100vw"
             className="object-cover object-[left_center] rtl:-scale-x-100 sm:object-[left_70%]"
           />
