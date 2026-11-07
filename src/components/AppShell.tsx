@@ -4,6 +4,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { dossiersOf } from "@/lib/server/dossiers";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
+import { GUIDES } from "@/lib/guides";
 
 type ShellUser = { id: string; name: string; role: string; avatarUrl: string | null };
 
@@ -20,9 +21,11 @@ export async function AppShell({ locale, user, active, current, topLeft, childre
   const hello = hour >= 18 || hour < 5 ? t.helloEvening : t.helloDay;
   // Visiteur : « Bonsoir » tout court, sans prénom.
   const greeting = user ? fill(hello, { name: user.name.split(/\s+/)[0] }) : hello.replace(/\s*[,،]\s*\{name\}/, "");
+  // Les articles du blog, en titre court (avant les « : »), listés dans la barre comme les listes.
+  const guides = GUIDES.map((g) => ({ slug: g.slug, title: g.title.split(" : ")[0] }));
   return (
     <div data-app-shell="" data-side={collapsed ? "closed" : "open"} className="group/shell lg:flex" style={{ "--side-w": collapsed ? "4.25rem" : "17rem" } as React.CSSProperties}>
-      <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} />
+      <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} guides={guides} />
       <div className="min-w-0 flex-1">
         <TopBar locale={locale} user={user} active={active} left={topLeft} greeting={greeting} />
         {children}

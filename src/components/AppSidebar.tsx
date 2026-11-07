@@ -58,7 +58,8 @@ function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS
 }
 
 type User = { id: string; name: string; role: string; avatarUrl: string | null };
-type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new"; current?: string; startCollapsed: boolean; greeting: string };
+type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[] };
+type GuideLink = { slug: string; title: string };
 
 /** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
 const homeOf = (locale: Locale, user: User | null) => (user ? `/${locale}/moi` : `/${locale}`);
@@ -66,7 +67,7 @@ const homeOf = (locale: Locale, user: User | null) => (user ? `/${locale}/moi` :
 const WIDE = "17rem";
 const NARROW = "4.25rem";
 
-export function AppSidebar({ locale, user, lists, active, current, startCollapsed, greeting }: Props) {
+export function AppSidebar({ locale, user, lists, active, current, startCollapsed, greeting, guides }: Props) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(startCollapsed);
   const [drawer, setDrawer] = useState(false);
@@ -100,7 +101,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         style={{ width: collapsed ? NARROW : WIDE }}
         className="sticky top-0 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 lg:block"
       >
-        <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} collapsed={collapsed} onToggle={toggle} />
+        <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} collapsed={collapsed} onToggle={toggle} />
       </aside>
 
       {/* Mobile : petite barre en haut, la barre de gauche s'ouvre en tiroir. */}
@@ -115,7 +116,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
           <button type="button" aria-label={L.close[locale]} onClick={() => setDrawer(false)} className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
           <div className="absolute inset-y-0 start-0 w-[86%] max-w-[19rem] bg-surface shadow-2xl">
-            <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} collapsed={false} onClose={() => setDrawer(false)} touch />
+            <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} collapsed={false} onClose={() => setDrawer(false)} touch />
           </div>
         </div>
       )}
@@ -133,8 +134,9 @@ function Greeting({ text }: { text: string }) {
   );
 }
 
-function Panel({ locale, user, lists, active, current, greeting, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
+function Panel({ locale, user, lists, active, current, greeting, guides, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [pins, setPins] = useState(() => new Set(lists.filter((d) => d.pinned).map((d) => d.code)));
   const [, start] = useTransition();
   useEffect(() => setPins(new Set(lists.filter((d) => d.pinned).map((d) => d.code))), [lists]);
@@ -147,8 +149,6 @@ function Panel({ locale, user, lists, active, current, greeting, collapsed, onTo
 
   const pinned = lists.filter((d) => pins.has(d.code));
   const recents = lists.filter((d) => !pins.has(d.code));
-  const nav = (on: boolean) =>
-    `flex items-center gap-3 rounded-xl text-[0.95rem] transition ${collapsed ? "size-10 justify-center" : "px-3 py-2"} ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
 
   return (
     <div className="flex h-full flex-col">
@@ -171,17 +171,6 @@ function Panel({ locale, user, lists, active, current, greeting, collapsed, onTo
           <span className="flex size-7 items-center justify-center rounded-full bg-brand text-white"><Icon name="plus" className="size-4" /></span>
           {!collapsed && L.newList[locale]}
         </Link>
-        {/* Sur ordinateur, Accueil et Guides sont en haut à droite ; dans le tiroir mobile on les garde ici. */}
-        {touch && (
-          <>
-            <Link href={homeOf(locale, user)} aria-current={active === "home" ? "page" : undefined} className={nav(active === "home")}>
-              <span className="flex size-7 items-center justify-center"><Icon name="home" /></span>{L.home[locale]}
-            </Link>
-            <Link href={`/${locale}/guides`} className={nav(false)}>
-              <span className="flex size-7 items-center justify-center"><Icon name="book" /></span>{L.guides[locale]}
-            </Link>
-          </>
-        )}
       </nav>
 
       <div className={`mt-5 min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "px-3" : "px-2.5"}`}>
@@ -190,6 +179,20 @@ function Panel({ locale, user, lists, active, current, greeting, collapsed, onTo
         {recents.length > 0 && <Section title={L.recents[locale]} collapsed={collapsed} spaced={pinned.length > 0} />}
         {recents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
         {!user && !collapsed && <p className="px-3 text-sm text-muted">{L.guestNote[locale]}</p>}
+        <Section title={L.guides[locale]} collapsed={collapsed} spaced={lists.length > 0 || !user} />
+        {guides.map((g) => {
+          const on = pathname === `/fr/guides/${g.slug}`;
+          // eslint-disable-next-line @next/next/no-img-element
+          const img = <img src={`/guides/${g.slug}.webp`} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md object-cover" />;
+          return collapsed ? (
+            <Link key={g.slug} href={`/fr/guides/${g.slug}`} hrefLang="fr" title={g.title} aria-label={g.title} aria-current={on ? "page" : undefined} className={`mx-auto mb-1 flex size-10 items-center justify-center rounded-xl transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>{img}</Link>
+          ) : (
+            <Link key={g.slug} href={`/fr/guides/${g.slug}`} hrefLang="fr" aria-current={on ? "page" : undefined} className={`mb-0.5 flex items-center gap-3 rounded-xl py-1.5 pe-3 ps-3 transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>
+              {img}
+              <span lang="fr" className={`min-w-0 flex-1 truncate text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{g.title}</span>
+            </Link>
+          );
+        })}
       </div>
       {/* Visiteur : se connecter ou créer un compte, en bas de la barre. */}
       {!user && !collapsed && (
@@ -248,7 +251,6 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
 export function TopBar({ locale, user, active, left, greeting }: { locale: Locale; user: User | null; active: Props["active"]; left?: React.ReactNode; greeting: string }) {
-  const link = (on: boolean) => `rounded-[var(--radius-control)] px-4 py-2 text-[0.95rem] transition ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
   return (
     <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
       <div className="me-auto flex min-w-0 items-center gap-4 truncate">
@@ -257,8 +259,6 @@ export function TopBar({ locale, user, active, left, greeting }: { locale: Local
         <MoroccoClock locale={locale} />
         {left}
       </div>
-      <Link href={homeOf(locale, user)} aria-current={active === "home" ? "page" : undefined} className={link(active === "home")}>{L.home[locale]}</Link>
-      <Link href={`/${locale}/guides`} className={link(false)}>{L.guides[locale]}</Link>
       {user ? (
         <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
       ) : (
