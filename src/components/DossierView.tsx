@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { cancelClaimAction, claimAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/app/dossier-actions";
 import { AuthPanel } from "@/components/AccountForms";
+import { Avatar, AvatarPicker } from "@/components/Avatar";
 import { CATEGORIES } from "@/lib/catalog";
 import { compressImage } from "@/lib/compress";
 import { roleLabel } from "@/lib/dossier";
@@ -63,12 +64,7 @@ function Picture({ item, className }: { item: ViewItem; className: string }) {
   );
 }
 
-function Initials({ name }: { name: string }) {
-  const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  return <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full border-2 border-surface bg-blush-soft text-xs font-bold text-ink">{letters || "?"}</span>;
-}
-
-export function DossierView({ locale, view, bank, signedIn, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; accessCode?: string | null }) {
+export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { name: string; avatarUrl: string | null } | null; accessCode?: string | null }) {
   const t = v2(locale);
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -82,6 +78,7 @@ export function DossierView({ locale, view, bank, signedIn, accessCode }: { loca
   const [deliverySaved, setDeliverySaved] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [password, setPassword] = useState(accessCode ?? null);
+  const [avatarSet, setAvatarSet] = useState(false);
 
   useEffect(() => setShareUrl(`${window.location.origin}/${locale}/d/${view.code}`), [locale, view.code]);
   useEffect(() => {
@@ -187,7 +184,7 @@ export function DossierView({ locale, view, bank, signedIn, accessCode }: { loca
         {view.shared && view.members.length > 0 && (
           <div className="flex items-center gap-2" title={view.members.map((m) => `${m.name} · ${roleLabel(m.role)?.[locale] ?? ""}`).join(", ")}>
             <div className="flex -space-x-2 rtl:space-x-reverse">
-              {view.members.slice(0, 5).map((m, i) => <Initials key={i} name={m.name} />)}
+              {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} />)}
             </div>
             <span className="text-sm text-muted">{fill(view.members.length > 1 ? t.participantsMany : t.participants, { n: view.members.length })}</span>
           </div>
@@ -311,6 +308,12 @@ export function DossierView({ locale, view, bank, signedIn, accessCode }: { loca
                         {cl && (
                           <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? "bg-brand text-white" : cl.mine ? "bg-blush text-ink" : "bg-sun-soft text-sun"}`}>
                             {cl.status === "paid" ? t.badgePaid : cl.mine ? t.badgeMine : t.badgeReserved}
+                          </span>
+                        )}
+                        {bought && cl && (
+                          <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center">
+                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} className="size-20 text-xl shadow-md sm:size-24" />
+                            <span className="rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-ink">{fill(t.offeredBy, { name: cl.mine ? t.you : cl.byName })}</span>
                           </span>
                         )}
                         {soldOut && <span className="absolute start-2 top-2 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-bold text-muted">⏳ {t.soon}</span>}
@@ -496,6 +499,12 @@ export function DossierView({ locale, view, bank, signedIn, accessCode }: { loca
                 <p className="text-5xl" aria-hidden="true">🎁</p>
                 <h2 className="display mt-4 text-3xl">{t.thanksTitle}</h2>
                 <p className="mt-3 text-ink-soft">{t.thanksText}</p>
+                {(!me?.avatarUrl || avatarSet) && (
+                  <div className="mt-6 rounded-[var(--radius-control)] bg-sand p-4 text-start">
+                    <p className="mb-3 text-sm text-ink-soft">{t.thanksAvatar}</p>
+                    <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
+                  </div>
+                )}
                 <button type="button" onClick={() => setOpen(null)} className="btn-pill btn-sage mt-6 w-full !text-white">{t.close}</button>
               </div>
             )}

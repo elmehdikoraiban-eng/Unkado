@@ -112,6 +112,9 @@ const SCHEMA = [
   `alter table mn_dossiers add column if not exists access_fails integer not null default 0`,
   `alter table mn_dossiers add column if not exists access_locked_until timestamptz`,
   `update mn_dossiers set access_code = lpad(floor(random() * 1000000)::int::text, 6, '0') where access_code is null`,
+  // Photo de profil (affichée sur les cadeaux payés).
+  `alter table mn_users add column if not exists avatar text`,
+  `alter table mn_users add column if not exists avatar_v text`,
   // Photos des produits envoyées depuis l'admin (gardées à part pour ne pas alourdir la liste des produits).
   `create table if not exists mn_product_photos (
     product_id text primary key references mn_products (id) on delete cascade,

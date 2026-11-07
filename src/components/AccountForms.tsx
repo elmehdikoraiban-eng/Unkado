@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { loginAction, logoutAction, signupAction, updateAccountAction } from "@/app/dossier-actions";
+import { AvatarPicker } from "@/components/Avatar";
 import { ROLES } from "@/lib/dossier";
 import type { Locale } from "@/lib/i18n/locales";
 import { v2 } from "@/lib/i18n/v2";
@@ -149,7 +150,7 @@ export function AuthPanel({
   );
 }
 
-export function AccountForm({ locale, user }: { locale: Locale; user: { name: string; email: string | null; phone: string | null; hasPassword: boolean } }) {
+export function AccountForm({ locale, user }: { locale: Locale; user: { name: string; email: string | null; phone: string | null; hasPassword: boolean; avatarUrl: string | null } }) {
   const t = v2(locale);
   const router = useRouter();
   const [name, setName] = useState(user.name);
@@ -163,6 +164,10 @@ export function AccountForm({ locale, user }: { locale: Locale; user: { name: st
     <section className="mt-10 rounded-[var(--radius-card)] bg-surface p-5">
       <h2 className="text-xl font-medium tracking-tight">👤 {t.accountTitle}</h2>
       {!user.hasPassword && <p className="mt-1 text-sm font-semibold text-sun">{t.authComplete}</p>}
+      <div className="mt-4">
+        <AvatarPicker name={user.name} url={user.avatarUrl} label={user.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => router.refresh()} />
+        <p className="mt-2 text-sm text-muted">{t.avatarHint}</p>
+      </div>
       <form
         className="mt-4 grid gap-3"
         onSubmit={(e) => {

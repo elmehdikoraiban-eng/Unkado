@@ -62,7 +62,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
         </ul>
       )}
 
-      <AccountForm locale={lang} user={{ name: user.name, email: user.email, phone: user.phone, hasPassword: user.hasPassword }} />
+      <AccountForm locale={lang} user={{ name: user.name, email: user.email, phone: user.phone, hasPassword: user.hasPassword, avatarUrl: user.avatarUrl }} />
     </div>
   );
 }

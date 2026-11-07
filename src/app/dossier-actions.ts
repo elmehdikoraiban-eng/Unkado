@@ -9,7 +9,7 @@ import { QUESTIONS } from "@/lib/quiz";
 import { accessState, resetAccessCode, unlockDossier } from "@/lib/server/access";
 import { db } from "@/lib/server/db";
 import { attachReceipt, cancelClaim, claimItem, createDossier, linesFor, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
-import { createUser, currentUser, loginWithPassword, normalizeEmail, normalizePhone, PASSWORD_MIN, signOut, taken, updateAccount } from "@/lib/server/session";
+import { createUser, currentUser, loginWithPassword, normalizeEmail, normalizePhone, PASSWORD_MIN, setAvatar, signOut, taken, updateAccount } from "@/lib/server/session";
 
 const Name = z.string().trim().min(1).max(40);
 const Email = z.string().trim().max(120).transform(normalizeEmail).pipe(z.string().email());
@@ -224,4 +224,18 @@ export async function resetAccessAction(input: unknown): Promise<ActionResult<{ 
   const password = await resetAccessCode(parsed.data.code, user.id);
   revalidatePath(`/[lang]/d/${parsed.data.code}`, "page");
   return password ? { ok: true, password } : { ok: false, reason: "error" };
+}
+
+// ——— Photo de profil ———
+
+const AVATAR_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export async function avatarAction(input: unknown): Promise<ActionResult<{ url: string | null }>> {
+  const parsed = z.object({ photo: z.union([z.null(), z.string().max(200_000).regex(AVATAR_RE)]) }).safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const user = await currentUser();
+  if (!user) return { ok: false, reason: "noname" };
+  const url = await setAvatar(user.id, parsed.data.photo);
+  revalidatePath("/", "layout");
+  return { ok: true, url };
 }

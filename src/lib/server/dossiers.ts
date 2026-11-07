@@ -8,6 +8,7 @@ import { buildList } from "@/lib/engine";
 import type { Answers } from "@/lib/quiz";
 import { newAccessCode } from "@/lib/server/access";
 import { db, seedProducts } from "@/lib/server/db";
+import { avatarUrl } from "@/lib/server/session";
 import { newCode } from "@/lib/server/registry";
 
 type Sql = NonNullable<Awaited<ReturnType<typeof db>>>;
@@ -202,6 +203,7 @@ export type ViewItem = {
   claim: null | {
     status: ClaimStatus;
     byName: string;
+    byAvatar: string | null;
     byRole: string;
     mine: boolean;
     reference?: string;
@@ -221,7 +223,7 @@ export type DossierView = {
   isOwner: boolean;
   owner: { name: string; role: string };
   items: ViewItem[];
-  members: Array<{ name: string; role: string; allPaid: boolean; count: number }>;
+  members: Array<{ name: string; role: string; allPaid: boolean; count: number; avatar: string | null }>;
   progress: { paid: number; total: number };
   delivery: { city: string | null; address: string | null; phone: string | null } | null;
 };
@@ -230,7 +232,7 @@ type ItemRow = {
   id: string; product_id: string; qty: number; category: CategoryId; emoji: string; name: Text; why: Partial<Text>;
   image_url: string | null; price: number; stock: number | null; active: boolean;
   claim_status: ClaimStatus | null; claim_user: string | null; reference: string | null; amount: number | null;
-  has_receipt: boolean | null; expires_at: string | null; admin_note: string | null; by_name: string | null; by_role: string | null;
+  has_receipt: boolean | null; expires_at: string | null; admin_note: string | null; by_name: string | null; by_role: string | null; by_avatar_v: string | null;
 };
 
 export async function fetchDossier(code: string, viewerId: string | null): Promise<DossierView | "private" | null> {
@@ -239,10 +241,10 @@ export async function fetchDossier(code: string, viewerId: string | null): Promi
   if (!sql) return null;
   await releaseExpired(sql);
   const rows = (await sql`select d.id, d.code, d.baby_name, d.shared, d.status, d.topics, d.owner_id,
-      d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name, u.role as owner_role
+      d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name, u.role as owner_role, u.avatar_v as owner_avatar_v
     from mn_dossiers d join mn_users u on u.id = d.owner_id where d.code = ${code}`) as Array<{
     id: string; code: string; baby_name: string; shared: boolean; status: DossierStatus; topics: CategoryId[]; owner_id: string;
-    delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null; owner_name: string; owner_role: string;
+    delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null; owner_name: string; owner_role: string; owner_avatar_v: string | null;
   }>;
   const d = rows[0];
   if (!d) return null;
@@ -251,7 +253,7 @@ export async function fetchDossier(code: string, viewerId: string | null): Promi
 
   const itemRows = (await sql`select i.id, i.product_id, i.qty, p.category, p.emoji, p.name, p.why, p.image_url, p.price, p.stock, p.active,
       c.status as claim_status, c.user_id as claim_user, c.reference, c.amount, (c.receipt is not null) as has_receipt,
-      c.expires_at, c.admin_note, cu.name as by_name, cu.role as by_role
+      c.expires_at, c.admin_note, cu.name as by_name, cu.role as by_role, cu.avatar_v as by_avatar_v
     from mn_dossier_items i
     join mn_products p on p.id = i.product_id
     left join mn_claims c on c.item_id = i.id
@@ -278,6 +280,7 @@ export async function fetchDossier(code: string, viewerId: string | null): Promi
           ? {
               status: r.claim_status,
               byName: r.by_name ?? "",
+              byAvatar: r.claim_user ? avatarUrl(r.claim_user, r.by_avatar_v) : null,
               byRole: r.by_role ?? "",
               mine,
               ...(mine
@@ -294,12 +297,12 @@ export async function fetchDossier(code: string, viewerId: string | null): Promi
       };
     });
 
-  const byMember = new Map<string, { name: string; role: string; allPaid: boolean; count: number }>();
-  byMember.set(`owner`, { name: d.owner_name, role: d.owner_role, allPaid: true, count: 0 });
+  const byMember = new Map<string, { name: string; role: string; allPaid: boolean; count: number; avatar: string | null }>();
+  byMember.set(`owner`, { name: d.owner_name, role: d.owner_role, allPaid: true, count: 0, avatar: avatarUrl(d.owner_id, d.owner_avatar_v) });
   for (const r of itemRows) {
     if (!r.claim_status || !r.claim_user) continue;
     const key = r.claim_user === d.owner_id ? "owner" : r.claim_user;
-    const m = byMember.get(key) ?? { name: r.by_name ?? "", role: r.by_role ?? "", allPaid: true, count: 0 };
+    const m = byMember.get(key) ?? { name: r.by_name ?? "", role: r.by_role ?? "", allPaid: true, count: 0, avatar: avatarUrl(r.claim_user, r.by_avatar_v) };
     m.count += 1;
     if (r.claim_status !== "paid") m.allPaid = false;
     byMember.set(key, m);

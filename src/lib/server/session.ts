@@ -12,7 +12,10 @@ export const SIGNED_IN_COOKIE = "mn_in";
 const ADMIN_COOKIE = "mn_admin";
 const TWO_YEARS = 60 * 60 * 24 * 365 * 2;
 
-export type User = { id: string; name: string; role: string; email: string | null; phone: string | null; hasPassword: boolean };
+export type User = { id: string; name: string; role: string; email: string | null; phone: string | null; hasPassword: boolean; avatarUrl: string | null };
+
+/** Adresse de la photo de profil ; elle change à chaque nouvelle photo. */
+export const avatarUrl = (id: string, v: string | null) => (v ? `/api/avatar/${id}?v=${v}` : null);
 
 export const TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/;
 
@@ -46,7 +49,7 @@ export async function sessionToken(): Promise<string | null> {
   return token && TOKEN_RE.test(token) ? token : null;
 }
 
-const USER_COLS = `id, name, role, email, phone, (password_hash is not null) as "hasPassword"`;
+const USER_COLS = `id, name, role, email, phone, (password_hash is not null) as "hasPassword", case when avatar_v is null then null else '/api/avatar/' || id || '?v=' || avatar_v end as "avatarUrl"`;
 
 export async function userByToken(token: string): Promise<User | null> {
   if (!TOKEN_RE.test(token)) return null;
@@ -154,7 +157,7 @@ export async function loginWithPassword(identifier: string, password: string): P
   }
   await sql`update mn_users set pin_fails = 0, locked_until = null where id = ${u.id}`;
   await openSession(sql, u.id);
-  return { ok: true, user: { id: u.id, name: u.name, role: u.role, email: u.email, phone: u.phone, hasPassword: true } };
+  return { ok: true, user: { id: u.id, name: u.name, role: u.role, email: u.email, phone: u.phone, hasPassword: true, avatarUrl: u.avatarUrl } };
 }
 
 export async function signOut() {
@@ -206,4 +209,19 @@ export async function adminSignIn(attempt: string): Promise<boolean> {
 
 export async function adminSignOut() {
   (await cookies()).delete(ADMIN_COOKIE);
+}
+
+export async function setAvatar(userId: string, data: string | null) {
+  const sql = await db();
+  if (!sql) throw new Error("db unavailable");
+  const v = data ? Date.now().toString(36) : null;
+  await sql`update mn_users set avatar = ${data}, avatar_v = ${v} where id = ${userId}`;
+  return avatarUrl(userId, v);
+}
+
+export async function avatarData(userId: string): Promise<string | null> {
+  const sql = await db();
+  if (!sql) return null;
+  const rows = (await sql`select avatar from mn_users where id = ${userId}`) as Array<{ avatar: string | null }>;
+  return rows[0]?.avatar ?? null;
 }
