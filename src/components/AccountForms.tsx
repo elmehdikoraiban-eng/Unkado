@@ -8,7 +8,7 @@ import { AvatarPicker } from "@/components/Avatar";
 import type { Locale } from "@/lib/i18n/locales";
 import { v2 } from "@/lib/i18n/v2";
 
-const field = "mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3 text-lg font-normal";
+const field = "mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-2.5 text-base font-normal";
 const label = "text-sm font-semibold";
 const MIN = 8;
 
@@ -112,7 +112,7 @@ export function AuthPanel({
           {tabBtn("login", t.authLogin)}
         </div>
       )}
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={submit} className="grid gap-3">
         {tab === "signup" ? (
           <>
             <label className={label}>{t.authFullName}<input required minLength={2} maxLength={40} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
@@ -141,7 +141,7 @@ export function AuthPanel({
                 {t.authPassword}
                 <PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} required minLength={MIN} autoComplete="new-password" aria-describedby="pw-hint" value={password} onChange={(e) => setPassword(e.target.value)} />
               </label>
-              <p id="pw-hint" className="mt-1 text-sm text-muted">{t.authPasswordHint}</p>
+              <p id="pw-hint" className="mt-1 text-xs text-muted">{t.authPasswordHint}</p>
             </div>
           </>
         ) : (
