@@ -19,7 +19,8 @@ export type CategoryId =
   | "sante"
   | "eveil"
   | "maman"
-  | "sbou3";
+  | "sbou3"
+  | "anniversaire";
 
 export type Category = { id: CategoryId; emoji: string; name: Text; intro: Text };
 
@@ -35,6 +36,7 @@ export const CATEGORIES: Category[] = [
   { id: "eveil", emoji: "🧸", name: { fr: "Éveil", en: "Play", ar: "اللعب" }, intro: { fr: "Rien d'indispensable : de jolies idées de cadeaux pour la famille.", en: "Nothing essential: nice gift ideas for family.", ar: "حتى حاجة ماشي ضرورية: أفكار زوينة ديال الهدايا للعائلة." } },
   { id: "maman", emoji: "💗", name: { fr: "Pour maman", en: "For mum", ar: "للماما" }, intro: { fr: "Votre confort après l'accouchement compte aussi.", en: "Your comfort after the birth matters too.", ar: "الراحة ديالك من بعد الولادة مهمة حتى هي." } },
   { id: "sbou3", emoji: "🎉", name: { fr: "Sbou3", en: "Sbou3", ar: "السبوع" }, intro: { fr: "Pour la fête du septième jour, si vous la célébrez.", en: "For the seventh-day naming party, if you celebrate it.", ar: "للحفلة ديال النهار السابع، إلا كتديريها." } },
+  { id: "anniversaire", emoji: "🎂", name: { fr: "Anniversaire", en: "Birthday", ar: "عيد الميلاد" }, intro: { fr: "Le gâteau, la fête et les cadeaux que la famille peut offrir.", en: "The cake, the party and gifts the family can give.", ar: "الحلوة، الحفلة والهدايا اللي تقدر تهديها العائلة." } },
 ];
 
 export type Item = {
@@ -308,6 +310,32 @@ export const ITEMS: Item[] = [
   { id: "sbou3-deco", category: "sbou3", emoji: "🎈", priority: "bonus", when: (a) => a.prefs.includes("sbou3"), price: [300, 800, 2000], where: ["boutique", "enligne"],
     name: { fr: "Décoration et coin photo", en: "Decoration and photo corner", ar: "الديكور وركن التصاور" },
     why: { fr: "Une belle idée de participation à plusieurs pour la famille.", en: "A nice group gift idea for the family.", ar: "فكرة زوينة باش تشاركو فيها العائلة بجوج ولا كثر." } },
+
+  // ——— Anniversaire ———
+  { id: "anniv-gateau", category: "anniversaire", emoji: "🎂", priority: "must", when: (a) => a.prefs.includes("anniversaire"), price: [250, 500, 1200], where: ["artisan", "boutique"],
+    name: { fr: "Gâteau d'anniversaire", en: "Birthday cake", ar: "حلوة عيد الميلاد" },
+    why: { fr: "Le cœur de la fête. Commandez-le quelques jours avant chez un pâtissier.", en: "The heart of the party. Order it a few days ahead from a pastry shop.", ar: "هي القلب ديال الحفلة. طلبيها شي أيام قبل عند الحلواني." } },
+  { id: "anniv-deco", category: "anniversaire", emoji: "🎈", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [150, 400, 1000], where: ["boutique", "enligne"],
+    name: { fr: "Décoration : ballons, guirlande et bougies", en: "Decoration: balloons, banner and candles", ar: "الديكور: البالونات، الݣيرلاند والشمع" },
+    why: { fr: "Une belle idée à offrir à plusieurs, pour des photos réussies.", en: "A nice group gift, for great photos.", ar: "فكرة زوينة يهديوها بزوج ولا كثر، باش يخرجو التصاور زوينين." } },
+  { id: "anniv-tenue", category: "anniversaire", emoji: "👗", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [150, 350, 800], where: ["boutique", "enligne"],
+    name: { fr: "Tenue de fête pour l'enfant", en: "Party outfit for the child", ar: "لبسة الحفلة للدري" },
+    why: { fr: "Prenez une taille au-dessus, elle servira plus longtemps.", en: "Take one size up so it lasts longer.", ar: "خودي قياس فوق، باش تبقى تخدم مدة أطول." } },
+  { id: "anniv-jouet", category: "anniversaire", emoji: "🧸", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [150, 400, 1000], where: ["boutique", "enligne"],
+    name: { fr: "Jouet adapté à son âge", en: "Age-appropriate toy", ar: "لعبة مناسبة للعمر ديالو" },
+    why: { fr: "Vérifiez l'âge indiqué sur la boîte et l'absence de petites pièces avant 3 ans.", en: "Check the age on the box, and no small parts under 3.", ar: "شوفي العمر المكتوب فالكارطونة، وبلا طرفات صغار قبل 3 سنين." } },
+  { id: "anniv-livres", category: "anniversaire", emoji: "📚", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [80, 200, 450], where: ["boutique", "enligne"],
+    name: { fr: "Livres illustrés", en: "Picture books", ar: "كتب مصورة" },
+    why: { fr: "Un cadeau qui dure, en français, en arabe ou bilingue.", en: "A lasting gift, in French, Arabic or bilingual.", ar: "هدية كتبقى، بالفرنسية، بالعربية ولا بجوج." } },
+  { id: "anniv-porteur", category: "anniversaire", emoji: "🚲", priority: "bonus", when: (a) => a.prefs.includes("anniversaire"), price: [300, 700, 1500], where: ["boutique", "enligne"],
+    name: { fr: "Porteur ou draisienne", en: "Ride-on or balance bike", ar: "بورتور ولا بيكالة بلا بيدالات" },
+    why: { fr: "Le grand cadeau à partager entre oncles, tantes et grands-parents.", en: "The big gift to share between uncles, aunts and grandparents.", ar: "الهدية الكبيرة اللي يتشاركو فيها الخوال، العمات والجدود." } },
+  { id: "anniv-invites", category: "anniversaire", emoji: "🎁", priority: "bonus", when: (a) => a.prefs.includes("anniversaire"), price: [150, 400, 1000], where: ["boutique", "enligne"],
+    name: { fr: "Petits cadeaux pour les enfants invités", en: "Small favours for the children invited", ar: "هدايا صغار للدراري المعروضين" },
+    why: { fr: "Un petit sachet par enfant : bonbons, crayons ou bulles.", en: "A small bag per child: sweets, crayons or bubbles.", ar: "ساشي صغير لكل دري: حلوى، أقلام ولا الصابون ديال البوللات." } },
+  { id: "anniv-photo", category: "anniversaire", emoji: "📸", priority: "bonus", when: (a) => a.prefs.includes("anniversaire"), price: [300, 800, 2000], where: ["artisan", "enligne"],
+    name: { fr: "Séance photo ou album souvenir", en: "Photo shoot or memory album", ar: "سيونس ديال التصاور ولا ألبوم" },
+    why: { fr: "Les souvenirs de cet âge passent vite, les photos restent.", en: "These years fly by, the photos stay.", ar: "هاد العمر كيدوز بالزربة، والتصاور كيبقاو." } },
 ];
 
 export const SHOP_LABEL: Record<Shop, Text> = {

@@ -37,6 +37,7 @@ export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
   eveil: [],
   maman: ["feeding"],
   sbou3: [],
+  anniversaire: [],
 };
 
 /** Liste ordonnée et sans doublon des questions à poser pour ces sujets. */
@@ -62,7 +63,7 @@ export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[])
     diapers: "disposable",
     budget: "confort",
     ...partial,
-    prefs: topics.includes("sbou3") ? ["sbou3"] : [],
+    prefs: (["sbou3", "anniversaire"] as const).filter((p) => topics.includes(p)),
   };
 }
 

@@ -13,7 +13,7 @@ export type Answers = {
   sleep: "parents" | "cosleep" | "room";
   diapers: "disposable" | "cloth" | "both";
   budget: "essentiel" | "confort" | "premium";
-  prefs: Array<"natural" | "local" | "secondhand" | "sbou3">;
+  prefs: Array<"natural" | "local" | "secondhand" | "sbou3" | "anniversaire">;
 };
 
 export type QuestionId = keyof Answers;

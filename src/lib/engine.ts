@@ -42,6 +42,7 @@ export function buildList(a: Answers, tier: Tier = a.budget): GeneratedList {
   for (const item of ITEMS) {
     if (item.when && !item.when(a)) continue;
     if (item.category === "sbou3" && !a.prefs.includes("sbou3")) continue;
+    if (item.category === "anniversaire" && !a.prefs.includes("anniversaire")) continue;
     const secondhand = !!item.secondhandOk && a.prefs.includes("secondhand");
     lines.push({
       id: item.id,

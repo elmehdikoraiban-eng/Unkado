@@ -75,7 +75,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                   <div>
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] leading-snug text-ink sm:text-lg">
                       {c.name[lang]}
-                      {c.id === "sbou3" && <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-canvas">{h.newBadge[lang]}</span>}
+                      {c.id === "anniversaire" && <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-canvas">{h.newBadge[lang]}</span>}
                     </p>
                     {price > 0 && <p className="mt-0.5 text-sm text-muted">{h.fromPrice[lang]} {formatMad(price, lang)}</p>}
                   </div>
