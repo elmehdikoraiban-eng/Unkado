@@ -12,6 +12,7 @@ import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import type { DossierSummary } from "@/lib/server/dossiers";
 
 const LANG: Record<Locale, string> = { fr: "FR", ar: "عربي", en: "EN" };
+const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية", en: "English" };
 
 const L = {
   newList: { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" },
@@ -310,12 +311,12 @@ function MiniFooter({ locale }: { locale: Locale }) {
         <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
       </p>
       {/* Langue : FR · عربي · EN, la langue actuelle en gras. */}
-      <nav aria-label={L.language[locale]} className="mt-1.5 flex items-center gap-2">
+      <nav aria-label={L.language[locale]} className="mt-1.5 flex h-4 items-center gap-2">
         <Icon name="globe" className="size-3.5" />
         {LOCALES.map((l, i) => (
           <span key={l} className="flex items-center gap-2">
             {i > 0 && <span aria-hidden="true">·</span>}
-            <Link href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={l === locale ? "font-semibold text-ink" : "hover:text-ink hover:underline"}>{LANG[l]}</Link>
+            <Link href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`${l === "ar" ? "text-[0.9em] leading-none" : ""} ${l === locale ? "font-semibold text-ink" : "hover:text-ink hover:underline"}`}>{LANG_NAME[l]}</Link>
           </span>
         ))}
       </nav>
