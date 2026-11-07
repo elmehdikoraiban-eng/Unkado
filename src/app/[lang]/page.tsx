@@ -5,7 +5,6 @@ import { CATEGORIES, ITEMS } from "@/lib/catalog";
 import { GUIDES } from "@/lib/guides";
 import { HOME } from "@/lib/home";
 import { formatMad, isLocale } from "@/lib/i18n/locales";
-import { messages } from "@/lib/i18n/messages";
 
 /** Fonds doux qui remplacent les photos produits : un ton par carte, en rotation. */
 const TONES = ["bg-[#efe6dd]", "bg-[#e7ebdc]", "bg-[#f4e6e1]", "bg-[#ece5f0]", "bg-[#f3ece0]", "bg-[#e3ebe7]"];
@@ -18,7 +17,6 @@ function fromPrice(categoryId: string): number {
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const t = messages(lang);
   const h = HOME;
   const guidesHref = (slug: string) => `/fr/guides/${slug}`;
 
@@ -44,47 +42,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           />
         </div>
         <div aria-hidden="true" className="h-12 bg-gradient-to-b from-transparent to-canvas" />
-      </section>
-
-      {/* Bande de photos qui défile doucement, sans fin (pause au survol). */}
-      <section aria-label={t.featuresTitle} className="overflow-hidden pb-16" dir="ltr">
-        <ul className="marquee flex w-max gap-3">
-          {[...h.benefits, ...h.benefits].map((b, i) => {
-            const copy = i >= h.benefits.length;
-            return (
-              <li key={i} aria-hidden={copy || undefined} className="relative aspect-[4/5] w-[68vw] max-w-[340px] shrink-0 overflow-hidden rounded-[var(--radius-card)] sm:w-[300px]">
-                <Image src={b.img} alt={copy ? "" : b.alt[lang]} fill sizes="(min-width: 640px) 300px, 68vw" quality={85} className="object-cover" />
-                <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/45 to-transparent" />
-                <p dir={lang === "ar" ? "rtl" : "ltr"} className="display absolute inset-x-5 bottom-5 text-2xl text-white sm:text-3xl">{b.title[lang]}</p>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {/* Gardé / Retiré : l'utile contre l'encombrant. */}
-      <section className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <h2 className="display text-4xl sm:text-5xl">{h.sortTitle[lang]}</h2>
-        <p className="mx-auto mt-4 max-w-lg text-ink-soft">{h.sortText[lang]}</p>
-        <div className="mx-auto mt-10 grid max-w-3xl overflow-hidden rounded-[var(--radius-card)] border border-line bg-gradient-to-b from-surface to-sand text-start shadow-[0_30px_60px_-30px_rgba(74,60,54,0.35)] sm:grid-cols-2">
-          <div className="p-6 sm:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">{h.keptLabel[lang]}</p>
-            <ul className="mt-4 divide-y divide-line">
-              {h.kept.map((k) => (
-                <li key={k.fr} className="py-3 text-lg text-ink">{k[lang]}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="border-t border-line p-6 sm:border-s sm:border-t-0 sm:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">{h.removedLabel[lang]}</p>
-            <ul className="mt-4 divide-y divide-line">
-              {h.removed.map((r) => (
-                <li key={r.fr} className="py-3 text-lg text-muted line-through decoration-1">{r[lang]}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <Link href={guidesHref("liste-de-naissance-maroc")} className="btn-pill btn-sage mt-10">{h.sortCta[lang]}</Link>
       </section>
 
       {/* Comment ça marche. */}
