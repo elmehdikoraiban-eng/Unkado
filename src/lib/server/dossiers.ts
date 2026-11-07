@@ -1,0 +1,420 @@
+import "server-only";
+import { randomInt } from "node:crypto";
+import type { CategoryId } from "@/lib/catalog";
+import type { ClaimStatus, DossierStatus } from "@/lib/dossier";
+import type { Text } from "@/lib/i18n/locales";
+import { db } from "@/lib/server/db";
+import { newCode } from "@/lib/server/registry";
+
+type Sql = NonNullable<Awaited<ReturnType<typeof db>>>;
+
+async function sqlOrThrow(): Promise<Sql> {
+  const sql = await db();
+  if (!sql) throw new Error("db unavailable");
+  return sql;
+}
+
+// ——— Réglages modifiables dans l'admin ———
+
+export const SETTING_KEYS = ["bank_holder", "bank_name", "bank_rib", "reservation_hours", "delivery_city", "delivery_note"] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+export type Settings = Record<SettingKey, string>;
+
+const DEFAULT_SETTINGS: Settings = {
+  bank_holder: "",
+  bank_name: "",
+  bank_rib: "",
+  reservation_hours: "48",
+  delivery_city: "Casablanca",
+  delivery_note: "",
+};
+
+export async function getSettings(): Promise<Settings> {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`select key, value from mn_settings`) as Array<{ key: string; value: string }>;
+  const out = { ...DEFAULT_SETTINGS };
+  for (const r of rows) if ((SETTING_KEYS as readonly string[]).includes(r.key)) out[r.key as SettingKey] = r.value;
+  return out;
+}
+
+export async function saveSettings(values: Partial<Settings>) {
+  const sql = await sqlOrThrow();
+  for (const key of SETTING_KEYS) {
+    const v = values[key];
+    if (v === undefined) continue;
+    await sql`insert into mn_settings (key, value) values (${key}, ${v})
+              on conflict (key) do update set value = excluded.value`;
+  }
+}
+
+function reservationHours(s: Settings): number {
+  const n = Number.parseInt(s.reservation_hours, 10);
+  return Number.isFinite(n) && n >= 1 && n <= 720 ? n : 48;
+}
+
+// ——— Produits ———
+
+export type Product = {
+  id: string;
+  category: CategoryId;
+  emoji: string;
+  name: Text;
+  why: Partial<Text>;
+  price: number;
+  stock: number | null;
+  active: boolean;
+  image_url: string | null;
+  sort: number;
+};
+
+export async function listProducts(): Promise<Product[]> {
+  const sql = await sqlOrThrow();
+  return (await sql`select id, category, emoji, name, why, price, stock, active, image_url, sort
+                    from mn_products order by sort, id`) as Product[];
+}
+
+export async function saveProduct(p: Omit<Product, "sort"> & { sort?: number }) {
+  const sql = await sqlOrThrow();
+  await sql`insert into mn_products (id, category, emoji, name, why, price, stock, active, image_url, sort)
+    values (${p.id}, ${p.category}, ${p.emoji}, ${JSON.stringify(p.name)}::jsonb, ${JSON.stringify(p.why)}::jsonb,
+            ${p.price}, ${p.stock}, ${p.active}, ${p.image_url}, ${p.sort ?? 1000})
+    on conflict (id) do update set category = excluded.category, emoji = excluded.emoji, name = excluded.name,
+      why = excluded.why, price = excluded.price, stock = excluded.stock, active = excluded.active,
+      image_url = excluded.image_url, updated_at = now()`;
+}
+
+// ——— Expiration des réservations non payées ———
+
+/** Libère les réservations dont le délai est passé sans reçu, et rend leur stock. */
+async function releaseExpired(sql: Sql) {
+  const freed = (await sql`delete from mn_claims c using mn_dossier_items i
+    where c.item_id = i.id and c.status = 'reserved' and c.expires_at < now()
+    returning i.product_id, c.qty`) as Array<{ product_id: string; qty: number }>;
+  for (const f of freed) await sql`update mn_products set stock = stock + ${f.qty} where id = ${f.product_id} and stock is not null`;
+}
+
+// ——— Dossiers ———
+
+export async function createDossier(input: {
+  ownerId: string;
+  babyName: string;
+  shared: boolean;
+  lang: string;
+  topics: CategoryId[];
+  answers: object;
+  lines: Array<{ productId: string; qty: number }>;
+}): Promise<string> {
+  const sql = await sqlOrThrow();
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const code = newCode();
+    const rows = (await sql`insert into mn_dossiers (code, owner_id, baby_name, shared, lang, topics, answers)
+      values (${code}, ${input.ownerId}, ${input.babyName}, ${input.shared}, ${input.lang}, ${input.topics}, ${JSON.stringify(input.answers)}::jsonb)
+      on conflict (code) do nothing returning id`) as Array<{ id: string }>;
+    const id = rows[0]?.id;
+    if (!id) continue;
+    for (const l of input.lines) {
+      await sql`insert into mn_dossier_items (dossier_id, product_id, qty)
+                select ${id}, id, ${l.qty} from mn_products where id = ${l.productId} and active
+                on conflict do nothing`;
+    }
+    return code;
+  }
+  throw new Error("code collision");
+}
+
+export type ViewItem = {
+  id: string;
+  productId: string;
+  category: CategoryId;
+  emoji: string;
+  name: Text;
+  why: Partial<Text>;
+  imageUrl: string | null;
+  qty: number;
+  unitPrice: number;
+  /** Stock validé dans l'admin et suffisant pour la quantité demandée. */
+  available: boolean;
+  claim: null | {
+    status: ClaimStatus;
+    byName: string;
+    byRole: string;
+    mine: boolean;
+    reference?: string;
+    amount?: number;
+    hasReceipt?: boolean;
+    expiresAt?: string | null;
+    adminNote?: string | null;
+  };
+};
+
+export type DossierView = {
+  code: string;
+  babyName: string;
+  shared: boolean;
+  status: DossierStatus;
+  topics: CategoryId[];
+  isOwner: boolean;
+  owner: { name: string; role: string };
+  items: ViewItem[];
+  members: Array<{ name: string; role: string; allPaid: boolean; count: number }>;
+  progress: { paid: number; total: number };
+  delivery: { city: string | null; address: string | null; phone: string | null } | null;
+};
+
+type ItemRow = {
+  id: string; product_id: string; qty: number; category: CategoryId; emoji: string; name: Text; why: Partial<Text>;
+  image_url: string | null; price: number; stock: number | null; active: boolean;
+  claim_status: ClaimStatus | null; claim_user: string | null; reference: string | null; amount: number | null;
+  has_receipt: boolean | null; expires_at: string | null; admin_note: string | null; by_name: string | null; by_role: string | null;
+};
+
+export async function fetchDossier(code: string, viewerId: string | null): Promise<DossierView | "private" | null> {
+  if (!/^[a-z2-9]{8}$/.test(code)) return null;
+  const sql = await db().catch(() => null);
+  if (!sql) return null;
+  await releaseExpired(sql);
+  const rows = (await sql`select d.id, d.code, d.baby_name, d.shared, d.status, d.topics, d.owner_id,
+      d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name, u.role as owner_role
+    from mn_dossiers d join mn_users u on u.id = d.owner_id where d.code = ${code}`) as Array<{
+    id: string; code: string; baby_name: string; shared: boolean; status: DossierStatus; topics: CategoryId[]; owner_id: string;
+    delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null; owner_name: string; owner_role: string;
+  }>;
+  const d = rows[0];
+  if (!d) return null;
+  const isOwner = viewerId === d.owner_id;
+  if (!d.shared && !isOwner) return "private";
+
+  const itemRows = (await sql`select i.id, i.product_id, i.qty, p.category, p.emoji, p.name, p.why, p.image_url, p.price, p.stock, p.active,
+      c.status as claim_status, c.user_id as claim_user, c.reference, c.amount, (c.receipt is not null) as has_receipt,
+      c.expires_at, c.admin_note, cu.name as by_name, cu.role as by_role
+    from mn_dossier_items i
+    join mn_products p on p.id = i.product_id
+    left join mn_claims c on c.item_id = i.id
+    left join mn_users cu on cu.id = c.user_id
+    where i.dossier_id = ${d.id}
+    order by p.sort, p.id`) as ItemRow[];
+
+  const items: ViewItem[] = itemRows
+    .filter((r) => r.active || r.claim_status)
+    .map((r) => {
+      const mine = !!viewerId && r.claim_user === viewerId;
+      return {
+        id: r.id,
+        productId: r.product_id,
+        category: r.category,
+        emoji: r.emoji,
+        name: r.name,
+        why: r.why,
+        imageUrl: r.image_url,
+        qty: r.qty,
+        unitPrice: r.price,
+        available: r.stock !== null && r.stock >= r.qty,
+        claim: r.claim_status
+          ? {
+              status: r.claim_status,
+              byName: r.by_name ?? "",
+              byRole: r.by_role ?? "",
+              mine,
+              ...(mine
+                ? {
+                    reference: r.reference ?? undefined,
+                    amount: r.amount ?? undefined,
+                    hasReceipt: !!r.has_receipt,
+                    expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
+                    adminNote: r.admin_note,
+                  }
+                : {}),
+            }
+          : null,
+      };
+    });
+
+  const byMember = new Map<string, { name: string; role: string; allPaid: boolean; count: number }>();
+  byMember.set(`owner`, { name: d.owner_name, role: d.owner_role, allPaid: true, count: 0 });
+  for (const r of itemRows) {
+    if (!r.claim_status || !r.claim_user) continue;
+    const key = r.claim_user === d.owner_id ? "owner" : r.claim_user;
+    const m = byMember.get(key) ?? { name: r.by_name ?? "", role: r.by_role ?? "", allPaid: true, count: 0 };
+    m.count += 1;
+    if (r.claim_status !== "paid") m.allPaid = false;
+    byMember.set(key, m);
+  }
+
+  return {
+    code: d.code,
+    babyName: d.baby_name,
+    shared: d.shared,
+    status: d.status,
+    topics: d.topics,
+    isOwner,
+    owner: { name: d.owner_name, role: d.owner_role },
+    items,
+    members: [...byMember.values()],
+    progress: { paid: items.filter((i) => i.claim?.status === "paid").length, total: items.length },
+    delivery: isOwner ? { city: d.delivery_city, address: d.delivery_address, phone: d.delivery_phone } : null,
+  };
+}
+
+async function dossierId(sql: Sql, code: string): Promise<{ id: string; owner_id: string; shared: boolean } | null> {
+  const rows = (await sql`select id, owner_id, shared from mn_dossiers where code = ${code}`) as Array<{ id: string; owner_id: string; shared: boolean }>;
+  return rows[0] ?? null;
+}
+
+function newReference(code: string): string {
+  const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let r = "";
+  for (let i = 0; i < 4; i++) r += ALPHA[randomInt(ALPHA.length)];
+  return `MN-${code.slice(0, 4).toUpperCase()}-${r}`;
+}
+
+export type ClaimResult = { ok: true } | { ok: false; reason: "taken" | "unavailable" | "notfound" | "private" };
+
+/** « Moi je prends ça » : réserve l'article, retire le stock, et donne une référence de virement. */
+export async function claimItem(code: string, itemId: string, userId: string): Promise<ClaimResult> {
+  const sql = await sqlOrThrow();
+  await releaseExpired(sql);
+  const d = await dossierId(sql, code);
+  if (!d) return { ok: false, reason: "notfound" };
+  if (!d.shared && d.owner_id !== userId) return { ok: false, reason: "private" };
+  const rows = (await sql`select i.id, i.qty, p.id as product_id, p.price from mn_dossier_items i join mn_products p on p.id = i.product_id
+    where i.id = ${itemId} and i.dossier_id = ${d.id} and p.active`) as Array<{ id: string; qty: number; product_id: string; price: number }>;
+  const item = rows[0];
+  if (!item) return { ok: false, reason: "notfound" };
+  const taken = (await sql`select 1 from mn_claims where item_id = ${item.id}`) as unknown[];
+  if (taken.length) return { ok: false, reason: "taken" };
+  const stock = (await sql`update mn_products set stock = stock - ${item.qty}
+    where id = ${item.product_id} and stock is not null and stock >= ${item.qty} returning stock`) as unknown[];
+  if (!stock.length) return { ok: false, reason: "unavailable" };
+  const hours = reservationHours(await getSettings());
+  try {
+    await sql`insert into mn_claims (item_id, user_id, status, reference, amount, qty, expires_at)
+      values (${item.id}, ${userId}, 'reserved', ${newReference(code)}, ${item.price * item.qty}, ${item.qty}, now() + ${hours}::int * interval '1 hour')`;
+    return { ok: true };
+  } catch {
+    await sql`update mn_products set stock = stock + ${item.qty} where id = ${item.product_id} and stock is not null`;
+    return { ok: false, reason: "taken" };
+  }
+}
+
+/** La personne envoie la capture de son virement : l'article attend la confirmation de l'admin. */
+export async function attachReceipt(itemId: string, userId: string, receipt: string): Promise<boolean> {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`update mn_claims set receipt = ${receipt}, status = 'review', expires_at = null, admin_note = null
+    where item_id = ${itemId} and user_id = ${userId} and status in ('reserved', 'review') returning id`) as unknown[];
+  return rows.length > 0;
+}
+
+/** Annule sa propre réservation tant qu'elle n'est pas payée. */
+export async function cancelClaim(itemId: string, userId: string): Promise<boolean> {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`delete from mn_claims c using mn_dossier_items i
+    where c.item_id = i.id and c.item_id = ${itemId} and c.user_id = ${userId} and c.status <> 'paid'
+    returning i.product_id, c.qty`) as Array<{ product_id: string; qty: number }>;
+  for (const r of rows) await sql`update mn_products set stock = stock + ${r.qty} where id = ${r.product_id} and stock is not null`;
+  return rows.length > 0;
+}
+
+export async function setShared(code: string, ownerId: string, shared: boolean) {
+  const sql = await sqlOrThrow();
+  await sql`update mn_dossiers set shared = ${shared} where code = ${code} and owner_id = ${ownerId}`;
+}
+
+export async function setDelivery(code: string, ownerId: string, v: { city: string; address: string; phone: string }) {
+  const sql = await sqlOrThrow();
+  await sql`update mn_dossiers set delivery_city = ${v.city || null}, delivery_address = ${v.address || null}, delivery_phone = ${v.phone || null}
+            where code = ${code} and owner_id = ${ownerId}`;
+}
+
+/** Le parent retire un article qui n'a pas encore été pris. */
+export async function removeItem(code: string, ownerId: string, itemId: string) {
+  const sql = await sqlOrThrow();
+  await sql`delete from mn_dossier_items i using mn_dossiers d
+    where i.dossier_id = d.id and d.code = ${code} and d.owner_id = ${ownerId} and i.id = ${itemId}
+      and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
+}
+
+export async function dossiersOf(userId: string): Promise<Array<{ code: string; babyName: string; owner: boolean; paid: number; total: number }>> {
+  const sql = await sqlOrThrow();
+  return (await sql`select d.code, d.baby_name as "babyName", (d.owner_id = ${userId}) as owner,
+      (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') as paid,
+      (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as total
+    from mn_dossiers d
+    where d.owner_id = ${userId}
+       or exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.user_id = ${userId})
+    order by d.created_at desc`) as Array<{ code: string; babyName: string; owner: boolean; paid: number; total: number }>;
+}
+
+// ——— Admin ———
+
+export type AdminClaim = {
+  id: string; status: ClaimStatus; reference: string; amount: number; qty: number; receipt: string | null; admin_note: string | null;
+  created_at: string; expires_at: string | null; payer: string; payer_role: string; payer_phone: string | null;
+  product: Text; code: string; baby_name: string;
+};
+
+export async function adminClaims(): Promise<AdminClaim[]> {
+  const sql = await sqlOrThrow();
+  await releaseExpired(sql);
+  return (await sql`select c.id, c.status, c.reference, c.amount, c.qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
+      u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name
+    from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
+    join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
+    where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
+    order by (c.status = 'review') desc, c.created_at desc limit 300`) as AdminClaim[];
+}
+
+export async function adminConfirmClaim(claimId: string) {
+  const sql = await sqlOrThrow();
+  await sql`update mn_claims set status = 'paid', paid_at = now(), expires_at = null where id = ${claimId}`;
+}
+
+/** Virement introuvable : la réservation repart en attente, avec un nouveau délai et un mot pour la personne. */
+export async function adminRejectClaim(claimId: string, note: string) {
+  const sql = await sqlOrThrow();
+  const hours = reservationHours(await getSettings());
+  await sql`update mn_claims set status = 'reserved', receipt = null, admin_note = ${note || null},
+            expires_at = now() + ${hours}::int * interval '1 hour' where id = ${claimId} and status <> 'paid'`;
+}
+
+export async function adminReleaseClaim(claimId: string) {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`delete from mn_claims c using mn_dossier_items i where c.item_id = i.id and c.id = ${claimId}
+    returning i.product_id, c.qty`) as Array<{ product_id: string; qty: number }>;
+  for (const r of rows) await sql`update mn_products set stock = stock + ${r.qty} where id = ${r.product_id} and stock is not null`;
+}
+
+export type AdminDossier = {
+  code: string; baby_name: string; shared: boolean; status: DossierStatus; created_at: string;
+  owner: string; owner_role: string; owner_phone: string | null;
+  delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null;
+  paid: number; review: number; reserved: number; total: number; paid_amount: number;
+};
+
+export async function adminDossiers(): Promise<AdminDossier[]> {
+  const sql = await sqlOrThrow();
+  return (await sql`select d.code, d.baby_name, d.shared, d.status, d.created_at, u.name as owner, u.role as owner_role, u.phone as owner_phone,
+      d.delivery_city, d.delivery_address, d.delivery_phone,
+      count(c.id) filter (where c.status = 'paid')::int as paid,
+      count(c.id) filter (where c.status = 'review')::int as review,
+      count(c.id) filter (where c.status = 'reserved')::int as reserved,
+      count(i.id)::int as total,
+      coalesce(sum(c.amount) filter (where c.status = 'paid'), 0)::int as paid_amount
+    from mn_dossiers d join mn_users u on u.id = d.owner_id
+    left join mn_dossier_items i on i.dossier_id = d.id left join mn_claims c on c.item_id = i.id
+    group by d.id, u.id order by d.created_at desc limit 300`) as AdminDossier[];
+}
+
+export async function adminSetDossierStatus(code: string, status: DossierStatus) {
+  const sql = await sqlOrThrow();
+  await sql`update mn_dossiers set status = ${status} where code = ${code}`;
+}
+
+export async function adminStats(): Promise<{ dossiers: number; users: number; paidMonth: number; review: number }> {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`select
+      (select count(*)::int from mn_dossiers) as dossiers,
+      (select count(*)::int from mn_users) as users,
+      (select coalesce(sum(amount), 0)::int from mn_claims where status = 'paid' and paid_at >= date_trunc('month', now())) as "paidMonth",
+      (select count(*)::int from mn_claims where status = 'review') as review`) as Array<{ dossiers: number; users: number; paidMonth: number; review: number }>;
+  return rows[0];
+}

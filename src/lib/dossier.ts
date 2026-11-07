@@ -1,0 +1,72 @@
+import { CATEGORIES, type CategoryId } from "@/lib/catalog";
+import type { Text } from "@/lib/i18n/locales";
+import type { Answers, QuestionId } from "@/lib/quiz";
+
+/** Qui remplit le questionnaire. Les parents créent et gèrent ; les proches peuvent aussi lancer un dossier pour la maman. */
+export const ROLES = [
+  { id: "maman", emoji: "🤰", parent: true, label: { fr: "La maman", en: "Mum", ar: "الماما" } },
+  { id: "papa", emoji: "👨", parent: true, label: { fr: "Le papa", en: "Dad", ar: "البابا" } },
+  { id: "grand-mere", emoji: "👵", parent: false, label: { fr: "Grand-mère", en: "Grandma", ar: "الجدة" } },
+  { id: "grand-pere", emoji: "👴", parent: false, label: { fr: "Grand-père", en: "Grandpa", ar: "الجد" } },
+  { id: "tante", emoji: "👩", parent: false, label: { fr: "Tante", en: "Aunt", ar: "العمة ولا الخالة" } },
+  { id: "oncle", emoji: "🧔", parent: false, label: { fr: "Oncle", en: "Uncle", ar: "العم ولا الخال" } },
+  { id: "soeur", emoji: "👧", parent: false, label: { fr: "Sœur", en: "Sister", ar: "الأخت" } },
+  { id: "frere", emoji: "👦", parent: false, label: { fr: "Frère", en: "Brother", ar: "الخو" } },
+  { id: "amie", emoji: "💐", parent: false, label: { fr: "Ami ou amie", en: "Friend", ar: "صاحب ولا صاحبة" } },
+  { id: "autre", emoji: "🤍", parent: false, label: { fr: "Autre proche", en: "Other relative", ar: "شي حد قريب" } },
+] as const satisfies ReadonlyArray<{ id: string; emoji: string; parent: boolean; label: Text }>;
+
+export type RoleId = (typeof ROLES)[number]["id"];
+export const ROLE_IDS = ROLES.map((r) => r.id) as RoleId[];
+export const roleLabel = (id: string) => ROLES.find((r) => r.id === id)?.label;
+export const isParent = (id: string) => !!ROLES.find((r) => r.id === id)?.parent;
+
+export const TOPIC_IDS = CATEGORIES.map((c) => c.id) as CategoryId[];
+
+/** Questions posées pour chaque sujet. Les questions communes (stade, nombre de bébés) sont toujours posées. */
+export const COMMON_QUESTIONS: QuestionId[] = ["stage", "babies"];
+export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
+  valise: ["feeding", "season"],
+  sommeil: ["sleep", "season", "region"],
+  repas: ["feeding"],
+  change: ["diapers"],
+  soins: ["season", "region"],
+  vetements: ["season", "region"],
+  sorties: ["home", "car"],
+  sante: [],
+  eveil: [],
+  maman: ["feeding"],
+  sbou3: [],
+};
+
+/** Liste ordonnée et sans doublon des questions à poser pour ces sujets. */
+export function questionsFor(topics: CategoryId[]): QuestionId[] {
+  const wanted = new Set<QuestionId>(COMMON_QUESTIONS);
+  for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
+  const order: QuestionId[] = ["stage", "babies", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
+  return order.filter((q) => wanted.has(q));
+}
+
+/** Réponses par défaut pour les questions qui n'ont pas été posées. */
+export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[]): Answers {
+  return {
+    stage: "t3",
+    first: "yes",
+    babies: "one",
+    season: "mid",
+    region: "coast",
+    home: "lift",
+    car: "yes",
+    feeding: "unsure",
+    sleep: "parents",
+    diapers: "disposable",
+    budget: "confort",
+    ...partial,
+    prefs: topics.includes("sbou3") ? ["sbou3"] : [],
+  };
+}
+
+export const CLAIM_STATUSES = ["reserved", "review", "paid"] as const;
+export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
+export const DOSSIER_STATUSES = ["open", "preparing", "shipped", "delivered"] as const;
+export type DossierStatus = (typeof DOSSIER_STATUSES)[number];
