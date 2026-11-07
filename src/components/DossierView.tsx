@@ -288,7 +288,7 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
                           )
                         ) : (
                           <div className="flex items-center gap-3">
-                            <span className="text-sm text-muted">⏳ {t.soon}</span>
+                            <span className="text-sm text-muted"><span className="font-semibold">⏳ {t.soon}</span><span className="block text-xs">{t.soonHint}</span></span>
                             {view.isOwner && (
                               <button type="button" disabled={pending} onClick={() => run(() => removeItemAction({ code: view.code, itemId: item.id }))} className="ms-auto text-sm text-muted underline-offset-4 hover:underline">
                                 {t.removeItem}
