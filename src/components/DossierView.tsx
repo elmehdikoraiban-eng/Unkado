@@ -528,7 +528,7 @@ function DossierSidebar({ locale, current, list }: { locale: Locale; current: st
         </ul>
       </nav>
       {list.length > 1 && (
-        <nav aria-label={t.sideTitle} className="flex gap-2 overflow-x-auto px-4 pt-4 lg:hidden">
+        <nav aria-label={t.sideTitle} className="flex gap-2 overflow-x-auto px-4 pt-4 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
           {list.map((d) => (
             <Link key={d.code} href={`/${locale}/d/${d.code}`} aria-current={d.code === current ? "page" : undefined} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm ${d.code === current ? "border-ink bg-ink font-semibold text-white" : "border-line-strong bg-surface text-ink-soft"}`}>
               {d.babyName.charAt(0).toLocaleUpperCase(locale) + d.babyName.slice(1)} <span className="opacity-70" dir="ltr">{d.paid}/{d.total}</span>
