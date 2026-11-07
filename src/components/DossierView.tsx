@@ -89,12 +89,30 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
   const dateFmt = (iso: string) =>
     new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
+  const topicList = CATEGORIES.filter((c) => view.topics.includes(c.id));
+  const topicNames = topicList.map((c) => c.name[locale]).join(", ");
+
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6">
       <p className="text-sm font-semibold text-muted">
         {view.shared ? `👨‍👩‍👧 ${t.sharedBadge}` : `🔒 ${t.privateBadge}`} · {fill(t.dossierBy, { name: `${view.owner.name} (${roleLabel(view.owner.role)?.[locale] ?? ""})` })}
       </p>
       <h1 className="display mt-2 text-4xl sm:text-5xl">{fill(t.dossierTitle, { name: view.babyName })}</h1>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {topicList.map((c) => (
+          <li key={c.id} className="flex items-center gap-2 rounded-full bg-brand-soft py-1 pe-3 ps-1 text-sm font-semibold text-brand">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/illus/${c.id}.webp`} alt="" width={24} height={24} className="size-6" />
+            {c.name[locale]}
+          </li>
+        ))}
+      </ul>
+
+      {!view.isOwner && view.shared && view.status === "open" && (
+        <p className="mt-4 rounded-[var(--radius-card)] border border-blush bg-surface px-4 py-3 text-ink-soft">
+          👋 {fill(t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}
+        </p>
+      )}
 
       {view.status !== "open" && (
         <p className="mt-4 rounded-[var(--radius-card)] bg-brand-soft px-4 py-3 font-semibold text-brand">
@@ -134,7 +152,7 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
               <h2 className="text-xl font-medium tracking-tight">💬 {t.shareTitle}</h2>
               <p className="mt-1 text-sm text-ink-soft">{t.shareText}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <a href={`https://wa.me/?text=${encodeURIComponent(`${fill(t.shareMessage, { name: view.babyName })} ${shareUrl}`)}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-5 py-2.5 font-bold text-white hover:opacity-90">
+                <a href={`https://wa.me/?text=${encodeURIComponent(`${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}`)}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-5 py-2.5 font-bold text-white hover:opacity-90">
                   {t.shareWhatsapp}
                 </a>
                 <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(shareUrl); setCopied(true); } catch { setCopied(false); } }} className="rounded-full border border-line-strong bg-surface px-5 py-2.5 font-bold">
