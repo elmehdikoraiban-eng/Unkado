@@ -7,7 +7,6 @@ import { HOME } from "@/lib/home";
 import { formatMad, isLocale } from "@/lib/i18n/locales";
 
 /** Fonds doux qui remplacent les photos produits : un ton par carte, en rotation. */
-const TONES = ["bg-[#efe6dd]", "bg-[#e7ebdc]", "bg-[#f4e6e1]", "bg-[#ece5f0]", "bg-[#f3ece0]", "bg-[#e3ebe7]"];
 
 function fromPrice(categoryId: string): number {
   const prices = ITEMS.filter((i) => i.category === categoryId && i.price[0] > 0).map((i) => i.price[0]);
@@ -91,11 +90,11 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="mx-auto max-w-5xl px-4 py-16">
         <h2 className="display text-center text-4xl sm:text-5xl">{h.editTitle[lang]}</h2>
         <ul className="mt-10 grid gap-8 sm:grid-cols-3">
-          {GUIDES.map((g, i) => (
+          {GUIDES.map((g) => (
             <li key={g.slug}>
               <Link href={guidesHref(g.slug)} hrefLang="fr" className="group block">
-                <div className={`flex aspect-[4/3] items-center justify-center rounded-[var(--radius-card)] ${TONES[(i + 2) % TONES.length]}`}>
-                  <span aria-hidden="true" className="text-6xl transition-transform duration-300 group-hover:scale-110">{g.emoji}</span>
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-card)] bg-[#efe6dd]">
+                  <Image src={`/guides/${g.slug}.webp`} alt="" fill sizes="(min-width: 640px) 33vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
                 <div className="px-2">
                   <h3 className="mt-5 line-clamp-3 text-xl leading-snug text-ink group-hover:text-brand" lang="fr" dir="ltr">{g.title}</h3>
