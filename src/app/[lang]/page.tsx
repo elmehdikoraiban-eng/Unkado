@@ -31,7 +31,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <p className="mx-auto mt-5 max-w-xl text-lg text-ink-soft">{h.heroText[lang]}</p>
           <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8 !text-white">{h.heroCta[lang]}</Link>
         </div>
-        <div className="relative -mt-[148px] h-[360px] sm:-mt-[calc(21.5vw+24px)] sm:h-auto sm:w-[112%] sm:aspect-[1536/864]">
+        <div className="relative -mt-[89px] h-[360px] sm:-mt-[calc(11.3vw+24px)] sm:h-auto sm:w-[112%] sm:aspect-[1536/864]">
           <Image
             src="/hero-bebe.webp"
             alt={h.heroAlt[lang]}
@@ -39,7 +39,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             priority
             unoptimized
             sizes="100vw"
-            className="object-cover object-[22%_center] rtl:-scale-x-100 sm:object-center"
+            className="object-cover object-[19%_center] rtl:-scale-x-100 sm:object-center"
           />
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-b from-transparent to-canvas" />
         </div>
