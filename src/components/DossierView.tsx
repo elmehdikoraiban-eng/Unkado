@@ -168,11 +168,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[var(--radius-card)] bg-surface px-4 py-3">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-line bg-surface px-4 py-3">
         <div className="min-w-[10rem] flex-1">
           <p className="text-sm font-semibold">{fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-pistache transition-all" style={{ width: `${pct}%` }} />
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-sm bg-pistache transition-all" style={{ width: `${pct}%` }} />
           </div>
         </div>
         {view.shared && view.members.length > 0 && (
@@ -184,7 +184,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
             {password && <span className="text-sm text-muted" title={t.accessTitle}>🔐 <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-4 py-2 text-sm font-bold text-white hover:opacity-90">💬 {t.inviteShort}</a>
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#1f8f4e] px-4 py-2 text-sm font-bold text-white hover:opacity-90">💬 {t.inviteShort}</a>
           </div>
         )}
       </div>
@@ -193,10 +193,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <p className="mt-3 text-sm text-ink-soft">👋 {fill(t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
       )}
       {view.status === "open" && view.progress.total > 0 && view.progress.paid === view.progress.total && (
-        <p className="mt-3 rounded-[var(--radius-card)] bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">🎉 {t.allOffered}</p>
+        <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">🎉 {t.allOffered}</p>
       )}
       {view.status !== "open" && (
-        <p className="mt-3 rounded-[var(--radius-card)] bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">
+        <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">
           📦 {view.status === "preparing" ? t.statusPreparing : view.status === "shipped" ? t.statusShipped : t.statusDelivered}
         </p>
       )}
