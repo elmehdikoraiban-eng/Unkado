@@ -116,21 +116,22 @@ function Topics({ lang }: { lang: "fr" | "ar" | "en" }) {
   return (
     <section className="mt-6 lg:mt-4">
       <h2 className="section-title">{title}</h2>
-      <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-8 lg:grid-cols-3">
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {CATEGORIES.map((c) => {
           const price = fromPrice(c.id);
           return (
             <li key={c.id}>
-              <Link href={`/${lang}/quiz?sujet=${c.id}`} className="group flex items-center gap-2 sm:gap-4">
+              <Link
+                href={`/${lang}/quiz?sujet=${c.id}`}
+                className="group relative flex h-full flex-col items-center rounded-[var(--radius-card)] border border-line bg-surface px-3 pb-4 pt-5 text-center transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md focus-visible:border-brand"
+              >
+                {c.id === "anniversaire" && (
+                  <span className="absolute end-2.5 top-2.5 rounded-full bg-ink px-2 py-0.5 text-[0.7rem] font-semibold text-canvas">{HOME.newBadge[lang]}</span>
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-16 shrink-0 transition-transform duration-300 group-hover:scale-110 sm:size-24" />
-                <span>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] leading-snug text-ink sm:text-lg">
-                    {c.name[lang]}
-                    {c.id === "anniversaire" && <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-canvas">{HOME.newBadge[lang]}</span>}
-                  </span>
-                  {price > 0 && <span className="mt-0.5 block text-sm text-muted">{HOME.fromPrice[lang]} {formatMad(price, lang)}</span>}
-                </span>
+                <img src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-20 transition-transform duration-300 group-hover:scale-105 sm:size-24" />
+                <span className="mt-3 text-[0.95rem] font-semibold leading-snug text-ink">{c.name[lang]}</span>
+                {price > 0 && <span className="mt-0.5 text-xs text-muted">{HOME.fromPrice[lang]} {formatMad(price, lang)}</span>}
               </Link>
             </li>
           );
