@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cancelClaimAction, claimAction, receiptAction, removeItemAction, setDeliveryAction, setSharedAction } from "@/app/dossier-actions";
 import { CATEGORIES } from "@/lib/catalog";
+import { compressImage } from "@/lib/compress";
 import { roleLabel, ROLES } from "@/lib/dossier";
 import { formatMad, type Locale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
@@ -14,27 +15,6 @@ import type { DossierView as View, ViewItem } from "@/lib/server/dossiers";
 type Bank = { holder: string; name: string; rib: string };
 
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal";
-
-/** Réduit la capture du reçu en JPEG léger avant l'envoi. */
-async function compress(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = reject;
-      i.src = url;
-    });
-    const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.72);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 function CopyRow({ label, value, t }: { label: string; value: string; t: ReturnType<typeof v2> }) {
   const [copied, setCopied] = useState(false);
@@ -64,6 +44,7 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
   const [notice, setNotice] = useState<{ id: string; text: string } | null>(null);
   const [joining, setJoining] = useState<string | null>(null);
   const [joinName, setJoinName] = useState("");
+  const [zoom, setZoom] = useState<ViewItem | null>(null);
   const [joinRole, setJoinRole] = useState("tante");
   const [copied, setCopied] = useState(false);
   const [delivery, setDelivery] = useState({ city: view.delivery?.city ?? "", address: view.delivery?.address ?? "", phone: view.delivery?.phone ?? "" });
@@ -94,7 +75,7 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
     }
     start(async () => {
       try {
-        const receipt = await compress(file);
+        const receipt = await compressImage(file);
         const res = await receiptAction({ code: view.code, itemId: item.id, receipt });
         if (!res.ok) setNotice({ id: item.id, text: t.errorGeneric });
       } catch {
@@ -209,8 +190,10 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
                   <li key={item.id} className={`rounded-[var(--radius-card)] border bg-surface p-4 ${cl?.mine ? "border-blush" : "border-line"}`}>
                     <div className="flex items-start gap-3">
                       {item.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.imageUrl} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+                        <button type="button" onClick={() => setZoom(item)} aria-label={fill(t.seePhoto, { name: item.name[locale] })} className="shrink-0 overflow-hidden rounded-xl bg-sand">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={item.imageUrl} alt="" loading="lazy" className="size-20 object-cover transition-transform hover:scale-105 sm:size-24" />
+                        </button>
                       ) : (
                         <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-sand text-2xl">{item.emoji}</span>
                       )}
@@ -316,6 +299,23 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
       {!view.isOwner && (
         <div className="mt-12 rounded-[var(--radius-card)] bg-sand p-6 text-center">
           <Link href={`/${locale}/quiz`} className="btn-pill btn-sage !text-white">{t.makeMine}</Link>
+        </div>
+      )}
+
+      {zoom?.imageUrl && (
+        <div role="dialog" aria-modal="true" aria-label={zoom.name[locale]} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setZoom(null)} onKeyDown={(e) => e.key === "Escape" && setZoom(null)}>
+          <div className="w-full max-w-md overflow-hidden rounded-[var(--radius-card)] bg-surface" onClick={(e) => e.stopPropagation()}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={zoom.imageUrl} alt={zoom.name[locale]} className="aspect-square w-full bg-white object-contain" />
+            <div className="flex items-start justify-between gap-3 p-4">
+              <div>
+                <p className="font-semibold">{zoom.name[locale]}{zoom.qty > 1 ? ` × ${zoom.qty}` : ""}</p>
+                {zoom.why[locale] && <p className="mt-0.5 text-sm text-ink-soft">{zoom.why[locale]}</p>}
+              </div>
+              {!zoom.claim && <p className="shrink-0 font-semibold">{formatMad(zoom.qty * zoom.unitPrice, locale)}</p>}
+            </div>
+            <button type="button" autoFocus onClick={() => setZoom(null)} className="w-full border-t border-line py-3 font-semibold">{t.close}</button>
+          </div>
         </div>
       )}
     </div>

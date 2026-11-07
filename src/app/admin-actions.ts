@@ -11,8 +11,10 @@ import {
   adminReleaseClaim,
   adminSetDossierStatus,
   listProducts,
+  removeProductPhoto,
   saveProduct,
   saveSettings,
+  setProductPhoto,
   SETTING_KEYS,
 } from "@/lib/server/dossiers";
 import { adminSignIn, adminSignOut, isAdmin } from "@/lib/server/session";
@@ -74,7 +76,8 @@ export async function productAction(fd: FormData) {
   const prev = existing.get(id);
   const category = z.enum(CATEGORIES.map((c) => c.id) as [string, ...string[]]).parse(str(fd, "category") || prev?.category);
   const price = intOrNull(str(fd, "price"));
-  const imageUrl = str(fd, "image_url");
+  // Sans champ « lien », on garde la photo déjà envoyée.
+  const imageUrl = fd.has("image_url") ? str(fd, "image_url") : (prev?.image_url ?? "");
   if (imageUrl && !/^(https:\/\/|\/)[^\s"'<>]+$/.test(imageUrl)) throw new Error("image url");
   await saveProduct({
     id,
@@ -101,4 +104,22 @@ export async function settingsAction(fd: FormData) {
   for (const k of SETTING_KEYS) if (fd.has(k)) values[k] = str(fd, k).slice(0, 300);
   await saveSettings(values);
   revalidatePath("/", "layout");
+}
+
+const PHOTO_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+/** Photo d'un produit, déjà réduite dans le navigateur (moins de 1 Mo). */
+export async function productPhotoAction(input: { id: string; photo: string | null }): Promise<{ ok: boolean; url?: string | null }> {
+  if (!(await isAdmin())) return { ok: false };
+  const id = z.string().regex(/^[a-z0-9-]{2,60}$/).safeParse(input.id);
+  if (!id.success) return { ok: false };
+  if (input.photo === null) {
+    await removeProductPhoto(id.data);
+    revalidatePath("/", "layout");
+    return { ok: true, url: null };
+  }
+  if (typeof input.photo !== "string" || input.photo.length > 1_300_000 || !PHOTO_RE.test(input.photo)) return { ok: false };
+  const url = await setProductPhoto(id.data, input.photo);
+  revalidatePath("/", "layout");
+  return { ok: true, url };
 }

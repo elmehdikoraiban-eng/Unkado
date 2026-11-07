@@ -96,6 +96,28 @@ async function releaseExpired(sql: Sql) {
   for (const f of freed) await sql`update mn_products set stock = stock + ${f.qty} where id = ${f.product_id} and stock is not null`;
 }
 
+/** Enregistre la photo d'un produit et renvoie sa nouvelle adresse. */
+export async function setProductPhoto(id: string, data: string): Promise<string> {
+  const sql = await sqlOrThrow();
+  const url = `/api/photo/${id}?v=${Date.now().toString(36)}`;
+  await sql`insert into mn_product_photos (product_id, data) values (${id}, ${data})
+            on conflict (product_id) do update set data = excluded.data, updated_at = now()`;
+  await sql`update mn_products set image_url = ${url}, updated_at = now() where id = ${id}`;
+  return url;
+}
+
+export async function removeProductPhoto(id: string) {
+  const sql = await sqlOrThrow();
+  await sql`delete from mn_product_photos where product_id = ${id}`;
+  await sql`update mn_products set image_url = null, updated_at = now() where id = ${id}`;
+}
+
+export async function productPhoto(id: string): Promise<string | null> {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`select data from mn_product_photos where product_id = ${id}`) as Array<{ data: string }>;
+  return rows[0]?.data ?? null;
+}
+
 // ——— Dossiers ———
 
 export async function createDossier(input: {

@@ -10,6 +10,7 @@ import {
   releaseClaimAction,
   settingsAction,
 } from "@/app/admin-actions";
+import { AdminPhoto } from "@/components/AdminPhoto";
 import { CATEGORIES } from "@/lib/catalog";
 import { roleLabel } from "@/lib/dossier";
 import { formatMad } from "@/lib/i18n/locales";
@@ -206,7 +207,7 @@ async function Products() {
   return (
     <div>
       <p className="text-sm text-ink-soft">
-        Un article ne peut être payé que si son stock est rempli et supérieur à 0. Stock vide = pas encore validé (« Bientôt disponible »).
+        Un article ne peut être payé que si son stock est rempli et supérieur à 0. Stock vide = pas encore validé (« Bientôt disponible »). Clique sur 📷 pour mettre la vraie photo du produit : elle s'affiche tout de suite dans les dossiers.
         {toValidate > 0 && <strong className="text-ink"> {toValidate} produits à valider.</strong>}
       </p>
 
@@ -220,7 +221,6 @@ async function Products() {
           <input name="price" type="number" min={0} required placeholder="Prix (MAD)" className={input} />
           <input name="stock" type="number" min={0} placeholder="Stock" className={input} />
           <input name="emoji" placeholder="Emoji 🎁" className={input} />
-          <input name="image_url" placeholder="Lien de la photo (https://…)" className={`${input} sm:col-span-2`} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> En vente</label>
           <button className={`${btn} sm:col-span-2`}>Ajouter</button>
         </form>
@@ -234,19 +234,19 @@ async function Products() {
             <h2 className="text-xl font-medium">{c.name.fr}</h2>
             <div className="mt-2 grid gap-2">
               {rows.map((p) => (
-                <form key={p.id} action={productAction} className={`grid items-center gap-2 rounded-[14px] border bg-surface p-3 sm:grid-cols-[2.5rem_1fr_7rem_6rem_auto_auto] ${p.stock === null && p.active ? "border-sun" : "border-line"}`}>
+                <div key={p.id} className={`flex flex-col gap-3 rounded-[14px] border bg-surface p-3 sm:flex-row sm:items-center ${p.stock === null && p.active ? "border-sun" : "border-line"}`}>
+                <AdminPhoto id={p.id} url={p.image_url} emoji={p.emoji} />
+                <form action={productAction} className="grid flex-1 items-center gap-2 sm:grid-cols-[2.5rem_1fr_7rem_6rem_auto_auto]">
                   <input type="hidden" name="id" value={p.id} />
                   <input type="hidden" name="category" value={p.category} />
                   <input name="emoji" defaultValue={p.emoji} aria-label="Emoji" className={`${input} w-10 text-center`} />
-                  <div className="grid gap-1">
-                    <input name="name_fr" defaultValue={p.name.fr} aria-label="Nom" className={input} />
-                    <input name="image_url" defaultValue={p.image_url ?? ""} placeholder="Lien de la photo (facultatif)" aria-label="Photo" className={`${input} text-xs`} />
-                  </div>
+                  <input name="name_fr" defaultValue={p.name.fr} aria-label="Nom" className={input} />
                   <label className="text-xs text-muted">Prix MAD<input name="price" type="number" min={0} defaultValue={p.price} className={`${input} block w-full`} /></label>
                   <label className="text-xs text-muted">Stock<input name="stock" type="number" min={0} defaultValue={p.stock ?? ""} placeholder="à valider" className={`${input} block w-full`} /></label>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} /> En vente</label>
                   <button className={btn}>Enregistrer</button>
                 </form>
+                </div>
               ))}
             </div>
           </section>
