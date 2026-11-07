@@ -66,7 +66,10 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
   useEffect(() => setDrawer(false), [pathname]);
   useEffect(() => {
     // Les barres fixes en bas de page se décalent de la largeur de la barre.
-    document.querySelector<HTMLElement>("[data-app-shell]")?.style.setProperty("--side-w", collapsed ? NARROW : WIDE);
+    const shell = document.querySelector<HTMLElement>("[data-app-shell]");
+    shell?.style.setProperty("--side-w", collapsed ? NARROW : WIDE);
+    // Barre fermée : la salutation revient en haut à gauche du contenu.
+    if (shell) shell.dataset.side = collapsed ? "closed" : "open";
   }, [collapsed]);
   useEffect(() => {
     if (!drawer) return;
@@ -142,11 +145,7 @@ function Panel({ locale, user, lists, active, current, greeting, collapsed, onTo
   return (
     <div className="flex h-full flex-col">
       <div className={`flex items-center pt-4 ${collapsed ? "flex-col gap-3 px-3" : "justify-between px-4"}`}>
-        {collapsed ? (
-          <Link href={`/${locale}/moi`} title={greeting} aria-label={greeting} className="flex size-9 items-center justify-center rounded-lg text-lg text-blush hover:bg-sand">♥</Link>
-        ) : (
-          <Link href={`/${locale}/moi`} className="min-w-0"><Greeting text={greeting} /></Link>
-        )}
+        {!collapsed && <Link href={`/${locale}/moi`} className="min-w-0"><Greeting text={greeting} /></Link>}
         {onToggle && (
           <button type="button" onClick={onToggle} title={collapsed ? L.expand[locale] : L.collapse[locale]} aria-label={collapsed ? L.expand[locale] : L.collapse[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
             <Icon name="side" className="size-5 rtl:-scale-x-100" />
@@ -232,11 +231,14 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 }
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
-export function TopBar({ locale, user, active, left }: { locale: Locale; user: User; active: Props["active"]; left?: React.ReactNode }) {
+export function TopBar({ locale, user, active, left, greeting }: { locale: Locale; user: User; active: Props["active"]; left?: React.ReactNode; greeting: string }) {
   const link = (on: boolean) => `rounded-[var(--radius-control)] px-4 py-2 text-[0.95rem] transition ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
   return (
     <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
-      <div className="me-auto min-w-0 truncate">{left}</div>
+      <div className="me-auto flex min-w-0 items-center gap-4 truncate">
+        <Link href={`/${locale}/moi`} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Greeting text={greeting} /></Link>
+        {left}
+      </div>
       <Link href={`/${locale}/moi`} aria-current={active === "home" ? "page" : undefined} className={link(active === "home")}>{L.home[locale]}</Link>
       <Link href={`/${locale}/guides`} className={link(false)}>{L.guides[locale]}</Link>
       <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
