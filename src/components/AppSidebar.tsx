@@ -11,7 +11,6 @@ import { CATEGORIES } from "@/lib/catalog";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import type { DossierSummary } from "@/lib/server/dossiers";
 
-const LANG: Record<Locale, string> = { fr: "FR", ar: "عربي", en: "EN" };
 const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية", en: "English" };
 
 const L = {
@@ -367,7 +366,6 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
 
-  const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
   const first = user.name.split(/\s+/)[0];
   const item = "flex w-full items-center gap-3 px-4 py-2.5 text-start text-[0.95rem] text-ink hover:bg-sand";
   return (
@@ -381,17 +379,6 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
-          <div className="my-1 border-t border-line" />
-          <div className="px-4 py-2.5">
-            <p className="flex items-center gap-3 text-[0.95rem] text-ink"><Icon name="globe" className="size-[1.1rem] text-muted" />{L.language[locale]}</p>
-            <div className="mt-2 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
-              {LOCALES.map((l) => (
-                <Link key={l} href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`rounded-[var(--radius-small)] py-1.5 text-center text-sm font-semibold transition ${l === locale ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                  {LANG[l]}
-                </Link>
-              ))}
-            </div>
-          </div>
           <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>
             <Icon name="logout" className="size-[1.1rem] text-muted rtl:-scale-x-100" />{L.logout[locale]}
