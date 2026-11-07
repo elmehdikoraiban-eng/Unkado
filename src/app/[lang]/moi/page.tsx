@@ -112,7 +112,7 @@ function fromPrice(categoryId: string): number {
 
 /** Les sujets, comme sur l'accueil du site : un clic lance une nouvelle liste avec ce sujet déjà choisi. */
 function Topics({ lang }: { lang: "fr" | "ar" | "en" }) {
-  const title = { fr: "Qu'est-ce qu'on prépare pour bébé ?", en: "What are we getting ready for baby?", ar: "شنو غادي نوجدو للبيبي؟" }[lang];
+  const title = { fr: "Qu’est-ce qu’on prépare\npour bébé ?", en: "What are we getting\nready for baby?", ar: "شنو غادي نوجدو\nللبيبي؟" }[lang];
   const subtitle = {
     fr: "Choisis un sujet : on te propose les bons produits, et la famille offre le reste.",
     en: "Pick a topic: we suggest the right products, and the family gifts the rest.",
@@ -121,7 +121,7 @@ function Topics({ lang }: { lang: "fr" | "ar" | "en" }) {
   return (
     <section className="mt-8 lg:mt-10">
       <div className="mx-auto max-w-3xl text-center">
-        <h2 className="display text-balance text-3xl sm:text-5xl">{title}</h2>
+        <h2 className="display whitespace-pre-line text-3xl sm:text-5xl">{title}</h2>
         <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{subtitle}</p>
       </div>
       <ul className="mt-10 grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 lg:grid-cols-6">
