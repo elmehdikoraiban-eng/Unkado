@@ -17,6 +17,11 @@ export const HOME = {
     en: "The baby registry made for mums in Morocco, and for budgets that matter.",
     ar: "ليستة الزيادة اللي مفكّرة للماماوات فالمغرب، وللميزانيات اللي محسوبة.",
   },
+  heroAlt: {
+    fr: "La main d'un bébé en pull de laine qui se tend",
+    en: "A baby's hand in a knit sleeve reaching out",
+    ar: "يد بيبي لابس تريكو كيمدّها",
+  },
   heroCta: { fr: "Créer ma liste", en: "Create my list", ar: "صاوبي الليستة ديالي" },
 
   benefits: [
