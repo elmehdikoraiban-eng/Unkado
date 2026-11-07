@@ -80,7 +80,7 @@ export function SharePanel({ locale, tier, lines }: { locale: Locale; tier: Tier
           </button>
         </form>
       )}
-      {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#a63d2f] dark:text-[#ff9b8a]">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#a63d2f]">{error}</p>}
     </section>
   );
 }

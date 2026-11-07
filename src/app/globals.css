@@ -36,32 +36,8 @@
   --font-sans: "Figtree Variable", "Montserrat Arabic", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --color-ink: #f1ebe6;
-    --color-ink-soft: #d6ccc5;
-    --color-muted: #a99c94;
-    --color-line: #3a332f;
-    --color-line-strong: #544a44;
-    --color-canvas: #1a1715;
-    --color-surface: #231f1c;
-    --color-sand: #2b2622;
-    --color-blush-soft: #3a2a26;
-    --color-brand: #c4d1a8;
-    --color-brand-strong: #d8e2c3;
-    --color-brand-soft: #2c3324;
-    --color-sage: #c4d1a8;
-    --color-sage-soft: #2c3324;
-    --color-sun: #f2c063;
-    --color-sun-soft: #33290f;
-    --color-lilac: #d9bfcc;
-    --color-lilac-soft: #33262d;
-    --color-pistache: #8f9c78;
-    --color-taupe: #3a3330;
-    --color-footer: #211d1b;
-  }
-}
+/* Le site reste toujours en clair, même si le téléphone est en mode sombre. */
+:root { color-scheme: light; }
 
 html { -webkit-text-size-adjust: 100%; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
