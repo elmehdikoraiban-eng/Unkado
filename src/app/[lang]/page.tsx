@@ -31,7 +31,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <p className="mx-auto mt-5 max-w-xl text-lg text-ink-soft">{h.heroText[lang]}</p>
           <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8 !text-white">{h.heroCta[lang]}</Link>
         </div>
-        <div className="relative -mt-[136px] h-[360px] sm:-mt-[20.5vw] sm:h-auto sm:aspect-[1536/864]">
+        <div className="relative -mt-[108px] h-[360px] sm:-mt-[calc(19.2vw-14px)] sm:h-auto sm:aspect-[1536/864]">
           <Image
             src="/hero-bebe.webp"
             alt={h.heroAlt[lang]}
