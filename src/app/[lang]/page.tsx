@@ -45,18 +45,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         </div>
       </section>
 
-      {/* Bénéfices : bandeau de cartes qui défile à l'horizontale. */}
-      <section aria-label={t.featuresTitle} className="pb-16">
-        <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:justify-center">
-          {h.benefits.map((b) => (
-            <li key={b.emoji} className={`relative flex aspect-[4/5] w-[70vw] max-w-[300px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-b p-5 ${b.tone} sm:w-[23%]`}>
-              <span aria-hidden="true" className="text-6xl">{b.emoji}</span>
-              <p className="display text-3xl text-[#3d312c]">{b.title[lang]}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       {/* Gardé / Retiré : l'utile contre l'encombrant. */}
       <section className="mx-auto max-w-4xl px-4 py-16 text-center">
         <h2 className="display text-4xl sm:text-5xl">{h.sortTitle[lang]}</h2>
