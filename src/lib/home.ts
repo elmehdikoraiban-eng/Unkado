@@ -59,10 +59,10 @@ export const HOME = {
     ar: "بلا حساب، بلا إيميل. الأجوبة ديالك كيبقاو فالتيليفون ديالك.",
   },
   steps: [
-    { n: "01", title: { fr: "Vous répondez", en: "You answer", ar: "كتجاوبي" }, text: { fr: "12 questions : saison, logement, allaitement, budget.", en: "12 questions: season, home, feeding, budget.", ar: "12 سؤال: الفصل، الدار، الرضاعة، الميزانية." } },
-    { n: "02", title: { fr: "Vous ajustez", en: "You adjust", ar: "كتعدّلي" }, text: { fr: "Cochez ce que vous avez déjà, le total en dirhams suit.", en: "Tick what you already have, the dirham total follows.", ar: "علّمي على اللي عندك ديجا، والمجموع بالدرهم كيتبدل." } },
-    { n: "03", title: { fr: "La famille offre", en: "Family gives", ar: "العائلة كتهدي" }, text: { fr: "Un lien WhatsApp, et chacun réserve son cadeau.", en: "One WhatsApp link, and everyone reserves a gift.", ar: "رابط واتساب، وكل واحد كيحجز الهدية ديالو." } },
-  ] satisfies Array<{ n: string; title: Text; text: Text }>,
+    { n: "01", img: "/photos/etape-1.webp", alt: { fr: "Une future maman répond aux questions sur son téléphone", en: "A mum-to-be answering questions on her phone", ar: "ماما حاملة كتجاوب على الأسئلة فالتيليفون" }, title: { fr: "Vous répondez", en: "You answer", ar: "كتجاوبي" }, text: { fr: "12 questions : saison, logement, allaitement, budget.", en: "12 questions: season, home, feeding, budget.", ar: "12 سؤال: الفصل، الدار، الرضاعة، الميزانية." } },
+    { n: "02", img: "/photos/etape-2.webp", alt: { fr: "Une liste cochée avec une poussette, un body et un budget", en: "A ticked checklist with a stroller, a onesie and a budget", ar: "ليستة معلّمة مع كروسة، بودي والميزانية" }, title: { fr: "Vous ajustez", en: "You adjust", ar: "كتعدّلي" }, text: { fr: "Cochez ce que vous avez déjà, le total en dirhams suit.", en: "Tick what you already have, the dirham total follows.", ar: "علّمي على اللي عندك ديجا، والمجموع بالدرهم كيتبدل." } },
+    { n: "03", img: "/photos/etape-3.webp", alt: { fr: "Un lien partagé et la famille qui offre des cadeaux", en: "A shared link and family members giving gifts", ar: "رابط مبارطاجي والعائلة كتهدي الكادوات" }, title: { fr: "La famille offre", en: "Family gives", ar: "العائلة كتهدي" }, text: { fr: "Un lien WhatsApp, et chacun réserve son cadeau.", en: "One WhatsApp link, and everyone reserves a gift.", ar: "رابط واتساب، وكل واحد كيحجز الهدية ديالو." } },
+  ] satisfies Array<{ n: string; img: string; alt: Text; title: Text; text: Text }>,
 
   catTitle: { fr: "Tout ce qu'il faut, rien de trop", en: "Everything you need, nothing more", ar: "كلشي اللي خاص، بلا زيادة" },
   fromPrice: { fr: "Dès", en: "From", ar: "من" },

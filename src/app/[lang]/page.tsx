@@ -51,7 +51,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         <ol className="mt-12 grid gap-10 sm:grid-cols-3">
           {h.steps.map((s) => (
             <li key={s.n}>
-              <p className="display text-5xl text-blush">{s.n}</p>
+              <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden rounded-[var(--radius-card)]">
+                <Image src={s.img} alt={s.alt[lang]} fill sizes="(min-width: 640px) 300px, 80vw" className="object-cover" />
+              </div>
+              <p className="display mt-6 text-5xl text-blush">{s.n}</p>
               <h3 className="mt-3 text-xl font-semibold">{s.title[lang]}</h3>
               <p className="mx-auto mt-2 max-w-[16rem] text-ink-soft">{s.text[lang]}</p>
             </li>
