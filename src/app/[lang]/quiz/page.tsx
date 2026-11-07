@@ -20,7 +20,7 @@ export default async function QuizPage({ params }: { params: Promise<{ lang: str
   return (
     <>
       <h1 className="sr-only">{messages(lang).quizTitle}</h1>
-      <NewDossier locale={lang} user={user ? { name: user.name } : null} />
+      <NewDossier locale={lang} user={user ? { name: user.name, role: user.role } : null} />
     </>
   );
 }

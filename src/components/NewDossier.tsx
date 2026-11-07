@@ -11,6 +11,9 @@ import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { QUESTIONS, type QuestionId } from "@/lib/quiz";
 
+const FEMALE: string[] = ["maman", "grand-mere", "tante", "soeur", "amie"];
+const MALE: string[] = ["papa", "grand-pere", "oncle", "frere", "amie"];
+
 type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "me" };
 
 const choice = (selected: boolean) =>
@@ -18,11 +21,13 @@ const choice = (selected: boolean) =>
     selected ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-line-strong"
   }`;
 
-export function NewDossier({ locale, user }: { locale: Locale; user: { name: string } | null }) {
+export function NewDossier({ locale, user }: { locale: Locale; user: { name: string; role: string } | null }) {
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
-  const [role, setRole] = useState<string | null>(null);
+  // Déjà connecté : on connaît son rôle, inutile de redemander « Qui es-tu ? ».
+  const [role, setRole] = useState<string | null>(user?.role ?? null);
+  const [gender, setGender] = useState<"f" | "m">("f");
   const [shared, setShared] = useState<boolean | null>(null);
   const [baby, setBaby] = useState("");
   const [babyUnknown, setBabyUnknown] = useState(false);
@@ -34,14 +39,14 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
 
   const steps: Step[] = useMemo(
     () => [
-      { kind: "role" },
+      ...(user ? [] : [{ kind: "role" as const }]),
       { kind: "mode" },
       { kind: "baby" },
       { kind: "topics" },
       ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
       { kind: "me" },
     ],
-    [topics],
+    [topics, user],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   const parent = role ? isParent(role) : true;
@@ -81,11 +86,18 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
           <fieldset>
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>
             <p className="mt-2 text-ink-soft">{t.whoHelp}</p>
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              {ROLES.map((r) => (
+            <div role="tablist" className="mt-6 inline-flex gap-1 rounded-full bg-sand p-1">
+              {(["f", "m"] as const).map((g) => (
+                <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => setGender(g)} className={`rounded-full px-5 py-2 text-sm font-semibold transition ${gender === g ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                  {g === "f" ? t.genderF : t.genderM}
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {ROLES.filter((r) => r.id === "autre" || (gender === "f" ? FEMALE : MALE).includes(r.id)).map((r) => (
                 <button key={r.id} type="button" aria-pressed={role === r.id} className={choice(role === r.id)} onClick={() => { setRole(r.id); go(); }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/avatars/${r.id}-1.webp`} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full" />
+                  <img src={`/avatars/${r.id}-${r.id === "amie" && gender === "m" ? 2 : 1}.webp`} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full" />
                   <span className="font-semibold">{r.label[locale]}</span>
                 </button>
               ))}
