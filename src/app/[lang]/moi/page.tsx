@@ -48,16 +48,11 @@ export default async function MePage({ params, searchParams }: { params: Promise
   const hello = hour >= 18 || hour < 5 ? t.helloEvening : t.helloDay;
   const first = user.name.split(/\s+/)[0];
   const cap = (n: string) => n.charAt(0).toLocaleUpperCase(lang) + n.slice(1);
-  const greeting = (
-    <h1 className="flex items-center gap-2 text-lg font-semibold text-ink">
-      <span aria-hidden="true" className="text-blush">♥</span>{fill(hello, { name: first })}
-    </h1>
-  );
   return (
-    <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="home" topLeft={greeting}>
+    <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="home">
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-4 lg:px-8 lg:pt-2">
-      {/* Sur mobile, pas de barre du haut : la salutation reste en haut du contenu. */}
-      <div className="lg:hidden">{greeting}</div>
+      {/* La salutation visible est en haut de la barre de gauche ; ici, le titre pour les lecteurs d'écran. */}
+      <h1 className="sr-only">{fill(hello, { name: first })}</h1>
 
       {vue !== "listes" && <Topics lang={lang} />}
 

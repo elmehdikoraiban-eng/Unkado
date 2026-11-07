@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { logoutAction, pinDossierAction } from "@/app/dossier-actions";
 import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon } from "@/components/Icon";
-import { Logo } from "@/components/Logo";
 import { CATEGORIES } from "@/lib/catalog";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import type { DossierSummary } from "@/lib/server/dossiers";
@@ -54,12 +53,12 @@ function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS
 }
 
 type User = { id: string; name: string; role: string; avatarUrl: string | null };
-type Props = { locale: Locale; user: User; lists: DossierSummary[]; active: "home" | "account" | "list" | "new"; current?: string; startCollapsed: boolean };
+type Props = { locale: Locale; user: User; lists: DossierSummary[]; active: "home" | "account" | "list" | "new"; current?: string; startCollapsed: boolean; greeting: string };
 
 const WIDE = "17rem";
 const NARROW = "4.25rem";
 
-export function AppSidebar({ locale, user, lists, active, current, startCollapsed }: Props) {
+export function AppSidebar({ locale, user, lists, active, current, startCollapsed, greeting }: Props) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(startCollapsed);
   const [drawer, setDrawer] = useState(false);
@@ -90,7 +89,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         style={{ width: collapsed ? NARROW : WIDE }}
         className="sticky top-0 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 lg:block"
       >
-        <Panel locale={locale} user={user} lists={lists} active={active} current={current} collapsed={collapsed} onToggle={toggle} />
+        <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} collapsed={collapsed} onToggle={toggle} />
       </aside>
 
       {/* Mobile : petite barre en haut, la barre de gauche s'ouvre en tiroir. */}
@@ -98,14 +97,14 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
           <Icon name="menu" className="size-6" />
         </button>
-        <Link href={`/${locale}/moi`} aria-label={L.home[locale]}><Logo className="text-[1.3rem]" /></Link>
+        <Link href={`/${locale}/moi`} className="min-w-0"><Greeting text={greeting} /></Link>
         <AccountMenu locale={locale} user={user} active={active === "account"} />
       </div>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
           <button type="button" aria-label={L.close[locale]} onClick={() => setDrawer(false)} className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
           <div className="absolute inset-y-0 start-0 w-[86%] max-w-[19rem] bg-surface shadow-2xl">
-            <Panel locale={locale} user={user} lists={lists} active={active} current={current} collapsed={false} onClose={() => setDrawer(false)} touch />
+            <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} collapsed={false} onClose={() => setDrawer(false)} touch />
           </div>
         </div>
       )}
@@ -113,7 +112,17 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
   );
 }
 
-function Panel({ locale, user, lists, active, current, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
+/** « ♥ Bonsoir, Mehdi » : remplace le logo quand on est connecté. */
+function Greeting({ text }: { text: string }) {
+  return (
+    <span className="flex items-center gap-2 truncate text-lg font-semibold text-ink">
+      <span aria-hidden="true" className="text-blush">♥</span>
+      <span className="truncate">{text}</span>
+    </span>
+  );
+}
+
+function Panel({ locale, user, lists, active, current, greeting, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
   const router = useRouter();
   const [pins, setPins] = useState(() => new Set(lists.filter((d) => d.pinned).map((d) => d.code)));
   const [, start] = useTransition();
@@ -133,7 +142,11 @@ function Panel({ locale, user, lists, active, current, collapsed, onToggle, onCl
   return (
     <div className="flex h-full flex-col">
       <div className={`flex items-center pt-4 ${collapsed ? "flex-col gap-3 px-3" : "justify-between px-4"}`}>
-        {!collapsed && <Link href={`/${locale}/moi`} aria-label={L.home[locale]}><Logo className="text-[1.45rem]" /></Link>}
+        {collapsed ? (
+          <Link href={`/${locale}/moi`} title={greeting} aria-label={greeting} className="flex size-9 items-center justify-center rounded-lg text-lg text-blush hover:bg-sand">♥</Link>
+        ) : (
+          <Link href={`/${locale}/moi`} className="min-w-0"><Greeting text={greeting} /></Link>
+        )}
         {onToggle && (
           <button type="button" onClick={onToggle} title={collapsed ? L.expand[locale] : L.collapse[locale]} aria-label={collapsed ? L.expand[locale] : L.collapse[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
             <Icon name="side" className="size-5 rtl:-scale-x-100" />

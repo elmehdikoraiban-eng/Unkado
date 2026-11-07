@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { AppSidebar, TopBar } from "@/components/AppSidebar";
 import type { Locale } from "@/lib/i18n/locales";
 import { dossiersOf } from "@/lib/server/dossiers";
+import { fill } from "@/lib/i18n/messages";
+import { v2 } from "@/lib/i18n/v2";
 
 type ShellUser = { id: string; name: string; role: string; avatarUrl: string | null };
 
@@ -12,9 +14,13 @@ type ShellUser = { id: string; name: string; role: string; avatarUrl: string | n
 export async function AppShell({ locale, user, active, current, topLeft, children }: { locale: Locale; user: ShellUser; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; children: React.ReactNode }) {
   const lists = await dossiersOf(user.id).catch(() => []);
   const collapsed = (await cookies()).get("mn_side")?.value === "0";
+  // La salutation prend la place du logo, en haut de la barre de gauche.
+  const t = v2(locale);
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Casablanca" }).format(new Date()));
+  const greeting = fill(hour >= 18 || hour < 5 ? t.helloEvening : t.helloDay, { name: user.name.split(/\s+/)[0] });
   return (
     <div data-app-shell="" className="lg:flex" style={{ "--side-w": collapsed ? "4.25rem" : "17rem" } as React.CSSProperties}>
-      <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} />
+      <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} />
       <div className="min-w-0 flex-1">
         <TopBar locale={locale} user={user} active={active} left={topLeft} />
         {children}
