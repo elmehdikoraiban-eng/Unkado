@@ -10,7 +10,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const t = messages(locale);
   return (
     <>
-      <header className="sticky top-0 z-30 bg-canvas">
+      <header className="sticky top-0 z-30 bg-canvas/75 backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(1px))]:bg-canvas">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-6 sm:px-8 sm:py-9">
           <Link href={`/${locale}`} aria-label={`${t.siteName} — ${t.home}`}>
             <Logo className="text-[1.45rem] sm:text-[2.1rem]" />
