@@ -120,19 +120,22 @@ export function AuthPanel({
               <div className="grid gap-2">
                 <p className={label}>{t.joinRole}</p>
                 {/* D'abord femme ou homme, puis seulement les rôles qui vont avec. */}
-                <div role="radiogroup" aria-label={t.joinRole} className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+                {/* Boutons radio classiques : un cercle, un point dedans quand c'est choisi. */}
+                <div role="radiogroup" aria-label={t.joinRole} className="flex flex-wrap gap-x-8 gap-y-2">
                   {(["f", "m"] as const).map((g) => (
-                    <button key={g} type="button" role="radio" aria-checked={gender === g} onClick={() => { setGender(g); setMyRole(g === "f" ? "femme" : "homme"); }} className={`rounded-[var(--radius-small)] py-2 text-sm font-semibold transition ${gender === g ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                      {g === "f" ? t.genderF : t.genderM}
-                    </button>
+                    <label key={g} className="flex cursor-pointer items-center gap-2.5 py-1 text-[0.95rem] font-normal text-ink">
+                      <input type="radio" name="gender" value={g} checked={gender === g} onChange={() => { setGender(g); setMyRole(g === "f" ? "femme" : "homme"); }} className="peer sr-only" />
+                      <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border-2 border-line-strong transition peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 [&>span]:scale-0 peer-checked:[&>span]:scale-100">
+                        <span className="size-2.5 rounded-full bg-brand transition-transform" />
+                      </span>
+                      {(g === "f" ? t.genderF : t.genderM).replace(/^\p{Extended_Pictographic}\s*/u, "")}
+                    </label>
                   ))}
                 </div>
               </div>
             )}
-            <div className="grid gap-4 sm:grid-cols-2 sm:gap-3">
-              <label className={label}>{t.authEmail}<input type="email" required maxLength={120} dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
+            <label className={label}>{t.authEmail}<input type="email" required maxLength={120} dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
               <label className={label}>{t.authPhone}<input type="tel" required maxLength={24} dir="ltr" autoComplete="tel" placeholder="06 12 34 56 78" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} /></label>
-            </div>
             <div>
               <label className={label}>
                 {t.authPassword}
