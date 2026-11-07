@@ -95,14 +95,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </Link>
         ))}
       </nav>
-      <div className="mt-6">
-        {tab === "virements" && <Claims />}
-        {tab === "dossiers" && <Dossiers />}
-        {tab === "produits" && <Products />}
-        {tab === "reglages" && <SettingsForm />}
-      </div>
+      <div className="mt-6">{await safe(tab)}</div>
     </div>
   );
+}
+
+/** Si la base ne répond pas, l'admin affiche la raison au lieu d'une page d'erreur. */
+async function safe(tab: string) {
+  try {
+    if (tab === "dossiers") return await Dossiers();
+    if (tab === "produits") return await Products();
+    if (tab === "reglages") return await SettingsForm();
+    return await Claims();
+  } catch (e) {
+    return (
+      <p role="alert" className="rounded-[var(--radius-card)] bg-sun-soft p-4 text-sm">
+        La base de données ne répond pas : <code>{e instanceof Error ? e.message.slice(0, 200) : "erreur inconnue"}</code>.
+        Vérifie que Neon est bien connecté au projet dans Vercel, puis fais un Redeploy.
+      </p>
+    );
+  }
 }
 
 async function Claims() {

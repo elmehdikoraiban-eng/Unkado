@@ -74,12 +74,17 @@ function adminSignature(password: string): string {
   return createHmac("sha256", password).update("mamanona-admin-v1").digest("hex");
 }
 
+/** Espaces ou retour à la ligne collés par erreur dans Vercel : on les ignore. */
+function adminPassword(): string {
+  return (process.env.ADMIN_PASSWORD ?? "").trim();
+}
+
 export function adminConfigured(): boolean {
-  return !!process.env.ADMIN_PASSWORD;
+  return !!adminPassword();
 }
 
 export async function isAdmin(): Promise<boolean> {
-  const password = process.env.ADMIN_PASSWORD;
+  const password = adminPassword();
   if (!password) return false;
   const value = (await cookies()).get(ADMIN_COOKIE)?.value ?? "";
   const expected = adminSignature(password);
@@ -87,7 +92,7 @@ export async function isAdmin(): Promise<boolean> {
 }
 
 export async function adminSignIn(attempt: string): Promise<boolean> {
-  const password = process.env.ADMIN_PASSWORD;
+  const password = adminPassword();
   if (!password) return false;
   const a = createHash("sha256").update(attempt).digest();
   const b = createHash("sha256").update(password).digest();
