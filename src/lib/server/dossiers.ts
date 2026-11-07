@@ -389,6 +389,19 @@ export async function setShared(code: string, ownerId: string, shared: boolean) 
   await sql`update mn_dossiers set shared = ${shared} where code = ${code} and owner_id = ${ownerId}`;
 }
 
+/** Supprime une liste de la maman, sauf si un proche a déjà payé ou envoyé un reçu (son argent doit rester traçable). */
+export async function deleteDossier(code: string, ownerId: string): Promise<"ok" | "locked" | "missing"> {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`select d.id,
+      exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id
+              where i.dossier_id = d.id and (c.status in ('review', 'paid') or c.receipt is not null)) as locked
+    from mn_dossiers d where d.code = ${code} and d.owner_id = ${ownerId}`) as Array<{ id: string; locked: boolean }>;
+  if (!rows[0]) return "missing";
+  if (rows[0].locked) return "locked";
+  await sql`delete from mn_dossiers where id = ${rows[0].id} and owner_id = ${ownerId}`;
+  return "ok";
+}
+
 export async function setDelivery(code: string, ownerId: string, v: { city: string; address: string; phone: string }) {
   const sql = await sqlOrThrow();
   await sql`update mn_dossiers set delivery_city = ${v.city || null}, delivery_address = ${v.address || null}, delivery_phone = ${v.phone || null}

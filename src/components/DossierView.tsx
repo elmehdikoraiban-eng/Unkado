@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { cancelClaimAction, claimAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/app/dossier-actions";
+import { cancelClaimAction, claimAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/app/dossier-actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
 import { CATEGORIES } from "@/lib/catalog";
@@ -251,6 +251,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
               {deliverySaved && <span role="status" className="text-sm font-semibold text-brand">{t.deliverySaved}</span>}
             </div>
           </form>
+          <DeleteZone locale={locale} code={view.code} locked={view.items.some((i) => !!i.claim && (i.claim.status === "paid" || i.claim.status === "review" || i.claim.hasReceipt))} />
         </section>
       ) : (
         <>
@@ -538,5 +539,43 @@ function DossierSidebar({ locale, current, list }: { locale: Locale; current: st
         </nav>
       )}
     </>
+  );
+}
+
+/** Zone de suppression dans Réglages, avec confirmation. Bloquée dès qu'un proche a payé ou envoyé un reçu. */
+function DeleteZone({ locale, code, locked }: { locale: Locale; code: string; locked: boolean }) {
+  const t = v2(locale);
+  const router = useRouter();
+  const [ask, setAsk] = useState(false);
+  const [refused, setRefused] = useState(locked);
+  const [pending, start] = useTransition();
+  return (
+    <div className="border-t border-line pt-5">
+      {refused ? (
+        <p className="text-sm text-muted">🗑️ {t.deleteLocked}</p>
+      ) : !ask ? (
+        <button type="button" onClick={() => setAsk(true)} className="text-sm font-semibold text-[#a63d2f] underline-offset-4 hover:underline">🗑️ {t.deleteTitle}</button>
+      ) : (
+        <div className="rounded-[var(--radius-control)] border border-[#e8c4bd] bg-[#fbf1ee] p-4">
+          <p className="font-semibold text-[#a63d2f]">{t.deleteTitle} ?</p>
+          <p className="mt-1 text-sm text-ink-soft">{t.deleteText}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => start(async () => {
+                const r = await deleteDossierAction({ code });
+                if (r.ok) { router.push(`/${locale}/moi`); router.refresh(); }
+                else setRefused(true);
+              })}
+              className="rounded-full bg-[#a63d2f] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {t.deleteConfirm}
+            </button>
+            <button type="button" onClick={() => setAsk(false)} className="rounded-full border border-line-strong px-5 py-2.5 text-sm font-bold">{t.deleteCancel}</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

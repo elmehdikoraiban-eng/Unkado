@@ -8,7 +8,7 @@ import { LOCALES } from "@/lib/i18n/locales";
 import { QUESTIONS } from "@/lib/quiz";
 import { accessState, resetAccessCode, unlockDossier } from "@/lib/server/access";
 import { db } from "@/lib/server/db";
-import { attachReceipt, cancelClaim, claimItem, createDossier, linesFor, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
+import { deleteDossier, attachReceipt, cancelClaim, claimItem, createDossier, linesFor, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
 import { createUser, currentUser, loginWithPassword, normalizeEmail, normalizePhone, PASSWORD_MIN, setAvatar, signOut, taken, updateAccount } from "@/lib/server/session";
 
 const Name = z.string().trim().min(1).max(40);
@@ -119,6 +119,17 @@ export async function setSharedAction(input: unknown): Promise<ActionResult> {
   if (!user) return { ok: false, reason: "noname" };
   await setShared(parsed.data.code, user.id, parsed.data.shared);
   revalidatePath(`/[lang]/d/${parsed.data.code}`, "page");
+  return { ok: true };
+}
+
+export async function deleteDossierAction(input: unknown): Promise<ActionResult> {
+  const parsed = z.object({ code: Code }).safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const user = await currentUser();
+  if (!user) return { ok: false, reason: "noname" };
+  const res = await deleteDossier(parsed.data.code, user.id);
+  if (res !== "ok") return { ok: false, reason: res };
+  revalidatePath("/[lang]/d/[code]", "page");
   return { ok: true };
 }
 
