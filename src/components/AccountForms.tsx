@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { loginAction, signupAction, updateAccountAction } from "@/app/dossier-actions";
 import { AvatarPicker } from "@/components/Avatar";
-import { ROLES } from "@/lib/dossier";
+import { FEMALE_ROLES, MALE_ROLES, ROLES } from "@/lib/dossier";
 import type { Locale } from "@/lib/i18n/locales";
 import { v2 } from "@/lib/i18n/v2";
 
@@ -57,6 +57,7 @@ export function AuthPanel({
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [myRole, setMyRole] = useState(role ?? "");
+  const [gender, setGender] = useState<"f" | "m" | null>(null);
   const [identifier, setIdentifier] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -77,6 +78,7 @@ export function AuthPanel({
     if (tab === "signup") {
       if (password.length < MIN) return setError(errorText(t, "short"));
       if (password !== password2) return setError(errorText(t, "mismatch"));
+      if (!role && !myRole) return setError(`${t.joinRole} ${t.genderF.replace(/^\S+\s/, "")} / ${t.genderM.replace(/^\S+\s/, "")} ?`);
     }
     start(async () => {
       const res =
@@ -111,12 +113,23 @@ export function AuthPanel({
           <>
             <label className={label}>{t.authFullName}<input required minLength={2} maxLength={40} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
             {!role && (
-              <label className={label}>{t.joinRole}
-                <select required value={myRole} onChange={(e) => setMyRole(e.target.value)} className={field}>
-                  <option value="" disabled>…</option>
-                  {ROLES.map((r) => <option key={r.id} value={r.id}>{r.emoji} {r.label[locale]}</option>)}
-                </select>
-              </label>
+              <div className="grid gap-2">
+                <p className={label}>{t.joinRole}</p>
+                {/* D'abord femme ou homme, puis seulement les rôles qui vont avec. */}
+                <div role="radiogroup" aria-label={t.joinRole} className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+                  {(["f", "m"] as const).map((g) => (
+                    <button key={g} type="button" role="radio" aria-checked={gender === g} onClick={() => { setGender(g); if (myRole && !(g === "f" ? FEMALE_ROLES : MALE_ROLES).includes(myRole)) setMyRole(""); }} className={`rounded-[var(--radius-small)] py-2 text-sm font-semibold transition ${gender === g ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                      {g === "f" ? t.genderF : t.genderM}
+                    </button>
+                  ))}
+                </div>
+                {gender && (
+                  <select required aria-label={t.joinRole} value={myRole} onChange={(e) => setMyRole(e.target.value)} className={field}>
+                    <option value="" disabled>…</option>
+                    {ROLES.filter((r) => (gender === "f" ? FEMALE_ROLES : MALE_ROLES).includes(r.id)).map((r) => <option key={r.id} value={r.id}>{r.emoji} {r.label[locale]}</option>)}
+                  </select>
+                )}
+              </div>
             )}
             <label className={label}>{t.authEmail}<input type="email" required maxLength={120} dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
             <label className={label}>{t.authPhone}<input type="tel" required maxLength={24} dir="ltr" autoComplete="tel" placeholder="06 12 34 56 78" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} /></label>

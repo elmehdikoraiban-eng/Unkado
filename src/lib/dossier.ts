@@ -3,6 +3,10 @@ import type { Text } from "@/lib/i18n/locales";
 import type { Answers, QuestionId } from "@/lib/quiz";
 
 /** Qui remplit le questionnaire. Les parents créent et gèrent ; les proches peuvent aussi lancer un dossier pour la maman. */
+/** Rôles proposés selon qu'on est une femme ou un homme (« autre » est proposé aux deux). */
+export const FEMALE_ROLES: string[] = ["maman", "grand-mere", "tante", "soeur", "amie", "autre"];
+export const MALE_ROLES: string[] = ["papa", "grand-pere", "oncle", "frere", "amie", "autre"];
+
 export const ROLES = [
   { id: "maman", emoji: "🤰", parent: true, label: { fr: "La maman", en: "Mum", ar: "الماما" } },
   { id: "papa", emoji: "👨", parent: true, label: { fr: "Le papa", en: "Dad", ar: "البابا" } },

@@ -5,15 +5,15 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/app/dossier-actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES, type CategoryId } from "@/lib/catalog";
-import { isParent, questionsFor, ROLES } from "@/lib/dossier";
+import { FEMALE_ROLES, isParent, MALE_ROLES, questionsFor, ROLES } from "@/lib/dossier";
 import { formatMad, type Locale } from "@/lib/i18n/locales";
 import type { PreviewProduct } from "@/lib/server/dossiers";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { QUESTIONS, type QuestionId } from "@/lib/quiz";
 
-const FEMALE: string[] = ["maman", "grand-mere", "tante", "soeur", "amie"];
-const MALE: string[] = ["papa", "grand-pere", "oncle", "frere", "amie"];
+const FEMALE = FEMALE_ROLES;
+const MALE = MALE_ROLES;
 
 type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
