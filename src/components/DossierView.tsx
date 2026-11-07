@@ -301,10 +301,11 @@ export function DossierView({ locale, view, bank, signedIn, accessCode }: { loca
                 {g.items.map((item) => {
                   const cl = item.claim;
                   const soldOut = !cl && !item.available;
+                  const bought = cl?.status === "paid";
                   return (
-                    <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface ${cl?.mine && cl.status !== "paid" ? "border-blush" : "border-line"}`}>
+                    <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status !== "paid" ? "border-blush" : "border-line"}`}>
                       <button type="button" onClick={() => openItem(item)} className="group relative block text-start" aria-label={item.name[locale]}>
-                        <span className={`block bg-sand ${soldOut ? "opacity-60" : ""}`}>
+                        <span className={`block bg-sand ${soldOut ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && (
