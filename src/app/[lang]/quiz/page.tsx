@@ -27,6 +27,6 @@ export default async function QuizPage({ params, searchParams }: { params: Promi
       <NewDossier locale={lang} user={user ? { name: user.name, role: user.role } : null} topic={topic} />
     </>
   );
-  if (!user) return page;
-  return <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="new">{page}</AppShell>;
+  // Même mise en page que l'accueil, connecté ou visiteur.
+  return <AppShell locale={lang} user={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} active="new">{page}</AppShell>;
 }

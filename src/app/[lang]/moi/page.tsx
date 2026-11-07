@@ -28,7 +28,9 @@ export default async function MePage({ params, searchParams }: { params: Promise
   const user = await currentUser().catch(() => null);
 
   if (!user) {
+    // Inscription / connexion dans la même mise en page que l'accueil.
     return (
+      <AppShell locale={lang} user={null} active="account">
       <div className="mx-auto max-w-md px-4 py-12">
         <h1 className="display text-center text-3xl">{t.meTitlePage}</h1>
         <p className="mt-3 text-center text-ink-soft">{t.authNeed}</p>
@@ -36,6 +38,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
           <AuthPanel locale={lang} start={tab === "connexion" ? "login" : "signup"} next={`/${lang}/moi`} />
         </div>
       </div>
+      </AppShell>
     );
   }
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AuthPanel } from "@/components/AccountForms";
+import { AppShell } from "@/components/AppShell";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -23,7 +24,9 @@ export default async function LoginPage({ params, searchParams }: { params: Prom
   // Retour seulement vers une page du site, jamais vers un autre domaine.
   const next = retour && new RegExp(`^/${lang}/[a-z0-9/-]*$`).test(retour) ? retour : `/${lang}/moi`;
   const user = await currentUser().catch(() => null);
+  // Même mise en page que l'accueil (barre de gauche), connecté ou visiteur.
   return (
+    <AppShell locale={lang} user={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} active="account">
     <div className="mx-auto max-w-md px-4 py-12">
       <h1 className="display text-4xl">{t.loginTitle}</h1>
       {user ? (
@@ -37,5 +40,6 @@ export default async function LoginPage({ params, searchParams }: { params: Prom
         </>
       )}
     </div>
+    </AppShell>
   );
 }
