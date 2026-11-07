@@ -113,7 +113,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
           <Icon name="menu" className="size-6" />
         </button>
         <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>
-        {user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <span className="flex items-center gap-1"><LangMenu locale={locale} /><LoginLink locale={locale} /></span>}
+        {user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
@@ -272,7 +272,6 @@ export function TopBar({ locale, user, active, left, greeting }: { locale: Local
         <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
       ) : (
         <>
-          <span className="me-2"><LangMenu locale={locale} /></span>
           <LoginLink locale={locale} />
         </>
       )}
@@ -299,6 +298,8 @@ function MoroccoClock({ locale }: { locale: Locale }) {
 
 /** Mini pied de page, tout en bas de la barre de gauche. */
 function MiniFooter({ locale }: { locale: Locale }) {
+  const pathname = usePathname();
+  const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
   const [share, setShare] = useState<string>("https://wa.me/");
   useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
   return (
@@ -308,45 +309,17 @@ function MiniFooter({ locale }: { locale: Locale }) {
         <span aria-hidden="true">·</span>
         <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
       </p>
-      <p className="mt-1">© {new Date().getFullYear()} Mamanona</p>
-    </div>
-  );
-}
-
-/** Visiteur : la langue dans un petit menu (globe + langue actuelle), même choix FR / عربي / EN que dans le menu du compte. */
-function LangMenu({ locale }: { locale: Locale }) {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
-  }, [open]);
-  const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
-  return (
-    <div ref={box} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={L.language[locale]} className={`flex items-center gap-1.5 rounded-full p-2 text-[0.95rem] sm:px-3 text-ink-soft transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
-        <Icon name="globe" className="size-[1.1rem]" />
-        <span className="hidden font-semibold sm:inline">{LANG[locale]}</span>
-        <Icon name="chevron" className={`hidden size-4 text-muted transition sm:block ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-56 rounded-2xl border border-line bg-surface p-3 shadow-lg">
-          <p className="px-1 text-sm text-muted">{L.language[locale]}</p>
-          <div className="mt-2 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
-            {LOCALES.map((l) => (
-              <Link key={l} role="menuitem" href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`rounded-[var(--radius-small)] py-1.5 text-center text-sm font-semibold transition ${l === locale ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                {LANG[l]}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Langue : FR · عربي · EN, la langue actuelle en gras. */}
+      <nav aria-label={L.language[locale]} className="mt-1.5 flex items-center gap-2">
+        <Icon name="globe" className="size-3.5" />
+        {LOCALES.map((l, i) => (
+          <span key={l} className="flex items-center gap-2">
+            {i > 0 && <span aria-hidden="true">·</span>}
+            <Link href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={l === locale ? "font-semibold text-ink" : "hover:text-ink hover:underline"}>{LANG[l]}</Link>
+          </span>
+        ))}
+      </nav>
+      <p className="mt-1.5">© {new Date().getFullYear()} Mamanona</p>
     </div>
   );
 }
