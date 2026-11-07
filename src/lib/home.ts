@@ -18,8 +18,8 @@ export const HOME = {
     ar: "ليستة الزيادة اللي مفكّرة للماماوات فالمغرب، وللميزانيات اللي محسوبة.",
   },
   heroAlt: {
-    fr: "Le bras d'un bébé tendu vers le bouton",
-    en: "A baby's arm reaching toward the button",
+    fr: "La main d'un bébé en pull de laine qui se tend vers le bouton",
+    en: "A baby's hand in a knit sleeve reaching for the button",
     ar: "بيبي كيمدّ يدّو",
   },
   heroCta: { fr: "Créer ma liste", en: "Create my list", ar: "صاوبي الليستة ديالي" },
