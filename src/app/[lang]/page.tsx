@@ -48,35 +48,39 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <section className="mx-auto max-w-5xl px-4 py-16 text-center">
         <h2 className="display text-4xl sm:text-5xl">{h.howTitle[lang]}</h2>
         <p className="mx-auto mt-4 max-w-lg text-ink-soft">{h.howText[lang]}</p>
-        <ol className="mt-12 grid gap-10 sm:grid-cols-3">
+        <ol className="mx-auto mt-10 grid max-w-md gap-6 sm:max-w-none sm:grid-cols-3 sm:gap-10">
           {h.steps.map((s) => (
-            <li key={s.n}>
-              <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden rounded-[var(--radius-card)]">
-                <Image src={s.img} alt={s.alt[lang]} fill sizes="(min-width: 640px) 300px, 80vw" className="object-cover" />
+            <li key={s.n} className="flex items-center gap-5 text-start sm:flex-col sm:gap-0 sm:text-center">
+              <div className="relative size-28 shrink-0 overflow-hidden rounded-full sm:size-44">
+                <Image src={s.img} alt={s.alt[lang]} fill sizes="176px" className="object-cover" />
               </div>
-              <p className="display mt-6 text-5xl text-blush">{s.n}</p>
-              <h3 className="mt-3 text-xl font-semibold">{s.title[lang]}</h3>
-              <p className="mx-auto mt-2 max-w-[16rem] text-ink-soft">{s.text[lang]}</p>
+              <div>
+                <p className="display text-3xl text-blush sm:mt-4 sm:text-4xl">{s.n}</p>
+                <h3 className="mt-1 text-lg font-semibold sm:mt-2 sm:text-xl">{s.title[lang]}</h3>
+                <p className="mt-1 max-w-[16rem] text-ink-soft sm:mx-auto">{s.text[lang]}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
 
-      {/* Catégories, présentées comme une grille de boutique. */}
+      {/* Catégories : petite illustration sans cadre, nom et prix juste à côté. */}
       <section className="mx-auto max-w-5xl px-4 py-16">
         <h2 className="display text-center text-4xl sm:text-5xl">{h.catTitle[lang]}</h2>
-        <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4">
-          {CATEGORIES.map((c, i) => {
+        <ul className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-8 lg:grid-cols-3">
+          {CATEGORIES.map((c) => {
             const price = fromPrice(c.id);
             return (
               <li key={c.id}>
-                <Link href={`/${lang}/quiz`} className="group block">
-                  <div className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-[6px] ${TONES[i % TONES.length]}`}>
-                    {c.id === "sbou3" && <span className="absolute start-0 top-0 bg-ink px-2.5 py-1 text-xs text-canvas">{h.newBadge[lang]}</span>}
-                    <span aria-hidden="true" className="text-6xl transition-transform duration-300 group-hover:scale-110">{c.emoji}</span>
+                <Link href={`/${lang}/quiz`} className="group flex items-center gap-2 sm:gap-4">
+                  <Image src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-16 shrink-0 [mask-image:radial-gradient(closest-side,black_78%,transparent)] transition-transform sm:size-24 duration-300 group-hover:scale-110" />
+                  <div>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] leading-snug text-ink sm:text-lg">
+                      {c.name[lang]}
+                      {c.id === "sbou3" && <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-canvas">{h.newBadge[lang]}</span>}
+                    </p>
+                    {price > 0 && <p className="mt-0.5 text-sm text-muted">{h.fromPrice[lang]} {formatMad(price, lang)}</p>}
                   </div>
-                  <p className="mt-3 text-ink-soft">{c.name[lang]}</p>
-                  {price > 0 && <p className="mt-1 text-sm text-muted">{h.fromPrice[lang]} {formatMad(price, lang)}</p>}
                 </Link>
               </li>
             );
