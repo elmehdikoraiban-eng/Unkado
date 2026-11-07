@@ -121,6 +121,13 @@ const SCHEMA = [
     data text not null,
     updated_at timestamptz not null default now()
   )`,
+  // Listes épinglées en haut de la barre de gauche, par personne.
+  `create table if not exists mn_pins (
+    user_id uuid not null references mn_users (id) on delete cascade,
+    dossier_id uuid not null references mn_dossiers (id) on delete cascade,
+    created_at timestamptz not null default now(),
+    primary key (user_id, dossier_id)
+  )`,
 ];
 
 async function localClient(url: string): Promise<Sql> {

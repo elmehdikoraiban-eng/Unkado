@@ -43,9 +43,10 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
           {t.skip}
         </a>
-        <SiteHeader locale={lang} />
+        {/* Dans l'espace connecté, la barre de gauche remplace l'en-tête et le pied de page. */}
+        <div className="[body:has([data-app-shell])_&]:hidden"><SiteHeader locale={lang} /></div>
         <main id="contenu">{children}</main>
-        <SiteFooter locale={lang} />
+        <div className="[body:has([data-app-shell])_&]:hidden"><SiteFooter locale={lang} /></div>
       </body>
     </html>
   );

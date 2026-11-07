@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AppShell } from "@/components/AppShell";
 import { NewDossier } from "@/components/NewDossier";
 import { isLocale } from "@/lib/i18n/locales";
 import { messages } from "@/lib/i18n/messages";
@@ -17,10 +18,12 @@ export default async function QuizPage({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const user = await currentUser().catch(() => null);
-  return (
+  const page = (
     <>
       <h1 className="sr-only">{messages(lang).quizTitle}</h1>
       <NewDossier locale={lang} user={user ? { name: user.name, role: user.role } : null} />
     </>
   );
+  if (!user) return page;
+  return <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="new"><div className="lg:pt-10">{page}</div></AppShell>;
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AuthPanel } from "@/components/AccountForms";
+import { AppShell } from "@/components/AppShell";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -45,7 +46,8 @@ export default async function MePage({ params, searchParams }: { params: Promise
   const first = user.name.split(/\s+/)[0];
   const cap = (n: string) => n.charAt(0).toLocaleUpperCase(lang) + n.slice(1);
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:pt-12">
+    <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="home">
+    <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:pt-12 lg:px-8 lg:pt-20">
       <h1 className="display flex items-center justify-center gap-3 text-center text-4xl sm:text-5xl">
         <span aria-hidden="true" className="text-blush">♥</span>{fill(hello, { name: first })}
       </h1>
@@ -97,5 +99,6 @@ export default async function MePage({ params, searchParams }: { params: Promise
         </section>
       )}
     </div>
+    </AppShell>
   );
 }

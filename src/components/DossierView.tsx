@@ -12,7 +12,7 @@ import { roleLabel } from "@/lib/dossier";
 import { formatMad, type Locale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
-import type { DossierSummary, DossierView as View, ViewItem } from "@/lib/server/dossiers";
+import type { DossierView as View, ViewItem } from "@/lib/server/dossiers";
 
 type Bank = { holder: string; name: string; rib: string };
 type T = ReturnType<typeof v2>;
@@ -56,7 +56,7 @@ function Picture({ item, className }: { item: ViewItem; className: string }) {
   );
 }
 
-export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine = [] }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { id: string; name: string; role: string; avatarUrl: string | null } | null; accessCode?: string | null; mine?: DossierSummary[] }) {
+export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { id: string; name: string; role: string; avatarUrl: string | null } | null; accessCode?: string | null }) {
   const t = v2(locale);
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -141,9 +141,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
     : [{ id: "all", title: "", items: sorted }];
 
   return (
-    <div className={`mx-auto ${mine.length ? "max-w-6xl lg:flex lg:gap-10 lg:px-8" : "max-w-5xl"}`}>
-      {mine.length > 0 && <DossierSidebar locale={locale} current={view.code} list={mine} />}
-    <div className={`min-w-0 flex-1 px-4 pt-6 ${mine.length ? "lg:px-0" : ""} ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
+    <div className="mx-auto max-w-5xl">
+    <div className={`min-w-0 flex-1 px-4 pt-6 lg:px-8 lg:pt-10 ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
       {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -320,14 +319,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
 
       {/* ——— Barre collée en bas ——— */}
       {!open && (toPay.length > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
+        <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <p className="text-sm font-semibold">{fill(toPay.length > 1 ? t.toPayMany : t.toPay, { n: toPay.length })}</p>
             <button type="button" onClick={() => openItem(toPay[0])} className="rounded-full bg-blush px-6 py-2.5 font-bold text-ink">{t.toPayGo}</button>
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
+        <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
             <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full bg-[#1f8f4e] px-6 py-3.5 text-center font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
             {password && <p className="mt-1.5 text-center text-xs text-muted">🔐 {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
@@ -482,66 +481,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
       )}
     </div>
     </div>
-  );
-}
-
-/** Liste des dossiers de la personne : colonne à gauche sur grand écran, bande déroulante en haut sur mobile. */
-function DossierSidebar({ locale, current, list }: { locale: Locale; current: string; list: DossierSummary[] }) {
-  const t = v2(locale);
-  const cap = (n: string) => n.charAt(0).toLocaleUpperCase(locale) + n.slice(1);
-  const day = (iso: string) => new Date(iso).toLocaleDateString(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "short" });
-  return (
-    <>
-      <nav aria-label={t.sideTitle} className="sticky top-28 hidden max-h-[calc(100vh-8rem)] w-60 shrink-0 self-start overflow-y-auto pt-6 [scrollbar-width:none] lg:block [&::-webkit-scrollbar]:hidden">
-        <div className="flex items-center justify-between px-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted">{t.sideTitle}</p>
-          <Link href={`/${locale}/quiz`} title={t.sideNew} aria-label={t.sideNew} className="flex size-7 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" className="size-4"><path d="M12 5v14M5 12h14" /></svg>
-          </Link>
-        </div>
-        <ul className="mt-2 grid gap-1">
-          {list.map((d) => {
-            const on = d.code === current;
-            const first = CATEGORIES.find((c) => d.topics.includes(c.id));
-            const names = d.topics.map((id) => CATEGORIES.find((c) => c.id === id)?.name[locale]).filter(Boolean).join(", ");
-            const pct = d.total ? Math.round((d.paid / d.total) * 100) : 0;
-            return (
-              <li key={d.code}>
-                <Link href={`/${locale}/d/${d.code}`} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-2xl p-2.5 transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/60"}`}>
-                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${on ? "bg-sand" : "bg-surface/70"}`}>
-                    {first ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={`/illus/${first.id}.webp`} alt="" width={32} height={32} className="size-8" />
-                    ) : <span aria-hidden="true">🍼</span>}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className={`truncate text-[0.95rem] ${on ? "font-semibold text-ink" : "font-medium text-ink-soft"}`}>{cap(d.babyName)}</span>
-                      <span className="shrink-0 text-[0.7rem] text-muted">{day(d.createdAt)}</span>
-                    </span>
-                    <span className="block truncate text-xs text-muted">{names || (d.owner ? t.meOwner : t.meGuest)}{!d.owner && names ? ` · ${t.meGuest}` : ""}</span>
-                    <span className="mt-1.5 flex items-center gap-2">
-                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-sand"><span className="block h-full rounded-full bg-pistache" style={{ width: `${pct}%` }} /></span>
-                      <span className="text-[0.7rem] font-semibold text-muted" dir="ltr">{d.paid}/{d.total}</span>
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-      {list.length > 1 && (
-        <nav aria-label={t.sideTitle} className="flex gap-2 overflow-x-auto px-4 pt-4 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
-          {list.map((d) => (
-            <Link key={d.code} href={`/${locale}/d/${d.code}`} aria-current={d.code === current ? "page" : undefined} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm ${d.code === current ? "border-ink bg-ink font-semibold text-white" : "border-line-strong bg-surface text-ink-soft"}`}>
-              {d.babyName.charAt(0).toLocaleUpperCase(locale) + d.babyName.slice(1)} <span className="opacity-70" dir="ltr">{d.paid}/{d.total}</span>
-            </Link>
-          ))}
-          <Link href={`/${locale}/quiz`} className="shrink-0 rounded-full border border-dashed border-line-strong px-4 py-1.5 text-sm font-semibold text-ink-soft">＋</Link>
-        </nav>
-      )}
-    </>
   );
 }
 

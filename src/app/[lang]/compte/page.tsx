@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AccountForm } from "@/components/AccountForms";
+import { AppShell } from "@/components/AppShell";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -24,7 +25,8 @@ export default async function AccountPage({ params }: { params: Promise<{ lang: 
   if (!user) redirect(`/${lang}/connexion?retour=/${lang}/compte`);
   const list = await dossiersOf(user.id).catch(() => []);
   return (
-    <div className="mx-auto max-w-xl px-4 py-10">
+    <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="account">
+    <div className="mx-auto max-w-xl px-4 py-10 lg:pt-20">
       <p className="text-ink-soft">{fill(t.meHello, { name: user.name })}</p>
       <h1 className="display mt-1 text-4xl">{t.accountPage}</h1>
       {list.length === 0 && (
@@ -35,5 +37,6 @@ export default async function AccountPage({ params }: { params: Promise<{ lang: 
       )}
       <AccountForm locale={lang} user={{ id: user.id, name: user.name, email: user.email, phone: user.phone, hasPassword: user.hasPassword, avatarUrl: user.avatarUrl, role: user.role }} />
     </div>
+    </AppShell>
   );
 }
