@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AccountForm, LoginForm } from "@/components/AccountForms";
-import { PersonalLink } from "@/components/PersonalLink";
+import { AccountForm, AuthPanel } from "@/components/AccountForms";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { dossiersOf } from "@/lib/server/dossiers";
-import { currentUser, sessionToken } from "@/lib/server/session";
+import { currentUser } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
@@ -17,30 +16,25 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return { title: v2(lang).meTitlePage, robots: { index: false, follow: false } };
 }
 
-export default async function MePage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ lien?: string }> }) {
+export default async function MePage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ onglet?: string }> }) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = v2(lang);
-  const { lien } = await searchParams;
+  const { onglet: tab } = await searchParams;
   const user = await currentUser().catch(() => null);
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-md px-4 py-12 text-center">
-        <h1 className="display text-3xl">{t.meTitlePage}</h1>
-        {lien && <p role="alert" className="mt-4 font-semibold text-[#a63d2f]">{t.signinFailed}</p>}
-        <p className="mt-4 text-lg">{t.meNoAccount}</p>
-        <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-6 !text-white">{t.makeMine}</Link>
-        <div className="mt-10 rounded-[var(--radius-card)] bg-surface p-5 text-start">
-          <h2 className="text-xl font-medium tracking-tight">{t.haveAccount}</h2>
-          <p className="mt-1 text-sm text-ink-soft">{t.loginText}</p>
-          <div className="mt-4"><LoginForm locale={lang} next={`/${lang}/moi`} /></div>
+      <div className="mx-auto max-w-md px-4 py-12">
+        <h1 className="display text-center text-3xl">{t.meTitlePage}</h1>
+        <p className="mt-3 text-center text-ink-soft">{t.authNeed}</p>
+        <div className="mt-8 rounded-[var(--radius-card)] bg-surface p-5">
+          <AuthPanel locale={lang} start={tab === "connexion" ? "login" : "signup"} next={`/${lang}/moi`} />
         </div>
       </div>
     );
   }
 
-  const token = (await sessionToken())!;
   const list = await dossiersOf(user.id).catch(() => []);
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
@@ -68,8 +62,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
         </ul>
       )}
 
-      <AccountForm locale={lang} user={{ name: user.name, phone: user.phone, hasPin: user.hasPin }} />
-      <PersonalLink locale={lang} path={`/${lang}/connexion/${token}`} />
+      <AccountForm locale={lang} user={{ name: user.name, email: user.email, phone: user.phone, hasPassword: user.hasPassword }} />
     </div>
   );
 }

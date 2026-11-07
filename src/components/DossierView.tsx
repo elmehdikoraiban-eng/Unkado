@@ -6,7 +6,8 @@ import { useState, useTransition } from "react";
 import { cancelClaimAction, claimAction, receiptAction, removeItemAction, setDeliveryAction, setSharedAction } from "@/app/dossier-actions";
 import { CATEGORIES } from "@/lib/catalog";
 import { compressImage } from "@/lib/compress";
-import { roleLabel, ROLES } from "@/lib/dossier";
+import { AuthPanel } from "@/components/AccountForms";
+import { roleLabel } from "@/lib/dossier";
 import { formatMad, type Locale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -43,9 +44,8 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
   const [pending, start] = useTransition();
   const [notice, setNotice] = useState<{ id: string; text: string } | null>(null);
   const [joining, setJoining] = useState<string | null>(null);
-  const [joinName, setJoinName] = useState("");
+  const [authed, setAuthed] = useState(false);
   const [zoom, setZoom] = useState<ViewItem | null>(null);
-  const [joinRole, setJoinRole] = useState("tante");
   const [copied, setCopied] = useState(false);
   const [delivery, setDelivery] = useState({ city: view.delivery?.city ?? "", address: view.delivery?.address ?? "", phone: view.delivery?.phone ?? "" });
   const [deliverySaved, setDeliverySaved] = useState(false);
@@ -54,14 +54,14 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
   const pct = view.progress.total ? Math.round((view.progress.paid / view.progress.total) * 100) : 0;
   const bankReady = !!(bank.rib && bank.holder);
 
-  function take(item: ViewItem) {
-    if (!signedIn && joining !== item.id) {
+  function take(item: ViewItem, justSignedIn = false) {
+    if (!signedIn && !authed && !justSignedIn) {
       setJoining(item.id);
       setNotice(null);
       return;
     }
     start(async () => {
-      const res = await claimAction({ code: view.code, itemId: item.id, me: signedIn ? undefined : { name: joinName.trim(), role: joinRole } });
+      const res = await claimAction({ code: view.code, itemId: item.id });
       if (!res.ok) setNotice({ id: item.id, text: res.reason === "taken" ? t.taken : res.reason === "unavailable" ? t.unavailable : t.errorGeneric });
       else setJoining(null);
       router.refresh();
@@ -265,21 +265,14 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
 
                       {!cl && (
                         item.available ? (
-                          joining === item.id && !signedIn ? (
-                            <form onSubmit={(e) => { e.preventDefault(); take(item); }} className="grid gap-2 rounded-[var(--radius-control)] bg-sand p-3">
-                              <p className="text-sm font-semibold">{t.joinTitle}</p>
-                              <Link href={`/${locale}/connexion?retour=/${locale}/d/${view.code}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t.haveAccount}</Link>
-                              <label className="text-sm font-semibold">{t.joinName}<input required maxLength={40} value={joinName} onChange={(e) => setJoinName(e.target.value)} className={field} /></label>
-                              <label className="text-sm font-semibold">{t.joinRole}
-                                <select value={joinRole} onChange={(e) => setJoinRole(e.target.value)} className={field}>
-                                  {ROLES.map((r) => <option key={r.id} value={r.id}>{r.label[locale]}</option>)}
-                                </select>
-                              </label>
-                              <div className="flex gap-2">
-                                <button type="submit" disabled={pending || !joinName.trim()} className="btn-pill btn-sage !text-white disabled:opacity-50">{t.joinGo}</button>
-                                <button type="button" onClick={() => setJoining(null)} className="rounded-full border border-line-strong px-4 py-2 text-sm font-semibold">{t.cancel}</button>
+                          joining === item.id && !signedIn && !authed ? (
+                            <div className="rounded-[var(--radius-control)] bg-sand p-4">
+                              <div className="mb-4 flex items-start justify-between gap-3">
+                                <p className="font-semibold">{t.joinTitle}</p>
+                                <button type="button" onClick={() => setJoining(null)} className="shrink-0 text-sm text-muted underline-offset-4 hover:underline">{t.cancel}</button>
                               </div>
-                            </form>
+                              <AuthPanel locale={locale} onDone={() => { setAuthed(true); setJoining(null); take(item, true); }} />
+                            </div>
                           ) : (
                             <div className="flex flex-wrap items-center gap-3">
                               {view.shared || view.isOwner ? (

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LoginForm } from "@/components/AccountForms";
+import { AuthPanel } from "@/components/AccountForms";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -33,8 +33,7 @@ export default async function LoginPage({ params, searchParams }: { params: Prom
         </>
       ) : (
         <>
-          <p className="mt-3 text-ink-soft">{t.loginText}</p>
-          <div className="mt-6"><LoginForm locale={lang} next={next} /></div>
+          <div className="mt-6 rounded-[var(--radius-card)] bg-surface p-5"><AuthPanel locale={lang} start="login" next={next} /></div>
         </>
       )}
     </div>

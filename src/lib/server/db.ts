@@ -102,6 +102,11 @@ const SCHEMA = [
     user_id uuid not null references mn_users (id) on delete cascade,
     created_at timestamptz not null default now()
   )`,
+  // Comptes classiques : email + mot de passe.
+  `alter table mn_users add column if not exists email text`,
+  `alter table mn_users add column if not exists password_hash text`,
+  `create unique index if not exists mn_users_email on mn_users (lower(email)) where email is not null`,
+  `create unique index if not exists mn_users_phone_password on mn_users (phone) where password_hash is not null`,
   // Photos des produits envoyées depuis l'admin (gardées à part pour ne pas alourdir la liste des produits).
   `create table if not exists mn_product_photos (
     product_id text primary key references mn_products (id) on delete cascade,

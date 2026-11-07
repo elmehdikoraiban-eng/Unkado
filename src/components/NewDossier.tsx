@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { createDossierAction } from "@/app/dossier-actions";
+import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES, type CategoryId } from "@/lib/catalog";
 import { isParent, questionsFor, ROLES } from "@/lib/dossier";
 import type { Locale } from "@/lib/i18n/locales";
@@ -27,10 +28,8 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
   const [babyUnknown, setBabyUnknown] = useState(false);
   const [topics, setTopics] = useState<CategoryId[]>([]);
   const [answers, setAnswers] = useState<Partial<Record<QuestionId, string>>>({});
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [joined, setJoined] = useState(false);
   const [pending, start] = useTransition();
 
   const steps: Step[] = useMemo(
@@ -59,10 +58,9 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
         babyName: (babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
-        me: user ? undefined : { name: name.trim(), phone: phone.trim(), pin: phone.trim() ? pin : undefined },
       });
       if (res.ok) router.push(`/${locale}/d/${res.code}`);
-      else setError(res.reason === "unavailable" ? t.errorDb : res.reason === "pin" ? t.pinRequired : res.reason === "phoneTaken" ? t.phoneTaken : t.errorGeneric);
+      else setError(res.reason === "unavailable" ? t.errorDb : res.reason === "noname" ? t.authNeed : t.errorGeneric);
     });
   }
 
@@ -171,37 +169,25 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
         })()}
 
         {step.kind === "me" && (
-          <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
-            {user ? (
-              <p className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{fill(t.meAlready, { name: user.name })}</p>
+          <div>
+            {user || joined ? (
+              <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
+                {user && <p className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{fill(t.meAlready, { name: user.name })}</p>}
+                <button type="submit" disabled={pending} className="btn-pill btn-sage mt-8 w-full !text-white disabled:opacity-50">
+                  {pending ? t.creating : t.create}
+                </button>
+              </form>
             ) : (
               <>
                 <h2 className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.meTitle}</h2>
                 <p className="mt-2 text-ink-soft">{t.meHelp}</p>
-                <label className="mt-6 block text-sm font-semibold">
-                  {t.meName}
-                  <input required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" className="mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3 text-lg font-normal" />
-                </label>
-                <label className="mt-4 block text-sm font-semibold">
-                  {t.mePhone}
-                  <input type="tel" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" dir="ltr" className="mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3 text-lg font-normal" />
-                  <span className="mt-1 block font-normal text-muted">{t.mePhoneHint}</span>
-                </label>
-                {phone.trim() && (
-                  <label className="mt-4 block text-sm font-semibold">
-                    {t.pinCreate}
-                    <input required inputMode="numeric" pattern="\d{4}" maxLength={4} dir="ltr" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} className="mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3 text-lg font-normal tracking-[0.5em]" />
-                    <span className="mt-1 block font-normal text-muted">{t.pinHint}</span>
-                  </label>
-                )}
-                <a href={`/${locale}/connexion?retour=/${locale}/quiz`} className="mt-4 inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">{t.haveAccount}</a>
+                <div className="mt-6">
+                  {pending ? <p className="py-8 text-center font-semibold text-ink-soft">{t.creating}</p> : <AuthPanel locale={locale} role={role} onDone={() => { setJoined(true); submit(); }} />}
+                </div>
               </>
             )}
-            <button type="submit" disabled={pending || (!user && (!name.trim() || (!!phone.trim() && pin.length !== 4)))} className="btn-pill btn-sage mt-8 w-full !text-white disabled:opacity-50">
-              {pending ? t.creating : t.create}
-            </button>
             {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#a63d2f]">{error}</p>}
-          </form>
+          </div>
         )}
       </div>
     </div>

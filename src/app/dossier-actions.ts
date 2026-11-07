@@ -8,17 +8,17 @@ import { LOCALES } from "@/lib/i18n/locales";
 import { QUESTIONS } from "@/lib/quiz";
 import { db } from "@/lib/server/db";
 import { attachReceipt, cancelClaim, claimItem, createDossier, linesFor, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
-import { createUser, currentUser, loginWithPhone, normalizePhone, phoneTaken, PIN_RE, signOut, updateAccount } from "@/lib/server/session";
+import { createUser, currentUser, loginWithPassword, normalizeEmail, normalizePhone, PASSWORD_MIN, signOut, taken, updateAccount } from "@/lib/server/session";
 
 const Name = z.string().trim().min(1).max(40);
+const Email = z.string().trim().max(120).transform(normalizeEmail).pipe(z.string().email());
 const Phone = z
   .string()
   .trim()
   .max(24)
   .transform(normalizePhone)
-  .refine((v) => v === "" || (v.length >= 9 && v.length <= 15))
-  .optional();
-const Pin = z.string().regex(PIN_RE).optional();
+  .refine((v) => v.length >= 9 && v.length <= 15);
+const Password = z.string().min(PASSWORD_MIN).max(100);
 const Code = z.string().regex(/^[a-z2-9]{8}$/);
 const Uuid = z.string().uuid();
 
@@ -34,27 +34,17 @@ const CreateInput = z.object({
   babyName: Name,
   topics: z.array(z.enum(TOPIC_IDS as [string, ...string[]])).min(1).max(TOPIC_IDS.length),
   answers: z.object(answerShape).strict(),
-  me: z.object({ name: Name, phone: Phone, pin: Pin }).optional(),
 });
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
-
-async function ensureUser(me: { name: string; phone?: string; pin?: string } | undefined, role: string) {
-  const existing = await currentUser();
-  if (existing) return existing;
-  if (!me) return null;
-  return createUser({ name: me.name, role, phone: me.phone || null, pin: me.pin || null });
-}
 
 export async function createDossierAction(input: unknown): Promise<ActionResult<{ code: string }>> {
   const parsed = CreateInput.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid" };
   const sql = await db().catch(() => null);
   if (!sql) return { ok: false, reason: "unavailable" };
-  const { lang, role, shared, babyName, topics, answers, me } = parsed.data;
-  if (me?.phone && !me.pin) return { ok: false, reason: "pin" };
-  if (me?.phone && !(await currentUser()) && (await phoneTaken(me.phone))) return { ok: false, reason: "phoneTaken" };
-  const user = await ensureUser(me, role);
+  const { lang, shared, babyName, topics, answers } = parsed.data;
+  const user = await currentUser();
   if (!user) return { ok: false, reason: "noname" };
   const full = completeAnswers(answers, topics as CategoryId[]);
   const lines = linesFor(topics as CategoryId[], full);
@@ -67,18 +57,14 @@ export async function createDossierAction(input: unknown): Promise<ActionResult<
   }
 }
 
-const ClaimInput = z.object({
-  code: Code,
-  itemId: Uuid,
-  me: z.object({ name: Name, role: z.enum(ROLE_IDS as [string, ...string[]]) }).optional(),
-});
+const ClaimInput = z.object({ code: Code, itemId: Uuid });
 
 export async function claimAction(input: unknown): Promise<ActionResult> {
   const parsed = ClaimInput.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid" };
-  const { code, itemId, me } = parsed.data;
+  const { code, itemId } = parsed.data;
   try {
-    const user = await ensureUser(me && { name: me.name }, me?.role ?? "autre");
+    const user = await currentUser();
     if (!user) return { ok: false, reason: "noname" };
     const res = await claimItem(code, itemId, user.id);
     revalidatePath(`/[lang]/d/${code}`, "page");
@@ -152,13 +138,39 @@ export async function setDeliveryAction(input: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
-// ——— Connexion par téléphone + code ———
+// ——— Compte : inscription, connexion, modification ———
+
+const SignupInput = z.object({
+  name: z.string().trim().min(2).max(40),
+  email: Email,
+  phone: Phone,
+  password: Password,
+  role: z.enum(ROLE_IDS as [string, ...string[]]),
+});
+
+/** Les deux mots de passe sont comparés dans le navigateur ; ici on vérifie le reste. */
+export async function signupAction(input: unknown): Promise<ActionResult> {
+  const parsed = SignupInput.safeParse(input);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    return { ok: false, reason: field === "email" ? "email" : field === "phone" ? "phone" : field === "password" ? "short" : "invalid" };
+  }
+  try {
+    const clash = await taken(parsed.data);
+    if (clash) return { ok: false, reason: clash === "email" ? "emailTaken" : "phoneTaken" };
+    await createUser(parsed.data);
+    return { ok: true };
+  } catch (e) {
+    console.error("signup", e);
+    return { ok: false, reason: "error" };
+  }
+}
 
 export async function loginAction(input: unknown): Promise<ActionResult> {
-  const parsed = z.object({ phone: z.string().max(24), pin: z.string().max(4) }).safeParse(input);
+  const parsed = z.object({ identifier: z.string().trim().min(3).max(120), password: z.string().min(1).max(100) }).safeParse(input);
   if (!parsed.success) return { ok: false, reason: "wrong" };
   try {
-    const res = await loginWithPhone(parsed.data.phone, parsed.data.pin);
+    const res = await loginWithPassword(parsed.data.identifier, parsed.data.password);
     return res.ok ? { ok: true } : { ok: false, reason: res.reason };
   } catch {
     return { ok: false, reason: "error" };
@@ -170,18 +182,21 @@ export async function logoutAction(): Promise<ActionResult> {
   return { ok: true };
 }
 
-const AccountInput = z.object({ name: Name, phone: Phone, pin: z.union([z.literal(""), z.string().regex(PIN_RE)]) });
+const AccountInput = z.object({ name: z.string().trim().min(2).max(40), email: Email, phone: Phone, password: z.union([z.literal(""), Password]) });
 
 export async function updateAccountAction(input: unknown): Promise<ActionResult> {
   const parsed = AccountInput.safeParse(input);
-  if (!parsed.success) return { ok: false, reason: "invalid" };
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    return { ok: false, reason: field === "email" ? "email" : field === "phone" ? "phone" : field === "password" ? "short" : "invalid" };
+  }
   const user = await currentUser();
   if (!user) return { ok: false, reason: "noname" };
-  const { name, phone = "", pin } = parsed.data;
-  if (phone && !pin && !user.hasPin) return { ok: false, reason: "pin" };
-  if (phone && phone !== user.phone && !pin) return { ok: false, reason: "pin" };
-  if (phone && (await phoneTaken(phone, user.id))) return { ok: false, reason: "phoneTaken" };
-  await updateAccount(user.id, { name, phone, pin: pin || null });
+  const { name, email, phone, password } = parsed.data;
+  if (!password && !user.hasPassword) return { ok: false, reason: "passwordRequired" };
+  const clash = await taken({ email, phone }, user.id);
+  if (clash) return { ok: false, reason: clash === "email" ? "emailTaken" : "phoneTaken" };
+  await updateAccount(user.id, { name, email, phone, password: password || null });
   revalidatePath("/[lang]/moi", "page");
   return { ok: true };
 }
