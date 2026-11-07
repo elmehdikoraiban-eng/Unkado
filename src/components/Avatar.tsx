@@ -16,7 +16,19 @@ export const roleImage = (role?: string | null, seed?: string | null) => {
   return `/avatars/${role}-${(h % 10) + 1}.webp`;
 };
 
-export function Avatar({ name, url, role, seed, className = "size-9 text-xs" }: { name: string; url: string | null; role?: string | null; seed?: string | null; className?: string }) {
+/** Avatar, avec une petite étoile quand la personne a créé la liste. */
+export function Avatar({ star, starLabel, ...rest }: { name: string; url: string | null; role?: string | null; seed?: string | null; className?: string; star?: boolean; starLabel?: string }) {
+  if (!star) return <AvatarImage {...rest} />;
+  const big = /size-(1[6-9]|2\d)/.test(rest.className ?? "");
+  return (
+    <span className="relative inline-flex shrink-0" title={starLabel}>
+      <AvatarImage {...rest} />
+      <span aria-label={starLabel} role="img" className={`absolute -end-1 -top-1 flex items-center justify-center rounded-full bg-[#f2c94c] text-white shadow ring-2 ring-surface ${big ? "size-7 text-sm" : "size-4 text-[0.55rem]"}`}>★</span>
+    </span>
+  );
+}
+
+function AvatarImage({ name, url, role, seed, className = "size-9 text-xs" }: { name: string; url: string | null; role?: string | null; seed?: string | null; className?: string }) {
   url = url ?? roleImage(role, seed);
   const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return url ? (

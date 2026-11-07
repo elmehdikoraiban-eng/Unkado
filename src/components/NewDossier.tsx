@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
-import { createDossierAction } from "@/app/dossier-actions";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { createDossierAction, previewProductsAction } from "@/app/dossier-actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES, type CategoryId } from "@/lib/catalog";
 import { isParent, questionsFor, ROLES } from "@/lib/dossier";
-import type { Locale } from "@/lib/i18n/locales";
+import { formatMad, type Locale } from "@/lib/i18n/locales";
+import type { PreviewProduct } from "@/lib/server/dossiers";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { QUESTIONS, type QuestionId } from "@/lib/quiz";
@@ -14,7 +15,7 @@ import { QUESTIONS, type QuestionId } from "@/lib/quiz";
 const FEMALE: string[] = ["maman", "grand-mere", "tante", "soeur", "amie"];
 const MALE: string[] = ["papa", "grand-pere", "oncle", "frere", "amie"];
 
-type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "me" };
+type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
 const choice = (selected: boolean) =>
   `flex w-full items-center gap-4 rounded-[var(--radius-control)] border-2 px-4 py-4 text-start transition ${
@@ -36,6 +37,9 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
   const [error, setError] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
   const [pending, start] = useTransition();
+  const [products, setProducts] = useState<PreviewProduct[] | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [loadingProducts, setLoadingProducts] = useState(false);
 
   const steps: Step[] = useMemo(
     () => [
@@ -44,7 +48,9 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
       { kind: "baby" },
       { kind: "topics" },
       ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
-      { kind: "me" },
+      { kind: "products" as const },
+      // Déjà connecté : on crée la liste directement depuis le choix des produits.
+      ...(user ? [] : [{ kind: "me" as const }]),
     ],
     [topics, user],
   );
@@ -52,6 +58,25 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
   const parent = role ? isParent(role) : true;
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const go = () => setIndex((i) => Math.min(i + 1, steps.length - 1));
+  const productsKey = JSON.stringify([topics, answers]);
+  useEffect(() => {
+    if (step.kind !== "products") return;
+    let alive = true;
+    setLoadingProducts(true);
+    previewProductsAction({ topics, answers })
+      .then((r) => {
+        if (!alive) return;
+        if (r.ok) {
+          setProducts(r.products);
+          // Les indispensables sont cochés d'avance, le reste au choix.
+          setPicked(new Set(r.products.filter((p) => p.must).map((p) => p.id)));
+        } else setError(t.errorDb);
+      })
+      .catch(() => alive && setError(t.errorGeneric))
+      .finally(() => alive && setLoadingProducts(false));
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step.kind, productsKey]);
 
   function submit() {
     setError(null);
@@ -63,6 +88,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
         babyName: (babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
+        products: [...picked],
       });
       if (res.ok) router.push(`/${locale}/d/${res.code}`);
       else setError(res.reason === "unavailable" ? t.errorDb : res.reason === "noname" ? t.authNeed : t.errorGeneric);
@@ -180,6 +206,59 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
             </fieldset>
           );
         })()}
+
+        {step.kind === "products" && (
+          <div>
+            <h2 className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.pickTitle}</h2>
+            <p className="mt-2 text-ink-soft">{t.pickHelp}</p>
+            {loadingProducts || !products ? (
+              <p className="py-10 text-center text-muted">{t.pickLoading}</p>
+            ) : (
+              <>
+                {CATEGORIES.filter((c) => products.some((p) => p.category === c.id)).map((c) => (
+                  <section key={c.id} className="mt-6">
+                    {topics.length > 1 && <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-muted">{c.name[locale]}</h3>}
+                    <ul className="grid gap-2">
+                      {products.filter((p) => p.category === c.id).map((p) => {
+                        const on = picked.has(p.id);
+                        return (
+                          <li key={p.id}>
+                            <label className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border-2 p-2.5 pe-4 transition ${on ? "border-brand bg-brand-soft/40" : "border-line bg-surface hover:border-line-strong"}`}>
+                              <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="sr-only" />
+                              <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand text-2xl">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                {p.image ? <img src={p.image} alt="" className="size-full object-cover" /> : <span aria-hidden="true">{p.emoji}</span>}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
+                                <span className="mt-0.5 flex items-center gap-2 text-sm text-muted">
+                                  {formatMad(p.price * p.qty, locale)}
+                                  {p.must && <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-ink-soft">{t.pickMust}</span>}
+                                </span>
+                              </span>
+                              <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold ${on ? "border-brand bg-brand text-white" : "border-line-strong"}`}>{on ? "✓" : ""}</span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+                <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
+                  <button
+                    type="button"
+                    disabled={picked.size === 0 || pending}
+                    onClick={() => (user ? submit() : go())}
+                    className="btn-pill btn-sage w-full !text-white disabled:opacity-50"
+                  >
+                    {pending ? t.creating : picked.size === 0 ? t.pickNone : fill(picked.size > 1 ? t.pickGoMany : t.pickGo, { n: picked.size })}
+                  </button>
+                  {error && <p role="alert" className="mt-2 text-sm font-semibold text-[#a63d2f]">{error}</p>}
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         {step.kind === "me" && (
           <div>

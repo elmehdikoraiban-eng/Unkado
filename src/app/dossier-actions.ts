@@ -8,7 +8,7 @@ import { LOCALES } from "@/lib/i18n/locales";
 import { QUESTIONS } from "@/lib/quiz";
 import { accessState, resetAccessCode, unlockDossier } from "@/lib/server/access";
 import { db } from "@/lib/server/db";
-import { deleteDossier, attachReceipt, cancelClaim, claimItem, createDossier, linesFor, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
+import { deleteDossier, previewProducts, type PreviewProduct, attachReceipt, cancelClaim, claimItem, createDossier, linesFor, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
 import { createUser, currentUser, loginWithPassword, normalizeEmail, normalizePhone, PASSWORD_MIN, setAvatar, signOut, taken, updateAccount } from "@/lib/server/session";
 
 const Name = z.string().trim().min(1).max(40);
@@ -35,9 +35,23 @@ const CreateInput = z.object({
   babyName: Name,
   topics: z.array(z.enum(TOPIC_IDS as [string, ...string[]])).min(1).max(TOPIC_IDS.length),
   answers: z.object(answerShape).strict(),
+  products: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(200).optional(),
 });
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
+
+const PreviewInput = z.object({ topics: CreateInput.shape.topics, answers: CreateInput.shape.answers });
+
+export async function previewProductsAction(input: unknown): Promise<ActionResult<{ products: PreviewProduct[] }>> {
+  const parsed = PreviewInput.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  try {
+    return { ok: true, products: await previewProducts(parsed.data.topics as CategoryId[], parsed.data.answers) };
+  } catch (e) {
+    console.error("previewProducts", e);
+    return { ok: false, reason: "unavailable" };
+  }
+}
 
 export async function createDossierAction(input: unknown): Promise<ActionResult<{ code: string }>> {
   const parsed = CreateInput.safeParse(input);
@@ -48,7 +62,10 @@ export async function createDossierAction(input: unknown): Promise<ActionResult<
   const user = await currentUser();
   if (!user) return { ok: false, reason: "noname" };
   const full = completeAnswers(answers, topics as CategoryId[]);
-  const lines = linesFor(topics as CategoryId[], full);
+  // La maman a choisi ses produits : on ne garde que ceux-là (toujours parmi les produits proposés).
+  const chosen = parsed.data.products ? new Set(parsed.data.products) : null;
+  const lines = linesFor(topics as CategoryId[], full).filter((l) => !chosen || chosen.has(l.productId));
+  if (!lines.length) return { ok: false, reason: "noproducts" };
   try {
     const code = await createDossier({ ownerId: user.id, babyName, shared, lang, topics: topics as CategoryId[], answers: full, lines });
     return { ok: true, code };

@@ -178,7 +178,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
         </div>
         {view.shared && view.members.length > 0 && (
           <div className="flex -space-x-2 rtl:space-x-reverse" title={view.members.map((m) => `${m.name} · ${roleLabel(m.role)?.[locale] ?? ""}`).join(", ")}>
-            {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} role={m.role} seed={m.id} className="size-8 text-[0.65rem]" />)}
+            {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} role={m.role} seed={m.id} className="size-8 text-[0.65rem]" star={m.id === view.owner.id} starLabel={t.ownerStar} />)}
             {view.members.length > 5 && <span className="flex size-8 items-center justify-center rounded-full border-2 border-surface bg-sand text-[0.65rem] font-bold text-ink-soft">+{view.members.length - 5}</span>}
           </div>
         )}
@@ -278,7 +278,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
                         )}
                         {bought && cl && (
                           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center">
-                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} seed={cl.byId} className="size-20 text-xl shadow-md sm:size-24" />
+                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} seed={cl.byId} star={cl.byId === view.owner.id} starLabel={t.ownerStar} className="size-20 text-xl shadow-md sm:size-24" />
                           </span>
                         )}
                         {soldOut && <span className="absolute start-2 top-2 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-bold text-muted">⏳ {t.soon}</span>}
@@ -489,7 +489,7 @@ function DossierSidebar({ locale, current, list }: { locale: Locale; current: st
   const day = (iso: string) => new Date(iso).toLocaleDateString(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "short" });
   return (
     <>
-      <nav aria-label={t.sideTitle} className="sticky top-28 hidden max-h-[calc(100vh-8rem)] w-60 shrink-0 self-start overflow-y-auto pt-6 lg:block">
+      <nav aria-label={t.sideTitle} className="sticky top-28 hidden max-h-[calc(100vh-8rem)] w-60 shrink-0 self-start overflow-y-auto pt-6 [scrollbar-width:none] lg:block [&::-webkit-scrollbar]:hidden">
         <div className="flex items-center justify-between px-3">
           <p className="text-xs font-bold uppercase tracking-wider text-muted">{t.sideTitle}</p>
           <Link href={`/${locale}/quiz`} title={t.sideNew} aria-label={t.sideNew} className="flex size-7 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink">

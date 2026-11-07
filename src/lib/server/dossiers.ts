@@ -147,6 +147,26 @@ export async function createDossier(input: {
 
 type Line = { productId: string; qty: number };
 
+export type PreviewProduct = { id: string; category: CategoryId; emoji: string; name: Text; price: number; qty: number; image: string | null; must: boolean };
+
+/** Produits proposés pour ces sujets, avec les prix et photos du catalogue vendu, pour que la maman choisisse. */
+export async function previewProducts(topics: CategoryId[], answers: object): Promise<PreviewProduct[]> {
+  const full = completeAnswers(answers as Partial<Answers>, topics);
+  const lines = buildList(full, "confort").lines.filter((l) => topics.includes(l.category));
+  if (!lines.length) return [];
+  const sql = await sqlOrThrow();
+  let rows = (await sql`select id, emoji, name, price, image_url from mn_products where active and id = any(${lines.map((l) => l.id)})`) as Array<{ id: string; emoji: string; name: Text; price: number; image_url: string | null }>;
+  if (!rows.length) {
+    await seedProducts(sql);
+    rows = (await sql`select id, emoji, name, price, image_url from mn_products where active and id = any(${lines.map((l) => l.id)})`) as typeof rows;
+  }
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return lines.flatMap((l) => {
+    const p = byId.get(l.id);
+    return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" }] : [];
+  });
+}
+
 /** Liste conseillée pour ces sujets et ces réponses (prix « confort »). */
 export function linesFor(topics: CategoryId[], answers: object): Line[] {
   const full = completeAnswers(answers as Partial<Answers>, topics);
@@ -222,7 +242,7 @@ export type DossierView = {
   status: DossierStatus;
   topics: CategoryId[];
   isOwner: boolean;
-  owner: { name: string; role: string };
+  owner: { id: string; name: string; role: string };
   items: ViewItem[];
   members: Array<{ id: string; name: string; role: string; allPaid: boolean; count: number; avatar: string | null }>;
   progress: { paid: number; total: number };
@@ -317,7 +337,7 @@ export async function fetchDossier(code: string, viewerId: string | null): Promi
     status: d.status,
     topics: d.topics,
     isOwner,
-    owner: { name: d.owner_name, role: d.owner_role },
+    owner: { id: d.owner_id, name: d.owner_name, role: d.owner_role },
     items,
     members: [...byMember.values()],
     progress: { paid: items.filter((i) => i.claim?.status === "paid").length, total: items.length },
