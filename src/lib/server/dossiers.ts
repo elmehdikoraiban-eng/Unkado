@@ -3,7 +3,10 @@ import { randomInt } from "node:crypto";
 import type { CategoryId } from "@/lib/catalog";
 import type { ClaimStatus, DossierStatus } from "@/lib/dossier";
 import type { Text } from "@/lib/i18n/locales";
-import { db } from "@/lib/server/db";
+import { completeAnswers } from "@/lib/dossier";
+import { buildList } from "@/lib/engine";
+import type { Answers } from "@/lib/quiz";
+import { db, seedProducts } from "@/lib/server/db";
 import { newCode } from "@/lib/server/registry";
 
 type Sql = NonNullable<Awaited<ReturnType<typeof db>>>;
@@ -112,14 +115,53 @@ export async function createDossier(input: {
       on conflict (code) do nothing returning id`) as Array<{ id: string }>;
     const id = rows[0]?.id;
     if (!id) continue;
-    for (const l of input.lines) {
-      await sql`insert into mn_dossier_items (dossier_id, product_id, qty)
-                select ${id}, id, ${l.qty} from mn_products where id = ${l.productId} and active
-                on conflict do nothing`;
-    }
+    await addLines(sql, id, input.lines);
     return code;
   }
   throw new Error("code collision");
+}
+
+type Line = { productId: string; qty: number };
+
+/** Liste conseillée pour ces sujets et ces réponses (prix « confort »). */
+export function linesFor(topics: CategoryId[], answers: object): Line[] {
+  const full = completeAnswers(answers as Partial<Answers>, topics);
+  return buildList(full, "confort").lines.filter((l) => topics.includes(l.category)).map((l) => ({ productId: l.id, qty: l.qty }));
+}
+
+/**
+ * Ajoute les articles au dossier en une seule requête. Si le catalogue vendu est vide
+ * (préparation de la base interrompue), on le remplit puis on réessaie.
+ */
+async function addLines(sql: Sql, dossierId: string, lines: Line[]): Promise<number> {
+  if (!lines.length) return 0;
+  const insert = async () =>
+    ((await sql.query(
+      `insert into mn_dossier_items (dossier_id, product_id, qty)
+       select $1::uuid, p.id, x.qty
+       from jsonb_to_recordset($2::jsonb) as x(product_id text, qty int)
+       join mn_products p on p.id = x.product_id and p.active
+       on conflict do nothing
+       returning id`,
+      [dossierId, JSON.stringify(lines.map((l) => ({ product_id: l.productId, qty: l.qty })))],
+    )) as unknown[]).length;
+  const n = await insert();
+  if (n > 0) return n;
+  const count = (await sql.query(`select count(*)::int as n from mn_products`)) as Array<{ n: number }>;
+  if ((count[0]?.n ?? 0) > 0) return 0;
+  await seedProducts(sql);
+  return insert();
+}
+
+/** Dossier resté vide : on le remplit à nouveau à partir de ses sujets et réponses. Réservé à la personne qui l'a créé. */
+export async function refillIfEmpty(code: string, ownerId: string): Promise<boolean> {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`select d.id, d.topics, d.answers from mn_dossiers d
+    where d.code = ${code} and d.owner_id = ${ownerId}
+      and not exists (select 1 from mn_dossier_items i where i.dossier_id = d.id)`) as Array<{ id: string; topics: CategoryId[]; answers: object }>;
+  const d = rows[0];
+  if (!d) return false;
+  return (await addLines(sql, d.id, linesFor(d.topics ?? [], d.answers ?? {}))) > 0;
 }
 
 export type ViewItem = {

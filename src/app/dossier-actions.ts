@@ -4,11 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { CategoryId } from "@/lib/catalog";
 import { completeAnswers, ROLE_IDS, TOPIC_IDS } from "@/lib/dossier";
-import { buildList } from "@/lib/engine";
 import { LOCALES } from "@/lib/i18n/locales";
 import { QUESTIONS } from "@/lib/quiz";
 import { db } from "@/lib/server/db";
-import { attachReceipt, cancelClaim, claimItem, createDossier, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
+import { attachReceipt, cancelClaim, claimItem, createDossier, linesFor, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
 import { createUser, currentUser, loginWithPhone, normalizePhone, phoneTaken, PIN_RE, signOut, updateAccount } from "@/lib/server/session";
 
 const Name = z.string().trim().min(1).max(40);
@@ -58,12 +57,12 @@ export async function createDossierAction(input: unknown): Promise<ActionResult<
   const user = await ensureUser(me, role);
   if (!user) return { ok: false, reason: "noname" };
   const full = completeAnswers(answers, topics as CategoryId[]);
-  const list = buildList(full, "confort");
-  const lines = list.lines.filter((l) => topics.includes(l.category)).map((l) => ({ productId: l.id, qty: l.qty }));
+  const lines = linesFor(topics as CategoryId[], full);
   try {
     const code = await createDossier({ ownerId: user.id, babyName, shared, lang, topics: topics as CategoryId[], answers: full, lines });
     return { ok: true, code };
-  } catch {
+  } catch (e) {
+    console.error("createDossier", e);
     return { ok: false, reason: "error" };
   }
 }

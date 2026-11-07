@@ -5,7 +5,7 @@ import { DossierView } from "@/components/DossierView";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
-import { fetchDossier, getSettings } from "@/lib/server/dossiers";
+import { fetchDossier, getSettings, refillIfEmpty } from "@/lib/server/dossiers";
 import { currentUser } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,10 @@ export default async function DossierPage({ params }: Props) {
   if (!isLocale(lang)) notFound();
   const t = v2(lang);
   const user = await currentUser();
-  const view = await fetchDossier(code, user?.id ?? null).catch(() => null);
+  let view = await fetchDossier(code, user?.id ?? null).catch(() => null);
+  if (view && view !== "private" && view.isOwner && view.items.length === 0 && user) {
+    if (await refillIfEmpty(code, user.id).catch(() => false)) view = await fetchDossier(code, user.id).catch(() => null);
+  }
   if (!view || view === "private") {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
