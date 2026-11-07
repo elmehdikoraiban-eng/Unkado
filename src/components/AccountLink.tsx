@@ -17,6 +17,11 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
   useEffect(() => {
     const check = () => setSignedIn(document.cookie.split("; ").some((c) => c === "mn_in=1"));
     check();
+    // Le repère peut manquer (session plus ancienne) ou être périmé : on demande au serveur une fois.
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { signedIn: boolean }) => setSignedIn(d.signedIn))
+      .catch(() => {});
     window.addEventListener("mn-auth", check);
     return () => window.removeEventListener("mn-auth", check);
   }, [pathname]);
