@@ -25,21 +25,21 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   return (
     <>
       {/* Hero : la question qui parle à la maman, un seul bouton, et la main de bébé qui vient le chercher. */}
-      <section className="relative overflow-hidden bg-[#f4f1ec]">
+      <section className="relative overflow-hidden bg-[#f4efe7]">
         <div className="relative z-10 mx-auto max-w-4xl px-4 pt-14 text-center sm:pt-24">
           <h1 className="display mx-auto whitespace-pre-line text-[2.5rem] text-ink sm:text-6xl lg:text-7xl">{h.heroTitle[lang]}</h1>
           <p className="mx-auto mt-5 whitespace-pre-line text-lg text-ink-soft sm:text-xl">{h.heroText[lang]}</p>
           <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-7 !text-white">{h.heroCta[lang]}</Link>
         </div>
-        {/* Le bout du doigt (58 % de la largeur de la photo) tombe pile au centre de l'écran, sous le bouton. */}
-        <div className="relative -ms-[43.3vw] -mt-[calc(18.8vw+18px)] aspect-[1792/680] w-[160vw] sm:ms-0 sm:-mt-[calc(10.1vw+22px)] sm:w-[86vw]">
+        {/* Le bout du doigt (59 % de la largeur de la photo) tombe pile au centre de l'écran, sous le bouton. */}
+        <div className="relative -ms-[50.6vw] -mt-[calc(8.1vw+18px)] aspect-[2200/640] w-[170vw] [mask-image:linear-gradient(to_bottom,transparent,black_10%)] sm:ms-0 sm:-mt-[calc(4vw+22px)] sm:w-[84.5vw]">
           <Image
             src="/hero-bebe.webp"
             alt={h.heroAlt[lang]}
             fill
             priority
             unoptimized
-            sizes="160vw"
+            sizes="170vw"
             className="object-cover rtl:-scale-x-100"
           />
         </div>
