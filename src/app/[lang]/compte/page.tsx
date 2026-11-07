@@ -25,10 +25,11 @@ export default async function AccountPage({ params }: { params: Promise<{ lang: 
   if (!user) redirect(`/${lang}/connexion?retour=/${lang}/compte`);
   const list = await dossiersOf(user.id).catch(() => []);
   return (
-    <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="account">
+    <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="account" title={t.accountPage}>
     <div className="mx-auto max-w-xl px-4 py-10 lg:pt-4">
-      <p className="text-ink-soft">{fill(t.meHello, { name: user.name })}</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t.accountPage}</h1>
+      {/* Sur ordinateur, le titre est dans la barre du haut ; ici, seulement sur mobile (et pour les lecteurs d'écran). */}
+      <p className="text-ink-soft lg:hidden">{fill(t.meHello, { name: user.name })}</p>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight lg:sr-only">{t.accountPage}</h1>
       {list.length === 0 && (
         <div className="mt-6 rounded-[var(--radius-card)] bg-surface p-5">
           <p>{t.meEmpty}</p>

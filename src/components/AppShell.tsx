@@ -12,7 +12,7 @@ type ShellUser = { id: string; name: string; role: string; avatarUrl: string | n
  * Pages de l'espace (et l'accueil pour les visiteurs, avec user = null) : une barre fixe à gauche (comme Claude) avec les listes,
  * et le compte en bas. L'en-tête et le pied de page du site sont masqués sur ces pages.
  */
-export async function AppShell({ locale, user, active, current, topLeft, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; children: React.ReactNode }) {
+export async function AppShell({ locale, user, active, current, topLeft, title, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; title?: string; children: React.ReactNode }) {
   const lists = user ? await dossiersOf(user.id).catch(() => []) : [];
   const collapsed = (await cookies()).get("mn_side")?.value === "0";
   // La salutation prend la place du logo, en haut de la barre de gauche.
@@ -27,7 +27,7 @@ export async function AppShell({ locale, user, active, current, topLeft, childre
     <div data-app-shell="" data-side={collapsed ? "closed" : "open"} className="group/shell lg:flex" style={{ "--side-w": collapsed ? "4.25rem" : "17rem" } as React.CSSProperties}>
       <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} guides={guides} />
       <div className="min-w-0 flex-1">
-        <TopBar locale={locale} user={user} active={active} left={topLeft} greeting={greeting} />
+        <TopBar locale={locale} user={user} active={active} left={topLeft} title={title} greeting={greeting} />
         {children}
       </div>
     </div>

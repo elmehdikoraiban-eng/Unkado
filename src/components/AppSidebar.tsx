@@ -259,13 +259,18 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 }
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
-export function TopBar({ locale, user, active, left, greeting }: { locale: Locale; user: User | null; active: Props["active"]; left?: React.ReactNode; greeting: string }) {
+export function TopBar({ locale, user, active, left, title, greeting }: { locale: Locale; user: User | null; active: Props["active"]; left?: React.ReactNode; title?: string; greeting: string }) {
   return (
     <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
       <div className="me-auto flex min-w-0 items-center gap-4 truncate">
         <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Brand user={user} greeting={greeting} /></Link>
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
-        <MoroccoClock locale={locale} />
+        {/* Sur une page avec un titre (ex. Mon compte), le titre prend la place de l'heure, même style. */}
+        {title ? (
+          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted"><Icon name={active === "account" ? "user" : "home"} className="size-4" />{title}</span>
+        ) : (
+          <MoroccoClock locale={locale} />
+        )}
         {left}
       </div>
       {user ? (
