@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { logoutAction, pinDossierAction } from "@/app/dossier-actions";
 import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon } from "@/components/Icon";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { CATEGORIES } from "@/lib/catalog";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import type { DossierSummary } from "@/lib/server/dossiers";
@@ -28,6 +29,10 @@ const L = {
   menu: { fr: "Menu", en: "Menu", ar: "القائمة" },
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
   done: { fr: "Tout est offert", en: "All gifted", ar: "كلشي تهدى" },
+  moroccoTime: { fr: "Heure du Maroc", en: "Morocco time", ar: "الساعة ديال المغرب" },
+  login: { fr: "Se connecter", en: "Sign in", ar: "دخول" },
+  signup: { fr: "Créer un compte", en: "Create an account", ar: "صايبي حساب" },
+  guestNote: { fr: "Connecte-toi pour retrouver tes listes ici.", en: "Sign in to find your lists here.", ar: "دخلي باش تلقاي الليستات ديالك هنا." },
 } as const;
 
 /** Icônes au trait, même épaisseur que le reste du site. */
@@ -53,7 +58,10 @@ function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS
 }
 
 type User = { id: string; name: string; role: string; avatarUrl: string | null };
-type Props = { locale: Locale; user: User; lists: DossierSummary[]; active: "home" | "account" | "list" | "new"; current?: string; startCollapsed: boolean; greeting: string };
+type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new"; current?: string; startCollapsed: boolean; greeting: string };
+
+/** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
+const homeOf = (locale: Locale, user: User | null) => (user ? `/${locale}/moi` : `/${locale}`);
 
 const WIDE = "17rem";
 const NARROW = "4.25rem";
@@ -100,8 +108,8 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
           <Icon name="menu" className="size-6" />
         </button>
-        <Link href={`/${locale}/moi`} className="min-w-0"><Greeting text={greeting} /></Link>
-        <AccountMenu locale={locale} user={user} active={active === "account"} />
+        <Link href={homeOf(locale, user)} className="min-w-0"><Greeting text={greeting} /></Link>
+        {user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
@@ -145,7 +153,7 @@ function Panel({ locale, user, lists, active, current, greeting, collapsed, onTo
   return (
     <div className="flex h-full flex-col">
       <div className={`flex items-center pt-4 ${collapsed ? "flex-col gap-3 px-3" : "justify-between px-4"}`}>
-        {!collapsed && <Link href={`/${locale}/moi`} className="min-w-0"><Greeting text={greeting} /></Link>}
+        {!collapsed && <Link href={homeOf(locale, user)} className="min-w-0"><Greeting text={greeting} /></Link>}
         {onToggle && (
           <button type="button" onClick={onToggle} title={collapsed ? L.expand[locale] : L.collapse[locale]} aria-label={collapsed ? L.expand[locale] : L.collapse[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
             <Icon name="side" className="size-5 rtl:-scale-x-100" />
@@ -166,7 +174,7 @@ function Panel({ locale, user, lists, active, current, greeting, collapsed, onTo
         {/* Sur ordinateur, Accueil et Guides sont en haut à droite ; dans le tiroir mobile on les garde ici. */}
         {touch && (
           <>
-            <Link href={`/${locale}/moi`} aria-current={active === "home" ? "page" : undefined} className={nav(active === "home")}>
+            <Link href={homeOf(locale, user)} aria-current={active === "home" ? "page" : undefined} className={nav(active === "home")}>
               <span className="flex size-7 items-center justify-center"><Icon name="home" /></span>{L.home[locale]}
             </Link>
             <Link href={`/${locale}/guides`} className={nav(false)}>
@@ -181,7 +189,15 @@ function Panel({ locale, user, lists, active, current, greeting, collapsed, onTo
         {pinned.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
         {recents.length > 0 && <Section title={L.recents[locale]} collapsed={collapsed} spaced={pinned.length > 0} />}
         {recents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
+        {!user && !collapsed && <p className="px-3 text-sm text-muted">{L.guestNote[locale]}</p>}
       </div>
+      {/* Visiteur : se connecter ou créer un compte, en bas de la barre. */}
+      {!user && !collapsed && (
+        <div className="grid gap-2 border-t border-line p-4">
+          <Link href={`/${locale}/moi?onglet=connexion`} className="btn btn-primary w-full">{L.login[locale]}</Link>
+          <Link href={`/${locale}/moi`} className="btn btn-secondary w-full">{L.signup[locale]}</Link>
+        </div>
+      )}
     </div>
   );
 }
@@ -231,19 +247,49 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 }
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
-export function TopBar({ locale, user, active, left, greeting }: { locale: Locale; user: User; active: Props["active"]; left?: React.ReactNode; greeting: string }) {
+export function TopBar({ locale, user, active, left, greeting }: { locale: Locale; user: User | null; active: Props["active"]; left?: React.ReactNode; greeting: string }) {
   const link = (on: boolean) => `rounded-[var(--radius-control)] px-4 py-2 text-[0.95rem] transition ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
   return (
     <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
       <div className="me-auto flex min-w-0 items-center gap-4 truncate">
-        <Link href={`/${locale}/moi`} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Greeting text={greeting} /></Link>
+        <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Greeting text={greeting} /></Link>
+        {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
+        <MoroccoClock locale={locale} />
         {left}
       </div>
-      <Link href={`/${locale}/moi`} aria-current={active === "home" ? "page" : undefined} className={link(active === "home")}>{L.home[locale]}</Link>
+      <Link href={homeOf(locale, user)} aria-current={active === "home" ? "page" : undefined} className={link(active === "home")}>{L.home[locale]}</Link>
       <Link href={`/${locale}/guides`} className={link(false)}>{L.guides[locale]}</Link>
-      <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
+      {user ? (
+        <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
+      ) : (
+        <>
+          <span className="mx-2"><LanguageSwitch current={locale} /></span>
+          <LoginLink locale={locale} />
+        </>
+      )}
     </div>
   );
+}
+
+function MoroccoClock({ locale }: { locale: Locale }) {
+  const [now, setNow] = useState<string | null>(null);
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA-u-nu-latn" : locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Casablanca" });
+    const tick = () => setNow(fmt.format(new Date()));
+    tick();
+    const id = setInterval(tick, 15_000);
+    return () => clearInterval(id);
+  }, [locale]);
+  if (!now) return null;
+  return (
+    <span title={L.moroccoTime[locale]} className="flex items-center gap-1.5 text-[0.95rem] tabular-nums text-muted" dir="ltr">
+      <UiIcon name="clock" className="size-4" />{now}
+    </span>
+  );
+}
+
+function LoginLink({ locale }: { locale: Locale }) {
+  return <Link href={`/${locale}/moi?onglet=connexion`} className="btn btn-primary !px-5 !py-2 text-[0.95rem]">{L.login[locale]}</Link>;
 }
 
 function AccountMenu({ locale, user, active }: { locale: Locale; user: User; active: boolean }) {

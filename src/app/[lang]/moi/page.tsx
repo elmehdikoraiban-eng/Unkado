@@ -4,12 +4,11 @@ import { notFound } from "next/navigation";
 import { AuthPanel } from "@/components/AccountForms";
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
+import { Topics } from "@/components/Topics";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
-import { CATEGORIES, ITEMS } from "@/lib/catalog";
-import { HOME } from "@/lib/home";
-import { formatMad } from "@/lib/i18n/locales";
+import { CATEGORIES } from "@/lib/catalog";
 import { dossiersOf } from "@/lib/server/dossiers";
 import { currentUser } from "@/lib/server/session";
 
@@ -97,49 +96,5 @@ export default async function MePage({ params, searchParams }: { params: Promise
       )}
     </div>
     </AppShell>
-  );
-}
-
-function fromPrice(categoryId: string): number {
-  const prices = ITEMS.filter((i) => i.category === categoryId && i.price[0] > 0).map((i) => i.price[0]);
-  return prices.length ? Math.min(...prices) : 0;
-}
-
-/** Les sujets, comme sur l'accueil du site : un clic lance une nouvelle liste avec ce sujet déjà choisi. */
-function Topics({ lang }: { lang: "fr" | "ar" | "en" }) {
-  const title = { fr: "Qu’est-ce qu’on prépare\npour bébé ?", en: "What are we getting\nready for baby?", ar: "شنو غادي نوجدو\nللبيبي؟" }[lang];
-  const subtitle = {
-    fr: "Choisis un sujet : on te propose les bons produits, et la famille offre le reste.",
-    en: "Pick a topic: we suggest the right products, and the family gifts the rest.",
-    ar: "ختاري موضوع: كنقترحو عليك الحوايج المزيانين، والعائلة تهدي الباقي.",
-  }[lang];
-  return (
-    <section className="mt-8 lg:mt-10">
-      <div className="mx-auto max-w-3xl text-center">
-        <h2 className="display whitespace-pre-line text-3xl sm:text-5xl">{title}</h2>
-        <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{subtitle}</p>
-      </div>
-      <ul className="mt-10 grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 lg:grid-cols-6">
-        {CATEGORIES.map((c) => {
-          const price = fromPrice(c.id);
-          return (
-            <li key={c.id}>
-              <Link
-                href={`/${lang}/quiz?sujet=${c.id}`}
-                className="group relative flex h-full flex-col items-center rounded-[var(--radius-card)] px-1 py-3 text-center transition hover:bg-surface/70"
-              >
-                {c.id === "anniversaire" && (
-                  <span className="absolute end-1 top-1 rounded-full bg-ink px-1.5 py-0.5 text-[0.65rem] font-semibold text-canvas">{HOME.newBadge[lang]}</span>
-                )}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-16 transition-transform duration-300 group-hover:scale-110 sm:size-20" />
-                <span className="mt-2 text-sm font-semibold leading-snug text-ink">{c.name[lang]}</span>
-                {price > 0 && <span className="mt-0.5 text-xs text-muted">{HOME.fromPrice[lang]} {formatMad(price, lang)}</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }
