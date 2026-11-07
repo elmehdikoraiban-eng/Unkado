@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { AuthPanel } from "@/components/AccountForms";
 import { AppShell } from "@/components/AppShell";
 import { isLocale } from "@/lib/i18n/locales";
-import { fill } from "@/lib/i18n/messages";
+import { fill, messages } from "@/lib/i18n/messages";
+import { GUIDES } from "@/lib/guides";
 import { v2 } from "@/lib/i18n/v2";
 import { CATEGORIES } from "@/lib/catalog";
 import { dossiersOf } from "@/lib/server/dossiers";
@@ -18,11 +19,11 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return { title: v2(lang).meTitlePage, robots: { index: false, follow: false } };
 }
 
-export default async function MePage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ onglet?: string }> }) {
+export default async function MePage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ onglet?: string; vue?: string }> }) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = v2(lang);
-  const { onglet: tab } = await searchParams;
+  const { onglet: tab, vue } = await searchParams;
   const user = await currentUser().catch(() => null);
 
   if (!user) {
@@ -59,7 +60,9 @@ export default async function MePage({ params, searchParams }: { params: Promise
         </span>
       </Link>
 
-      {list.length > 0 && (
+      {vue !== "listes" && <Articles lang={lang} />}
+
+      {vue === "listes" && list.length > 0 && (
         <section className="mt-12">
           <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{t.sideTitle}</h2>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -100,5 +103,41 @@ export default async function MePage({ params, searchParams }: { params: Promise
       )}
     </div>
     </AppShell>
+  );
+}
+
+/** Illustration des guides, dans le même style que les avatars. */
+const GUIDE_ILLUS: Record<string, string> = { "liste-de-naissance-maroc": "etape-2", "valise-maternite": "valise", sbou3: "sbou3" };
+
+/** Les articles des guides, à la place des listes (elles sont déjà dans la barre de gauche). */
+function Articles({ lang }: { lang: "fr" | "ar" | "en" }) {
+  const m = messages(lang);
+  const title = { fr: "À lire", en: "Worth reading", ar: "قراي" }[lang];
+  return (
+    <section className="mt-12">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{title}</h2>
+        <Link href={`/${lang}/guides`} className="text-sm font-semibold text-brand hover:underline">{m.navGuides} →</Link>
+      </div>
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {GUIDES.map((g) => (
+          <li key={g.slug}>
+            <Link href={`/fr/guides/${g.slug}`} hrefLang="fr" className="flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-md">
+              <span className="flex h-36 items-center justify-center bg-sand/60">
+                {GUIDE_ILLUS[g.slug] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/illus/${GUIDE_ILLUS[g.slug]}.webp`} alt="" width={112} height={112} className="size-28 object-contain" />
+                ) : <span aria-hidden="true" className="text-5xl">{g.emoji}</span>}
+              </span>
+              <span className="flex flex-1 flex-col p-4">
+                <span className="font-semibold leading-snug" lang="fr" dir="ltr">{g.title}</span>
+                <span className="mt-1 line-clamp-2 text-sm text-ink-soft" lang="fr" dir="ltr">{g.description}</span>
+                <span className="mt-auto pt-3 text-xs font-semibold text-muted">{fill(m.readingTime, { n: g.minutes })}{lang !== "fr" ? " · FR" : ""}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

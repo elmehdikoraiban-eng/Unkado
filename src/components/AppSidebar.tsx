@@ -168,7 +168,7 @@ function Panel({ locale, user, lists, active, current, collapsed, onToggle, onCl
         {recents.length > 0 && <Section title={L.recents[locale]} collapsed={collapsed} spaced={pinned.length > 0} />}
         {recents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
         {lists.length > 0 && !collapsed && (
-          <Link href={`/${locale}/moi`} className="mt-1 block rounded-xl px-3 py-2 text-sm text-muted hover:bg-sand/70 hover:text-ink">{L.all[locale]}</Link>
+          <Link href={`/${locale}/moi?vue=listes`} className="mt-1 block rounded-xl px-3 py-2 text-sm text-muted hover:bg-sand/70 hover:text-ink">{L.all[locale]}</Link>
         )}
       </div>
 
