@@ -42,7 +42,7 @@ export function SharePanel({ locale, tier, lines }: { locale: Locale; tier: Tier
 
   return (
     <section className="no-print mt-12 rounded-[var(--radius-card)] border-2 border-blush bg-blush-soft p-5 sm:p-6" aria-labelledby="share">
-      <h2 id="share" className="text-xl font-extrabold">💬 {t.shareTitle}</h2>
+      <h2 id="share" className="text-xl font-medium tracking-tight">💬 {t.shareTitle}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t.shareText} {t.sharedOnlyTicked}</p>
       {url ? (
         <div className="mt-4 space-y-3">
@@ -75,12 +75,12 @@ export function SharePanel({ locale, tier, lines }: { locale: Locale; tier: Tier
               className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal"
             />
           </label>
-          <button type="submit" disabled={pending || lines.length === 0} className="rounded-full bg-brand px-5 py-3 font-bold text-white hover:bg-brand-strong disabled:opacity-60">
+          <button type="submit" disabled={pending || lines.length === 0} className="rounded-full bg-pistache px-5 py-3 font-bold text-[#2f3523] hover:brightness-95 disabled:opacity-60">
             {pending ? t.shareCreating : t.shareCreate}
           </button>
         </form>
       )}
-      {error && <p role="alert" className="mt-3 text-sm font-semibold text-brand">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#a63d2f] dark:text-[#ff9b8a]">{error}</p>}
     </section>
   );
 }

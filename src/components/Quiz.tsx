@@ -56,7 +56,7 @@ export function Quiz({ locale }: { locale: Locale }) {
       </div>
 
       <fieldset className="mt-8" key={q.id}>
-        <legend className="text-2xl font-extrabold leading-snug sm:text-3xl">{q.title[locale]}</legend>
+        <legend className="text-2xl font-medium tracking-tight leading-snug sm:text-3xl">{q.title[locale]}</legend>
         {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
         <div className="mt-6 grid gap-3">
           {q.options.map((o) => {
@@ -86,7 +86,7 @@ export function Quiz({ locale }: { locale: Locale }) {
         <button
           type="button"
           onClick={() => (last ? finish(draft) : setStep(step + 1))}
-          className="mt-8 w-full rounded-full bg-brand px-6 py-3.5 font-bold text-white hover:bg-brand-strong"
+          className="mt-8 w-full rounded-full bg-pistache px-6 py-3.5 font-bold text-[#2f3523] hover:brightness-95"
         >
           {last ? t.seeList : t.next}
         </button>

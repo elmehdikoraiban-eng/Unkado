@@ -47,7 +47,7 @@ export default async function GuidePage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav className="text-sm text-muted"><Link href="/fr/guides" className="hover:text-brand">{t.navGuides}</Link></nav>
       <p className="mt-4 text-4xl" aria-hidden="true">{g.emoji}</p>
-      <h1 className="mt-2 text-3xl font-extrabold leading-tight sm:text-4xl">{g.title}</h1>
+      <h1 className="mt-2 text-3xl font-medium tracking-tight leading-tight sm:text-4xl">{g.title}</h1>
       <p className="mt-3 text-sm text-muted">{fill(t.updated, { date })} · {fill(t.readingTime, { n: g.minutes })}</p>
       <div className="prose-guide mt-6">
         {g.body.map((b, i) =>
@@ -59,7 +59,7 @@ export default async function GuidePage({ params }: Props) {
       </div>
       <div className="mt-10 rounded-[var(--radius-card)] bg-blush-soft p-6">
         <p className="font-bold">{t.heroTitle}</p>
-        <Link href="/fr/quiz" className="mt-4 inline-block rounded-full bg-brand px-6 py-3 font-bold text-white hover:bg-brand-strong">{t.guideCta}</Link>
+        <Link href="/fr/quiz" className="mt-4 inline-block rounded-full bg-pistache px-6 py-3 font-bold text-[#2f3523] hover:brightness-95">{t.guideCta}</Link>
       </div>
       <p className="mt-6 text-xs text-muted">{t.disclaimer}</p>
     </article>

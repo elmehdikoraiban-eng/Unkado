@@ -36,9 +36,9 @@ export function ListView({ locale }: { locale: Locale }) {
   if (!answers || !code) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-3xl font-extrabold">{t.listTitle}</h1>
+        <h1 className="text-3xl font-medium tracking-tight">{t.listTitle}</h1>
         <p className="mt-4 text-ink-soft">{t.listEmpty}</p>
-        <Link href={`/${locale}/quiz`} className="mt-6 inline-block rounded-full bg-brand px-6 py-3 font-bold text-white hover:bg-brand-strong">
+        <Link href={`/${locale}/quiz`} className="mt-6 inline-block rounded-full bg-pistache px-6 py-3 font-bold text-[#2f3523] hover:brightness-95">
           {t.listEmptyCta}
         </Link>
       </div>
@@ -91,7 +91,7 @@ function List({ locale, answers, code }: { locale: Locale; answers: Answers; cod
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-40 pt-8">
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{t.listTitle}</h1>
+      <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">{t.listTitle}</h1>
       <p className="mt-3 text-ink-soft">{t.listIntro}</p>
 
       <div className="no-print mt-6" role="group" aria-label={t.budgetLevel}>
@@ -116,7 +116,7 @@ function List({ locale, answers, code }: { locale: Locale; answers: Answers; cod
         if (lines.length === 0) return null;
         return (
           <section key={c.id} className="mt-10" aria-labelledby={`cat-${c.id}`}>
-            <h2 id={`cat-${c.id}`} className="text-xl font-extrabold">
+            <h2 id={`cat-${c.id}`} className="text-xl font-medium tracking-tight">
               <span aria-hidden="true">{c.emoji}</span> {c.name[locale]}
             </h2>
             <p className="mt-1 text-sm text-muted">{c.intro[locale]}</p>
@@ -131,7 +131,7 @@ function List({ locale, answers, code }: { locale: Locale; answers: Answers; cod
 
       {owned.length > 0 && (
         <section className="mt-12 rounded-[var(--radius-card)] bg-sand p-5" aria-labelledby="owned">
-          <h2 id="owned" className="text-xl font-extrabold">♻️ {t.maybeOwnedTitle}</h2>
+          <h2 id="owned" className="text-xl font-medium tracking-tight">♻️ {t.maybeOwnedTitle}</h2>
           <p className="mt-1 text-sm text-ink-soft">{t.maybeOwnedText}</p>
           <ul className="mt-4 grid gap-3">
             {owned.map((l) => (
@@ -153,7 +153,7 @@ function List({ locale, answers, code }: { locale: Locale; answers: Answers; cod
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
           <div>
             <p className="text-xs text-muted">{t.totalLabel} · {fill(t.itemsCount, { n: kept.length })}</p>
-            <p className="text-2xl font-extrabold text-brand" aria-live="polite">{formatMad(totalAll, locale)}</p>
+            <p className="text-2xl font-medium tracking-tight text-brand" aria-live="polite">{formatMad(totalAll, locale)}</p>
           </div>
           <p className="text-end text-sm text-ink-soft">
             {t.mustLabel}
@@ -190,7 +190,7 @@ function ItemCard({
           </dl>
         </div>
         <div className="shrink-0 text-end">
-          <p className="font-extrabold">{amount > 0 ? formatMad(amount, locale) : t.free}</p>
+          <p className="font-medium tracking-tight">{amount > 0 ? formatMad(amount, locale) : t.free}</p>
           {line.qty > 1 && <p className="text-xs text-muted" dir="ltr">{line.qty} × {formatMad(line.unitPrice, locale)}</p>}
         </div>
       </div>

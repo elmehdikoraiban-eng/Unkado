@@ -30,8 +30,8 @@ export default async function SharedListPage({ params }: Props) {
   if (!registry) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-extrabold">{t.sharedNotFound}</h1>
-        <Link href={`/${lang}/quiz`} className="mt-6 inline-block rounded-full bg-brand px-6 py-3 font-bold text-white">{t.makeMine}</Link>
+        <h1 className="text-2xl font-medium tracking-tight">{t.sharedNotFound}</h1>
+        <Link href={`/${lang}/quiz`} className="mt-6 inline-block rounded-full bg-pistache px-6 py-3 font-bold text-[#2f3523]">{t.makeMine}</Link>
       </div>
     );
   }

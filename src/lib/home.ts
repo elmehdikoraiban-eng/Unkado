@@ -1,0 +1,103 @@
+import type { Text } from "@/lib/i18n/locales";
+
+/** Textes de la page d'accueil, dans les trois langues. */
+export const HOME = {
+  announce: {
+    fr: "Gratuit pour toutes les mamans · Votre liste en 3 minutes, sans inscription",
+    en: "Free for every mum · Your list in 3 minutes, no sign-up",
+    ar: "فابور لكل ماما · الليستة ديالك فـ 3 دقايق، بلا تسجيل",
+  },
+  heroTitle: {
+    fr: "Perdue devant tout ce qu'il faut acheter pour bébé ?",
+    en: "Lost in everything you're told to buy for baby?",
+    ar: "تلفتي فكاع داكشي اللي خاصك تشري للبيبي؟",
+  },
+  heroText: {
+    fr: "La liste de naissance pensée pour les mamans au Maroc, et pour les budgets qui comptent.",
+    en: "The baby registry made for mums in Morocco, and for budgets that matter.",
+    ar: "ليستة الزيادة اللي مفكّرة للماماوات فالمغرب، وللميزانيات اللي محسوبة.",
+  },
+  heroCta: { fr: "Créer ma liste", en: "Create my list", ar: "صاوبي الليستة ديالي" },
+
+  benefits: [
+    { emoji: "🌙", tone: "from-[#e9dfd5] to-[#d9c9bb]", title: { fr: "Ne rien oublier", en: "Forget nothing", ar: "ما تنساي والو" } },
+    { emoji: "💰", tone: "from-[#e4e8d8] to-[#cdd5b8]", title: { fr: "Ne pas trop dépenser", en: "Don't overspend", ar: "ما تصرفيش بزاف" } },
+    { emoji: "🎁", tone: "from-[#f2e2dc] to-[#e6c9bf]", title: { fr: "Zéro cadeau en double", en: "No duplicate gifts", ar: "حتى هدية ما تتعاود" } },
+    { emoji: "🇲🇦", tone: "from-[#ece4da] to-[#dccdbb]", title: { fr: "Pensée pour le Maroc", en: "Made for Morocco", ar: "مفكّرة للمغرب" } },
+  ] satisfies Array<{ emoji: string; tone: string; title: Text }>,
+
+  sortTitle: { fr: "Moins d'achats, plus de sérénité", en: "Fewer purchases, more peace of mind", ar: "شرا قليل، راحة كثيرة" },
+  sortText: {
+    fr: "Mamanona garde l'utile et retire ce qui encombre, selon votre vie et votre budget.",
+    en: "Mamanona keeps what's useful and drops the clutter, based on your life and budget.",
+    ar: "Mamanona كيخلي المفيد وكيحيد اللي كيعمّر بلا فايدة، على حساب حياتك والميزانية ديالك.",
+  },
+  keptLabel: { fr: "Gardé", en: "Kept", ar: "خلّيناه" },
+  removedLabel: { fr: "Retiré", en: "Removed", ar: "حيّدناه" },
+  kept: [
+    { fr: "Un siège auto neuf, dès la sortie de maternité", en: "A new car seat, from the trip home", ar: "كرسي طوموبيل جديد، من نهار الخروج من الماطيرنيتي" },
+    { fr: "Des gigoteuses à la place des couvertures", en: "Sleeping bags instead of blankets", ar: "صاك النعاس فبلاصة الغطا" },
+    { fr: "Les soins essentiels de parapharmacie", en: "Essential pharmacy care products", ar: "منتوجات العناية الضرورية من البارافارماسي" },
+  ] satisfies Text[],
+  removed: [
+    { fr: "Couette, oreiller et tour de lit", en: "Duvet, pillow and cot bumper", ar: "المانطة، المخدة ودورة الناموسية" },
+    { fr: "Dix tenues en taille naissance", en: "Ten newborn-size outfits", ar: "عشرة ديال اللبسات قياس الزيادة" },
+    { fr: "Les gadgets dont personne ne se sert", en: "Gadgets nobody ever uses", ar: "الحوايج اللي حتى واحد ما كيستعملهم" },
+  ] satisfies Text[],
+  sortCta: { fr: "Lire le guide complet", en: "Read the full guide", ar: "قراي الدليل كامل" },
+
+  howTitle: { fr: "Trois minutes, et c'est prêt", en: "Three minutes, and it's ready", ar: "تلت دقايق، وكلشي واجد" },
+  howText: {
+    fr: "Pas de compte, pas d'e-mail. Vos réponses restent sur votre téléphone.",
+    en: "No account, no email. Your answers stay on your phone.",
+    ar: "بلا حساب، بلا إيميل. الأجوبة ديالك كيبقاو فالتيليفون ديالك.",
+  },
+  steps: [
+    { n: "01", title: { fr: "Vous répondez", en: "You answer", ar: "كتجاوبي" }, text: { fr: "12 questions : saison, logement, allaitement, budget.", en: "12 questions: season, home, feeding, budget.", ar: "12 سؤال: الفصل، الدار، الرضاعة، الميزانية." } },
+    { n: "02", title: { fr: "Vous ajustez", en: "You adjust", ar: "كتعدّلي" }, text: { fr: "Cochez ce que vous avez déjà, le total en dirhams suit.", en: "Tick what you already have, the dirham total follows.", ar: "علّمي على اللي عندك ديجا، والمجموع بالدرهم كيتبدل." } },
+    { n: "03", title: { fr: "La famille offre", en: "Family gives", ar: "العائلة كتهدي" }, text: { fr: "Un lien WhatsApp, et chacun réserve son cadeau.", en: "One WhatsApp link, and everyone reserves a gift.", ar: "رابط واتساب، وكل واحد كيحجز الهدية ديالو." } },
+  ] satisfies Array<{ n: string; title: Text; text: Text }>,
+
+  catTitle: { fr: "Tout ce qu'il faut, rien de trop", en: "Everything you need, nothing more", ar: "كلشي اللي خاص، بلا زيادة" },
+  fromPrice: { fr: "Dès", en: "From", ar: "من" },
+  newBadge: { fr: "Nouveau", en: "New", ar: "جديد" },
+  seeAll: { fr: "Voir ma liste complète", en: "See my full list", ar: "شوفي الليستة كاملة" },
+
+  editTitle: { fr: "Le Mamanona Edit", en: "The Mamanona Edit", ar: "نصائح Mamanona" },
+
+  faqTitle: { fr: "Questions fréquentes", en: "FAQ", ar: "الأسئلة المتكررة" },
+  faq: [
+    {
+      q: { fr: "Mamanona est-il vraiment gratuit ?", en: "Is Mamanona really free?", ar: "واش Mamanona فابور بصح؟" },
+      a: { fr: "Oui. Le questionnaire, la liste et le partage sont gratuits, sans compte ni carte bancaire.", en: "Yes. The questionnaire, the list and sharing are free, with no account or card.", ar: "إيه. الأسئلة، الليستة والبارطاج فابور، بلا حساب بلا كارط بنكية." },
+    },
+    {
+      q: { fr: "Les prix sont-ils exacts ?", en: "Are the prices exact?", ar: "واش الأثمنة مضبوطة؟" },
+      a: { fr: "Ce sont des prix indicatifs en dirhams, pour vous aider à prévoir un budget. Vérifiez-les en magasin : ils changent selon les villes et les promotions.", en: "They are indicative prices in dirhams to help you plan a budget. Check them in store: they vary by city and promotion.", ar: "هادو أثمنة تقريبية بالدرهم باش تحسبي الميزانية. تأكدي منهم فالمحل: كيتبدلو على حساب المدينة والبروموسيونات." },
+    },
+    {
+      q: { fr: "Comment fonctionne le partage avec la famille ?", en: "How does sharing with family work?", ar: "كيفاش كيخدم البارطاج مع العائلة؟" },
+      a: { fr: "Vous créez un lien en bas de votre liste et l'envoyez sur WhatsApp. Chacun choisit un cadeau et le réserve à son prénom : les autres voient qu'il est pris.", en: "You create a link at the bottom of your list and send it on WhatsApp. Everyone picks a gift and reserves it in their name: others see it's taken.", ar: "كتصاوبي رابط لتحت فالليستة وكتصيفطيه فالواتساب. كل واحد كيختار هدية وكيحجزها بسميتو: الآخرين كيشوفو بلي تاخدات." },
+    },
+    {
+      q: { fr: "Et si ce n'est pas mon premier bébé ?", en: "What if this isn't my first baby?", ar: "وإلا ماشي أول بيبي ليا؟" },
+      a: { fr: "La liste met à part ce que vous avez sans doute déjà (poussette, lit, baignoire…). Ces articles ne comptent pas dans le total, sauf si vous les ajoutez.", en: "The list sets aside what you probably already own (stroller, cot, bath…). They don't count in the total unless you add them.", ar: "الليستة كتحط بوحدهم الحوايج اللي غالبا عندك ديجا (الكروسة، الناموسية، البانيو…). ما محسوبينش فالمجموع حتى تزيديهم." },
+    },
+    {
+      q: { fr: "Mes données sont-elles protégées ?", en: "Is my data protected?", ar: "واش المعلومات ديالي محمية؟" },
+      a: { fr: "Vos réponses restent dans votre navigateur. Seule une liste que vous choisissez de partager est enregistrée, avec le prénom indiqué.", en: "Your answers stay in your browser. Only a list you choose to share is saved, with the first name you enter.", ar: "الأجوبة ديالك كيبقاو فالمتصفح. غير الليستة اللي بغيتي تبارطاجي هي اللي كتسجّل، مع السمية اللي كتبتي." },
+    },
+    {
+      q: { fr: "Mamanona remplace-t-il l'avis d'un professionnel ?", en: "Does Mamanona replace professional advice?", ar: "واش Mamanona كيعوّض رأي المختص؟" },
+      a: { fr: "Non. Pour toute question de santé, demandez à votre médecin, à votre sage-femme ou au pédiatre.", en: "No. For any health question, ask your doctor, midwife or paediatrician.", ar: "لا. فأي سؤال على الصحة، سولي الطبيب، القابلة ولا طبيب الأطفال." },
+    },
+  ] satisfies Array<{ q: Text; a: Text }>,
+
+  bandTitle: {
+    fr: "Bébé a besoin de beaucoup d'amour. Pas de tout le magasin.",
+    en: "Baby needs a lot of love. Not the whole shop.",
+    ar: "البيبي محتاج بزاف ديال الحنان. ماشي المحل كامل.",
+  },
+  bandText: { fr: "Utile. Adaptée au Maroc. Gratuite.", en: "Useful. Made for Morocco. Free.", ar: "مفيدة. مفكّرة للمغرب. فابور." },
+  bandCta: { fr: "Créer ma liste", en: "Create my list", ar: "صاوبي الليستة ديالي" },
+} as const;

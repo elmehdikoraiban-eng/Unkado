@@ -1,71 +1,153 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CATEGORIES } from "@/lib/catalog";
-import { isLocale } from "@/lib/i18n/locales";
+import { CATEGORIES, ITEMS } from "@/lib/catalog";
+import { GUIDES } from "@/lib/guides";
+import { HOME } from "@/lib/home";
+import { formatMad, isLocale } from "@/lib/i18n/locales";
 import { messages } from "@/lib/i18n/messages";
+
+/** Fonds doux qui remplacent les photos produits : un ton par carte, en rotation. */
+const TONES = ["bg-[#efe6dd]", "bg-[#e7ebdc]", "bg-[#f4e6e1]", "bg-[#ece5f0]", "bg-[#f3ece0]", "bg-[#e3ebe7]"];
+
+function fromPrice(categoryId: string): number {
+  const prices = ITEMS.filter((i) => i.category === categoryId && i.price[0] > 0).map((i) => i.price[0]);
+  return prices.length ? Math.min(...prices) : 0;
+}
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = messages(lang);
-  const steps = [
-    { n: "1", title: t.how1Title, text: t.how1Text },
-    { n: "2", title: t.how2Title, text: t.how2Text },
-    { n: "3", title: t.how3Title, text: t.how3Text },
-  ];
-  const features = [t.feat1, t.feat2, t.feat3, t.feat4, t.feat5, t.feat6];
+  const h = HOME;
+  const guidesHref = (slug: string) => `/fr/guides/${slug}`;
+
   return (
     <>
-      <section className="bg-gradient-to-b from-blush-soft to-canvas">
-        <div className="mx-auto max-w-5xl px-4 pb-14 pt-12 sm:pt-20">
-          <p className="text-sm font-semibold text-brand">{t.heroKicker}</p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{t.heroTitle}</h1>
-          <p className="mt-5 max-w-2xl text-lg text-ink-soft">{t.heroText}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={`/${lang}/quiz`} className="rounded-full bg-brand px-6 py-3.5 text-base font-bold text-white shadow-sm hover:bg-brand-strong">
-              {t.heroCta}
-            </Link>
-            <Link href={`/${lang}/guides`} className="rounded-full border border-line-strong bg-surface px-6 py-3.5 text-base font-bold text-ink hover:border-brand">
-              {t.heroSecondary}
-            </Link>
-          </div>
-          <ul className="mt-10 flex flex-wrap gap-2" aria-label={t.listTitle}>
-            {CATEGORIES.map((c) => (
-              <li key={c.id} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-soft">
-                <span aria-hidden="true">{c.emoji}</span> {c.name[lang]}
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* Hero : la question qui parle à la maman, puis un seul bouton. */}
+      <section className="mx-auto max-w-4xl px-4 pb-12 pt-14 text-center sm:pt-24">
+        <h1 className="display mx-auto max-w-3xl text-[2.6rem] text-ink sm:text-6xl">{h.heroTitle[lang]}</h1>
+        <p className="mx-auto mt-5 max-w-xl text-lg text-ink-soft">{h.heroText[lang]}</p>
+        <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8">{h.heroCta[lang]}</Link>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-12">
-        <ol className="grid gap-4 sm:grid-cols-3">
-          {steps.map((s) => (
-            <li key={s.n} className="rounded-[var(--radius-card)] border border-line bg-surface p-6">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft font-bold text-brand">{s.n}</span>
-              <h2 className="mt-4 text-lg font-bold">{s.title}</h2>
-              <p className="mt-2 text-ink-soft">{s.text}</p>
+      {/* Bénéfices : bandeau de cartes qui défile à l'horizontale. */}
+      <section aria-label={t.featuresTitle} className="pb-16">
+        <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:justify-center">
+          {h.benefits.map((b) => (
+            <li key={b.emoji} className={`relative flex aspect-[4/5] w-[70vw] max-w-[300px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-b p-5 ${b.tone} sm:w-[23%]`}>
+              <span aria-hidden="true" className="text-6xl">{b.emoji}</span>
+              <p className="display text-3xl text-[#3d312c]">{b.title[lang]}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Gardé / Retiré : l'utile contre l'encombrant. */}
+      <section className="mx-auto max-w-4xl px-4 py-16 text-center">
+        <h2 className="display text-4xl sm:text-5xl">{h.sortTitle[lang]}</h2>
+        <p className="mx-auto mt-4 max-w-lg text-ink-soft">{h.sortText[lang]}</p>
+        <div className="mx-auto mt-10 grid max-w-3xl overflow-hidden rounded-[var(--radius-card)] border border-line bg-gradient-to-b from-surface to-sand text-start shadow-[0_30px_60px_-30px_rgba(74,60,54,0.35)] sm:grid-cols-2">
+          <div className="p-6 sm:p-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">{h.keptLabel[lang]}</p>
+            <ul className="mt-4 divide-y divide-line">
+              {h.kept.map((k) => (
+                <li key={k.fr} className="py-3 text-lg text-ink">{k[lang]}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="border-t border-line p-6 sm:border-s sm:border-t-0 sm:p-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">{h.removedLabel[lang]}</p>
+            <ul className="mt-4 divide-y divide-line">
+              {h.removed.map((r) => (
+                <li key={r.fr} className="py-3 text-lg text-muted line-through decoration-1">{r[lang]}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <Link href={guidesHref("liste-de-naissance-maroc")} className="btn-pill btn-sage mt-10">{h.sortCta[lang]}</Link>
+      </section>
+
+      {/* Comment ça marche. */}
+      <section className="mx-auto max-w-5xl px-4 py-16 text-center">
+        <h2 className="display text-4xl sm:text-5xl">{h.howTitle[lang]}</h2>
+        <p className="mx-auto mt-4 max-w-lg text-ink-soft">{h.howText[lang]}</p>
+        <ol className="mt-12 grid gap-10 sm:grid-cols-3">
+          {h.steps.map((s) => (
+            <li key={s.n}>
+              <p className="display text-5xl text-blush">{s.n}</p>
+              <h3 className="mt-3 text-xl font-semibold">{s.title[lang]}</h3>
+              <p className="mx-auto mt-2 max-w-[16rem] text-ink-soft">{s.text[lang]}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-6">
-        <div className="rounded-[var(--radius-card)] bg-sand p-6 sm:p-10">
-          <h2 className="text-2xl font-extrabold">{t.featuresTitle}</h2>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-            {features.map((f) => (
-              <li key={f} className="flex gap-3 text-ink-soft">
-                <span aria-hidden="true" className="mt-0.5 text-sage">✓</span>
-                <span>{f}</span>
+      {/* Catégories, présentées comme une grille de boutique. */}
+      <section className="mx-auto max-w-5xl px-4 py-16">
+        <h2 className="display text-center text-4xl sm:text-5xl">{h.catTitle[lang]}</h2>
+        <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4">
+          {CATEGORIES.map((c, i) => {
+            const price = fromPrice(c.id);
+            return (
+              <li key={c.id}>
+                <Link href={`/${lang}/quiz`} className="group block">
+                  <div className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-[6px] ${TONES[i % TONES.length]}`}>
+                    {c.id === "sbou3" && <span className="absolute start-0 top-0 bg-ink px-2.5 py-1 text-xs text-canvas">{h.newBadge[lang]}</span>}
+                    <span aria-hidden="true" className="text-6xl transition-transform duration-300 group-hover:scale-110">{c.emoji}</span>
+                  </div>
+                  <p className="mt-3 text-ink-soft">{c.name[lang]}</p>
+                  {price > 0 && <p className="mt-1 text-sm text-muted">{h.fromPrice[lang]} {formatMad(price, lang)}</p>}
+                </Link>
               </li>
-            ))}
-          </ul>
-          <Link href={`/${lang}/quiz`} className="mt-8 inline-block rounded-full bg-brand px-6 py-3 font-bold text-white hover:bg-brand-strong">
-            {t.heroCta}
-          </Link>
+            );
+          })}
+        </ul>
+        <div className="mt-10 text-center">
+          <Link href={`/${lang}/quiz`} className="btn-pill btn-ghost">{h.seeAll[lang]}</Link>
         </div>
+      </section>
+
+      {/* Guides : le blog SEO. */}
+      <section className="mx-auto max-w-5xl px-4 py-16">
+        <h2 className="display text-center text-4xl sm:text-5xl">{h.editTitle[lang]}</h2>
+        <ul className="mt-10 grid gap-8 sm:grid-cols-3">
+          {GUIDES.map((g, i) => (
+            <li key={g.slug}>
+              <Link href={guidesHref(g.slug)} hrefLang="fr" className="group block">
+                <div className={`flex aspect-[4/3] items-center justify-center rounded-[var(--radius-card)] ${TONES[(i + 2) % TONES.length]}`}>
+                  <span aria-hidden="true" className="text-6xl transition-transform duration-300 group-hover:scale-110">{g.emoji}</span>
+                </div>
+                <div className="px-2">
+                  <h3 className="mt-5 line-clamp-3 text-xl leading-snug text-ink group-hover:text-brand" lang="fr" dir="ltr">{g.title}</h3>
+                  <p className="mt-2 line-clamp-3 text-sm text-muted" lang="fr" dir="ltr">{g.description}</p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* FAQ en accordéon. */}
+      <section className="mx-auto max-w-2xl px-4 py-16">
+        <h2 className="text-2xl font-medium">{h.faqTitle[lang]}</h2>
+        <div className="mt-6 border-t border-blush">
+          {h.faq.map((f) => (
+            <details key={f.q.fr} className="group border-b border-blush">
+              <summary className="flex items-center justify-between gap-4 py-5 text-ink">
+                <span>{f.q[lang]}</span>
+                <span aria-hidden="true" className="faq-plus text-xl text-muted transition-transform">+</span>
+              </summary>
+              <p className="pb-5 text-ink-soft">{f.a[lang]}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Bande finale sauge. */}
+      <section className="mt-8 bg-pistache px-4 py-20 text-center text-[#2f3523]">
+        <h2 className="display mx-auto max-w-3xl text-4xl sm:text-5xl">{h.bandTitle[lang]}</h2>
+        <p className="mt-4">{h.bandText[lang]}</p>
+        <Link href={`/${lang}/quiz`} className="btn-pill mt-8 rounded-[4px] bg-canvas px-8 text-ink hover:bg-surface">{h.bandCta[lang]}</Link>
       </section>
     </>
   );

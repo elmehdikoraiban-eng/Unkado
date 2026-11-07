@@ -7,28 +7,31 @@
 @font-face { font-family: "Montserrat Arabic"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/montserrat-arabic-600.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: "Montserrat Arabic"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/montserrat-arabic-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 
-/* Même esprit que himynona (blanc, grands titres, boutons arrondis), dans des tons rose poudré et sauge. */
+/* Style doux et éditorial : fond crème chaud, texte brun au lieu du noir, accent sauge, coins très arrondis. */
 @theme {
-  --color-ink: #2a2230;
-  --color-ink-soft: #4d4453;
-  --color-muted: #6f6674;
-  --color-line: #efe7e4;
-  --color-line-strong: #dccfcb;
-  --color-canvas: #ffffff;
-  --color-surface: #ffffff;
-  --color-sand: #fbf5f1;
-  --color-blush: #f4a9be;
-  --color-blush-soft: #fdeef2;
-  --color-brand: #b03a62;
-  --color-brand-strong: #8f2c4f;
-  --color-brand-soft: #fbe8ee;
-  --color-sage: #2f6f5e;
-  --color-sage-soft: #e6f2ee;
+  --color-ink: #4a3c36;
+  --color-ink-soft: #65554e;
+  --color-muted: #85766f;
+  --color-line: #e7ddd5;
+  --color-line-strong: #d6c8be;
+  --color-canvas: #f6f2ee;
+  --color-surface: #fffdfb;
+  --color-sand: #efe8e2;
+  --color-blush: #e3b3aa;
+  --color-blush-soft: #f6e9e4;
+  --color-brand: #5d6d45;
+  --color-brand-strong: #4a5836;
+  --color-brand-soft: #e9eddf;
+  --color-sage: #5d6d45;
+  --color-sage-soft: #e9eddf;
   --color-sun: #8a5a00;
-  --color-sun-soft: #fff4dc;
-  --color-lilac: #6b4fa3;
-  --color-lilac-soft: #f0ebfa;
-  --radius-card: 20px;
+  --color-sun-soft: #fbf1dc;
+  --color-lilac: #7a5d6e;
+  --color-lilac-soft: #f1e7ec;
+  --color-pistache: #b8c4a0;
+  --color-taupe: #7a706c;
+  --color-footer: #ede5e0;
+  --radius-card: 22px;
   --radius-control: 12px;
   --font-sans: "Figtree Variable", "Montserrat Arabic", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
@@ -36,24 +39,27 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --color-ink: #f3eef0;
-    --color-ink-soft: #d4cbd0;
-    --color-muted: #a99fa5;
-    --color-line: #332c31;
-    --color-line-strong: #4d444a;
-    --color-canvas: #151214;
-    --color-surface: #1e1a1d;
-    --color-sand: #262124;
-    --color-blush-soft: #3a2029;
-    --color-brand: #f08fae;
-    --color-brand-strong: #f6b3c8;
-    --color-brand-soft: #3b1f2a;
-    --color-sage: #7fcfb3;
-    --color-sage-soft: #1b2e28;
+    --color-ink: #f1ebe6;
+    --color-ink-soft: #d6ccc5;
+    --color-muted: #a99c94;
+    --color-line: #3a332f;
+    --color-line-strong: #544a44;
+    --color-canvas: #1a1715;
+    --color-surface: #231f1c;
+    --color-sand: #2b2622;
+    --color-blush-soft: #3a2a26;
+    --color-brand: #c4d1a8;
+    --color-brand-strong: #d8e2c3;
+    --color-brand-soft: #2c3324;
+    --color-sage: #c4d1a8;
+    --color-sage-soft: #2c3324;
     --color-sun: #f2c063;
     --color-sun-soft: #33290f;
-    --color-lilac: #c3adf0;
-    --color-lilac-soft: #2a2238;
+    --color-lilac: #d9bfcc;
+    --color-lilac-soft: #33262d;
+    --color-pistache: #8f9c78;
+    --color-taupe: #3a3330;
+    --color-footer: #211d1b;
   }
 }
 
@@ -61,8 +67,8 @@ html { -webkit-text-size-adjust: 100%; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
 :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
 
-.prose-guide h2 { font-size: 1.5rem; font-weight: 700; margin: 2.25rem 0 0.75rem; line-height: 1.25; }
-.prose-guide h3 { font-size: 1.15rem; font-weight: 700; margin: 1.5rem 0 0.5rem; }
+.prose-guide h2 { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.02em; margin: 2.25rem 0 0.75rem; line-height: 1.25; }
+.prose-guide h3 { font-size: 1.15rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
 .prose-guide p { margin: 0.75rem 0; line-height: 1.7; color: var(--color-ink-soft); }
 .prose-guide ul { margin: 0.75rem 0; padding-inline-start: 1.25rem; list-style: disc; color: var(--color-ink-soft); }
 .prose-guide li { margin: 0.35rem 0; line-height: 1.6; }
@@ -72,3 +78,17 @@ body { background: var(--color-canvas); color: var(--color-ink); font-family: va
   header, footer, .no-print { display: none !important; }
   body { background: white; color: black; }
 }
+
+/* Titres éditoriaux : grands, poids moyen, lettres resserrées. */
+.display { font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
+/* Bouton pilule sauge, avec un texte foncé pour rester lisible (contraste AA). */
+.btn-pill { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; padding: 0.8rem 1.6rem; font-weight: 600; font-size: 0.95rem; transition: background-color .2s, transform .2s; }
+.btn-sage { background: var(--color-pistache); color: #2f3523; }
+.btn-sage:hover { background: color-mix(in srgb, var(--color-pistache) 85%, black); }
+.btn-ghost { border: 1px solid var(--color-ink); color: var(--color-ink); border-radius: 4px; }
+.btn-ghost:hover { background: var(--color-ink); color: var(--color-canvas); }
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+details > summary { list-style: none; cursor: pointer; } details > summary::-webkit-details-marker { display: none; }
+details[open] .faq-plus { transform: rotate(45deg); }
+/* L'arabe a besoin de plus d'interligne et d'aucun resserrement des lettres. */
+:lang(ar) .display { line-height: 1.35; letter-spacing: 0; }

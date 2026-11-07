@@ -18,7 +18,7 @@ export default async function GuidesIndex({ params }: { params: Promise<{ lang: 
   const t = messages(lang);
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{t.guidesTitle}</h1>
+      <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">{t.guidesTitle}</h1>
       <p className="mt-3 text-ink-soft">{t.guidesIntro}</p>
       {lang !== "fr" && <p className="mt-3 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm text-sun">{t.guidesOnlyFr}</p>}
       <ul className="mt-8 grid gap-4">
