@@ -36,7 +36,10 @@ export default async function MePage({ params, searchParams }: { params: Promise
     );
   }
 
-  const list = await dossiersOf(user.id).catch(() => []);
+  const all = await dossiersOf(user.id).catch(() => []);
+  const done = (d: (typeof all)[number]) => d.status !== "open" || (d.total > 0 && d.paid === d.total);
+  // Les listes en cours d'abord, celles qui sont terminées ensuite.
+  const list = [...all.filter((d) => !done(d)), ...all.filter(done)];
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Casablanca" }).format(new Date()));
   const hello = hour >= 18 || hour < 5 ? t.helloEvening : t.helloDay;
   const first = user.name.split(/\s+/)[0];
@@ -63,7 +66,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
               const pct = d.total ? Math.round((d.paid / d.total) * 100) : 0;
               return (
                 <li key={d.code}>
-                  <Link href={`/${lang}/d/${d.code}`} className="flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+                  <Link href={`/${lang}/d/${d.code}`} className={`flex h-full flex-col ${done(d) ? "opacity-80" : ""} rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md`}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex -space-x-3 rtl:space-x-reverse">
                         {cats.slice(0, 3).map((c) => (
@@ -74,6 +77,11 @@ export default async function MePage({ params, searchParams }: { params: Promise
                       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${d.owner ? "bg-[#fbf1d6] text-[#8a6a12]" : "bg-sand text-ink-soft"}`}>{d.owner ? `★ ${t.dashMine}` : t.meGuest}</span>
                     </div>
                     <p className="mt-4 text-lg font-semibold">{cap(d.babyName)}</p>
+                    {done(d) && (
+                      <p className="mt-1 inline-flex w-fit rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
+                        {d.status === "preparing" ? `📦 ${t.dashPreparing}` : d.status === "shipped" ? `🚚 ${t.dashShipped}` : d.status === "delivered" ? `✅ ${t.dashDelivered}` : `🎉 ${t.dashComplete}`}
+                      </p>
+                    )}
                     <p className="truncate text-sm text-muted">{cats.map((c) => c.name[lang]).join(", ")}</p>
                     <div className="mt-auto pt-4">
                       <div className="flex items-baseline justify-between text-sm">

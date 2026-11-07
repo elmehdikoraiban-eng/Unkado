@@ -193,6 +193,9 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
       {!view.isOwner && view.shared && view.status === "open" && (
         <p className="mt-3 text-sm text-ink-soft">👋 {fill(t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
       )}
+      {view.status === "open" && view.progress.total > 0 && view.progress.paid === view.progress.total && (
+        <p className="mt-3 rounded-[var(--radius-card)] bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">🎉 {t.allOffered}</p>
+      )}
       {view.status !== "open" && (
         <p className="mt-3 rounded-[var(--radius-card)] bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">
           📦 {view.status === "preparing" ? t.statusPreparing : view.status === "shipped" ? t.statusShipped : t.statusDelivered}

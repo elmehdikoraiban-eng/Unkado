@@ -81,7 +81,7 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
       {open && (
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{me.name}</p>
-          <Link role="menuitem" href={me.latest ? `/${locale}/d/${me.latest}` : `/${locale}/quiz`} className={item}><Icon name="list" />{L.dossiers[locale]}</Link>
+          <Link role="menuitem" href={`/${locale}/moi`} className={item}><Icon name="list" />{L.dossiers[locale]}</Link>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" />{L.account[locale]}</Link>
           <div className="flex items-center gap-3 px-4 py-2.5">
             <Icon name="globe" />
