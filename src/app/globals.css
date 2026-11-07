@@ -50,7 +50,9 @@
 /* Le site reste toujours en clair, même si le téléphone est en mode sombre. */
 :root { color-scheme: light; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
+/* Pas de barre de défilement visible sur la page (on défile toujours à la molette, au doigt ou au clavier). */
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
 :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
 
