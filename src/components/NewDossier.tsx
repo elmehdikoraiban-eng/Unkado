@@ -115,11 +115,16 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>
             <p className="mt-2 text-ink-soft">{t.whoHelp}</p>
             {!user && (
-            <div role="tablist" className="mt-6 inline-flex gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+            // Boutons radio, comme à l'inscription : un cercle, un point dedans quand c'est choisi.
+            <div role="radiogroup" aria-label={t.whoTitle} className="mt-5 flex flex-wrap gap-x-8 gap-y-2">
                 {(["f", "m"] as const).map((g) => (
-                  <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => setGender(g)} className={`rounded-[var(--radius-control)] px-5 py-2 text-sm font-semibold transition ${gender === g ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                    {g === "f" ? t.genderF : t.genderM}
-                  </button>
+                  <label key={g} className="flex cursor-pointer items-center gap-2.5 py-1 text-[0.95rem] text-ink">
+                    <input type="radio" name="quiz-gender" value={g} checked={gender === g} onChange={() => setGender(g)} className="peer sr-only" />
+                    <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border-2 border-line-strong transition peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 [&>span]:scale-0 peer-checked:[&>span]:scale-100">
+                      <span className="size-2.5 rounded-full bg-brand transition-transform" />
+                    </span>
+                    {(g === "f" ? t.genderF : t.genderM).replace(/^\p{Extended_Pictographic}\s*/u, "")}
+                  </label>
                 ))}
               </div>
             )}
