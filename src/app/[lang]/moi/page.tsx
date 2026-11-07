@@ -112,11 +112,19 @@ function fromPrice(categoryId: string): number {
 
 /** Les sujets, comme sur l'accueil du site : un clic lance une nouvelle liste avec ce sujet déjà choisi. */
 function Topics({ lang }: { lang: "fr" | "ar" | "en" }) {
-  const title = { fr: "Choisis un sujet", en: "Pick a topic", ar: "ختاري موضوع" }[lang];
+  const title = { fr: "Qu'est-ce qu'on prépare pour bébé ?", en: "What are we getting ready for baby?", ar: "شنو غادي نوجدو للبيبي؟" }[lang];
+  const subtitle = {
+    fr: "Choisis un sujet : on te propose les bons produits, et la famille offre le reste.",
+    en: "Pick a topic: we suggest the right products, and the family gifts the rest.",
+    ar: "ختاري موضوع: كنقترحو عليك الحوايج المزيانين، والعائلة تهدي الباقي.",
+  }[lang];
   return (
-    <section className="mt-6 lg:mt-4">
-      <h2 className="section-title">{title}</h2>
-      <ul className="mt-4 grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 lg:grid-cols-6">
+    <section className="mt-8 lg:mt-10">
+      <div className="mx-auto max-w-3xl text-center">
+        <h2 className="display text-balance text-3xl sm:text-5xl">{title}</h2>
+        <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{subtitle}</p>
+      </div>
+      <ul className="mt-10 grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 lg:grid-cols-6">
         {CATEGORIES.map((c) => {
           const price = fromPrice(c.id);
           return (
