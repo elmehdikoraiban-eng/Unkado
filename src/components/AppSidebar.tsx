@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { logoutAction, pinDossierAction } from "@/app/dossier-actions";
 import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon } from "@/components/Icon";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Logo } from "@/components/Logo";
 import { CATEGORIES } from "@/lib/catalog";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
@@ -114,7 +113,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
           <Icon name="menu" className="size-6" />
         </button>
         <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>
-        {user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
+        {user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <span className="flex items-center gap-1"><LangMenu locale={locale} /><LoginLink locale={locale} /></span>}
       </div>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
@@ -198,7 +197,7 @@ function Panel({ locale, user, lists, active, current, greeting, guides, collaps
           ) : (
             <Link key={g.slug} href={`/fr/guides/${g.slug}`} hrefLang="fr" aria-current={on ? "page" : undefined} className={`mb-0.5 flex items-center gap-3 rounded-xl py-1.5 pe-3 ps-3 transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>
               {img}
-              <span lang="fr" className={`min-w-0 flex-1 truncate text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{g.title}</span>
+              <span lang="fr" dir="ltr" className={`min-w-0 flex-1 truncate rtl:text-right text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{g.title}</span>
             </Link>
           );
         })}
@@ -273,7 +272,7 @@ export function TopBar({ locale, user, active, left, greeting }: { locale: Local
         <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
       ) : (
         <>
-          <span className="mx-2"><LanguageSwitch current={locale} /></span>
+          <span className="me-2"><LangMenu locale={locale} /></span>
           <LoginLink locale={locale} />
         </>
       )}
@@ -314,8 +313,46 @@ function MiniFooter({ locale }: { locale: Locale }) {
   );
 }
 
+/** Visiteur : la langue dans un petit menu (globe + langue actuelle), même choix FR / عربي / EN que dans le menu du compte. */
+function LangMenu({ locale }: { locale: Locale }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
+  return (
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={L.language[locale]} className={`flex items-center gap-1.5 rounded-full p-2 text-[0.95rem] sm:px-3 text-ink-soft transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
+        <Icon name="globe" className="size-[1.1rem]" />
+        <span className="hidden font-semibold sm:inline">{LANG[locale]}</span>
+        <Icon name="chevron" className={`hidden size-4 text-muted transition sm:block ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-56 rounded-2xl border border-line bg-surface p-3 shadow-lg">
+          <p className="px-1 text-sm text-muted">{L.language[locale]}</p>
+          <div className="mt-2 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+            {LOCALES.map((l) => (
+              <Link key={l} role="menuitem" href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`rounded-[var(--radius-small)] py-1.5 text-center text-sm font-semibold transition ${l === locale ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                {LANG[l]}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function LoginLink({ locale }: { locale: Locale }) {
-  return <Link href={`/${locale}/moi?onglet=connexion`} className="btn btn-primary !px-5 !py-2 text-[0.95rem]">{L.login[locale]}</Link>;
+  return <Link href={`/${locale}/moi?onglet=connexion`} className="btn btn-primary whitespace-nowrap !px-3.5 !py-2 text-[0.9rem] sm:!px-5 sm:text-[0.95rem]">{L.login[locale]}</Link>;
 }
 
 function AccountMenu({ locale, user, active }: { locale: Locale; user: User; active: boolean }) {

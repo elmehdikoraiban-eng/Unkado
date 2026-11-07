@@ -49,7 +49,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
   const cap = (n: string) => n.charAt(0).toLocaleUpperCase(lang) + n.slice(1);
   return (
     <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="home">
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-4 lg:px-8 lg:pt-2">
+    <div className={`mx-auto max-w-4xl px-4 lg:px-8 ${vue === "listes" ? "pb-16 pt-4 lg:pt-2" : ""}`}>
       {/* La salutation visible est en haut de la barre de gauche ; ici, le titre pour les lecteurs d'écran. */}
       <h1 className="sr-only">{fill(hello, { name: first })}</h1>
 
