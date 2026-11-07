@@ -1,0 +1,74 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/noto-sans-arabic";
+
+/* Montserrat Arabic (Kief Type Foundry, SIL OFL 1.1) : écriture arabe de la version darija. */
+@font-face { font-family: "Montserrat Arabic"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/montserrat-arabic-400.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: "Montserrat Arabic"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/montserrat-arabic-600.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: "Montserrat Arabic"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/montserrat-arabic-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+
+/* Même esprit que himynona (blanc, grands titres, boutons arrondis), dans des tons rose poudré et sauge. */
+@theme {
+  --color-ink: #2a2230;
+  --color-ink-soft: #4d4453;
+  --color-muted: #6f6674;
+  --color-line: #efe7e4;
+  --color-line-strong: #dccfcb;
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-sand: #fbf5f1;
+  --color-blush: #f4a9be;
+  --color-blush-soft: #fdeef2;
+  --color-brand: #b03a62;
+  --color-brand-strong: #8f2c4f;
+  --color-brand-soft: #fbe8ee;
+  --color-sage: #2f6f5e;
+  --color-sage-soft: #e6f2ee;
+  --color-sun: #8a5a00;
+  --color-sun-soft: #fff4dc;
+  --color-lilac: #6b4fa3;
+  --color-lilac-soft: #f0ebfa;
+  --radius-card: 20px;
+  --radius-control: 12px;
+  --font-sans: "Figtree Variable", "Montserrat Arabic", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-ink: #f3eef0;
+    --color-ink-soft: #d4cbd0;
+    --color-muted: #a99fa5;
+    --color-line: #332c31;
+    --color-line-strong: #4d444a;
+    --color-canvas: #151214;
+    --color-surface: #1e1a1d;
+    --color-sand: #262124;
+    --color-blush-soft: #3a2029;
+    --color-brand: #f08fae;
+    --color-brand-strong: #f6b3c8;
+    --color-brand-soft: #3b1f2a;
+    --color-sage: #7fcfb3;
+    --color-sage-soft: #1b2e28;
+    --color-sun: #f2c063;
+    --color-sun-soft: #33290f;
+    --color-lilac: #c3adf0;
+    --color-lilac-soft: #2a2238;
+  }
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
+:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+
+.prose-guide h2 { font-size: 1.5rem; font-weight: 700; margin: 2.25rem 0 0.75rem; line-height: 1.25; }
+.prose-guide h3 { font-size: 1.15rem; font-weight: 700; margin: 1.5rem 0 0.5rem; }
+.prose-guide p { margin: 0.75rem 0; line-height: 1.7; color: var(--color-ink-soft); }
+.prose-guide ul { margin: 0.75rem 0; padding-inline-start: 1.25rem; list-style: disc; color: var(--color-ink-soft); }
+.prose-guide li { margin: 0.35rem 0; line-height: 1.6; }
+.prose-guide strong { color: var(--color-ink); }
+
+@media print {
+  header, footer, .no-print { display: none !important; }
+  body { background: white; color: black; }
+}
