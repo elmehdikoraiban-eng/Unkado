@@ -86,9 +86,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             );
           })}
         </ul>
-        <div className="mt-10 text-center">
-          <Link href={`/${lang}/quiz`} className="btn-pill btn-ghost">{h.seeAll[lang]}</Link>
-        </div>
       </section>
 
       {/* Guides : le blog SEO. */}
