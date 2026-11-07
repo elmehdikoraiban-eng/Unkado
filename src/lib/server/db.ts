@@ -105,8 +105,17 @@ async function localClient(url: string): Promise<Sql> {
   return Object.assign(run, { query }) as unknown as Sql;
 }
 
+/**
+ * DATABASE_URL en temps normal. Si l'intégration Neon a été branchée avec un préfixe
+ * (par exemple « NEXT_PUBLIC_SITE_DATABASE_URL »), on prend la variable qui finit par DATABASE_URL.
+ * Lecture côté serveur seulement : rien n'est envoyé au navigateur.
+ */
 function connectionString(): string | undefined {
-  return process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  if (process.env.POSTGRES_URL) return process.env.POSTGRES_URL;
+  const env = process.env as Record<string, string | undefined>;
+  const key = Object.keys(env).find((k) => k.endsWith("_DATABASE_URL")) ?? Object.keys(env).find((k) => k.endsWith("_POSTGRES_URL"));
+  return key ? env[key] : undefined;
 }
 
 /** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux déjà modifiés dans l'admin. */
