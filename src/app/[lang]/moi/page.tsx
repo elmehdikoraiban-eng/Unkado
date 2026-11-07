@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AccountForm, LoginForm } from "@/components/AccountForms";
 import { PersonalLink } from "@/components/PersonalLink";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
@@ -25,12 +26,16 @@ export default async function MePage({ params, searchParams }: { params: Promise
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+      <div className="mx-auto max-w-md px-4 py-12 text-center">
         <h1 className="display text-3xl">{t.meTitlePage}</h1>
         {lien && <p role="alert" className="mt-4 font-semibold text-[#a63d2f]">{t.signinFailed}</p>}
         <p className="mt-4 text-lg">{t.meNoAccount}</p>
-        <p className="mt-2 text-ink-soft">{t.meNoAccountText}</p>
-        <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8 !text-white">{t.makeMine}</Link>
+        <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-6 !text-white">{t.makeMine}</Link>
+        <div className="mt-10 rounded-[var(--radius-card)] bg-surface p-5 text-start">
+          <h2 className="text-xl font-medium tracking-tight">{t.haveAccount}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{t.loginText}</p>
+          <div className="mt-4"><LoginForm locale={lang} next={`/${lang}/moi`} /></div>
+        </div>
       </div>
     );
   }
@@ -63,6 +68,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
         </ul>
       )}
 
+      <AccountForm locale={lang} user={{ name: user.name, phone: user.phone, hasPin: user.hasPin }} />
       <PersonalLink locale={lang} path={`/${lang}/connexion/${token}`} />
     </div>
   );

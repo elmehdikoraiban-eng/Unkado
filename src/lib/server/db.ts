@@ -92,6 +92,16 @@ const SCHEMA = [
   )`,
   `create index if not exists mn_dossier_items_dossier_idx on mn_dossier_items (dossier_id)`,
   `create index if not exists mn_claims_user_idx on mn_claims (user_id)`,
+  // Connexion par téléphone + code à 4 chiffres, et plusieurs téléphones par compte.
+  `alter table mn_users add column if not exists pin_hash text`,
+  `alter table mn_users add column if not exists pin_fails integer not null default 0`,
+  `alter table mn_users add column if not exists locked_until timestamptz`,
+  `create unique index if not exists mn_users_phone_login on mn_users (phone) where pin_hash is not null`,
+  `create table if not exists mn_sessions (
+    token_hash text primary key,
+    user_id uuid not null references mn_users (id) on delete cascade,
+    created_at timestamptz not null default now()
+  )`,
 ];
 
 async function localClient(url: string): Promise<Sql> {

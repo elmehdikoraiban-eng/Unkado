@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/server/db";
 
@@ -12,7 +12,7 @@ export const SESSION_COOKIE = "mn_s";
 const ADMIN_COOKIE = "mn_admin";
 const TWO_YEARS = 60 * 60 * 24 * 365 * 2;
 
-export type User = { id: string; name: string; role: string; phone: string | null };
+export type User = { id: string; name: string; role: string; phone: string | null; hasPin: boolean };
 
 export const TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/;
 
@@ -41,7 +41,9 @@ export async function userByToken(token: string): Promise<User | null> {
   if (!TOKEN_RE.test(token)) return null;
   const sql = await db().catch(() => null);
   if (!sql) return null;
-  const rows = (await sql`select id, name, role, phone from mn_users where token_hash = ${hash(token)}`) as User[];
+  const h = hash(token);
+  const rows = (await sql`select id, name, role, phone, (pin_hash is not null) as "hasPin" from mn_users
+    where token_hash = ${h} or id = (select user_id from mn_sessions where token_hash = ${h})`) as User[];
   return rows[0] ?? null;
 }
 
@@ -50,15 +52,88 @@ export async function currentUser(): Promise<User | null> {
   return token ? userByToken(token) : null;
 }
 
-export async function createUser(input: { name: string; role: string; phone: string | null }): Promise<User> {
+// ——— Téléphone + code à 4 chiffres ———
+
+export const PIN_RE = /^\d{4}$/;
+
+/** Numéro marocain ramené à une seule forme : « +212 6 12… », « 00212612… » et « 0612… » donnent « 0612… ». */
+export function normalizePhone(raw: string): string {
+  let d = raw.replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("212") && d.length === 12) d = `0${d.slice(3)}`;
+  return d;
+}
+
+function hashPin(pin: string): string {
+  const salt = randomBytes(16).toString("hex");
+  return `${salt}:${scryptSync(pin, salt, 32).toString("hex")}`;
+}
+
+function checkPin(pin: string, stored: string): boolean {
+  const [salt, h] = stored.split(":");
+  if (!salt || !h) return false;
+  const got = scryptSync(pin, salt, 32);
+  const want = Buffer.from(h, "hex");
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+export async function phoneTaken(phone: string, exceptUserId?: string): Promise<boolean> {
+  const sql = await db();
+  if (!sql) return false;
+  const rows = (await sql`select id from mn_users where phone = ${phone} and pin_hash is not null`) as Array<{ id: string }>;
+  return rows.some((r) => r.id !== exceptUserId);
+}
+
+export async function createUser(input: { name: string; role: string; phone: string | null; pin?: string | null }): Promise<User> {
   const sql = await db();
   if (!sql) throw new Error("db unavailable");
   const token = newToken();
-  const rows = (await sql`insert into mn_users (token_hash, name, role, phone)
-    values (${hash(token)}, ${input.name}, ${input.role}, ${input.phone})
-    returning id, name, role, phone`) as User[];
+  const pinHash = input.phone && input.pin ? hashPin(input.pin) : null;
+  const rows = (await sql`insert into mn_users (token_hash, name, role, phone, pin_hash)
+    values (${hash(token)}, ${input.name}, ${input.role}, ${input.phone}, ${pinHash})
+    returning id, name, role, phone, (pin_hash is not null) as "hasPin"`) as User[];
   await setSessionCookie(token);
   return rows[0];
+}
+
+/** Ajoute ou change le numéro, le code et le prénom d'un compte existant. */
+export async function updateAccount(userId: string, v: { name: string; phone: string; pin: string | null }) {
+  const sql = await db();
+  if (!sql) throw new Error("db unavailable");
+  if (v.pin) {
+    await sql`update mn_users set name = ${v.name}, phone = ${v.phone || null}, pin_hash = ${v.phone ? hashPin(v.pin) : null}, pin_fails = 0, locked_until = null where id = ${userId}`;
+  } else {
+    await sql`update mn_users set name = ${v.name}, phone = ${v.phone || null}, pin_hash = case when ${v.phone || null}::text is null then null else pin_hash end where id = ${userId}`;
+  }
+}
+
+export type LoginResult = { ok: true; user: User } | { ok: false; reason: "wrong" | "locked" };
+
+/** Connexion sur un nouveau téléphone. Après 5 essais ratés, le compte est bloqué 15 minutes. */
+export async function loginWithPhone(phoneRaw: string, pin: string): Promise<LoginResult> {
+  const sql = await db();
+  if (!sql) throw new Error("db unavailable");
+  const phone = normalizePhone(phoneRaw);
+  const rows = (await sql`select id, name, role, phone, pin_hash, pin_fails, (locked_until > now()) as locked
+    from mn_users where phone = ${phone} and pin_hash is not null`) as Array<User & { pin_hash: string; pin_fails: number; locked: boolean }>;
+  const u = rows[0];
+  if (!u) return { ok: false, reason: "wrong" };
+  if (u.locked) return { ok: false, reason: "locked" };
+  if (!PIN_RE.test(pin) || !checkPin(pin, u.pin_hash)) {
+    const fails = u.pin_fails + 1;
+    await sql`update mn_users set pin_fails = ${fails >= 5 ? 0 : fails},
+              locked_until = case when ${fails >= 5} then now() + interval '15 minutes' else locked_until end where id = ${u.id}`;
+    return { ok: false, reason: fails >= 5 ? "locked" : "wrong" };
+  }
+  await sql`update mn_users set pin_fails = 0, locked_until = null where id = ${u.id}`;
+  const token = newToken();
+  await sql`insert into mn_sessions (token_hash, user_id) values (${hash(token)}, ${u.id})`;
+  await setSessionCookie(token);
+  return { ok: true, user: { id: u.id, name: u.name, role: u.role, phone: u.phone, hasPin: true } };
+}
+
+export async function signOut() {
+  (await cookies()).delete(SESSION_COOKIE);
 }
 
 /** Ouvre la session depuis un lien perso. */

@@ -267,6 +267,7 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
                           joining === item.id && !signedIn ? (
                             <form onSubmit={(e) => { e.preventDefault(); take(item); }} className="grid gap-2 rounded-[var(--radius-control)] bg-sand p-3">
                               <p className="text-sm font-semibold">{t.joinTitle}</p>
+                              <Link href={`/${locale}/connexion?retour=/${locale}/d/${view.code}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{t.haveAccount}</Link>
                               <label className="text-sm font-semibold">{t.joinName}<input required maxLength={40} value={joinName} onChange={(e) => setJoinName(e.target.value)} className={field} /></label>
                               <label className="text-sm font-semibold">{t.joinRole}
                                 <select value={joinRole} onChange={(e) => setJoinRole(e.target.value)} className={field}>

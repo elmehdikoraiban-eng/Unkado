@@ -9,16 +9,17 @@ import { LOCALES } from "@/lib/i18n/locales";
 import { QUESTIONS } from "@/lib/quiz";
 import { db } from "@/lib/server/db";
 import { attachReceipt, cancelClaim, claimItem, createDossier, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
-import { createUser, currentUser } from "@/lib/server/session";
+import { createUser, currentUser, loginWithPhone, normalizePhone, phoneTaken, PIN_RE, signOut, updateAccount } from "@/lib/server/session";
 
 const Name = z.string().trim().min(1).max(40);
 const Phone = z
   .string()
   .trim()
-  .max(20)
-  .transform((v) => v.replace(/[^\d+]/g, ""))
-  .refine((v) => v === "" || (v.length >= 6 && v.length <= 20))
+  .max(24)
+  .transform(normalizePhone)
+  .refine((v) => v === "" || (v.length >= 9 && v.length <= 15))
   .optional();
+const Pin = z.string().regex(PIN_RE).optional();
 const Code = z.string().regex(/^[a-z2-9]{8}$/);
 const Uuid = z.string().uuid();
 
@@ -34,16 +35,16 @@ const CreateInput = z.object({
   babyName: Name,
   topics: z.array(z.enum(TOPIC_IDS as [string, ...string[]])).min(1).max(TOPIC_IDS.length),
   answers: z.object(answerShape).strict(),
-  me: z.object({ name: Name, phone: Phone }).optional(),
+  me: z.object({ name: Name, phone: Phone, pin: Pin }).optional(),
 });
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
 
-async function ensureUser(me: { name: string; phone?: string } | undefined, role: string) {
+async function ensureUser(me: { name: string; phone?: string; pin?: string } | undefined, role: string) {
   const existing = await currentUser();
   if (existing) return existing;
   if (!me) return null;
-  return createUser({ name: me.name, role, phone: me.phone || null });
+  return createUser({ name: me.name, role, phone: me.phone || null, pin: me.pin || null });
 }
 
 export async function createDossierAction(input: unknown): Promise<ActionResult<{ code: string }>> {
@@ -52,6 +53,8 @@ export async function createDossierAction(input: unknown): Promise<ActionResult<
   const sql = await db().catch(() => null);
   if (!sql) return { ok: false, reason: "unavailable" };
   const { lang, role, shared, babyName, topics, answers, me } = parsed.data;
+  if (me?.phone && !me.pin) return { ok: false, reason: "pin" };
+  if (me?.phone && !(await currentUser()) && (await phoneTaken(me.phone))) return { ok: false, reason: "phoneTaken" };
   const user = await ensureUser(me, role);
   if (!user) return { ok: false, reason: "noname" };
   const full = completeAnswers(answers, topics as CategoryId[]);
@@ -147,5 +150,39 @@ export async function setDeliveryAction(input: unknown): Promise<ActionResult> {
   const { code, ...v } = parsed.data;
   await setDelivery(code, user.id, v);
   revalidatePath(`/[lang]/d/${code}`, "page");
+  return { ok: true };
+}
+
+// ——— Connexion par téléphone + code ———
+
+export async function loginAction(input: unknown): Promise<ActionResult> {
+  const parsed = z.object({ phone: z.string().max(24), pin: z.string().max(4) }).safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "wrong" };
+  try {
+    const res = await loginWithPhone(parsed.data.phone, parsed.data.pin);
+    return res.ok ? { ok: true } : { ok: false, reason: res.reason };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+}
+
+export async function logoutAction(): Promise<ActionResult> {
+  await signOut();
+  return { ok: true };
+}
+
+const AccountInput = z.object({ name: Name, phone: Phone, pin: z.union([z.literal(""), z.string().regex(PIN_RE)]) });
+
+export async function updateAccountAction(input: unknown): Promise<ActionResult> {
+  const parsed = AccountInput.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const user = await currentUser();
+  if (!user) return { ok: false, reason: "noname" };
+  const { name, phone = "", pin } = parsed.data;
+  if (phone && !pin && !user.hasPin) return { ok: false, reason: "pin" };
+  if (phone && phone !== user.phone && !pin) return { ok: false, reason: "pin" };
+  if (phone && (await phoneTaken(phone, user.id))) return { ok: false, reason: "phoneTaken" };
+  await updateAccount(user.id, { name, phone, pin: pin || null });
+  revalidatePath("/[lang]/moi", "page");
   return { ok: true };
 }

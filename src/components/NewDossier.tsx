@@ -29,6 +29,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
   const [answers, setAnswers] = useState<Partial<Record<QuestionId, string>>>({});
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -58,10 +59,10 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
         babyName: (babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
-        me: user ? undefined : { name: name.trim(), phone: phone.trim() },
+        me: user ? undefined : { name: name.trim(), phone: phone.trim(), pin: phone.trim() ? pin : undefined },
       });
       if (res.ok) router.push(`/${locale}/d/${res.code}`);
-      else setError(res.reason === "unavailable" ? t.errorDb : t.errorGeneric);
+      else setError(res.reason === "unavailable" ? t.errorDb : res.reason === "pin" ? t.pinRequired : res.reason === "phoneTaken" ? t.phoneTaken : t.errorGeneric);
     });
   }
 
@@ -186,9 +187,17 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
                   <input type="tel" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" dir="ltr" className="mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3 text-lg font-normal" />
                   <span className="mt-1 block font-normal text-muted">{t.mePhoneHint}</span>
                 </label>
+                {phone.trim() && (
+                  <label className="mt-4 block text-sm font-semibold">
+                    {t.pinCreate}
+                    <input required inputMode="numeric" pattern="\d{4}" maxLength={4} dir="ltr" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} className="mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3 text-lg font-normal tracking-[0.5em]" />
+                    <span className="mt-1 block font-normal text-muted">{t.pinHint}</span>
+                  </label>
+                )}
+                <a href={`/${locale}/connexion?retour=/${locale}/quiz`} className="mt-4 inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">{t.haveAccount}</a>
               </>
             )}
-            <button type="submit" disabled={pending || (!user && !name.trim())} className="btn-pill btn-sage mt-8 w-full !text-white disabled:opacity-50">
+            <button type="submit" disabled={pending || (!user && (!name.trim() || (!!phone.trim() && pin.length !== 4)))} className="btn-pill btn-sage mt-8 w-full !text-white disabled:opacity-50">
               {pending ? t.creating : t.create}
             </button>
             {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#a63d2f]">{error}</p>}
