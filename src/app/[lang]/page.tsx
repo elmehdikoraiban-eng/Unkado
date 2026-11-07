@@ -31,15 +31,15 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <p className="mx-auto mt-5 whitespace-pre-line text-lg text-ink-soft sm:text-xl">{h.heroText[lang]}</p>
           <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-7 !text-white">{h.heroCta[lang]}</Link>
         </div>
-        {/* Le bout du doigt (59 % de la largeur de la photo) tombe pile au centre de l'écran, sous le bouton. */}
-        <div className="relative -ms-[50.6vw] -mt-[calc(8.1vw+18px)] aspect-[2200/640] w-[170vw] [mask-image:linear-gradient(to_bottom,transparent,black_10%)] sm:ms-0 sm:-mt-[calc(4vw+22px)] sm:w-[84.5vw]">
+        {/* Le bout du doigt (46 % de la largeur de la photo) tombe pile au centre de l'écran, sous le bouton. */}
+        <div className="relative ms-[-9.5vw] -mt-[calc(4vw+16px)] aspect-[1792/708] w-[130vw] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_22%,black_75%,transparent),linear-gradient(to_bottom,transparent,black_6%,black_72%,transparent)] rtl:[mask-image:linear-gradient(to_left,transparent,black_22%,black_75%,transparent),linear-gradient(to_bottom,transparent,black_6%,black_72%,transparent)] sm:ms-[17.9vw] sm:-mt-[calc(2.15vw+20px)] sm:w-[70vw]">
           <Image
             src="/hero-bebe.webp"
             alt={h.heroAlt[lang]}
             fill
             priority
             unoptimized
-            sizes="170vw"
+            sizes="130vw"
             className="object-cover rtl:-scale-x-100"
           />
         </div>
