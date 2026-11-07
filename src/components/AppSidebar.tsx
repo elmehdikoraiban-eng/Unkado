@@ -125,7 +125,7 @@ function Panel({ locale, user, lists, active, current, collapsed, onToggle, onCl
   };
 
   const pinned = lists.filter((d) => pins.has(d.code));
-  const recents = lists.filter((d) => !pins.has(d.code)).slice(0, 8);
+  const recents = lists.filter((d) => !pins.has(d.code));
   const nav = (on: boolean) =>
     `flex items-center gap-3 rounded-xl text-[0.95rem] transition ${collapsed ? "size-10 justify-center" : "px-3 py-2"} ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
 
