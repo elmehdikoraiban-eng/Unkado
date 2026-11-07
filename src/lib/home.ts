@@ -25,11 +25,12 @@ export const HOME = {
   heroCta: { fr: "Créer ma liste", en: "Create my list", ar: "صاوبي الليستة ديالي" },
 
   benefits: [
-    { emoji: "🌙", tone: "from-[#e9dfd5] to-[#d9c9bb]", title: { fr: "Ne rien oublier", en: "Forget nothing", ar: "ما تنساي والو" } },
-    { emoji: "💰", tone: "from-[#e4e8d8] to-[#cdd5b8]", title: { fr: "Ne pas trop dépenser", en: "Don't overspend", ar: "ما تصرفيش بزاف" } },
-    { emoji: "🎁", tone: "from-[#f2e2dc] to-[#e6c9bf]", title: { fr: "Zéro cadeau en double", en: "No duplicate gifts", ar: "حتى هدية ما تتعاود" } },
-    { emoji: "🇲🇦", tone: "from-[#ece4da] to-[#dccdbb]", title: { fr: "Pensée pour le Maroc", en: "Made for Morocco", ar: "مفكّرة للمغرب" } },
-  ] satisfies Array<{ emoji: string; tone: string; title: Text }>,
+    { img: "/photos/sommeil.webp", title: { fr: "Ne rien oublier", en: "Forget nothing", ar: "ما تنساي والو" }, alt: { fr: "Un nouveau-né endormi dans une couverture en laine", en: "A newborn asleep in a knit blanket", ar: "بيبي ناعس فغطا ديال الصوف" } },
+    { img: "/photos/maman.webp", title: { fr: "Pensée pour le Maroc", en: "Made for Morocco", ar: "مفكّرة للمغرب" }, alt: { fr: "Une maman souriante qui serre son bébé", en: "A smiling mum hugging her baby", ar: "ماما فرحانة حاضنة البيبي ديالها" } },
+    { img: "/photos/pieds.webp", title: { fr: "Ne pas trop dépenser", en: "Don't overspend", ar: "ما تصرفيش بزاف" }, alt: { fr: "Les petits pieds d'un bébé dans les mains de sa mère", en: "A baby's tiny feet in a mother's hands", ar: "رجلين البيبي فيدين مّو" } },
+    { img: "/photos/cadeaux.webp", title: { fr: "Zéro cadeau en double", en: "No duplicate gifts", ar: "حتى هدية ما تتعاود" }, alt: { fr: "Des vêtements de bébé pliés à côté d'une boîte cadeau", en: "Folded baby clothes next to a gift box", ar: "حوايج البيبي مطويين حدا علبة ديال الكادو" } },
+    { img: "/photos/jeu.webp", title: { fr: "Utile, pas encombrant", en: "Useful, not clutter", ar: "مفيد، ماشي معمّر" }, alt: { fr: "Un bébé assis qui rit avec un jouet en bois", en: "A seated baby laughing with a wooden toy", ar: "بيبي جالس كيضحك مع لعبة ديال العود" } },
+  ] satisfies Array<{ img: string; title: Text; alt: Text }>,
 
   sortTitle: { fr: "Moins d'achats, plus de sérénité", en: "Fewer purchases, more peace of mind", ar: "شرا قليل، راحة كثيرة" },
   sortText: {

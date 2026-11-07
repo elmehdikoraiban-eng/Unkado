@@ -29,9 +29,9 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         <div className="relative z-10 mx-auto max-w-4xl px-4 pt-14 text-center sm:pt-24">
           <h1 className="display mx-auto max-w-3xl text-[2.6rem] text-ink sm:text-6xl">{h.heroTitle[lang]}</h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-ink-soft">{h.heroText[lang]}</p>
-          <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8">{h.heroCta[lang]}</Link>
+          <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8 !text-white">{h.heroCta[lang]}</Link>
         </div>
-        <div className="relative -mt-[92px] h-[300px] sm:-mt-[11vw] sm:h-auto sm:aspect-[1792/640]">
+        <div className="relative -mt-[114px] h-[300px] sm:-mt-[13vw] sm:h-auto sm:aspect-[1792/640]">
           <Image
             src="/hero-bebe.webp"
             alt={h.heroAlt[lang]}
@@ -43,6 +43,22 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           />
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-b from-transparent to-canvas" />
         </div>
+      </section>
+
+      {/* Bande de photos qui défile doucement, sans fin (pause au survol). */}
+      <section aria-label={t.featuresTitle} className="overflow-hidden pb-16" dir="ltr">
+        <ul className="marquee flex w-max gap-3">
+          {[...h.benefits, ...h.benefits].map((b, i) => {
+            const copy = i >= h.benefits.length;
+            return (
+              <li key={i} aria-hidden={copy || undefined} className="relative aspect-[4/5] w-[68vw] max-w-[340px] shrink-0 overflow-hidden rounded-[var(--radius-card)] sm:w-[300px]">
+                <Image src={b.img} alt={copy ? "" : b.alt[lang]} fill sizes="(min-width: 640px) 300px, 68vw" quality={85} className="object-cover" />
+                <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/45 to-transparent" />
+                <p dir={lang === "ar" ? "rtl" : "ltr"} className="display absolute inset-x-5 bottom-5 text-2xl text-white sm:text-3xl">{b.title[lang]}</p>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       {/* Gardé / Retiré : l'utile contre l'encombrant. */}

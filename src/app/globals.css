@@ -68,3 +68,8 @@ details > summary { list-style: none; cursor: pointer; } details > summary::-web
 details[open] .faq-plus { transform: rotate(45deg); }
 /* L'arabe a besoin de plus d'interligne et d'aucun resserrement des lettres. */
 :lang(ar) .display { line-height: 1.35; letter-spacing: 0; }
+/* Bande de photos : défilement continu de droite à gauche, pause au survol, arrêt si l'utilisateur préfère moins d'animations. */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 0.375rem)); } }
+.marquee { animation: marquee 45s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
