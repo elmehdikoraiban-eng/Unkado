@@ -21,9 +21,12 @@ export function SiteHeader({ locale }: { locale: Locale }) {
               <Link href={`/${locale}/guides`} className="hover:text-brand">{t.navGuides}</Link>
             </nav>
             <AccountLink locale={locale} className="whitespace-nowrap text-[0.8rem] font-semibold text-ink hover:text-brand sm:text-[0.95rem] sm:font-normal" />
-            <Suspense fallback={null}>
-              <LanguageSwitch current={locale} />
-            </Suspense>
+            {/* Une fois connecté, la langue se choisit dans le menu du compte. */}
+            <div className="[body:has([data-signed-in])_&]:hidden">
+              <Suspense fallback={null}>
+                <LanguageSwitch current={locale} />
+              </Suspense>
+            </div>
           </div>
         </div>
       </header>

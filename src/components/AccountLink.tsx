@@ -5,15 +5,34 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/dossier-actions";
 import { Avatar } from "@/components/Avatar";
-import type { Locale } from "@/lib/i18n/locales";
+import { LOCALES, type Locale } from "@/lib/i18n/locales";
+
+const LANG: Record<Locale, string> = { fr: "FR", ar: "عربي", en: "EN" };
 
 const L = {
   signIn: { fr: "Connexion", en: "Sign in", ar: "دخول" },
   dossiers: { fr: "Mes dossiers", en: "My folders", ar: "دوسياتي" },
   account: { fr: "Mon compte", en: "My account", ar: "حسابي" },
-  create: { fr: "Créer une nouvelle liste", en: "Create a new list", ar: "صاوب لائحة جديدة" },
+  language: { fr: "Langue", en: "Language", ar: "اللغة" },
   logout: { fr: "Se déconnecter", en: "Sign out", ar: "خروج" },
 } as const;
+
+
+/** Petites icônes au trait, même épaisseur partout. */
+const ICONS = {
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.3 3.6-6 8-6s8 2.7 8 6",
+  plus: "M12 5v14M5 12h14",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
+  logout: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10",
+} as const;
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="size-[1.1rem] shrink-0 text-muted rtl:-scale-x-100">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
 
 type Me = { signedIn: false } | { signedIn: true; id: string; name: string; role: string; avatarUrl: string | null; latest: string | null };
 
@@ -49,10 +68,11 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
   if (me === null) return <span className={`${className} inline-block h-9 w-9`} aria-hidden="true" />;
   if (!me.signedIn || !("name" in me)) return <Link href={`/${locale}/connexion`} className={className}>{L.signIn[locale]}</Link>;
 
+  const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
   const first = me.name.split(/\s+/)[0];
-  const item = "block w-full px-4 py-2.5 text-start text-[0.95rem] text-ink hover:bg-sand";
+  const item = "flex w-full items-center gap-3 px-4 py-2.5 text-start text-[0.95rem] text-ink hover:bg-sand";
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="relative" data-signed-in="">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex items-center gap-2 rounded-full py-1 pe-2 ps-1 hover:bg-sand">
         <Avatar name={me.name} url={me.avatarUrl} role={me.role} seed={me.id} className="size-9 text-xs" />
         <span className="hidden max-w-[8rem] truncate font-semibold text-ink sm:inline">{first}</span>
@@ -61,12 +81,22 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
       {open && (
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{me.name}</p>
-          <Link role="menuitem" href={me.latest ? `/${locale}/d/${me.latest}` : `/${locale}/quiz`} className={item}>📁 {L.dossiers[locale]}</Link>
-          <Link role="menuitem" href={`/${locale}/compte`} className={item}>👤 {L.account[locale]}</Link>
-          <Link role="menuitem" href={`/${locale}/quiz`} className={item}>➕ {L.create[locale]}</Link>
+          <Link role="menuitem" href={me.latest ? `/${locale}/d/${me.latest}` : `/${locale}/quiz`} className={item}><Icon name="folder" />{L.dossiers[locale]}</Link>
+          <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" />{L.account[locale]}</Link>
+          <div className="flex items-center gap-3 px-4 py-2.5">
+            <Icon name="globe" />
+            <span className="text-[0.95rem] text-ink">{L.language[locale]}</span>
+            <span className="ms-auto flex gap-1">
+              {LOCALES.map((l) => (
+                <Link key={l} href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${l === locale ? "bg-brand-soft text-brand" : "text-muted hover:text-ink"}`}>
+                  {LANG[l]}
+                </Link>
+              ))}
+            </span>
+          </div>
           <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setMe({ signedIn: false }); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>
-            ↩ {L.logout[locale]}
+            <Icon name="logout" />{L.logout[locale]}
           </button>
         </div>
       )}
