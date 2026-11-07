@@ -158,7 +158,7 @@ export function DossierView({ locale, view, bank, signedIn, accessCode }: { loca
     : [{ id: "all", title: "", items: sorted }];
 
   return (
-    <div className={`mx-auto max-w-5xl px-4 pt-6 ${view.isOwner && view.shared && tab === "list" ? "pb-32" : toPay.length ? "pb-32" : "pb-16"}`}>
+    <div className={`mx-auto max-w-5xl px-4 pt-6 ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
       {/* ——— En-tête court ——— */}
       <p className="text-sm font-semibold text-muted">
         {view.shared ? `👨‍👩‍👧 ${t.sharedBadge}` : `🔒 ${t.privateBadge}`} · {fill(t.dossierBy, { name: `${view.owner.name} (${roleLabel(view.owner.role)?.[locale] ?? ""})` })}
@@ -273,18 +273,23 @@ export function DossierView({ locale, view, bank, signedIn, accessCode }: { loca
       ) : (
         <>
           {/* ——— Filtres ——— */}
-          <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1">
-            {(["all", "free", "reserved", "paid"] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={filter === f}
-                onClick={() => setFilter(f)}
-                className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === f ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink-soft hover:border-ink"}`}
-              >
-                {f === "all" ? t.filterAll : f === "free" ? t.filterFree : f === "reserved" ? t.filterReserved : t.filterPaid} <span className="opacity-70">{counts[f]}</span>
-              </button>
-            ))}
+          <div className="mt-6 flex items-center gap-4">
+            <div className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+              {(["all", "free", "reserved", "paid"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
+                  className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === f ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink-soft hover:border-ink"}`}
+                >
+                  {f === "all" ? t.filterAll : f === "free" ? t.filterFree : f === "reserved" ? t.filterReserved : t.filterPaid} <span className="opacity-70">{counts[f]}</span>
+                </button>
+              ))}
+            </div>
+            {view.isOwner && view.shared && (
+              <a href={waLink} target="_blank" rel="noopener noreferrer" className="hidden shrink-0 rounded-full bg-[#1f8f4e] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 sm:inline-block">💬 {t.inviteFamily}</a>
+            )}
           </div>
 
           {/* ——— Grille de produits ——— */}
@@ -350,7 +355,7 @@ export function DossierView({ locale, view, bank, signedIn, accessCode }: { loca
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
             <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full bg-[#1f8f4e] px-6 py-3.5 text-center font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
           </div>
