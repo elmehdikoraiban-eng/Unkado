@@ -4,8 +4,8 @@ import type { Answers, QuestionId } from "@/lib/quiz";
 
 /** Qui remplit le questionnaire. Les parents créent et gèrent ; les proches peuvent aussi lancer un dossier pour la maman. */
 /** Rôles proposés selon qu'on est une femme ou un homme (« autre » est proposé aux deux). */
-export const FEMALE_ROLES: string[] = ["maman", "grand-mere", "tante", "soeur", "amie", "autre"];
-export const MALE_ROLES: string[] = ["papa", "grand-pere", "oncle", "frere", "amie", "autre"];
+export const FEMALE_ROLES: string[] = ["maman", "grand-mere", "tante", "soeur", "cousine", "amie", "autre"];
+export const MALE_ROLES: string[] = ["papa", "grand-pere", "oncle", "frere", "cousin", "amie", "autre"];
 
 export const ROLES = [
   { id: "maman", emoji: "🤰", parent: true, label: { fr: "La maman", en: "Mum", ar: "الماما" } },
@@ -16,6 +16,8 @@ export const ROLES = [
   { id: "oncle", emoji: "🧔", parent: false, label: { fr: "Oncle", en: "Uncle", ar: "العم ولا الخال" } },
   { id: "soeur", emoji: "👧", parent: false, label: { fr: "Sœur", en: "Sister", ar: "الأخت" } },
   { id: "frere", emoji: "👦", parent: false, label: { fr: "Frère", en: "Brother", ar: "الخو" } },
+  { id: "cousine", emoji: "👩", parent: false, label: { fr: "Cousine", en: "Cousin", ar: "بنت العم ولا بنت الخال" } },
+  { id: "cousin", emoji: "🧑", parent: false, label: { fr: "Cousin", en: "Cousin", ar: "ولد العم ولا ولد الخال" } },
   { id: "amie", emoji: "💐", parent: false, label: { fr: "Ami ou amie", en: "Friend", ar: "صاحب ولا صاحبة" } },
   { id: "autre", emoji: "🤍", parent: false, label: { fr: "Autre proche", en: "Other relative", ar: "شي حد قريب" } },
 ] as const satisfies ReadonlyArray<{ id: string; emoji: string; parent: boolean; label: Text }>;

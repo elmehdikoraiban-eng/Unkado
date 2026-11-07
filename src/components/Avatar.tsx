@@ -6,7 +6,7 @@ import { compressImage } from "@/lib/compress";
 
 /** Photo ronde de la personne, ou ses initiales si elle n'a pas mis de photo. */
 /** Illustration par type de compte, utilisée tant que la personne n'a pas mis sa photo. */
-const ROLE_IMAGES = new Set(["maman", "papa", "grand-mere", "grand-pere", "tante", "oncle", "soeur", "frere", "amie", "autre"]);
+const ROLE_IMAGES = new Set(["maman", "papa", "grand-mere", "grand-pere", "tante", "oncle", "soeur", "frere", "cousine", "cousin", "amie", "autre"]);
 /** 10 illustrations par rôle : chaque compte reçoit toujours la même, choisie d'après son identifiant. */
 export const roleImage = (role?: string | null, seed?: string | null) => {
   if (!role || !ROLE_IMAGES.has(role)) return null;
