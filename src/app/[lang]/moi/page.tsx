@@ -5,10 +5,11 @@ import { AuthPanel } from "@/components/AccountForms";
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { isLocale } from "@/lib/i18n/locales";
-import { fill, messages } from "@/lib/i18n/messages";
-import { GUIDES } from "@/lib/guides";
+import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
-import { CATEGORIES } from "@/lib/catalog";
+import { CATEGORIES, ITEMS } from "@/lib/catalog";
+import { HOME } from "@/lib/home";
+import { formatMad } from "@/lib/i18n/locales";
 import { dossiersOf } from "@/lib/server/dossiers";
 import { currentUser } from "@/lib/server/session";
 
@@ -50,10 +51,10 @@ export default async function MePage({ params, searchParams }: { params: Promise
   return (
     <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="home">
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:pt-12 lg:px-8 lg:pt-6">
-      <h1 className="display flex items-center justify-center gap-3 text-center text-4xl sm:text-5xl">
+      <h1 className="display flex items-center gap-3 text-3xl sm:text-4xl">
         <span aria-hidden="true" className="text-blush">♥</span>{fill(hello, { name: first })}
       </h1>
-      <Link href={`/${lang}/quiz`} className="mx-auto mt-8 flex max-w-xl items-center gap-4 rounded-[var(--radius-card)] border-2 border-dashed border-line-strong bg-surface p-5 transition hover:border-brand">
+      <Link href={`/${lang}/quiz`} className="mt-8 flex max-w-xl items-center gap-4 rounded-[var(--radius-card)] border-2 border-dashed border-line-strong bg-surface p-5 transition hover:border-brand">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-2xl text-white">+</span>
         <span>
           <span className="block text-lg font-semibold">{t.dashCreate}</span>
@@ -61,7 +62,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
         </span>
       </Link>
 
-      {vue !== "listes" && <Articles lang={lang} />}
+      {vue !== "listes" && <Topics lang={lang} />}
 
       {vue === "listes" && list.length > 0 && (
         <section className="mt-12">
@@ -107,37 +108,36 @@ export default async function MePage({ params, searchParams }: { params: Promise
   );
 }
 
-/** Illustration des guides, dans le même style que les avatars. */
-const GUIDE_ILLUS: Record<string, string> = { "liste-de-naissance-maroc": "etape-2", "valise-maternite": "valise", sbou3: "sbou3" };
+function fromPrice(categoryId: string): number {
+  const prices = ITEMS.filter((i) => i.category === categoryId && i.price[0] > 0).map((i) => i.price[0]);
+  return prices.length ? Math.min(...prices) : 0;
+}
 
-/** Les articles des guides, à la place des listes (elles sont déjà dans la barre de gauche). */
-function Articles({ lang }: { lang: "fr" | "ar" | "en" }) {
-  const m = messages(lang);
-  const title = { fr: "À lire", en: "Worth reading", ar: "قراي" }[lang];
+/** Les sujets, comme sur l'accueil du site : un clic lance une nouvelle liste avec ce sujet déjà choisi. */
+function Topics({ lang }: { lang: "fr" | "ar" | "en" }) {
+  const title = { fr: "Choisis un sujet", en: "Pick a topic", ar: "ختاري موضوع" }[lang];
   return (
     <section className="mt-12">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="section-title">{title}</h2>
-        <Link href={`/${lang}/guides`} className="text-sm font-semibold text-brand hover:underline">{m.navGuides} →</Link>
-      </div>
-      <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {GUIDES.map((g) => (
-          <li key={g.slug}>
-            <Link href={`/fr/guides/${g.slug}`} hrefLang="fr" className="flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-md">
-              <span className="flex h-36 items-center justify-center bg-sand/60">
-                {GUIDE_ILLUS[g.slug] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/illus/${GUIDE_ILLUS[g.slug]}.webp`} alt="" width={112} height={112} className="size-28 object-contain" />
-                ) : <span aria-hidden="true" className="text-5xl">{g.emoji}</span>}
-              </span>
-              <span className="flex flex-1 flex-col p-4">
-                <span className="font-semibold leading-snug" lang="fr" dir="ltr">{g.title}</span>
-                <span className="mt-1 line-clamp-2 text-sm text-ink-soft" lang="fr" dir="ltr">{g.description}</span>
-                <span className="mt-auto pt-3 text-xs font-semibold text-muted">{fill(m.readingTime, { n: g.minutes })}{lang !== "fr" ? " · FR" : ""}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
+      <h2 className="section-title">{title}</h2>
+      <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-8 lg:grid-cols-3">
+        {CATEGORIES.map((c) => {
+          const price = fromPrice(c.id);
+          return (
+            <li key={c.id}>
+              <Link href={`/${lang}/quiz?sujet=${c.id}`} className="group flex items-center gap-2 sm:gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-16 shrink-0 transition-transform duration-300 group-hover:scale-110 sm:size-24" />
+                <span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] leading-snug text-ink sm:text-lg">
+                    {c.name[lang]}
+                    {c.id === "anniversaire" && <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-canvas">{HOME.newBadge[lang]}</span>}
+                  </span>
+                  {price > 0 && <span className="mt-0.5 block text-sm text-muted">{HOME.fromPrice[lang]} {formatMad(price, lang)}</span>}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

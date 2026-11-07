@@ -22,7 +22,7 @@ const choice = (selected: boolean) =>
     selected ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-line-strong"
   }`;
 
-export function NewDossier({ locale, user }: { locale: Locale; user: { name: string; role: string } | null }) {
+export function NewDossier({ locale, user, topic }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId }) {
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -33,7 +33,8 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
   const [shared, setShared] = useState<boolean | null>(null);
   const [baby, setBaby] = useState("");
   const [babyUnknown, setBabyUnknown] = useState(false);
-  const [topics, setTopics] = useState<CategoryId[]>([]);
+  // Venu d'un sujet de l'accueil : il est déjà coché.
+  const [topics, setTopics] = useState<CategoryId[]>(topic ? [topic] : []);
   const [answers, setAnswers] = useState<Partial<Record<QuestionId, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
