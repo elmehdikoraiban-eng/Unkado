@@ -44,9 +44,9 @@ export type Registry = {
 export async function fetchRegistry(code: string): Promise<Registry | null> {
   const db = supabase();
   if (!db || !/^[a-z2-9]{8}$/.test(code)) return null;
-  const { data, error } = await db.from("registries").select("id, code, name, lang, tier, lines").eq("code", code).maybeSingle();
+  const { data, error } = await db.from("mamanona_registries").select("id, code, name, lang, tier, lines").eq("code", code).maybeSingle();
   if (error || !data) return null;
-  const { data: res } = await db.from("reservations").select("item_id, giver").eq("registry_id", data.id);
+  const { data: res } = await db.from("mamanona_reservations").select("item_id, giver").eq("registry_id", data.id);
   const reservations: Record<string, string> = {};
   for (const r of res ?? []) reservations[r.item_id] = r.giver;
   return { ...data, lines: (data.lines as SharedLine[]).filter((l) => getItem(l.id)), reservations };

@@ -14,7 +14,7 @@ export async function createRegistry(input: unknown): Promise<CreateResult> {
   // Un code déjà pris est très improbable ; on réessaie quelques fois au cas où.
   for (let attempt = 0; attempt < 4; attempt++) {
     const code = newCode();
-    const { error } = await db.from("registries").insert({ code, ...parsed.data });
+    const { error } = await db.from("mamanona_registries").insert({ code, ...parsed.data });
     if (!error) return { ok: true, code };
     if (error.code !== "23505") return { ok: false, reason: "error" };
   }
@@ -38,7 +38,7 @@ export async function reserveItem(input: unknown): Promise<ReserveResult> {
   if (!registry) return { ok: false, reason: "notfound" };
   if (!registry.lines.some((l) => l.id === parsed.data.itemId)) return { ok: false, reason: "invalid" };
   const { error } = await db
-    .from("reservations")
+    .from("mamanona_reservations")
     .insert({ registry_id: registry.id, item_id: parsed.data.itemId, giver: parsed.data.giver });
   if (error) return { ok: false, reason: error.code === "23505" ? "taken" : "error" };
   return { ok: true };

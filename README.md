@@ -27,7 +27,7 @@ src/lib/guides.ts      guides SEO (français pour l'instant)
 src/lib/i18n/          langues et textes de l'interface
 src/app/[lang]/        pages : accueil, quiz, ma-liste, liste/[code] (vue famille), guides, confidentialité
 src/app/actions.ts     créer une liste partagée, réserver un cadeau
-supabase/migrations/   tables registries et reservations
+supabase/migrations/   tables mamanona_registries et mamanona_reservations (préfixées pour pouvoir partager une base Supabase existante)
 ```
 
 Les réponses et les cases cochées restent dans le navigateur. Seule une liste **partagée** est enregistrée dans
