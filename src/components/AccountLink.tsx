@@ -11,7 +11,7 @@ const LANG: Record<Locale, string> = { fr: "FR", ar: "عربي", en: "EN" };
 
 const L = {
   signIn: { fr: "Connexion", en: "Sign in", ar: "دخول" },
-  dossiers: { fr: "Mes dossiers", en: "My folders", ar: "دوسياتي" },
+  dossiers: { fr: "Mes listes", en: "My lists", ar: "ليستة ديالي" },
   account: { fr: "Mon compte", en: "My account", ar: "حسابي" },
   language: { fr: "Langue", en: "Language", ar: "اللغة" },
   logout: { fr: "Se déconnecter", en: "Sign out", ar: "خروج" },
@@ -20,7 +20,7 @@ const L = {
 
 /** Petites icônes au trait, même épaisseur partout. */
 const ICONS = {
-  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  list: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.3 3.6-6 8-6s8 2.7 8 6",
   plus: "M12 5v14M5 12h14",
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
@@ -81,7 +81,7 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
       {open && (
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{me.name}</p>
-          <Link role="menuitem" href={me.latest ? `/${locale}/d/${me.latest}` : `/${locale}/quiz`} className={item}><Icon name="folder" />{L.dossiers[locale]}</Link>
+          <Link role="menuitem" href={me.latest ? `/${locale}/d/${me.latest}` : `/${locale}/quiz`} className={item}><Icon name="list" />{L.dossiers[locale]}</Link>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" />{L.account[locale]}</Link>
           <div className="flex items-center gap-3 px-4 py-2.5">
             <Icon name="globe" />
