@@ -25,24 +25,25 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   return (
     <>
       {/* Hero : la question qui parle à la maman, un seul bouton, et la main de bébé qui vient le chercher. */}
-      <section className="relative overflow-hidden bg-[#f5f0e8]">
+      <section className="relative overflow-hidden bg-[#f4f1ec]">
         <div className="relative z-10 mx-auto max-w-4xl px-4 pt-14 text-center sm:pt-24">
-          <h1 className="display mx-auto max-w-3xl text-[2.6rem] text-ink sm:text-6xl">{h.heroTitle[lang]}</h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-ink-soft">{h.heroText[lang]}</p>
-          <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8 !text-white">{h.heroCta[lang]}</Link>
+          <h1 className="display mx-auto whitespace-pre-line text-[2.5rem] text-ink sm:text-6xl lg:text-7xl">{h.heroTitle[lang]}</h1>
+          <p className="mx-auto mt-5 whitespace-pre-line text-lg text-ink-soft sm:text-xl">{h.heroText[lang]}</p>
+          <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-7 !text-white">{h.heroCta[lang]}</Link>
         </div>
-        <div className="relative -mt-[89px] h-[360px] sm:-mt-[calc(11.3vw+24px)] sm:h-auto sm:w-[112%] sm:aspect-[1536/864]">
+        {/* Le bout du doigt (58 % de la largeur de la photo) tombe pile au centre de l'écran, sous le bouton. */}
+        <div className="relative -ms-[43.3vw] -mt-[calc(18.8vw+18px)] aspect-[1792/680] w-[160vw] sm:ms-0 sm:-mt-[calc(10.1vw+22px)] sm:w-[86vw]">
           <Image
             src="/hero-bebe.webp"
             alt={h.heroAlt[lang]}
             fill
             priority
             unoptimized
-            sizes="100vw"
-            className="object-cover object-[19%_center] rtl:-scale-x-100 sm:object-center"
+            sizes="160vw"
+            className="object-cover rtl:-scale-x-100"
           />
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-b from-transparent to-canvas" />
         </div>
+        <div aria-hidden="true" className="h-12 bg-gradient-to-b from-transparent to-canvas" />
       </section>
 
       {/* Bande de photos qui défile doucement, sans fin (pause au survol). */}
