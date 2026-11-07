@@ -219,10 +219,11 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 }
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
-export function TopBar({ locale, user, active }: { locale: Locale; user: User; active: Props["active"] }) {
+export function TopBar({ locale, user, active, left }: { locale: Locale; user: User; active: Props["active"]; left?: React.ReactNode }) {
   const link = (on: boolean) => `rounded-[var(--radius-control)] px-4 py-2 text-[0.95rem] transition ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
   return (
-    <div className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
+    <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
+      <div className="me-auto min-w-0 truncate">{left}</div>
       <Link href={`/${locale}/moi`} aria-current={active === "home" ? "page" : undefined} className={link(active === "home")}>{L.home[locale]}</Link>
       <Link href={`/${locale}/guides`} className={link(false)}>{L.guides[locale]}</Link>
       <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>

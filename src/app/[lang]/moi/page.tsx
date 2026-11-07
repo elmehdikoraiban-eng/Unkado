@@ -48,19 +48,16 @@ export default async function MePage({ params, searchParams }: { params: Promise
   const hello = hour >= 18 || hour < 5 ? t.helloEvening : t.helloDay;
   const first = user.name.split(/\s+/)[0];
   const cap = (n: string) => n.charAt(0).toLocaleUpperCase(lang) + n.slice(1);
+  const greeting = (
+    <h1 className="flex items-center gap-2 text-lg font-semibold text-ink">
+      <span aria-hidden="true" className="text-blush">♥</span>{fill(hello, { name: first })}
+    </h1>
+  );
   return (
-    <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="home">
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:pt-12 lg:px-8 lg:pt-6">
-      <h1 className="display flex items-center gap-3 text-3xl sm:text-4xl">
-        <span aria-hidden="true" className="text-blush">♥</span>{fill(hello, { name: first })}
-      </h1>
-      <Link href={`/${lang}/quiz`} className="mt-8 flex max-w-xl items-center gap-4 rounded-[var(--radius-card)] border-2 border-dashed border-line-strong bg-surface p-5 transition hover:border-brand">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-2xl text-white">+</span>
-        <span>
-          <span className="block text-lg font-semibold">{t.dashCreate}</span>
-          <span className="block text-sm text-muted">{t.dashCreateHint}</span>
-        </span>
-      </Link>
+    <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="home" topLeft={greeting}>
+    <div className="mx-auto max-w-4xl px-4 pb-16 pt-4 lg:px-8 lg:pt-2">
+      {/* Sur mobile, pas de barre du haut : la salutation reste en haut du contenu. */}
+      <div className="lg:hidden">{greeting}</div>
 
       {vue !== "listes" && <Topics lang={lang} />}
 
@@ -117,7 +114,7 @@ function fromPrice(categoryId: string): number {
 function Topics({ lang }: { lang: "fr" | "ar" | "en" }) {
   const title = { fr: "Choisis un sujet", en: "Pick a topic", ar: "ختاري موضوع" }[lang];
   return (
-    <section className="mt-12">
+    <section className="mt-6 lg:mt-4">
       <h2 className="section-title">{title}</h2>
       <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-8 lg:grid-cols-3">
         {CATEGORIES.map((c) => {

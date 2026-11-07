@@ -9,14 +9,14 @@ type ShellUser = { id: string; name: string; role: string; avatarUrl: string | n
  * Pages de l'espace connecté : une barre fixe à gauche (comme Claude) avec les listes,
  * et le compte en bas. L'en-tête et le pied de page du site sont masqués sur ces pages.
  */
-export async function AppShell({ locale, user, active, current, children }: { locale: Locale; user: ShellUser; active: "home" | "account" | "list" | "new"; current?: string; children: React.ReactNode }) {
+export async function AppShell({ locale, user, active, current, topLeft, children }: { locale: Locale; user: ShellUser; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; children: React.ReactNode }) {
   const lists = await dossiersOf(user.id).catch(() => []);
   const collapsed = (await cookies()).get("mn_side")?.value === "0";
   return (
     <div data-app-shell="" className="lg:flex" style={{ "--side-w": collapsed ? "4.25rem" : "17rem" } as React.CSSProperties}>
       <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} />
       <div className="min-w-0 flex-1">
-        <TopBar locale={locale} user={user} active={active} />
+        <TopBar locale={locale} user={user} active={active} left={topLeft} />
         {children}
       </div>
     </div>
