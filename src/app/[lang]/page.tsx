@@ -27,7 +27,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         <div className="relative z-10 mx-auto max-w-4xl px-4 pt-14 text-center sm:pt-24">
           <h1 className="display mx-auto whitespace-pre-line text-[2.5rem] text-ink sm:text-6xl lg:text-7xl">{h.heroTitle[lang]}</h1>
           <p className="mx-auto mt-5 whitespace-pre-line text-lg text-ink-soft sm:text-xl">{h.heroText[lang]}</p>
-          <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-7 !text-white">{h.heroCta[lang]}</Link>
+          <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-8 !text-white sm:!px-10 sm:!py-4 sm:!text-lg">{h.heroCta[lang]}</Link>
         </div>
         {/* Le bout du doigt (46 % de la largeur de la photo) tombe pile au centre de l'écran, sous le bouton. */}
         <div className="relative ms-[-9.5vw] -mt-[calc(4vw+16px)] aspect-[1792/708] w-[130vw] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_28%,black_55%,transparent_92%),linear-gradient(to_bottom,transparent,black_7%,black_65%,transparent_95%)] rtl:[mask-image:linear-gradient(to_left,transparent,black_28%,black_55%,transparent_92%),linear-gradient(to_bottom,transparent,black_7%,black_65%,transparent_95%)] sm:ms-[17.9vw] sm:-mt-[calc(2.15vw+20px)] sm:w-[70vw]">
@@ -41,11 +41,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             className="object-cover rtl:-scale-x-100"
           />
         </div>
-        <div aria-hidden="true" className="h-12 bg-gradient-to-b from-transparent to-canvas" />
       </section>
 
       {/* Comment ça marche. */}
-      <section className="mx-auto max-w-5xl px-4 py-16 text-center">
+      <section className="mx-auto max-w-5xl px-4 pb-16 pt-4 text-center">
         <h2 className="display text-4xl sm:text-5xl">{h.howTitle[lang]}</h2>
         <p className="mx-auto mt-4 max-w-lg text-ink-soft">{h.howText[lang]}</p>
         <ol className="mx-auto mt-10 grid max-w-md gap-6 sm:max-w-none sm:grid-cols-3 sm:gap-10">
