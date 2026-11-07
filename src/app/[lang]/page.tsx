@@ -71,7 +71,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             return (
               <li key={c.id}>
                 <Link href={`/${lang}/quiz`} className="group flex items-center gap-2 sm:gap-4">
-                  <Image src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-16 shrink-0 [mask-image:radial-gradient(closest-side,black_78%,transparent)] transition-transform sm:size-24 duration-300 group-hover:scale-110" />
+                  <Image src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-16 shrink-0 transition-transform sm:size-24 duration-300 group-hover:scale-110" />
                   <div>
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] leading-snug text-ink sm:text-lg">
                       {c.name[lang]}
