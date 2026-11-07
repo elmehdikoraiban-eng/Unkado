@@ -1,2 +1,2 @@
-Montserrat Arabic — Copyright 2011-2017 The Montserrat-Arabic Project Authors (Mohamed Gaber, Kief Type Foundry).
-Licence : SIL Open Font License 1.1 (https://openfontlicense.org). Fichiers convertis en WOFF2 et réduits aux caractères arabes.
+Almarai — Copyright 2018 Boutros International (Mourad Boutros), publiée par Google Fonts.
+Licence : SIL Open Font License 1.1 (https://openfontlicense.org). Fichiers WOFF2 réduits aux caractères arabes (paquet @fontsource/almarai).

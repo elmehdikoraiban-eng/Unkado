@@ -34,7 +34,7 @@ const L = {
   share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
   shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
   login: { fr: "Se connecter", en: "Sign in", ar: "دخول" },
-  signup: { fr: "Créer un compte", en: "Create an account", ar: "صايبي حساب" },
+  signup: { fr: "S’inscrire", en: "Sign up", ar: "تسجّلي" },
   guestNote: { fr: "Connecte-toi pour retrouver tes listes ici.", en: "Sign in to find your lists here.", ar: "دخلي باش تلقاي الليستات ديالك هنا." },
 } as const;
 
@@ -202,13 +202,6 @@ function Panel({ locale, user, lists, active, current, greeting, guides, collaps
           );
         })}
       </div>
-      {/* Visiteur : se connecter ou créer un compte, en bas de la barre. */}
-      {!user && !collapsed && (
-        <div className="grid gap-2 border-t border-line p-4">
-          <Link href={`/${locale}/moi?onglet=connexion`} className="btn btn-primary w-full">{L.login[locale]}</Link>
-          <Link href={`/${locale}/moi`} className="btn btn-secondary w-full">{L.signup[locale]}</Link>
-        </div>
-      )}
       {!collapsed && <MiniFooter locale={locale} />}
     </div>
   );
@@ -353,6 +346,15 @@ function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
 }
 
 function LoginLink({ locale }: { locale: Locale }) {
+  // « S'inscrire » en simple texte, sans cadre, à côté du bouton « Se connecter ».
+  return (
+    <span className="flex items-center gap-1 sm:gap-2">
+      <Link href={`/${locale}/moi`} className="hidden whitespace-nowrap rounded-[var(--radius-control)] px-2 py-2 text-[0.95rem] font-semibold text-ink hover:bg-sand/70 min-[380px]:inline sm:px-3">{L.signup[locale]}</Link>
+      {loginBtn(locale)}
+    </span>
+  );
+}
+function loginBtn(locale: Locale) {
   return <Link href={`/${locale}/moi?onglet=connexion`} className="btn btn-primary whitespace-nowrap !px-3.5 !py-2 text-[0.9rem] sm:!px-5 sm:text-[0.95rem]">{L.login[locale]}</Link>;
 }
 
