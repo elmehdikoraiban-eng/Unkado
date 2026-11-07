@@ -18,8 +18,8 @@ const MALE = MALE_ROLES;
 type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
 const choice = (selected: boolean) =>
-  `flex w-full items-center gap-4 rounded-[var(--radius-control)] border-2 px-4 py-4 text-start transition ${
-    selected ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-line-strong"
+  `flex w-full items-center gap-3 rounded-[var(--radius-control)] border-2 px-3.5 py-2.5 text-start transition ${
+    selected ? "border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
   }`;
 
 export function NewDossier({ locale, user, topic }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId }) {
@@ -98,7 +98,7 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8 sm:py-12">
+    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col justify-center px-4 py-8 lg:min-h-[calc(100dvh-4rem)]">
       <div className="flex items-center justify-between text-sm text-muted">
         <button type="button" onClick={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible">
           <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t.back}
@@ -123,11 +123,11 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
                 ))}
               </div>
             )}
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
               {ROLES.filter((r) => r.id === "autre" || (gender === "f" ? FEMALE : MALE).includes(r.id)).map((r) => (
                 <button key={r.id} type="button" aria-pressed={role === r.id} className={choice(role === r.id)} onClick={() => { setRole(r.id); go(); }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/avatars/${r.id}-${r.id === "amie" && gender === "m" ? 2 : 1}.webp`} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full" />
+                  <img src={`/avatars/${r.id}-${r.id === "amie" && gender === "m" ? 2 : 1}.webp`} alt="" width={48} height={48} className="size-11 shrink-0 rounded-full" />
                   <span className="font-semibold">{r.label[locale]}</span>
                 </button>
               ))}

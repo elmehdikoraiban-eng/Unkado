@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AuthPanel } from "@/components/AccountForms";
+import { AuthPage } from "@/components/AuthPage";
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { Topics } from "@/components/Topics";
@@ -28,16 +28,12 @@ export default async function MePage({ params, searchParams }: { params: Promise
   const user = await currentUser().catch(() => null);
 
   if (!user) {
-    // Inscription / connexion dans la même mise en page que l'accueil.
+    // Inscription (ou connexion avec ?onglet=connexion) dans la même mise en page que l'accueil.
+    const mode = tab === "connexion" ? "login" : "signup";
+    const title = mode === "login" ? t.authLogin : t.authSignup;
     return (
-      <AppShell locale={lang} user={null} active="account">
-      <div className="mx-auto max-w-md px-4 py-12">
-        <h1 className="display text-center text-3xl">{t.meTitlePage}</h1>
-        <p className="mt-3 text-center text-ink-soft">{t.authNeed}</p>
-        <div className="mt-8 rounded-[var(--radius-card)] bg-surface p-5">
-          <AuthPanel locale={lang} start={tab === "connexion" ? "login" : "signup"} next={`/${lang}/moi`} />
-        </div>
-      </div>
+      <AppShell locale={lang} user={null} active="account" title={title}>
+        <AuthPage locale={lang} mode={mode} title={title} next={`/${lang}/moi`} />
       </AppShell>
     );
   }

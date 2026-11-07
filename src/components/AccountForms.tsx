@@ -41,12 +41,15 @@ export function AuthPanel({
   role,
   next,
   onDone,
+  tabs = true,
 }: {
   locale: Locale;
   start?: "signup" | "login";
   role?: string | null;
   next?: string;
   onDone?: () => void;
+  /** Sur les pages Connexion / Inscription, pas d'onglets : un seul formulaire, le lien en bas permet de changer. */
+  tabs?: boolean;
 }) {
   const t = v2(locale);
   const router = useRouter();
@@ -55,10 +58,10 @@ export function AuthPanel({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [password2, setPassword2] = useState("");
   const [myRole, setMyRole] = useState(role ?? "");
   const [gender, setGender] = useState<"f" | "m" | null>(null);
   const [identifier, setIdentifier] = useState("");
+  const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -77,7 +80,6 @@ export function AuthPanel({
     setError(null);
     if (tab === "signup") {
       if (password.length < MIN) return setError(errorText(t, "short"));
-      if (password !== password2) return setError(errorText(t, "mismatch"));
       if (!role && !myRole) return setError(t.genderAsk);
     }
     start(async () => {
@@ -95,7 +97,7 @@ export function AuthPanel({
       type="button"
       role="tab"
       aria-selected={tab === id}
-      onClick={() => { setTab(id); setError(null); setPassword(""); setPassword2(""); }}
+      onClick={() => { setTab(id); setError(null); setPassword(""); }}
       className={`flex-1 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
     >
       {text}
@@ -104,11 +106,13 @@ export function AuthPanel({
 
   return (
     <div>
-      <div role="tablist" className="flex gap-1 rounded-[var(--radius-control)] bg-sand p-1">
-        {tabBtn("signup", t.authSignup)}
-        {tabBtn("login", t.authLogin)}
-      </div>
-      <form onSubmit={submit} className="mt-5 grid gap-4">
+      {tabs && (
+        <div role="tablist" className="mb-5 flex gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+          {tabBtn("signup", t.authSignup)}
+          {tabBtn("login", t.authLogin)}
+        </div>
+      )}
+      <form onSubmit={submit} className="grid gap-4">
         {tab === "signup" ? (
           <>
             <label className={label}>{t.authFullName}<input required minLength={2} maxLength={40} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
@@ -125,35 +129,50 @@ export function AuthPanel({
                 </div>
               </div>
             )}
-            <label className={label}>{t.authEmail}<input type="email" required maxLength={120} dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
-            <label className={label}>{t.authPhone}<input type="tel" required maxLength={24} dir="ltr" autoComplete="tel" placeholder="06 12 34 56 78" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} /></label>
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-3">
+              <label className={label}>{t.authEmail}<input type="email" required maxLength={120} dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
+              <label className={label}>{t.authPhone}<input type="tel" required maxLength={24} dir="ltr" autoComplete="tel" placeholder="06 12 34 56 78" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} /></label>
+            </div>
             <div>
               <label className={label}>
                 {t.authPassword}
-                <input type="password" required minLength={MIN} maxLength={100} autoComplete="new-password" aria-describedby="pw-hint" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+                <PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} required minLength={MIN} autoComplete="new-password" aria-describedby="pw-hint" value={password} onChange={(e) => setPassword(e.target.value)} />
               </label>
               <p id="pw-hint" className="mt-1 text-sm text-muted">{t.authPasswordHint}</p>
             </div>
-            <label className={label}>{t.authPassword2}<input type="password" required minLength={MIN} maxLength={100} autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} className={field} /></label>
           </>
         ) : (
           <>
             <label className={label}>{t.authIdentifier}<input required maxLength={120} dir="ltr" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={field} /></label>
-            <label className={label}>{t.authPassword}<input type="password" required maxLength={100} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} /></label>
+            <label className={label}>{t.authPassword}<PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
           </>
         )}
         {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
-        <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-50">
+        <button type="submit" disabled={pending} className="btn btn-primary mt-1 w-full disabled:opacity-50">
           {pending ? "…" : tab === "signup" ? t.authSignupGo : t.authLogin}
         </button>
         <p className="text-center text-sm text-muted">
           {tab === "signup" ? t.authHaveAccount : t.authNoAccount}{" "}
-          <button type="button" onClick={() => { setTab(tab === "signup" ? "login" : "signup"); setError(null); }} className="font-semibold text-brand underline-offset-4 hover:underline">
+          <button type="button" onClick={() => { if (!tabs && !onDone) { router.push(tab === "signup" ? `/${locale}/connexion` : `/${locale}/moi`); return; } setTab(tab === "signup" ? "login" : "signup"); setError(null); }} className="font-semibold text-brand underline-offset-4 hover:underline">
             {tab === "signup" ? t.authLogin : t.authSignup}
           </button>
         </p>
       </form>
     </div>
+  );
+}
+
+const SHOW = { fr: ["Afficher", "Masquer"], en: ["Show", "Hide"], ar: ["بيّن", "خبّي"] } as const;
+
+/** Mot de passe avec « Afficher / Masquer » (remplace la répétition du mot de passe). */
+function PasswordInput({ show, onToggle, locale, ...rest }: { show: boolean; onToggle: () => void; locale: Locale } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <span className="relative mt-1 block">
+      <input {...rest} type={show ? "text" : "password"} maxLength={100} className={`${field} !mt-0 pe-24`} />
+      <button type="button" onClick={onToggle} aria-pressed={show} className="absolute inset-y-0 end-2 my-auto h-9 rounded-[var(--radius-small)] px-3 text-sm font-semibold text-muted hover:bg-sand hover:text-ink">
+        {SHOW[locale][show ? 1 : 0]}
+      </button>
+    </span>
   );
 }
 

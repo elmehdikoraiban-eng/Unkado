@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AuthPanel } from "@/components/AccountForms";
+import { AuthPage } from "@/components/AuthPage";
 import { AppShell } from "@/components/AppShell";
 import { isLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
@@ -24,22 +24,18 @@ export default async function LoginPage({ params, searchParams }: { params: Prom
   // Retour seulement vers une page du site, jamais vers un autre domaine.
   const next = retour && new RegExp(`^/${lang}/[a-z0-9/-]*$`).test(retour) ? retour : `/${lang}/moi`;
   const user = await currentUser().catch(() => null);
-  // Même mise en page que l'accueil (barre de gauche), connecté ou visiteur.
+  // Même mise en page que l'accueil ; le titre « Se connecter » remplace l'heure en haut.
   return (
-    <AppShell locale={lang} user={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} active="account">
-    <div className="mx-auto max-w-md px-4 py-12">
-      <h1 className="display text-4xl">{t.loginTitle}</h1>
+    <AppShell locale={lang} user={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} active="account" title={t.authLogin}>
       {user ? (
-        <>
-          <p className="mt-4 text-lg">{fill(t.alreadyIn, { name: user.name })}</p>
+        <div className="mx-auto max-w-md px-4 py-12">
+          <h1 className="sr-only">{t.authLogin}</h1>
+          <p className="text-lg">{fill(t.alreadyIn, { name: user.name })}</p>
           <Link href={next} className="btn btn-primary mt-6">{t.next}</Link>
-        </>
+        </div>
       ) : (
-        <>
-          <div className="mt-6 rounded-[var(--radius-card)] bg-surface p-5"><AuthPanel locale={lang} start="login" next={next} /></div>
-        </>
+        <AuthPage locale={lang} mode="login" title={t.authLogin} next={next} />
       )}
-    </div>
     </AppShell>
   );
 }

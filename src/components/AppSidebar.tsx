@@ -260,7 +260,7 @@ export function TopBar({ locale, user, active, left, title, greeting }: { locale
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
         {/* Sur une page avec un titre (ex. Mon compte), le titre prend la place de l'heure, même style. */}
         {title ? (
-          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted"><Icon name={active === "account" ? "user" : "home"} className="size-4" />{title}</span>
+          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted"><Icon name={active === "account" ? "user" : active === "new" ? "plus" : "home"} className="size-4" />{title}</span>
         ) : (
           <MoroccoClock locale={locale} />
         )}
@@ -349,13 +349,13 @@ function LoginLink({ locale }: { locale: Locale }) {
   // « S'inscrire » en simple texte, sans cadre, à côté du bouton « Se connecter ».
   return (
     <span className="flex items-center gap-1 sm:gap-2">
-      <Link href={`/${locale}/moi`} className="hidden whitespace-nowrap rounded-[var(--radius-control)] px-2 py-2 text-[0.95rem] font-semibold text-ink hover:bg-sand/70 min-[380px]:inline sm:px-3">{L.signup[locale]}</Link>
+      <Link href={`/${locale}/moi`} className="hidden whitespace-nowrap rounded-[var(--radius-control)] px-2 py-2 text-[0.95rem] font-semibold text-ink hover:bg-sand/70 sm:inline sm:px-3">{L.signup[locale]}</Link>
       {loginBtn(locale)}
     </span>
   );
 }
 function loginBtn(locale: Locale) {
-  return <Link href={`/${locale}/moi?onglet=connexion`} className="btn btn-primary whitespace-nowrap !px-3.5 !py-2 text-[0.9rem] sm:!px-5 sm:text-[0.95rem]">{L.login[locale]}</Link>;
+  return <Link href={`/${locale}/connexion`} className="btn btn-primary whitespace-nowrap !px-3.5 !py-2 text-[0.9rem] sm:!px-5 sm:text-[0.95rem]">{L.login[locale]}</Link>;
 }
 
 function AccountMenu({ locale, user, active }: { locale: Locale; user: User; active: boolean }) {

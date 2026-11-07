@@ -28,5 +28,5 @@ export default async function QuizPage({ params, searchParams }: { params: Promi
     </>
   );
   // Même mise en page que l'accueil, connecté ou visiteur.
-  return <AppShell locale={lang} user={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} active="new">{page}</AppShell>;
+  return <AppShell locale={lang} user={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} active="new" title={{ fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" }[lang]}>{page}</AppShell>;
 }
