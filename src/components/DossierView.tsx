@@ -144,53 +144,59 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
     <div className={`mx-auto ${mine.length ? "max-w-6xl lg:flex lg:gap-10 lg:px-8" : "max-w-5xl"}`}>
       {mine.length > 0 && <DossierSidebar locale={locale} current={view.code} list={mine} />}
     <div className={`min-w-0 flex-1 px-4 pt-6 ${mine.length ? "lg:px-0" : ""} ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
-      {/* ——— En-tête court ——— */}
-      <h1 className="display text-4xl sm:text-5xl">{fill(t.dossierTitle, { name: view.babyName })}</h1>
-      <ul className="mt-2 flex flex-wrap gap-1.5">
-        {topicList.map((c) => (
-          <li key={c.id} className="flex items-center gap-1.5 rounded-full bg-brand-soft py-0.5 pe-2.5 ps-0.5 text-xs font-semibold text-brand">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/illus/${c.id}.webp`} alt="" width={20} height={20} className="size-5" />
-            {c.name[locale]}
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-4 rounded-[var(--radius-card)] bg-surface p-4">
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <p className="font-semibold">{fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
-            {view.shared && view.members.length > 0 && (
-              <div className="flex -space-x-2 rtl:space-x-reverse" title={view.members.map((m) => `${m.name} · ${roleLabel(m.role)?.[locale] ?? ""}`).join(", ")}>
-                {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} role={m.role} seed={m.id} className="size-8 text-[0.65rem]" />)}
-                {view.members.length > 5 && <span className="flex size-8 items-center justify-center rounded-full border-2 border-surface bg-sand text-[0.65rem] font-bold text-ink-soft">+{view.members.length - 5}</span>}
-              </div>
-            )}
+      {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight">{fill(t.dossierTitle, { name: view.babyName })}</h1>
+          <ul className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            {topicList.map((c) => (
+              <li key={c.id} className="flex items-center gap-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/illus/${c.id}.webp`} alt="" width={20} height={20} className="size-5" />
+                {c.name[locale]}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {view.isOwner && (
+          <div role="tablist" className="inline-flex shrink-0 gap-1 rounded-full bg-sand p-1">
+            {(["list", "settings"] as const).map((id) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                {id === "list" ? t.tabList : t.tabSettings}
+              </button>
+            ))}
           </div>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[var(--radius-card)] bg-surface px-4 py-3">
+        <div className="min-w-[10rem] flex-1">
+          <p className="text-sm font-semibold">{fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full rounded-full bg-pistache transition-all" style={{ width: `${pct}%` }} />
           </div>
         </div>
+        {view.shared && view.members.length > 0 && (
+          <div className="flex -space-x-2 rtl:space-x-reverse" title={view.members.map((m) => `${m.name} · ${roleLabel(m.role)?.[locale] ?? ""}`).join(", ")}>
+            {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} role={m.role} seed={m.id} className="size-8 text-[0.65rem]" />)}
+            {view.members.length > 5 && <span className="flex size-8 items-center justify-center rounded-full border-2 border-surface bg-sand text-[0.65rem] font-bold text-ink-soft">+{view.members.length - 5}</span>}
+          </div>
+        )}
+        {view.isOwner && view.shared && tab === "list" && (
+          <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
+            {password && <span className="text-sm text-muted" title={t.accessTitle}>🔐 <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-4 py-2 text-sm font-bold text-white hover:opacity-90">💬 {t.inviteShort}</a>
+          </div>
+        )}
       </div>
 
       {!view.isOwner && view.shared && view.status === "open" && (
-        <p className="mt-4 text-ink-soft">👋 {fill(t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
+        <p className="mt-3 text-sm text-ink-soft">👋 {fill(t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
       )}
       {view.status !== "open" && (
-        <p className="mt-4 rounded-[var(--radius-card)] bg-brand-soft px-4 py-3 font-semibold text-brand">
+        <p className="mt-3 rounded-[var(--radius-card)] bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">
           📦 {view.status === "preparing" ? t.statusPreparing : view.status === "shipped" ? t.statusShipped : t.statusDelivered}
         </p>
-      )}
-
-      {/* ——— Onglets de la maman ——— */}
-      {view.isOwner && (
-        <div role="tablist" className="mt-6 inline-flex gap-1 rounded-full bg-sand p-1">
-          {(["list", "settings"] as const).map((id) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-full px-5 py-2 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-              {id === "list" ? `🎁 ${t.tabList}` : `⚙️ ${t.tabSettings}`}
-            </button>
-          ))}
-        </div>
       )}
 
 
@@ -248,23 +254,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
         </section>
       ) : (
         <>
-          {/* ——— Invitation (grand écran) ——— */}
-          {view.isOwner && view.shared && (
-          <div className="mt-6 hidden items-center justify-end gap-4 sm:flex">
-            {(
-              <div className="flex shrink-0 items-center gap-3">
-                {password && <span className="text-sm text-muted">🔐 <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
-              </div>
-            )}
-          </div>
-          )}
-
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
           {groups.map((g) => (
             <section key={g.id} className="mt-6">
-              {g.title && <h2 className="mb-3 text-xl font-medium tracking-tight">{g.title}</h2>}
+              {g.title && <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">{g.title}</h2>}
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {g.items.map((item) => {
                   const cl = item.claim;
