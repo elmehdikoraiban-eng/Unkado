@@ -310,17 +310,40 @@ function MiniFooter({ locale }: { locale: Locale }) {
         <span aria-hidden="true">·</span>
         <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
       </p>
-      {/* Langue : FR · عربي · EN, la langue actuelle en gras. */}
-      <nav aria-label={L.language[locale]} className="mt-1.5 flex h-4 items-center gap-2">
-        <Icon name="globe" className="size-3.5" />
-        {LOCALES.map((l, i) => (
-          <span key={l} className="flex items-center gap-2">
-            {i > 0 && <span aria-hidden="true">·</span>}
-            <Link href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className={`${l === "ar" ? "text-[0.9em] leading-none" : ""} ${l === locale ? "font-semibold text-ink" : "hover:text-ink hover:underline"}`}>{LANG_NAME[l]}</Link>
-          </span>
-        ))}
-      </nav>
+      <LangButton locale={locale} rest={rest} />
       <p className="mt-1.5">© {new Date().getFullYear()} Mamanona</p>
+    </div>
+  );
+}
+
+/** Un bouton « Langue » : au clic, les trois langues en entier, au-dessus du bouton. */
+function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div ref={box} className="relative mt-1.5">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
+        <Icon name="globe" className="size-3.5" />{L.language[locale]}
+        <Icon name="chevron" className={`size-3 transition ${open ? "" : "rotate-180"}`} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute bottom-full start-0 z-40 mb-2 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-lg">
+          {LOCALES.map((l) => (
+            <Link key={l} role="menuitem" href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className="flex items-center justify-between px-4 py-2 text-[0.95rem] text-ink hover:bg-sand">
+              {LANG_NAME[l]}
+              {l === locale && <UiIcon name="check" className="size-4 text-brand" />}
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
