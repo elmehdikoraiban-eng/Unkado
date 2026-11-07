@@ -161,8 +161,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.isOwner && (
           <div role="tablist" className="inline-flex shrink-0 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
             {(["list", "settings"] as const).map((id) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-[var(--radius-control)] px-4 py-1.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                {id === "list" ? t.tabList : t.tabSettings}
+              <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={id === "list" ? t.tabList : t.tabSettings} title={id === "list" ? t.tabList : t.tabSettings} onClick={() => setTab(id)} className={`flex size-9 items-center justify-center rounded-[var(--radius-small)] transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                <Icon name={id === "list" ? "list" : "settings"} className="size-5" />
               </button>
             ))}
           </div>
