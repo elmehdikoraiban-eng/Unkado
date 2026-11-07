@@ -31,6 +31,9 @@ const L = {
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
   done: { fr: "Tout est offert", en: "All gifted", ar: "كلشي تهدى" },
   moroccoTime: { fr: "Heure du Maroc", en: "Morocco time", ar: "الساعة ديال المغرب" },
+  privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
+  share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
+  shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
   login: { fr: "Se connecter", en: "Sign in", ar: "دخول" },
   signup: { fr: "Créer un compte", en: "Create an account", ar: "صايبي حساب" },
   guestNote: { fr: "Connecte-toi pour retrouver tes listes ici.", en: "Sign in to find your lists here.", ar: "دخلي باش تلقاي الليستات ديالك هنا." },
@@ -207,6 +210,7 @@ function Panel({ locale, user, lists, active, current, greeting, guides, collaps
           <Link href={`/${locale}/moi`} className="btn btn-secondary w-full">{L.signup[locale]}</Link>
         </div>
       )}
+      {!collapsed && <MiniFooter locale={locale} />}
     </div>
   );
 }
@@ -291,6 +295,22 @@ function MoroccoClock({ locale }: { locale: Locale }) {
     <span title={L.moroccoTime[locale]} className="flex items-center gap-1.5 text-[0.95rem] tabular-nums text-muted" dir="ltr">
       <UiIcon name="clock" className="size-4" />{now}
     </span>
+  );
+}
+
+/** Mini pied de page, tout en bas de la barre de gauche. */
+function MiniFooter({ locale }: { locale: Locale }) {
+  const [share, setShare] = useState<string>("https://wa.me/");
+  useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
+  return (
+    <div className="px-5 pb-4 pt-2 text-xs text-muted">
+      <p className="flex items-center gap-2">
+        <Link href={`/${locale}/confidentialite`} className="hover:text-ink hover:underline">{L.privacy[locale]}</Link>
+        <span aria-hidden="true">·</span>
+        <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
+      </p>
+      <p className="mt-1">© {new Date().getFullYear()} Mamanona</p>
+    </div>
   );
 }
 

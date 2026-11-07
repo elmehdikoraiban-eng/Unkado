@@ -12,7 +12,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   if (!isLocale(lang)) notFound();
   const user = await currentUser().catch(() => null);
   return (
-    <AppShell locale={lang} user={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} active="home" footer>
+    <AppShell locale={lang} user={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} active="home">
       <div className="mx-auto max-w-4xl px-4 pb-16 pt-4 lg:px-8 lg:pt-2">
         <Topics lang={lang} as="h1" />
       </div>
