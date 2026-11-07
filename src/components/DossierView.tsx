@@ -12,11 +12,10 @@ import { roleLabel } from "@/lib/dossier";
 import { formatMad, type Locale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
-import type { DossierView as View, ViewItem } from "@/lib/server/dossiers";
+import type { DossierSummary, DossierView as View, ViewItem } from "@/lib/server/dossiers";
 
 type Bank = { holder: string; name: string; rib: string };
 type T = ReturnType<typeof v2>;
-type Filter = "all" | "free" | "reserved" | "paid";
 type Step = "detail" | "auth" | "pay" | "thanks";
 
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal";
@@ -25,13 +24,6 @@ const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-l
 function rank(i: ViewItem): number {
   if (!i.claim) return i.available ? 0 : 3;
   return i.claim.status === "paid" ? 2 : 1;
-}
-
-function matches(i: ViewItem, f: Filter): boolean {
-  if (f === "all") return true;
-  if (f === "free") return !i.claim;
-  if (f === "paid") return i.claim?.status === "paid";
-  return !!i.claim && i.claim.status !== "paid";
 }
 
 function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
@@ -64,12 +56,11 @@ function Picture({ item, className }: { item: ViewItem; className: string }) {
   );
 }
 
-export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { id: string; name: string; role: string; avatarUrl: string | null } | null; accessCode?: string | null }) {
+export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine = [] }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { id: string; name: string; role: string; avatarUrl: string | null } | null; accessCode?: string | null; mine?: DossierSummary[] }) {
   const t = v2(locale);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<"list" | "settings">("list");
-  const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<{ id: string; step: Step } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [authed, setAuthed] = useState(false);
@@ -101,12 +92,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const current = open ? view.items.find((i) => i.id === open.id) ?? null : null;
   const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}${password ? `\n${fill(t.sharePasswordLine, { password })}` : ""}`;
   const waLink = `https://wa.me/?text=${encodeURIComponent(shareBody)}`;
-  const counts: Record<Filter, number> = {
-    all: view.items.length,
-    free: view.items.filter((i) => matches(i, "free")).length,
-    reserved: view.items.filter((i) => matches(i, "reserved")).length,
-    paid: view.items.filter((i) => matches(i, "paid")).length,
-  };
+
   const dateFmt = (iso: string) =>
     new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const run = (fn: () => Promise<unknown>) => start(async () => { await fn(); router.refresh(); });
@@ -149,13 +135,15 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     });
   }
 
-  const sorted = [...view.items].filter((i) => matches(i, filter)).sort((a, b) => rank(a) - rank(b));
+  const sorted = [...view.items].sort((a, b) => rank(a) - rank(b));
   const groups = topicList.length > 1
     ? topicList.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.category === c.id) })).filter((g) => g.items.length)
     : [{ id: "all", title: "", items: sorted }];
 
   return (
-    <div className={`mx-auto max-w-5xl px-4 pt-6 ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
+    <div className={`mx-auto ${mine.length ? "max-w-6xl lg:flex lg:gap-10 lg:px-8" : "max-w-5xl"}`}>
+      {mine.length > 0 && <DossierSidebar locale={locale} current={view.code} list={mine} />}
+    <div className={`min-w-0 flex-1 px-4 pt-6 ${mine.length ? "lg:px-0" : ""} ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
       {/* ——— En-tête court ——— */}
       <h1 className="display text-4xl sm:text-5xl">{fill(t.dossierTitle, { name: view.babyName })}</h1>
       <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -260,28 +248,17 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         </section>
       ) : (
         <>
-          {/* ——— Filtres ——— */}
-          <div className="mt-6 flex items-center gap-4">
-            <div className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-              {(["all", "free", "reserved", "paid"] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={filter === f}
-                  onClick={() => setFilter(f)}
-                  className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === f ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink-soft hover:border-ink"}`}
-                >
-                  {f === "all" ? t.filterAll : f === "free" ? t.filterFree : f === "reserved" ? t.filterReserved : t.filterPaid} <span className="opacity-70">{counts[f]}</span>
-                </button>
-              ))}
-            </div>
-            {view.isOwner && view.shared && (
-              <div className="hidden shrink-0 items-center gap-3 sm:flex">
+          {/* ——— Invitation (grand écran) ——— */}
+          {view.isOwner && view.shared && (
+          <div className="mt-6 hidden items-center justify-end gap-4 sm:flex">
+            {(
+              <div className="flex shrink-0 items-center gap-3">
                 {password && <span className="text-sm text-muted">🔐 <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
                 <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
               </div>
             )}
           </div>
+          )}
 
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
@@ -506,5 +483,47 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         </div>
       )}
     </div>
+    </div>
+  );
+}
+
+/** Liste des dossiers de la personne : colonne à gauche sur grand écran, bande déroulante en haut sur mobile. */
+function DossierSidebar({ locale, current, list }: { locale: Locale; current: string; list: DossierSummary[] }) {
+  const t = v2(locale);
+  const topic = (d: DossierSummary) => d.topics.map((id) => CATEGORIES.find((c) => c.id === id)?.name[locale]).filter(Boolean).join(", ");
+  return (
+    <>
+      <nav aria-label={t.sideTitle} className="sticky top-28 hidden max-h-[calc(100vh-8rem)] w-56 shrink-0 self-start overflow-y-auto pt-6 lg:block">
+        <p className="px-3 text-xs font-bold uppercase tracking-wider text-muted">{t.sideTitle}</p>
+        <ul className="mt-2 grid gap-1">
+          {list.map((d) => {
+            const on = d.code === current;
+            const done = d.total > 0 && d.paid === d.total;
+            return (
+              <li key={d.code}>
+                <Link href={`/${locale}/d/${d.code}`} aria-current={on ? "page" : undefined} className={`block rounded-2xl px-3 py-2.5 transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/60"}`}>
+                  <span className={`block truncate ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{d.babyName}</span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
+                    <span className="truncate">{topic(d) || (d.owner ? t.meOwner : t.meGuest)}</span>
+                    <span className={`shrink-0 font-semibold ${done ? "text-brand" : ""}`} dir="ltr">{d.paid}/{d.total}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <Link href={`/${locale}/quiz`} className="mt-3 block rounded-2xl border border-dashed border-line-strong px-3 py-2.5 text-sm font-semibold text-ink-soft hover:border-ink hover:text-ink">＋ {t.sideNew}</Link>
+      </nav>
+      {list.length > 1 && (
+        <nav aria-label={t.sideTitle} className="flex gap-2 overflow-x-auto px-4 pt-4 lg:hidden">
+          {list.map((d) => (
+            <Link key={d.code} href={`/${locale}/d/${d.code}`} aria-current={d.code === current ? "page" : undefined} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm ${d.code === current ? "border-ink bg-ink font-semibold text-white" : "border-line-strong bg-surface text-ink-soft"}`}>
+              {d.babyName} <span className="opacity-70" dir="ltr">{d.paid}/{d.total}</span>
+            </Link>
+          ))}
+          <Link href={`/${locale}/quiz`} className="shrink-0 rounded-full border border-dashed border-line-strong px-4 py-1.5 text-sm font-semibold text-ink-soft">＋</Link>
+        </nav>
+      )}
+    </>
   );
 }

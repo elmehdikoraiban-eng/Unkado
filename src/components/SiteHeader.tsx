@@ -19,9 +19,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             <nav aria-label={t.home} className="hidden items-center gap-7 text-[0.95rem] text-ink sm:flex">
               <Link href={`/${locale}/quiz`} className="hover:text-brand">{t.navQuiz}</Link>
               <Link href={`/${locale}/guides`} className="hover:text-brand">{t.navGuides}</Link>
-              <AccountLink locale={locale} className="hover:text-brand" />
             </nav>
-            <AccountLink locale={locale} className="whitespace-nowrap text-[0.8rem] font-semibold text-ink sm:hidden" />
+            <AccountLink locale={locale} className="whitespace-nowrap text-[0.8rem] font-semibold text-ink hover:text-brand sm:text-[0.95rem] sm:font-normal" />
             <Suspense fallback={null}>
               <LanguageSwitch current={locale} />
             </Suspense>

@@ -6,7 +6,7 @@ import { UnlockForm } from "@/components/UnlockForm";
 import { isLocale } from "@/lib/i18n/locales";
 import { v2 } from "@/lib/i18n/v2";
 import { accessState, ownerAccessCode } from "@/lib/server/access";
-import { fetchDossier, getSettings, refillIfEmpty } from "@/lib/server/dossiers";
+import { dossiersOf, fetchDossier, getSettings, refillIfEmpty } from "@/lib/server/dossiers";
 import { currentUser } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -51,5 +51,5 @@ export default async function DossierPage({ params }: Props) {
   const s = hasClaim ? await getSettings() : null;
   const bank = { holder: s?.bank_holder ?? "", name: s?.bank_name ?? "", rib: s?.bank_rib ?? "" };
   const accessCode = view.isOwner && user ? await ownerAccessCode(code, user.id).catch(() => null) : null;
-  return <DossierView locale={lang} view={view} bank={bank} signedIn={!!user} me={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} accessCode={accessCode} />;
+  return <DossierView locale={lang} view={view} bank={bank} signedIn={!!user} me={user ? { id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl } : null} accessCode={accessCode} mine={user ? await dossiersOf(user.id).catch(() => []) : []} />;
 }

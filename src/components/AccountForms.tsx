@@ -161,10 +161,9 @@ export function AccountForm({ locale, user }: { locale: Locale; user: { id: stri
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <section className="mt-10 rounded-[var(--radius-card)] bg-surface p-5">
-      <h2 className="text-xl font-medium tracking-tight">👤 {t.accountTitle}</h2>
-      {!user.hasPassword && <p className="mt-1 text-sm font-semibold text-sun">{t.authComplete}</p>}
-      <div className="mt-4">
+    <section className="mt-6 rounded-[var(--radius-card)] bg-surface p-5">
+      {!user.hasPassword && <p className="mb-4 text-sm font-semibold text-sun">{t.authComplete}</p>}
+      <div>
         <AvatarPicker name={user.name} url={user.avatarUrl} role={user.role} seed={user.id} label={user.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => router.refresh()} />
         <p className="mt-2 text-sm text-muted">{t.avatarHint}</p>
       </div>

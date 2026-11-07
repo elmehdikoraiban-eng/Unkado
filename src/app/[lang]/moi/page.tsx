@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { AccountForm, AuthPanel } from "@/components/AccountForms";
+import { notFound, redirect } from "next/navigation";
+import { AuthPanel } from "@/components/AccountForms";
 import { isLocale } from "@/lib/i18n/locales";
-import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { dossiersOf } from "@/lib/server/dossiers";
 import { currentUser } from "@/lib/server/session";
@@ -35,34 +33,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
     );
   }
 
+  // Plus de page « Mes dossiers » : on ouvre directement le dernier dossier, la liste est à gauche.
   const list = await dossiersOf(user.id).catch(() => []);
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <p className="text-ink-soft">{fill(t.meHello, { name: user.name })}</p>
-      <h1 className="display mt-1 text-4xl">{t.meTitlePage}</h1>
-
-      {list.length === 0 ? (
-        <div className="mt-8 rounded-[var(--radius-card)] bg-surface p-6 text-center">
-          <p>{t.meEmpty}</p>
-          <Link href={`/${lang}/quiz`} className="btn-pill btn-sage mt-5 !text-white">{t.makeMine}</Link>
-        </div>
-      ) : (
-        <ul className="mt-8 grid gap-3">
-          {list.map((d) => (
-            <li key={d.code}>
-              <Link href={`/${lang}/d/${d.code}`} className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 hover:border-line-strong">
-                <span>
-                  <span className="block text-lg font-semibold">{fill(t.dossierTitle, { name: d.babyName })}</span>
-                  <span className="block text-sm text-muted">{d.owner ? t.meOwner : t.meGuest}</span>
-                </span>
-                <span className="shrink-0 text-sm font-semibold text-brand">{fill(t.progress, { paid: d.paid, total: d.total })}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <AccountForm locale={lang} user={{ id: user.id, name: user.name, email: user.email, phone: user.phone, hasPassword: user.hasPassword, avatarUrl: user.avatarUrl, role: user.role }} />
-    </div>
-  );
+  redirect(list[0] ? `/${lang}/d/${list[0].code}` : `/${lang}/compte`);
 }
