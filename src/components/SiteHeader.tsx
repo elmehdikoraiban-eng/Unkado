@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
-import { HOME } from "@/lib/home";
 import type { Locale } from "@/lib/i18n/locales";
 import { messages } from "@/lib/i18n/messages";
 
@@ -10,7 +9,6 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const t = messages(locale);
   return (
     <>
-      <p className="bg-taupe px-4 py-2 text-center text-xs tracking-[0.08em] text-[#f6f2ee] sm:text-sm">{HOME.announce[locale]}</p>
       <header className="sticky top-0 z-30 bg-canvas">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-6 sm:px-8 sm:py-9">
           <Link href={`/${locale}`} aria-label={`${t.siteName} — ${t.home}`}>
