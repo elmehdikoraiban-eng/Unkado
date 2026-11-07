@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/app/dossier-actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES, type CategoryId } from "@/lib/catalog";
-import { FEMALE_ROLES, isParent, MALE_ROLES, questionsFor, ROLES } from "@/lib/dossier";
+import { FEMALE_ROLES, genderOf, isParent, MALE_ROLES, questionsFor, ROLES } from "@/lib/dossier";
 import { formatMad, type Locale } from "@/lib/i18n/locales";
 import type { PreviewProduct } from "@/lib/server/dossiers";
 import { fill } from "@/lib/i18n/messages";
@@ -26,9 +26,10 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
-  // Déjà connecté : on connaît son rôle, inutile de redemander « Qui es-tu ? ».
-  const [role, setRole] = useState<string | null>(user?.role ?? null);
-  const [gender, setGender] = useState<"f" | "m">("f");
+  // Le rôle change d'une liste à l'autre (maman ici, tante ailleurs) : on le demande à chaque liste.
+  // Connecté : le genre vient du compte, on ne montre que les rôles qui vont avec.
+  const [role, setRole] = useState<string | null>(null);
+  const [gender, setGender] = useState<"f" | "m">(user ? genderOf(user.role) : "f");
   const [shared, setShared] = useState<boolean | null>(null);
   const [baby, setBaby] = useState("");
   const [babyUnknown, setBabyUnknown] = useState(false);
@@ -43,7 +44,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
 
   const steps: Step[] = useMemo(
     () => [
-      ...(user ? [] : [{ kind: "role" as const }]),
+      { kind: "role" as const },
       { kind: "mode" },
       { kind: "baby" },
       { kind: "topics" },
@@ -112,13 +113,15 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
           <fieldset>
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>
             <p className="mt-2 text-ink-soft">{t.whoHelp}</p>
+            {!user && (
             <div role="tablist" className="mt-6 inline-flex gap-1 rounded-[var(--radius-control)] bg-sand p-1">
-              {(["f", "m"] as const).map((g) => (
-                <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => setGender(g)} className={`rounded-[var(--radius-control)] px-5 py-2 text-sm font-semibold transition ${gender === g ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                  {g === "f" ? t.genderF : t.genderM}
-                </button>
-              ))}
-            </div>
+                {(["f", "m"] as const).map((g) => (
+                  <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => setGender(g)} className={`rounded-[var(--radius-control)] px-5 py-2 text-sm font-semibold transition ${gender === g ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                    {g === "f" ? t.genderF : t.genderM}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-3">
               {ROLES.filter((r) => r.id === "autre" || (gender === "f" ? FEMALE : MALE).includes(r.id)).map((r) => (
                 <button key={r.id} type="button" aria-pressed={role === r.id} className={choice(role === r.id)} onClick={() => { setRole(r.id); go(); }}>

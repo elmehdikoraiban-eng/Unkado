@@ -124,6 +124,7 @@ export async function productPhoto(id: string): Promise<string | null> {
 
 export async function createDossier(input: {
   ownerId: string;
+  ownerRole: string;
   babyName: string;
   shared: boolean;
   lang: string;
@@ -134,8 +135,8 @@ export async function createDossier(input: {
   const sql = await sqlOrThrow();
   for (let attempt = 0; attempt < 4; attempt++) {
     const code = newCode();
-    const rows = (await sql`insert into mn_dossiers (code, owner_id, baby_name, shared, lang, topics, answers, access_code)
-      values (${code}, ${input.ownerId}, ${input.babyName}, ${input.shared}, ${input.lang}, ${input.topics}, ${JSON.stringify(input.answers)}::jsonb, ${newAccessCode()})
+    const rows = (await sql`insert into mn_dossiers (code, owner_id, owner_role, baby_name, shared, lang, topics, answers, access_code)
+      values (${code}, ${input.ownerId}, ${input.ownerRole}, ${input.babyName}, ${input.shared}, ${input.lang}, ${input.topics}, ${JSON.stringify(input.answers)}::jsonb, ${newAccessCode()})
       on conflict (code) do nothing returning id`) as Array<{ id: string }>;
     const id = rows[0]?.id;
     if (!id) continue;
@@ -262,7 +263,7 @@ export async function fetchDossier(code: string, viewerId: string | null): Promi
   if (!sql) return null;
   await releaseExpired(sql);
   const rows = (await sql`select d.id, d.code, d.baby_name, d.shared, d.status, d.topics, d.owner_id,
-      d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name, u.role as owner_role, u.avatar_v as owner_avatar_v
+      d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name, coalesce(d.owner_role, u.role) as owner_role, u.avatar_v as owner_avatar_v
     from mn_dossiers d join mn_users u on u.id = d.owner_id where d.code = ${code}`) as Array<{
     id: string; code: string; baby_name: string; shared: boolean; status: DossierStatus; topics: CategoryId[]; owner_id: string;
     delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null; owner_name: string; owner_role: string; owner_avatar_v: string | null;
@@ -508,7 +509,7 @@ export type AdminDossier = {
 
 export async function adminDossiers(): Promise<AdminDossier[]> {
   const sql = await sqlOrThrow();
-  return (await sql`select d.code, d.baby_name, d.shared, d.status, d.created_at, u.name as owner, u.role as owner_role, u.phone as owner_phone,
+  return (await sql`select d.code, d.baby_name, d.shared, d.status, d.created_at, u.name as owner, coalesce(d.owner_role, u.role) as owner_role, u.phone as owner_phone,
       d.delivery_city, d.delivery_address, d.delivery_phone,
       count(c.id) filter (where c.status = 'paid')::int as paid,
       count(c.id) filter (where c.status = 'review')::int as review,

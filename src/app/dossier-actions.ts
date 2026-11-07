@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { CategoryId } from "@/lib/catalog";
-import { completeAnswers, ROLE_IDS, TOPIC_IDS } from "@/lib/dossier";
+import { ACCOUNT_KINDS, completeAnswers, genderOf, ROLE_IDS, TOPIC_IDS } from "@/lib/dossier";
 import { LOCALES } from "@/lib/i18n/locales";
 import { QUESTIONS } from "@/lib/quiz";
 import { accessState, resetAccessCode, unlockDossier } from "@/lib/server/access";
@@ -58,7 +58,7 @@ export async function createDossierAction(input: unknown): Promise<ActionResult<
   if (!parsed.success) return { ok: false, reason: "invalid" };
   const sql = await db().catch(() => null);
   if (!sql) return { ok: false, reason: "unavailable" };
-  const { lang, shared, babyName, topics, answers } = parsed.data;
+  const { lang, role, shared, babyName, topics, answers } = parsed.data;
   const user = await currentUser();
   if (!user) return { ok: false, reason: "noname" };
   const full = completeAnswers(answers, topics as CategoryId[]);
@@ -67,7 +67,7 @@ export async function createDossierAction(input: unknown): Promise<ActionResult<
   const lines = linesFor(topics as CategoryId[], full).filter((l) => !chosen || chosen.has(l.productId));
   if (!lines.length) return { ok: false, reason: "noproducts" };
   try {
-    const code = await createDossier({ ownerId: user.id, babyName, shared, lang, topics: topics as CategoryId[], answers: full, lines });
+    const code = await createDossier({ ownerId: user.id, ownerRole: role, babyName, shared, lang, topics: topics as CategoryId[], answers: full, lines });
     return { ok: true, code };
   } catch (e) {
     console.error("createDossier", e);
@@ -185,7 +185,7 @@ const SignupInput = z.object({
   email: Email,
   phone: Phone,
   password: Password,
-  role: z.enum(ROLE_IDS as [string, ...string[]]),
+  role: z.enum([...ACCOUNT_KINDS, ...ROLE_IDS] as [string, ...string[]]),
 });
 
 /** Les deux mots de passe sont comparés dans le navigateur ; ici on vérifie le reste. */
@@ -198,7 +198,8 @@ export async function signupAction(input: unknown): Promise<ActionResult> {
   try {
     const clash = await taken(parsed.data);
     if (clash) return { ok: false, reason: clash === "email" ? "emailTaken" : "phoneTaken" };
-    await createUser(parsed.data);
+    // Le compte ne garde que le genre ; le rôle de la liste est gardé sur la liste elle-même.
+    await createUser({ ...parsed.data, role: genderOf(parsed.data.role) === "m" ? "homme" : "femme" });
     return { ok: true };
   } catch (e) {
     console.error("signup", e);

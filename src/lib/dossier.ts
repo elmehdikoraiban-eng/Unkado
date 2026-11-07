@@ -24,6 +24,12 @@ export const ROLES = [
 
 export type RoleId = (typeof ROLES)[number]["id"];
 export const ROLE_IDS = ROLES.map((r) => r.id) as RoleId[];
+/**
+ * Le compte ne garde que « femme » ou « homme » : le rôle (maman, tante…) change d'une liste à l'autre
+ * et se choisit à chaque nouvelle liste. Les anciens comptes ont encore un rôle, on en déduit le genre.
+ */
+export const ACCOUNT_KINDS = ["femme", "homme"] as const;
+export const genderOf = (role?: string | null): "f" | "m" => (role === "homme" || (!!role && role !== "amie" && role !== "autre" && MALE_ROLES.includes(role)) ? "m" : "f");
 export const roleLabel = (id: string) => ROLES.find((r) => r.id === id)?.label;
 export const isParent = (id: string) => !!ROLES.find((r) => r.id === id)?.parent;
 

@@ -121,6 +121,8 @@ const SCHEMA = [
     data text not null,
     updated_at timestamptz not null default now()
   )`,
+  // Rôle de la créatrice pour cette liste (maman ici, tante ailleurs).
+  `alter table mn_dossiers add column if not exists owner_role text`,
   // Listes épinglées en haut de la barre de gauche, par personne.
   `create table if not exists mn_pins (
     user_id uuid not null references mn_users (id) on delete cascade,
