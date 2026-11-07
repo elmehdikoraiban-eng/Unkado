@@ -205,6 +205,7 @@ export type ViewItem = {
     byName: string;
     byAvatar: string | null;
     byRole: string;
+    byId: string | null;
     mine: boolean;
     reference?: string;
     amount?: number;
@@ -223,7 +224,7 @@ export type DossierView = {
   isOwner: boolean;
   owner: { name: string; role: string };
   items: ViewItem[];
-  members: Array<{ name: string; role: string; allPaid: boolean; count: number; avatar: string | null }>;
+  members: Array<{ id: string; name: string; role: string; allPaid: boolean; count: number; avatar: string | null }>;
   progress: { paid: number; total: number };
   delivery: { city: string | null; address: string | null; phone: string | null } | null;
 };
@@ -282,6 +283,7 @@ export async function fetchDossier(code: string, viewerId: string | null): Promi
               byName: r.by_name ?? "",
               byAvatar: r.claim_user ? avatarUrl(r.claim_user, r.by_avatar_v) : null,
               byRole: r.by_role ?? "",
+              byId: r.claim_user ?? null,
               mine,
               ...(mine
                 ? {
@@ -297,12 +299,12 @@ export async function fetchDossier(code: string, viewerId: string | null): Promi
       };
     });
 
-  const byMember = new Map<string, { name: string; role: string; allPaid: boolean; count: number; avatar: string | null }>();
-  byMember.set(`owner`, { name: d.owner_name, role: d.owner_role, allPaid: true, count: 0, avatar: avatarUrl(d.owner_id, d.owner_avatar_v) });
+  const byMember = new Map<string, { id: string; name: string; role: string; allPaid: boolean; count: number; avatar: string | null }>();
+  byMember.set(`owner`, { id: d.owner_id, name: d.owner_name, role: d.owner_role, allPaid: true, count: 0, avatar: avatarUrl(d.owner_id, d.owner_avatar_v) });
   for (const r of itemRows) {
     if (!r.claim_status || !r.claim_user) continue;
     const key = r.claim_user === d.owner_id ? "owner" : r.claim_user;
-    const m = byMember.get(key) ?? { name: r.by_name ?? "", role: r.by_role ?? "", allPaid: true, count: 0, avatar: avatarUrl(r.claim_user, r.by_avatar_v) };
+    const m = byMember.get(key) ?? { id: r.claim_user ?? "", name: r.by_name ?? "", role: r.by_role ?? "", allPaid: true, count: 0, avatar: avatarUrl(r.claim_user, r.by_avatar_v) };
     m.count += 1;
     if (r.claim_status !== "paid") m.allPaid = false;
     byMember.set(key, m);

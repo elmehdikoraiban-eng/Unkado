@@ -7,10 +7,17 @@ import { compressImage } from "@/lib/compress";
 /** Photo ronde de la personne, ou ses initiales si elle n'a pas mis de photo. */
 /** Illustration par type de compte, utilisée tant que la personne n'a pas mis sa photo. */
 const ROLE_IMAGES = new Set(["maman", "papa", "grand-mere", "grand-pere", "tante", "oncle", "soeur", "frere", "amie", "autre"]);
-export const roleImage = (role?: string | null) => (role && ROLE_IMAGES.has(role) ? `/avatars/${role}.webp` : null);
+/** 10 illustrations par rôle : chaque compte reçoit toujours la même, choisie d'après son identifiant. */
+export const roleImage = (role?: string | null, seed?: string | null) => {
+  if (!role || !ROLE_IMAGES.has(role)) return null;
+  if (!seed) return `/avatars/${role}-1.webp`;
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `/avatars/${role}-${(h % 10) + 1}.webp`;
+};
 
-export function Avatar({ name, url, role, className = "size-9 text-xs" }: { name: string; url: string | null; role?: string | null; className?: string }) {
-  url = url ?? roleImage(role);
+export function Avatar({ name, url, role, seed, className = "size-9 text-xs" }: { name: string; url: string | null; role?: string | null; seed?: string | null; className?: string }) {
+  url = url ?? roleImage(role, seed);
   const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -21,7 +28,7 @@ export function Avatar({ name, url, role, className = "size-9 text-xs" }: { name
 }
 
 /** Choisir ou changer sa photo de profil (réduite à 320 px dans le navigateur). */
-export function AvatarPicker({ name, url, role, label, removeLabel, onChange }: { name: string; url: string | null; role?: string | null; label: string; removeLabel: string; onChange?: (url: string | null) => void }) {
+export function AvatarPicker({ name, url, role, seed, label, removeLabel, onChange }: { name: string; url: string | null; role?: string | null; seed?: string | null; label: string; removeLabel: string; onChange?: (url: string | null) => void }) {
   const [current, setCurrent] = useState(url);
   const [error, setError] = useState(false);
   const [pending, start] = useTransition();
@@ -39,7 +46,7 @@ export function AvatarPicker({ name, url, role, label, removeLabel, onChange }: 
   return (
     <div className="flex items-center gap-4">
       <button type="button" onClick={() => input.current?.click()} disabled={pending} className="relative rounded-full" aria-label={label}>
-        <Avatar name={name} url={current} role={role} className="size-20 text-xl" />
+        <Avatar name={name} url={current} role={role} seed={seed} className="size-20 text-xl" />
         <span className="absolute -bottom-1 -end-1 flex size-8 items-center justify-center rounded-full bg-ink text-sm text-white">📷</span>
         {pending && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70">…</span>}
       </button>

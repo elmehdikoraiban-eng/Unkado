@@ -85,7 +85,7 @@ export function NewDossier({ locale, user }: { locale: Locale; user: { name: str
               {ROLES.map((r) => (
                 <button key={r.id} type="button" aria-pressed={role === r.id} className={choice(role === r.id)} onClick={() => { setRole(r.id); go(); }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/avatars/${r.id}.webp`} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full" />
+                  <img src={`/avatars/${r.id}-1.webp`} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full" />
                   <span className="font-semibold">{r.label[locale]}</span>
                 </button>
               ))}

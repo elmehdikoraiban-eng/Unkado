@@ -150,7 +150,7 @@ export function AuthPanel({
   );
 }
 
-export function AccountForm({ locale, user }: { locale: Locale; user: { name: string; email: string | null; phone: string | null; hasPassword: boolean; avatarUrl: string | null; role: string } }) {
+export function AccountForm({ locale, user }: { locale: Locale; user: { id: string; name: string; email: string | null; phone: string | null; hasPassword: boolean; avatarUrl: string | null; role: string } }) {
   const t = v2(locale);
   const router = useRouter();
   const [name, setName] = useState(user.name);
@@ -165,7 +165,7 @@ export function AccountForm({ locale, user }: { locale: Locale; user: { name: st
       <h2 className="text-xl font-medium tracking-tight">👤 {t.accountTitle}</h2>
       {!user.hasPassword && <p className="mt-1 text-sm font-semibold text-sun">{t.authComplete}</p>}
       <div className="mt-4">
-        <AvatarPicker name={user.name} url={user.avatarUrl} role={user.role} label={user.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => router.refresh()} />
+        <AvatarPicker name={user.name} url={user.avatarUrl} role={user.role} seed={user.id} label={user.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => router.refresh()} />
         <p className="mt-2 text-sm text-muted">{t.avatarHint}</p>
       </div>
       <form

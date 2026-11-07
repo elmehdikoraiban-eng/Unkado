@@ -64,7 +64,7 @@ function Picture({ item, className }: { item: ViewItem; className: string }) {
   );
 }
 
-export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { name: string; role: string; avatarUrl: string | null } | null; accessCode?: string | null }) {
+export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; me?: { id: string; name: string; role: string; avatarUrl: string | null } | null; accessCode?: string | null }) {
   const t = v2(locale);
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -157,38 +157,32 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   return (
     <div className={`mx-auto max-w-5xl px-4 pt-6 ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
       {/* ——— En-tête court ——— */}
-      <p className="text-sm font-semibold text-muted">
-        {view.shared ? `👨‍👩‍👧 ${t.sharedBadge}` : `🔒 ${t.privateBadge}`} · {fill(t.dossierBy, { name: `${view.owner.name} (${roleLabel(view.owner.role)?.[locale] ?? ""})` })}
-      </p>
-      <h1 className="display mt-2 text-4xl sm:text-5xl">{fill(t.dossierTitle, { name: view.babyName })}</h1>
-      <ul className="mt-3 flex flex-wrap gap-2">
+      <h1 className="display text-4xl sm:text-5xl">{fill(t.dossierTitle, { name: view.babyName })}</h1>
+      <ul className="mt-2 flex flex-wrap gap-1.5">
         {topicList.map((c) => (
-          <li key={c.id} className="flex items-center gap-2 rounded-full bg-brand-soft py-1 pe-3 ps-1 text-sm font-semibold text-brand">
+          <li key={c.id} className="flex items-center gap-1.5 rounded-full bg-brand-soft py-0.5 pe-2.5 ps-0.5 text-xs font-semibold text-brand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/illus/${c.id}.webp`} alt="" width={24} height={24} className="size-6" />
+            <img src={`/illus/${c.id}.webp`} alt="" width={20} height={20} className="size-5" />
             {c.name[locale]}
           </li>
         ))}
       </ul>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[var(--radius-card)] bg-surface p-4">
-        <div className="min-w-[12rem] flex-1">
-          <div className="flex items-baseline justify-between gap-3">
+      <div className="mt-4 rounded-[var(--radius-card)] bg-surface p-4">
+        <div>
+          <div className="flex items-center justify-between gap-3">
             <p className="font-semibold">{fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
-            <p className="text-sm text-muted">{pct} %</p>
+            {view.shared && view.members.length > 0 && (
+              <div className="flex -space-x-2 rtl:space-x-reverse" title={view.members.map((m) => `${m.name} · ${roleLabel(m.role)?.[locale] ?? ""}`).join(", ")}>
+                {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} role={m.role} seed={m.id} className="size-8 text-[0.65rem]" />)}
+                {view.members.length > 5 && <span className="flex size-8 items-center justify-center rounded-full border-2 border-surface bg-sand text-[0.65rem] font-bold text-ink-soft">+{view.members.length - 5}</span>}
+              </div>
+            )}
           </div>
           <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full rounded-full bg-pistache transition-all" style={{ width: `${pct}%` }} />
           </div>
         </div>
-        {view.shared && view.members.length > 0 && (
-          <div className="flex items-center gap-2" title={view.members.map((m) => `${m.name} · ${roleLabel(m.role)?.[locale] ?? ""}`).join(", ")}>
-            <div className="flex -space-x-2 rtl:space-x-reverse">
-              {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} role={m.role} />)}
-            </div>
-            <span className="text-sm text-muted">{fill(view.members.length > 1 ? t.participantsMany : t.participants, { n: view.members.length })}</span>
-          </div>
-        )}
       </div>
 
       {!view.isOwner && view.shared && view.status === "open" && (
@@ -211,9 +205,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         </div>
       )}
 
-      {view.isOwner && view.shared && password && tab === "list" && (
-        <p className="mt-3 text-sm text-ink-soft">🔐 {t.accessTitle} : <span className="font-semibold tracking-widest text-ink" dir="ltr">{password}</span></p>
-      )}
 
       {tab === "settings" && view.isOwner ? (
         <section className="mt-6 grid gap-6 rounded-[var(--radius-card)] bg-surface p-5 sm:max-w-xl">
@@ -285,7 +276,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               ))}
             </div>
             {view.isOwner && view.shared && (
-              <a href={waLink} target="_blank" rel="noopener noreferrer" className="hidden shrink-0 rounded-full bg-[#1f8f4e] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 sm:inline-block">💬 {t.inviteFamily}</a>
+              <div className="hidden shrink-0 items-center gap-3 sm:flex">
+                {password && <span className="text-sm text-muted">🔐 <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
+                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
+              </div>
             )}
           </div>
 
@@ -312,7 +306,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         )}
                         {bought && cl && (
                           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center">
-                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} className="size-20 text-xl shadow-md sm:size-24" />
+                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} seed={cl.byId} className="size-20 text-xl shadow-md sm:size-24" />
                           </span>
                         )}
                         {soldOut && <span className="absolute start-2 top-2 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-bold text-muted">⏳ {t.soon}</span>}
@@ -361,6 +355,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
             <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full bg-[#1f8f4e] px-6 py-3.5 text-center font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
+            {password && <p className="mt-1.5 text-center text-xs text-muted">🔐 {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
         </div>
       ) : null)}
@@ -501,7 +496,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 {(!me?.avatarUrl || avatarSet) && (
                   <div className="mt-6 rounded-[var(--radius-control)] bg-sand p-4 text-start">
                     <p className="mb-3 text-sm text-ink-soft">{t.thanksAvatar}</p>
-                    <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} role={me?.role} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
+                    <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} role={me?.role} seed={me?.id} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
                   </div>
                 )}
                 <button type="button" onClick={() => setOpen(null)} className="btn-pill btn-sage mt-6 w-full !text-white">{t.close}</button>
