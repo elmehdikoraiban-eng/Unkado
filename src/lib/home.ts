@@ -8,14 +8,14 @@ export const HOME = {
     ar: "فابور لكل ماما · الليستة ديالك فـ 3 دقايق، بلا تسجيل",
   },
   heroTitle: {
-    fr: "Perdue devant tout ce qu'il faut acheter pour bébé ?",
-    en: "Lost in everything you're told to buy for baby?",
-    ar: "تلفتي فكاع داكشي اللي خاصك تشري للبيبي؟",
+    fr: "Perdue devant la liste bébé ?",
+    en: "Lost in the baby list?",
+    ar: "واش تلفتي فليستة ديال البيبي؟",
   },
   heroText: {
-    fr: "La liste de naissance pensée pour les mamans au Maroc, et pour les budgets qui comptent.",
-    en: "The baby registry made for mums in Morocco, and for budgets that matter.",
-    ar: "ليستة الزيادة اللي مفكّرة للماماوات فالمغرب، وللميزانيات اللي محسوبة.",
+    fr: "La liste de naissance pensée pour les mamans marocaines.",
+    en: "The baby registry made for mums living in Morocco.",
+    ar: "ليستة الزيادة اللي مفكّرة خصيصا لكل الماماوات اللي فالمغرب.",
   },
   heroAlt: {
     fr: "La main d'un bébé en pull de laine qui se tend vers le bouton",
