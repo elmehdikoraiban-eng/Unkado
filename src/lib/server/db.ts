@@ -121,15 +121,42 @@ function connectionString(): string | undefined {
 /** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux déjà modifiés dans l'admin. */
 async function seedProducts(sql: Sql) {
   const { ITEMS } = await import("@/lib/catalog");
-  const rows = ITEMS.filter((i) => i.price[1] > 0);
-  for (let i = 0; i < rows.length; i++) {
-    const it = rows[i];
-    await sql.query(
-      `insert into mn_products (id, category, emoji, name, why, price, sort)
-       values ($1, $2, $3, $4::jsonb, $5::jsonb, $6, $7) on conflict (id) do nothing`,
-      [it.id, it.category, it.emoji, JSON.stringify(it.name), JSON.stringify(it.why), it.price[1], i],
-    );
+  const rows = ITEMS.filter((i) => i.price[1] > 0).map((it, i) => ({
+    id: it.id, category: it.category, emoji: it.emoji, name: it.name, why: it.why, price: it.price[1], sort: i,
+  }));
+  // Une seule requête pour tout le catalogue.
+  await sql.query(
+    `insert into mn_products (id, category, emoji, name, why, price, sort)
+     select id, category, emoji, name, why, price, sort
+     from jsonb_to_recordset($1::jsonb) as x(id text, category text, emoji text, name jsonb, why jsonb, price int, sort int)
+     on conflict (id) do nothing`,
+    [JSON.stringify(rows)],
+  );
+}
+
+/**
+ * Version de la préparation de la base. Tant qu'elle ne change pas, chaque démarrage du site
+ * ne fait qu'une petite lecture au lieu de recréer toutes les tables.
+ */
+async function schemaVersion(): Promise<string> {
+  const { ITEMS } = await import("@/lib/catalog");
+  return `v2.1-${SCHEMA.length}-${ITEMS.length}`;
+}
+
+async function prepare(sql: Sql) {
+  const version = await schemaVersion();
+  try {
+    const rows = (await sql.query(`select value from mn_settings where key = '_schema'`)) as Array<{ value: string }>;
+    if (rows[0]?.value === version) return;
+  } catch {
+    /* tables pas encore créées */
   }
+  for (const statement of SCHEMA) await sql.query(statement);
+  await seedProducts(sql);
+  await sql.query(
+    `insert into mn_settings (key, value) values ('_schema', $1) on conflict (key) do update set value = excluded.value`,
+    [version],
+  );
 }
 
 /** Client prêt à l'emploi (tables créées), ou null tant qu'aucune base n'est branchée. */
@@ -141,10 +168,7 @@ export async function db(): Promise<Sql | null> {
   }
   if (!client) return null;
   const sql = client;
-  ready ??= (async () => {
-    for (const statement of SCHEMA) await sql.query(statement);
-    await seedProducts(sql);
-  })().catch((e) => {
+  ready ??= prepare(sql).catch((e) => {
     ready = null;
     throw e;
   });
