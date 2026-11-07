@@ -403,17 +403,17 @@ export async function removeItem(code: string, ownerId: string, itemId: string) 
       and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
 }
 
-export type DossierSummary = { code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[] };
+export type DossierSummary = { code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[]; createdAt: string };
 
-export async function dossiersOf(userId: string): Promise<Array<{ code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[] }>> {
+export async function dossiersOf(userId: string): Promise<Array<{ code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[]; createdAt: string }>> {
   const sql = await sqlOrThrow();
-  return (await sql`select d.code, d.baby_name as "babyName", (d.owner_id = ${userId}) as owner, d.topics,
+  return (await sql`select d.code, d.baby_name as "babyName", (d.owner_id = ${userId}) as owner, d.topics, d.created_at as "createdAt",
       (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') as paid,
       (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as total
     from mn_dossiers d
     where d.owner_id = ${userId}
        or exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.user_id = ${userId})
-    order by d.created_at desc`) as Array<{ code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[] }>;
+    order by d.created_at desc`) as Array<{ code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[]; createdAt: string }>;
 }
 
 // ——— Admin ———

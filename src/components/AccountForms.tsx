@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { loginAction, logoutAction, signupAction, updateAccountAction } from "@/app/dossier-actions";
+import { loginAction, signupAction, updateAccountAction } from "@/app/dossier-actions";
 import { AvatarPicker } from "@/components/Avatar";
 import { ROLES } from "@/lib/dossier";
 import type { Locale } from "@/lib/i18n/locales";
@@ -200,14 +200,6 @@ export function AccountForm({ locale, user }: { locale: Locale; user: { id: stri
           {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-brand" : "text-[#a63d2f]"}`}>{msg.text}</span>}
         </div>
       </form>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => start(async () => { await logoutAction(); router.push(`/${locale}`); router.refresh(); })}
-        className="mt-5 text-sm font-semibold text-ink-soft underline-offset-4 hover:underline"
-      >
-        {t.logout}
-      </button>
     </section>
   );
 }

@@ -147,7 +147,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
       {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{fill(t.dossierTitle, { name: view.babyName })}</h1>
+          <h1 className="truncate text-2xl font-semibold tracking-tight">{fill(t.dossierTitle, { name: view.babyName.charAt(0).toLocaleUpperCase(locale) + view.babyName.slice(1) })}</h1>
           <ul className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             {topicList.map((c) => (
               <li key={c.id} className="flex items-center gap-1">
@@ -484,35 +484,54 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode, mine
 /** Liste des dossiers de la personne : colonne à gauche sur grand écran, bande déroulante en haut sur mobile. */
 function DossierSidebar({ locale, current, list }: { locale: Locale; current: string; list: DossierSummary[] }) {
   const t = v2(locale);
-  const topic = (d: DossierSummary) => d.topics.map((id) => CATEGORIES.find((c) => c.id === id)?.name[locale]).filter(Boolean).join(", ");
+  const cap = (n: string) => n.charAt(0).toLocaleUpperCase(locale) + n.slice(1);
+  const day = (iso: string) => new Date(iso).toLocaleDateString(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "short" });
   return (
     <>
-      <nav aria-label={t.sideTitle} className="sticky top-28 hidden max-h-[calc(100vh-8rem)] w-56 shrink-0 self-start overflow-y-auto pt-6 lg:block">
-        <p className="px-3 text-xs font-bold uppercase tracking-wider text-muted">{t.sideTitle}</p>
+      <nav aria-label={t.sideTitle} className="sticky top-28 hidden max-h-[calc(100vh-8rem)] w-60 shrink-0 self-start overflow-y-auto pt-6 lg:block">
+        <div className="flex items-center justify-between px-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-muted">{t.sideTitle}</p>
+          <Link href={`/${locale}/quiz`} title={t.sideNew} aria-label={t.sideNew} className="flex size-7 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" className="size-4"><path d="M12 5v14M5 12h14" /></svg>
+          </Link>
+        </div>
         <ul className="mt-2 grid gap-1">
           {list.map((d) => {
             const on = d.code === current;
-            const done = d.total > 0 && d.paid === d.total;
+            const first = CATEGORIES.find((c) => d.topics.includes(c.id));
+            const names = d.topics.map((id) => CATEGORIES.find((c) => c.id === id)?.name[locale]).filter(Boolean).join(", ");
+            const pct = d.total ? Math.round((d.paid / d.total) * 100) : 0;
             return (
               <li key={d.code}>
-                <Link href={`/${locale}/d/${d.code}`} aria-current={on ? "page" : undefined} className={`block rounded-2xl px-3 py-2.5 transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/60"}`}>
-                  <span className={`block truncate ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{d.babyName}</span>
-                  <span className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
-                    <span className="truncate">{topic(d) || (d.owner ? t.meOwner : t.meGuest)}</span>
-                    <span className={`shrink-0 font-semibold ${done ? "text-brand" : ""}`} dir="ltr">{d.paid}/{d.total}</span>
+                <Link href={`/${locale}/d/${d.code}`} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-2xl p-2.5 transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/60"}`}>
+                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${on ? "bg-sand" : "bg-surface/70"}`}>
+                    {first ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/illus/${first.id}.webp`} alt="" width={32} height={32} className="size-8" />
+                    ) : <span aria-hidden="true">🍼</span>}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className={`truncate text-[0.95rem] ${on ? "font-semibold text-ink" : "font-medium text-ink-soft"}`}>{cap(d.babyName)}</span>
+                      <span className="shrink-0 text-[0.7rem] text-muted">{day(d.createdAt)}</span>
+                    </span>
+                    <span className="block truncate text-xs text-muted">{names || (d.owner ? t.meOwner : t.meGuest)}{!d.owner && names ? ` · ${t.meGuest}` : ""}</span>
+                    <span className="mt-1.5 flex items-center gap-2">
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-sand"><span className="block h-full rounded-full bg-pistache" style={{ width: `${pct}%` }} /></span>
+                      <span className="text-[0.7rem] font-semibold text-muted" dir="ltr">{d.paid}/{d.total}</span>
+                    </span>
                   </span>
                 </Link>
               </li>
             );
           })}
         </ul>
-        <Link href={`/${locale}/quiz`} className="mt-3 block rounded-2xl border border-dashed border-line-strong px-3 py-2.5 text-sm font-semibold text-ink-soft hover:border-ink hover:text-ink">＋ {t.sideNew}</Link>
       </nav>
       {list.length > 1 && (
         <nav aria-label={t.sideTitle} className="flex gap-2 overflow-x-auto px-4 pt-4 lg:hidden">
           {list.map((d) => (
             <Link key={d.code} href={`/${locale}/d/${d.code}`} aria-current={d.code === current ? "page" : undefined} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm ${d.code === current ? "border-ink bg-ink font-semibold text-white" : "border-line-strong bg-surface text-ink-soft"}`}>
-              {d.babyName} <span className="opacity-70" dir="ltr">{d.paid}/{d.total}</span>
+              {d.babyName.charAt(0).toLocaleUpperCase(locale) + d.babyName.slice(1)} <span className="opacity-70" dir="ltr">{d.paid}/{d.total}</span>
             </Link>
           ))}
           <Link href={`/${locale}/quiz`} className="shrink-0 rounded-full border border-dashed border-line-strong px-4 py-1.5 text-sm font-semibold text-ink-soft">＋</Link>
