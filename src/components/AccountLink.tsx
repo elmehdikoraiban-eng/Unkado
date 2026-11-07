@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n/locales";
 
 const LABELS = {
-  in: { fr: "Mes dossiers", en: "My folders", ar: "الدوسيات ديالي" },
+  in: { fr: "Mes dossiers", en: "My folders", ar: "دوسياتي" },
   out: { fr: "Connexion", en: "Sign in", ar: "دخول" },
 } as const;
 
@@ -15,7 +15,10 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
   const pathname = usePathname();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => {
-    setSignedIn(document.cookie.split("; ").some((c) => c === "mn_in=1"));
+    const check = () => setSignedIn(document.cookie.split("; ").some((c) => c === "mn_in=1"));
+    check();
+    window.addEventListener("mn-auth", check);
+    return () => window.removeEventListener("mn-auth", check);
   }, [pathname]);
   if (signedIn === null) return <span className={className}>{LABELS.in[locale]}</span>;
   return signedIn ? (

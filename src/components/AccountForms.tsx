@@ -61,6 +61,8 @@ export function AuthPanel({
   const [pending, start] = useTransition();
 
   function done() {
+    // Le menu passe de « Connexion » à « Mes dossiers » sans recharger la page.
+    window.dispatchEvent(new Event("mn-auth"));
     if (onDone) onDone();
     else {
       router.push(next ?? `/${locale}/moi`);

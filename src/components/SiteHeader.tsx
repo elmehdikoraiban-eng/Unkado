@@ -11,11 +11,11 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   return (
     <>
       <header className="sticky top-0 z-30 bg-canvas">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-6 sm:px-8 sm:py-9">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-6 sm:px-8 sm:py-9">
           <Link href={`/${locale}`} aria-label={`${t.siteName} — ${t.home}`}>
-            <Logo className="text-[1.7rem] sm:text-[2.1rem]" />
+            <Logo className="text-[1.45rem] sm:text-[2.1rem]" />
           </Link>
-          <div className="flex items-center gap-3 sm:gap-10">
+          <div className="flex items-center gap-2 sm:gap-10">
             <nav aria-label={t.home} className="hidden items-center gap-7 text-[0.95rem] text-ink sm:flex">
               <Link href={`/${locale}/quiz`} className="hover:text-brand">{t.navQuiz}</Link>
               <Link href={`/${locale}/guides`} className="hover:text-brand">{t.navGuides}</Link>
