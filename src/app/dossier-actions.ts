@@ -6,6 +6,7 @@ import type { CategoryId } from "@/lib/catalog";
 import { completeAnswers, ROLE_IDS, TOPIC_IDS } from "@/lib/dossier";
 import { LOCALES } from "@/lib/i18n/locales";
 import { QUESTIONS } from "@/lib/quiz";
+import { accessState, resetAccessCode, unlockDossier } from "@/lib/server/access";
 import { db } from "@/lib/server/db";
 import { attachReceipt, cancelClaim, claimItem, createDossier, linesFor, removeItem, setDelivery, setShared } from "@/lib/server/dossiers";
 import { createUser, currentUser, loginWithPassword, normalizeEmail, normalizePhone, PASSWORD_MIN, signOut, taken, updateAccount } from "@/lib/server/session";
@@ -66,6 +67,7 @@ export async function claimAction(input: unknown): Promise<ActionResult> {
   try {
     const user = await currentUser();
     if (!user) return { ok: false, reason: "noname" };
+    if ((await accessState(code, user.id)) !== "open") return { ok: false, reason: "locked" };
     const res = await claimItem(code, itemId, user.id);
     revalidatePath(`/[lang]/d/${code}`, "page");
     return res;
@@ -199,4 +201,27 @@ export async function updateAccountAction(input: unknown): Promise<ActionResult>
   await updateAccount(user.id, { name, email, phone, password: password || null });
   revalidatePath("/[lang]/moi", "page");
   return { ok: true };
+}
+
+// ——— Mot de passe du dossier ———
+
+export async function unlockAction(input: unknown): Promise<ActionResult> {
+  const parsed = z.object({ code: Code, password: z.string().max(20) }).safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "wrong" };
+  try {
+    const res = await unlockDossier(parsed.data.code, parsed.data.password);
+    return res === "ok" ? { ok: true } : { ok: false, reason: res };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+}
+
+export async function resetAccessAction(input: unknown): Promise<ActionResult<{ password: string }>> {
+  const parsed = z.object({ code: Code }).safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const user = await currentUser();
+  if (!user) return { ok: false, reason: "noname" };
+  const password = await resetAccessCode(parsed.data.code, user.id);
+  revalidatePath(`/[lang]/d/${parsed.data.code}`, "page");
+  return password ? { ok: true, password } : { ok: false, reason: "error" };
 }

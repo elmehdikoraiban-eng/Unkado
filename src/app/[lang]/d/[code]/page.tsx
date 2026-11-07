@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DossierView } from "@/components/DossierView";
+import { UnlockForm } from "@/components/UnlockForm";
 import { isLocale } from "@/lib/i18n/locales";
-import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
+import { accessState, ownerAccessCode } from "@/lib/server/access";
 import { fetchDossier, getSettings, refillIfEmpty } from "@/lib/server/dossiers";
 import { currentUser } from "@/lib/server/session";
 
@@ -16,9 +17,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, code } = await params;
   if (!isLocale(lang)) return {};
   const t = v2(lang);
-  const view = await fetchDossier(code, null).catch(() => null);
-  const title = view && view !== "private" ? fill(t.dossierTitle, { name: view.babyName }) : t.privateTitle;
-  return { title, description: t.shareText, robots: { index: false, follow: false } };
+  // Aperçu WhatsApp : rien du dossier (pas même le prénom du bébé) avant le mot de passe.
+  return { title: t.lockedTitle, description: t.lockedText, robots: { index: false, follow: false } };
 }
 
 export default async function DossierPage({ params }: Props) {
@@ -26,6 +26,14 @@ export default async function DossierPage({ params }: Props) {
   if (!isLocale(lang)) notFound();
   const t = v2(lang);
   const user = await currentUser();
+  const access = await accessState(code, user?.id ?? null).catch(() => "open" as const);
+  if (access === "locked") {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16">
+        <UnlockForm locale={lang} code={code} />
+      </div>
+    );
+  }
   let view = await fetchDossier(code, user?.id ?? null).catch(() => null);
   if (view && view !== "private" && view.isOwner && view.items.length === 0 && user) {
     if (await refillIfEmpty(code, user.id).catch(() => false)) view = await fetchDossier(code, user.id).catch(() => null);
@@ -42,5 +50,6 @@ export default async function DossierPage({ params }: Props) {
   const hasClaim = view.items.some((i) => i.claim?.mine && i.claim.status !== "paid");
   const s = hasClaim ? await getSettings() : null;
   const bank = { holder: s?.bank_holder ?? "", name: s?.bank_name ?? "", rib: s?.bank_rib ?? "" };
-  return <DossierView locale={lang} view={view} bank={bank} signedIn={!!user} />;
+  const accessCode = view.isOwner && user ? await ownerAccessCode(code, user.id).catch(() => null) : null;
+  return <DossierView locale={lang} view={view} bank={bank} signedIn={!!user} accessCode={accessCode} />;
 }

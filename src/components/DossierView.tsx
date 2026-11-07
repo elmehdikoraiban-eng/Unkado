@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { cancelClaimAction, claimAction, receiptAction, removeItemAction, setDeliveryAction, setSharedAction } from "@/app/dossier-actions";
+import { cancelClaimAction, claimAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/app/dossier-actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES } from "@/lib/catalog";
 import { compressImage } from "@/lib/compress";
@@ -68,7 +68,7 @@ function Initials({ name }: { name: string }) {
   return <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full border-2 border-surface bg-blush-soft text-xs font-bold text-ink">{letters || "?"}</span>;
 }
 
-export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; view: View; bank: Bank; signedIn: boolean }) {
+export function DossierView({ locale, view, bank, signedIn, accessCode }: { locale: Locale; view: View; bank: Bank; signedIn: boolean; accessCode?: string | null }) {
   const t = v2(locale);
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -81,6 +81,7 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
   const [delivery, setDelivery] = useState({ city: view.delivery?.city ?? "", address: view.delivery?.address ?? "", phone: view.delivery?.phone ?? "" });
   const [deliverySaved, setDeliverySaved] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
+  const [password, setPassword] = useState(accessCode ?? null);
 
   useEffect(() => setShareUrl(`${window.location.origin}/${locale}/d/${view.code}`), [locale, view.code]);
   useEffect(() => {
@@ -101,7 +102,8 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
   const topicNames = topicList.map((c) => c.name[locale]).join(", ");
   const toPay = view.items.filter((i) => i.claim?.mine && i.claim.status !== "paid");
   const current = open ? view.items.find((i) => i.id === open.id) ?? null : null;
-  const waLink = `https://wa.me/?text=${encodeURIComponent(`${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}`)}`;
+  const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}${password ? `\n${fill(t.sharePasswordLine, { password })}` : ""}`;
+  const waLink = `https://wa.me/?text=${encodeURIComponent(shareBody)}`;
   const counts: Record<Filter, number> = {
     all: view.items.length,
     free: view.items.filter((i) => matches(i, "free")).length,
@@ -128,7 +130,7 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
       if (res.ok) setOpen({ id: item.id, step: "pay" });
       else {
         setOpen({ id: item.id, step: "detail" });
-        setError(res.reason === "taken" ? t.taken : res.reason === "unavailable" ? t.unavailable : t.errorGeneric);
+        setError(res.reason === "taken" ? t.taken : res.reason === "unavailable" ? t.unavailable : res.reason === "locked" ? t.lockedText : t.errorGeneric);
       }
       router.refresh();
     });
@@ -212,6 +214,10 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
         </div>
       )}
 
+      {view.isOwner && view.shared && password && tab === "list" && (
+        <p className="mt-3 text-sm text-ink-soft">🔐 {t.accessTitle} : <span className="font-semibold tracking-widest text-ink" dir="ltr">{password}</span></p>
+      )}
+
       {tab === "settings" && view.isOwner ? (
         <section className="mt-6 grid gap-6 rounded-[var(--radius-card)] bg-surface p-5 sm:max-w-xl">
           {view.shared ? (
@@ -220,10 +226,26 @@ export function DossierView({ locale, view, bank, signedIn }: { locale: Locale; 
               <p className="mt-1 text-sm text-ink-soft">{t.shareText}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#1f8f4e] px-5 py-2.5 font-bold text-white hover:opacity-90">{t.shareWhatsapp}</a>
-                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(shareUrl); setCopied(true); } catch { setCopied(false); } }} className="rounded-full border border-line-strong px-5 py-2.5 font-bold">
-                  {copied ? t.shareCopied : t.shareCopy}
+                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(shareBody); setCopied(true); } catch { setCopied(false); } }} className="rounded-full border border-line-strong px-5 py-2.5 font-bold">
+                  {copied ? t.shareCopied : password ? t.shareCopyBoth : t.shareCopy}
                 </button>
               </div>
+              {password && (
+                <div className="mt-5 rounded-[var(--radius-control)] bg-sand p-4">
+                  <p className="text-sm font-semibold">🔐 {t.accessTitle}</p>
+                  <p className="mt-1 text-3xl font-semibold tracking-[0.3em]" dir="ltr">{password}</p>
+                  <p className="mt-1 text-sm text-ink-soft">{t.accessText}</p>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => start(async () => { const r = await resetAccessAction({ code: view.code }); if (r.ok) { setPassword(r.password); setCopied(false); } })}
+                    className="mt-3 text-sm font-semibold text-ink-soft underline-offset-4 hover:underline"
+                  >
+                    🔄 {t.accessReset}
+                  </button>
+                  <p className="text-xs text-muted">{t.accessResetNote}</p>
+                </div>
+              )}
               <button type="button" disabled={pending} onClick={() => run(() => setSharedAction({ code: view.code, shared: false }))} className="mt-4 text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
                 🔒 {t.makePrivate}
               </button>

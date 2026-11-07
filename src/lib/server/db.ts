@@ -107,6 +107,11 @@ const SCHEMA = [
   `alter table mn_users add column if not exists password_hash text`,
   `create unique index if not exists mn_users_email on mn_users (lower(email)) where email is not null`,
   `create unique index if not exists mn_users_phone_password on mn_users (phone) where password_hash is not null`,
+  // Mot de passe du dossier partagé : le proche doit l'entrer pour ouvrir le lien.
+  `alter table mn_dossiers add column if not exists access_code text`,
+  `alter table mn_dossiers add column if not exists access_fails integer not null default 0`,
+  `alter table mn_dossiers add column if not exists access_locked_until timestamptz`,
+  `update mn_dossiers set access_code = lpad(floor(random() * 1000000)::int::text, 6, '0') where access_code is null`,
   // Photos des produits envoyées depuis l'admin (gardées à part pour ne pas alourdir la liste des produits).
   `create table if not exists mn_product_photos (
     product_id text primary key references mn_products (id) on delete cascade,

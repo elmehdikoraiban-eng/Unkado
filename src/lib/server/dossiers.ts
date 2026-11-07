@@ -6,6 +6,7 @@ import type { Text } from "@/lib/i18n/locales";
 import { completeAnswers } from "@/lib/dossier";
 import { buildList } from "@/lib/engine";
 import type { Answers } from "@/lib/quiz";
+import { newAccessCode } from "@/lib/server/access";
 import { db, seedProducts } from "@/lib/server/db";
 import { newCode } from "@/lib/server/registry";
 
@@ -132,8 +133,8 @@ export async function createDossier(input: {
   const sql = await sqlOrThrow();
   for (let attempt = 0; attempt < 4; attempt++) {
     const code = newCode();
-    const rows = (await sql`insert into mn_dossiers (code, owner_id, baby_name, shared, lang, topics, answers)
-      values (${code}, ${input.ownerId}, ${input.babyName}, ${input.shared}, ${input.lang}, ${input.topics}, ${JSON.stringify(input.answers)}::jsonb)
+    const rows = (await sql`insert into mn_dossiers (code, owner_id, baby_name, shared, lang, topics, answers, access_code)
+      values (${code}, ${input.ownerId}, ${input.babyName}, ${input.shared}, ${input.lang}, ${input.topics}, ${JSON.stringify(input.answers)}::jsonb, ${newAccessCode()})
       on conflict (code) do nothing returning id`) as Array<{ id: string }>;
     const id = rows[0]?.id;
     if (!id) continue;
