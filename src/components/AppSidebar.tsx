@@ -18,7 +18,6 @@ const L = {
   guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
   pinned: { fr: "Épinglées", en: "Pinned", ar: "المثبّتة" },
   recents: { fr: "Récentes", en: "Recent", ar: "الأخيرة" },
-  all: { fr: "Tout afficher", en: "Show all", ar: "شوف كلشي" },
   pin: { fr: "Épingler", en: "Pin", ar: "ثبّت" },
   unpin: { fr: "Retirer des épinglées", en: "Unpin", ar: "حيّد من المثبّتة" },
   account: { fr: "Mon compte", en: "My account", ar: "حسابي" },
@@ -169,9 +168,6 @@ function Panel({ locale, user, lists, active, current, collapsed, onToggle, onCl
         {pinned.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
         {recents.length > 0 && <Section title={L.recents[locale]} collapsed={collapsed} spaced={pinned.length > 0} />}
         {recents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
-        {lists.length > 0 && !collapsed && (
-          <Link href={`/${locale}/moi?vue=listes`} className="mt-1 block rounded-xl px-3 py-2 text-sm text-muted hover:bg-sand/70 hover:text-ink">{L.all[locale]}</Link>
-        )}
       </div>
     </div>
   );
