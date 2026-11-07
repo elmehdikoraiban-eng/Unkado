@@ -25,5 +25,5 @@ export default async function QuizPage({ params }: { params: Promise<{ lang: str
     </>
   );
   if (!user) return page;
-  return <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="new"><div className="lg:pt-10">{page}</div></AppShell>;
+  return <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="new">{page}</AppShell>;
 }

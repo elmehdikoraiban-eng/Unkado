@@ -48,7 +48,7 @@ export default async function MePage({ params, searchParams }: { params: Promise
   const cap = (n: string) => n.charAt(0).toLocaleUpperCase(lang) + n.slice(1);
   return (
     <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="home">
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:pt-12 lg:px-8 lg:pt-20">
+    <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:pt-12 lg:px-8 lg:pt-6">
       <h1 className="display flex items-center justify-center gap-3 text-center text-4xl sm:text-5xl">
         <span aria-hidden="true" className="text-blush">♥</span>{fill(hello, { name: first })}
       </h1>

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { AppSidebar } from "@/components/AppSidebar";
+import { AppSidebar, TopBar } from "@/components/AppSidebar";
 import type { Locale } from "@/lib/i18n/locales";
 import { dossiersOf } from "@/lib/server/dossiers";
 
@@ -15,7 +15,10 @@ export async function AppShell({ locale, user, active, current, children }: { lo
   return (
     <div data-app-shell="" className="lg:flex" style={{ "--side-w": collapsed ? "4.25rem" : "17rem" } as React.CSSProperties}>
       <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        <TopBar locale={locale} user={user} active={active} />
+        {children}
+      </div>
     </div>
   );
 }

@@ -26,7 +26,7 @@ export default async function AccountPage({ params }: { params: Promise<{ lang: 
   const list = await dossiersOf(user.id).catch(() => []);
   return (
     <AppShell locale={lang} user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="account">
-    <div className="mx-auto max-w-xl px-4 py-10 lg:pt-20">
+    <div className="mx-auto max-w-xl px-4 py-10 lg:pt-4">
       <p className="text-ink-soft">{fill(t.meHello, { name: user.name })}</p>
       <h1 className="display mt-1 text-4xl">{t.accountPage}</h1>
       {list.length === 0 && (

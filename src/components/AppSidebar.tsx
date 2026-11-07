@@ -28,7 +28,6 @@ const L = {
   expand: { fr: "Ouvrir la barre", en: "Expand sidebar", ar: "كبّر الشريط" },
   menu: { fr: "Menu", en: "Menu", ar: "القائمة" },
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
-  lists: { fr: "listes", en: "lists", ar: "ليستات" },
   done: { fr: "Tout est offert", en: "All gifted", ar: "كلشي تهدى" },
 } as const;
 
@@ -100,9 +99,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
           <Icon name="menu" className="size-6" />
         </button>
         <Link href={`/${locale}/moi`} aria-label={L.home[locale]}><Logo className="text-[1.3rem]" /></Link>
-        <Link href={`/${locale}/quiz`} aria-label={L.newList[locale]} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
-          <Icon name="plus" className="size-6" />
-        </Link>
+        <AccountMenu locale={locale} user={user} active={active === "account"} />
       </div>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
@@ -154,12 +151,17 @@ function Panel({ locale, user, lists, active, current, collapsed, onToggle, onCl
           <span className="flex size-7 items-center justify-center rounded-full bg-brand text-white"><Icon name="plus" className="size-4" /></span>
           {!collapsed && L.newList[locale]}
         </Link>
-        <Link href={`/${locale}/moi`} title={collapsed ? L.home[locale] : undefined} aria-current={active === "home" ? "page" : undefined} className={nav(active === "home")}>
-          <span className="flex size-7 items-center justify-center"><Icon name="home" /></span>{!collapsed && L.home[locale]}
-        </Link>
-        <Link href={`/${locale}/guides`} title={collapsed ? L.guides[locale] : undefined} className={nav(false)}>
-          <span className="flex size-7 items-center justify-center"><Icon name="book" /></span>{!collapsed && L.guides[locale]}
-        </Link>
+        {/* Sur ordinateur, Accueil et Guides sont en haut à droite ; dans le tiroir mobile on les garde ici. */}
+        {touch && (
+          <>
+            <Link href={`/${locale}/moi`} aria-current={active === "home" ? "page" : undefined} className={nav(active === "home")}>
+              <span className="flex size-7 items-center justify-center"><Icon name="home" /></span>{L.home[locale]}
+            </Link>
+            <Link href={`/${locale}/guides`} className={nav(false)}>
+              <span className="flex size-7 items-center justify-center"><Icon name="book" /></span>{L.guides[locale]}
+            </Link>
+          </>
+        )}
       </nav>
 
       <div className={`mt-5 min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "px-3" : "px-2.5"}`}>
@@ -171,8 +173,6 @@ function Panel({ locale, user, lists, active, current, collapsed, onToggle, onCl
           <Link href={`/${locale}/moi?vue=listes`} className="mt-1 block rounded-xl px-3 py-2 text-sm text-muted hover:bg-sand/70 hover:text-ink">{L.all[locale]}</Link>
         )}
       </div>
-
-      <AccountButton locale={locale} user={user} count={lists.length} collapsed={collapsed} active={active === "account"} />
     </div>
   );
 }
@@ -221,7 +221,19 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
   );
 }
 
-function AccountButton({ locale, user, count, collapsed, active }: { locale: Locale; user: User; count: number; collapsed: boolean; active: boolean }) {
+/** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
+export function TopBar({ locale, user, active }: { locale: Locale; user: User; active: Props["active"] }) {
+  const link = (on: boolean) => `rounded-full px-4 py-2 text-[0.95rem] transition ${on ? "bg-sand font-semibold text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink"}`;
+  return (
+    <div className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
+      <Link href={`/${locale}/moi`} aria-current={active === "home" ? "page" : undefined} className={link(active === "home")}>{L.home[locale]}</Link>
+      <Link href={`/${locale}/guides`} className={link(false)}>{L.guides[locale]}</Link>
+      <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
+    </div>
+  );
+}
+
+function AccountMenu({ locale, user, active }: { locale: Locale; user: User; active: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -237,23 +249,17 @@ function AccountButton({ locale, user, count, collapsed, active }: { locale: Loc
   }, [open]);
 
   const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
+  const first = user.name.split(/\s+/)[0];
   const item = "flex w-full items-center gap-3 px-4 py-2.5 text-start text-[0.95rem] text-ink hover:bg-sand";
   return (
-    <div ref={box} className={`relative border-t border-line ${collapsed ? "p-3" : "p-2.5"}`}>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" title={collapsed ? user.name : undefined} className={`flex w-full items-center gap-3 rounded-xl text-start transition ${collapsed ? "justify-center p-0.5" : "p-2"} ${open || active ? "bg-sand" : "hover:bg-sand/70"}`}>
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`flex items-center gap-2 rounded-full py-1 pe-2 ps-1 transition ${open || active ? "bg-sand" : "hover:bg-sand/70"}`}>
         <Avatar name={user.name} url={user.avatarUrl} role={user.role} seed={user.id} className="size-9 text-xs" />
-        {!collapsed && (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.95rem] font-semibold text-ink">{user.name}</span>
-              <span className="block text-xs text-muted">{count} {L.lists[locale]}</span>
-            </span>
-            <Icon name="chevron" className={`size-4 text-muted transition ${open ? "" : "rotate-180"}`} />
-          </>
-        )}
+        <span className="hidden max-w-[8rem] truncate font-semibold text-ink lg:inline">{first}</span>
+        <Icon name="chevron" className={`size-4 text-muted transition ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div role="menu" className={`absolute bottom-full z-40 mb-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg ${collapsed ? "start-3" : "inset-x-2.5 w-auto"}`}>
+        <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
           <div className="flex items-center gap-3 px-4 py-2.5">

@@ -142,7 +142,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
   return (
     <div className="mx-auto max-w-5xl">
-    <div className={`min-w-0 flex-1 px-4 pt-6 lg:px-8 lg:pt-10 ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
+    <div className={`min-w-0 flex-1 px-4 pt-6 lg:px-8 lg:pt-2 ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
       {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
