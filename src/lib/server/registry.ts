@@ -3,9 +3,10 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { getItem, TIERS } from "@/lib/catalog";
 import { LOCALES } from "@/lib/i18n/locales";
-import { supabase } from "@/lib/server/supabase";
+import { db } from "@/lib/server/db";
 
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
+export const CODE_RE = /^[a-z2-9]{8}$/;
 
 export function newCode(): string {
   let out = "";
@@ -35,19 +36,23 @@ export type Registry = {
   id: string;
   code: string;
   name: string;
-  lang: string;
-  tier: string;
   lines: SharedLine[];
   reservations: Record<string, string>;
 };
 
 export async function fetchRegistry(code: string): Promise<Registry | null> {
-  const db = supabase();
-  if (!db || !/^[a-z2-9]{8}$/.test(code)) return null;
-  const { data, error } = await db.from("mamanona_registries").select("id, code, name, lang, tier, lines").eq("code", code).maybeSingle();
-  if (error || !data) return null;
-  const { data: res } = await db.from("mamanona_reservations").select("item_id, giver").eq("registry_id", data.id);
+  if (!CODE_RE.test(code)) return null;
+  const sql = await db().catch(() => null);
+  if (!sql) return null;
+  const rows = (await sql`select id, code, name, lines from mamanona_registries where code = ${code}`) as Array<{
+    id: string; code: string; name: string; lines: SharedLine[];
+  }>;
+  const reg = rows[0];
+  if (!reg) return null;
+  const res = (await sql`select item_id, giver from mamanona_reservations where registry_id = ${reg.id}`) as Array<{
+    item_id: string; giver: string;
+  }>;
   const reservations: Record<string, string> = {};
-  for (const r of res ?? []) reservations[r.item_id] = r.giver;
-  return { ...data, lines: (data.lines as SharedLine[]).filter((l) => getItem(l.id)), reservations };
+  for (const r of res) reservations[r.item_id] = r.giver;
+  return { ...reg, lines: reg.lines.filter((l) => getItem(l.id)), reservations };
 }
