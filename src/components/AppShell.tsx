@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { AppSidebar, TopBar } from "@/components/AppSidebar";
+import { SiteFooter } from "@/components/SiteFooter";
 import type { Locale } from "@/lib/i18n/locales";
 import { dossiersOf } from "@/lib/server/dossiers";
 import { fill } from "@/lib/i18n/messages";
@@ -12,7 +13,7 @@ type ShellUser = { id: string; name: string; role: string; avatarUrl: string | n
  * Pages de l'espace (et l'accueil pour les visiteurs, avec user = null) : une barre fixe à gauche (comme Claude) avec les listes,
  * et le compte en bas. L'en-tête et le pied de page du site sont masqués sur ces pages.
  */
-export async function AppShell({ locale, user, active, current, topLeft, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; children: React.ReactNode }) {
+export async function AppShell({ locale, user, active, current, topLeft, children, footer = false }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; children: React.ReactNode; footer?: boolean }) {
   const lists = user ? await dossiersOf(user.id).catch(() => []) : [];
   const collapsed = (await cookies()).get("mn_side")?.value === "0";
   // La salutation prend la place du logo, en haut de la barre de gauche.
@@ -29,6 +30,8 @@ export async function AppShell({ locale, user, active, current, topLeft, childre
       <div className="min-w-0 flex-1">
         <TopBar locale={locale} user={user} active={active} left={topLeft} greeting={greeting} />
         {children}
+        {/* Le pied de page du site, en bas du contenu (pages d'accueil). */}
+        {footer && <SiteFooter locale={locale} />}
       </div>
     </div>
   );

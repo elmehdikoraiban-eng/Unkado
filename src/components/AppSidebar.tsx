@@ -7,6 +7,7 @@ import { logoutAction, pinDossierAction } from "@/app/dossier-actions";
 import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon } from "@/components/Icon";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { Logo } from "@/components/Logo";
 import { CATEGORIES } from "@/lib/catalog";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import type { DossierSummary } from "@/lib/server/dossiers";
@@ -109,7 +110,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
           <Icon name="menu" className="size-6" />
         </button>
-        <Link href={homeOf(locale, user)} className="min-w-0"><Greeting text={greeting} /></Link>
+        <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>
         {user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
@@ -134,6 +135,11 @@ function Greeting({ text }: { text: string }) {
   );
 }
 
+/** Connecté : la salutation ; visiteur : le logo. */
+function Brand({ user, greeting }: { user: User | null; greeting: string }) {
+  return user ? <Greeting text={greeting} /> : <Logo className="text-[1.45rem]" />;
+}
+
 function Panel({ locale, user, lists, active, current, greeting, guides, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -153,7 +159,7 @@ function Panel({ locale, user, lists, active, current, greeting, guides, collaps
   return (
     <div className="flex h-full flex-col">
       <div className={`flex items-center pt-4 ${collapsed ? "flex-col gap-3 px-3" : "justify-between px-4"}`}>
-        {!collapsed && <Link href={homeOf(locale, user)} className="min-w-0"><Greeting text={greeting} /></Link>}
+        {!collapsed && <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>}
         {onToggle && (
           <button type="button" onClick={onToggle} title={collapsed ? L.expand[locale] : L.collapse[locale]} aria-label={collapsed ? L.expand[locale] : L.collapse[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
             <Icon name="side" className="size-5 rtl:-scale-x-100" />
@@ -254,7 +260,7 @@ export function TopBar({ locale, user, active, left, greeting }: { locale: Local
   return (
     <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 bg-canvas/75 px-6 backdrop-blur-xl backdrop-saturate-150 lg:flex">
       <div className="me-auto flex min-w-0 items-center gap-4 truncate">
-        <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Greeting text={greeting} /></Link>
+        <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Brand user={user} greeting={greeting} /></Link>
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
         <MoroccoClock locale={locale} />
         {left}
