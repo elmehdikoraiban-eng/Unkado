@@ -18,28 +18,28 @@ export function Topics({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" 
     ar: "ختاري موضوع: كنقترحو عليك الحوايج المزيانين، والعائلة تهدي الباقي.",
   }[lang];
   return (
-    // Tient dans l'écran sans défiler : hauteur de l'écran moins la barre du haut, contenu centré, tailles qui suivent la hauteur.
-    <section className="flex h-[calc(100dvh-3.5rem)] flex-col justify-center overflow-hidden py-[2vh] lg:h-[calc(100dvh-4rem)]">
+    // Centré dans la hauteur de l'écran (moins la barre du haut), tailles fixes.
+    <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center py-6 lg:min-h-[calc(100dvh-4rem)]">
       <div className="mx-auto max-w-3xl text-center">
-        <H className="display whitespace-pre-line text-[clamp(1.5rem,min(5.4vh,8vw),3rem)]">{title}</H>
-        <p className="mx-auto mt-[1.2vh] max-w-xl text-balance text-[clamp(0.85rem,2.1vh,1.125rem)] text-ink-soft">{subtitle}</p>
+        <H className="display whitespace-pre-line text-3xl sm:text-5xl">{title}</H>
+        <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{subtitle}</p>
       </div>
-      <ul className="mt-[clamp(0.75rem,4vh,2.5rem)] grid grid-cols-3 gap-x-2 gap-y-[0.5vh] sm:grid-cols-4 lg:grid-cols-6 [@media(max-height:720px)]:grid-cols-4 [@media(max-height:720px)_and_(min-width:1024px)]:grid-cols-6">
+      <ul className="mt-8 grid grid-cols-4 gap-x-1 gap-y-2 sm:mt-10 sm:gap-x-2 sm:gap-y-4 lg:grid-cols-6">
         {CATEGORIES.map((c) => {
           const price = fromPrice(c.id);
           return (
             <li key={c.id}>
               <Link
                 href={`/${lang}/quiz?sujet=${c.id}`}
-                className="group relative flex h-full flex-col items-center rounded-[var(--radius-card)] px-1 py-[1vh] text-center transition hover:bg-surface/70"
+                className="group relative flex h-full flex-col items-center rounded-[var(--radius-card)] px-1 py-3 text-center transition hover:bg-surface/70"
               >
                 {c.id === "anniversaire" && (
                   <span className="absolute end-1 top-1 rounded-full bg-ink px-1.5 py-0.5 text-[0.65rem] font-semibold text-canvas">{HOME.newBadge[lang]}</span>
                 )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-[clamp(2.5rem,min(8vh,18vw),5rem)] transition-transform duration-300 group-hover:scale-110" />
-                <span className="mt-[0.8vh] text-[clamp(0.72rem,1.75vh,0.875rem)] font-semibold leading-snug text-ink">{c.name[lang]}</span>
-                {price > 0 && <span className="mt-0.5 text-[clamp(0.65rem,1.5vh,0.75rem)] text-muted">{HOME.fromPrice[lang]} {formatMad(price, lang)}</span>}
+                <img src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className="size-16 transition-transform duration-300 group-hover:scale-110 sm:size-20" />
+                <span className="mt-2 text-sm font-semibold leading-snug text-ink">{c.name[lang]}</span>
+                {price > 0 && <span className="mt-0.5 text-xs text-muted">{HOME.fromPrice[lang]} {formatMad(price, lang)}</span>}
               </Link>
             </li>
           );
