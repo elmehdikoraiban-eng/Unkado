@@ -3,7 +3,6 @@ import AppShell from "@/components/AppShell.astro";
 import { AuthPage } from "@/components/AuthPage";
 import Base from "@/layouts/Base.astro";
 import { isLocale } from "@mamanona/shared";
-import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 
 const { lang } = Astro.params;
@@ -13,18 +12,12 @@ const t = v2(lang);
 const retour = Astro.url.searchParams.get("retour");
 const next = retour && new RegExp(`^/${lang}/[a-z0-9/-]*$`).test(retour) ? retour : `/${lang}/moi`;
 const me = await Astro.locals.api.me();
+// Déjà connecté·e : rien à faire ici, on va directement à la suite.
+if (me.signedIn) return Astro.redirect(next, 302);
 ---
 
 <Base lang={lang} title={t.loginTitle} noindex>
   <AppShell locale={lang} me={me} active="account" title={t.authLogin}>
-    {me.signedIn ? (
-      <div class="mx-auto max-w-md px-4 py-12">
-        <h1 class="sr-only">{t.authLogin}</h1>
-        <p class="text-lg">{fill(t.alreadyIn, { name: me.name })}</p>
-        <a href={next} class="btn btn-primary mt-6">{t.next}</a>
-      </div>
-    ) : (
-      <AuthPage client:load locale={lang} mode="login" title={t.authLogin} next={next} />
-    )}
+    <AuthPage client:load locale={lang} mode="login" title={t.authLogin} next={next} />
   </AppShell>
 </Base>
