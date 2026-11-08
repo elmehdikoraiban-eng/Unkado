@@ -115,10 +115,10 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
 
   return (
     <>
-      {/* Ordinateur : barre fixe à gauche, repliable. */}
+      {/* Ordinateur : barre fixe à gauche, repliable. z-40 : ses menus (Langue…) passent au-dessus de la barre « à payer » du bas (z-30), sous les fenêtres (z-50). */}
       <aside
         style={{ width: collapsed ? NARROW : WIDE }}
-        className="sticky top-0 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 lg:block"
+        className="sticky top-0 z-40 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 lg:block"
       >
         <Panel locale={locale} user={user} loading={loading} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={collapsed} onToggle={toggle} />
       </aside>
