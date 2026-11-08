@@ -376,13 +376,14 @@ async function Roles({ msg }: { msg?: string }) {
         </ul>
       </section>
       {owner ? (
-        <form action={grantAdminAction} className={`${card} mt-4 flex flex-wrap items-end gap-3 p-4`}>
-          <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold">
-            Donner l&apos;accès à un compte
-            <input name="email" type="email" required placeholder="E-mail du compte Mamanona" className={`${input} h-10 !text-base font-normal`} />
-            <span className="text-xs font-normal text-muted">La personne doit déjà avoir un compte avec mot de passe.</span>
-          </label>
-          <button className={`${btn} h-10`}>Donner l&apos;accès</button>
+        <form action={grantAdminAction} className={`${card} mt-4 p-4`}>
+          <label htmlFor="grant-email" className="text-sm font-semibold">Donner l&apos;accès à un compte</label>
+          {/* Champ et bouton sur la même ligne, à la même hauteur ; l'aide passe dessous. */}
+          <div className="mt-1.5 flex flex-wrap gap-3">
+            <input id="grant-email" name="email" type="email" required placeholder="E-mail du compte Mamanona" className={`${input} h-11 min-w-64 flex-1 !text-base`} />
+            <button className={`${btn} h-11 !px-5`}>Donner l&apos;accès</button>
+          </div>
+          <p className="mt-1.5 text-xs text-muted">La personne doit déjà avoir un compte avec mot de passe.</p>
         </form>
       ) : <p className="mt-4 text-sm text-muted">Seul le propriétaire peut donner ou retirer l&apos;accès.</p>}
     </>
