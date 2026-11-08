@@ -1,0 +1,42 @@
+---
+import type { AdminLink } from "@/components/AppSidebar";
+import { SidebarIsland, TopBarIsland } from "@/components/islands";
+import type { Locale, Me } from "@mamanona/shared";
+import { GUIDES } from "@/lib/guides";
+import { fill } from "@/lib/i18n/messages";
+import { v2 } from "@/lib/i18n/v2";
+
+type Props = {
+  locale: Locale;
+  me: Me;
+  active: "home" | "account" | "list" | "new" | "admin" | "guide";
+  current?: string;
+  title?: string;
+  adminNav?: AdminLink[];
+};
+
+/**
+ * Pages de l'espace (et l'accueil des visiteurs) : barre fixe à gauche avec les listes, le compte en bas.
+ * L'en-tête et le pied de page du site sont masqués sur ces pages.
+ */
+const { locale, me, active, current, title, adminNav } = Astro.props;
+const user = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl, admin: me.admin } : null;
+const lists = user ? await Astro.locals.api.myDossiers() : [];
+const collapsed = Astro.cookies.get("mn_side")?.value === "0";
+// La salutation prend la place du logo, en haut de la barre de gauche ; visiteur : « Bonsoir » sans prénom.
+const t = v2(locale);
+const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Casablanca" }).format(new Date()));
+const hello = hour >= 18 || hour < 5 ? t.helloEvening : t.helloDay;
+const greeting = user ? fill(hello, { name: user.name.split(/\s+/)[0] }) : hello.replace(/\s*[,،]\s*\{name\}/, "");
+// Les guides, en titre court (avant les « : »), listés dans la barre comme les listes.
+const url = { pathname: Astro.url.pathname, search: Astro.url.search };
+const guides = GUIDES.map((g) => ({ slug: g.slug, title: g.title.split(" : ")[0] }));
+---
+
+<div data-app-shell="" data-side={collapsed ? "closed" : "open"} class="group/shell lg:flex" style={{ "--side-w": collapsed ? "4.25rem" : "17rem" }}>
+  <SidebarIsland client:load url={url} locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} guides={guides} adminNav={adminNav} />
+  <div class="min-w-0 flex-1">
+    <TopBarIsland client:load url={url} locale={locale} user={user} active={active} title={title} greeting={greeting} />
+    <slot />
+  </div>
+</div>

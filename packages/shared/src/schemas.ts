@@ -1,0 +1,139 @@
+import { z } from "zod";
+import { ACCOUNT_KINDS, DOSSIER_STATUSES, ROLE_IDS, TOPIC_IDS } from "./dossier";
+import { CATEGORIES } from "./catalog";
+import { LOCALES } from "./locales";
+import { QUESTIONS } from "./quiz";
+
+/**
+ * Règles de validation partagées par le site (formulaires) et l'API (contrôle final).
+ * Une règle n'est écrite qu'une fois.
+ */
+
+export const PASSWORD_MIN = 8;
+
+/** Numéro marocain ramené à une seule forme : « +212 6 12… », « 00212612… » et « 0612… » donnent « 0612… ». */
+export function normalizePhone(raw: string): string {
+  let d = raw.replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("212") && d.length === 12) d = `0${d.slice(3)}`;
+  return d;
+}
+
+export const normalizeEmail = (raw: string) => raw.trim().toLowerCase();
+
+export const CODE_RE = /^[a-z2-9]{8}$/;
+export const PRODUCT_ID_RE = /^[a-z0-9-]{2,60}$/;
+export const IMAGE_DATA_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export const Name = z.string().trim().min(1).max(40);
+export const Email = z.string().trim().max(120).transform(normalizeEmail).pipe(z.email());
+export const Phone = z
+  .string()
+  .trim()
+  .max(24)
+  .transform(normalizePhone)
+  .refine((v) => v.length >= 9 && v.length <= 15);
+export const Password = z.string().min(PASSWORD_MIN).max(100);
+export const Code = z.string().regex(CODE_RE);
+export const Uuid = z.uuid();
+export const ProductId = z.string().regex(PRODUCT_ID_RE);
+
+// ——— Comptes ———
+
+export const SignupInput = z.object({
+  name: z.string().trim().min(2).max(40),
+  email: Email,
+  phone: Phone,
+  password: Password,
+  role: z.enum([...ACCOUNT_KINDS, ...ROLE_IDS] as [string, ...string[]]),
+});
+
+export const LoginInput = z.object({ identifier: z.string().trim().min(3).max(120), password: z.string().min(1).max(100) });
+
+export const AccountInput = z.object({
+  name: z.string().trim().min(2).max(40),
+  email: Email,
+  phone: Phone,
+  password: z.union([z.literal(""), Password]),
+});
+
+export const AvatarInput = z.object({ photo: z.union([z.null(), z.string().max(200_000).regex(IMAGE_DATA_RE)]) });
+
+// ——— Quiz et dossiers ———
+
+/** Réponses autorisées, d'après les options du questionnaire. */
+const answerShape = Object.fromEntries(
+  QUESTIONS.filter((q) => !q.multiple && q.id !== "budget").map((q) => [
+    q.id,
+    z.enum(q.options.map((o) => o.value) as [string, ...string[]]).optional(),
+  ]),
+);
+
+export const Topics = z.array(z.enum(TOPIC_IDS as [string, ...string[]])).min(1).max(TOPIC_IDS.length);
+export const QuizAnswers = z.object(answerShape).strict();
+
+export const PreviewInput = z.object({ topics: Topics, answers: QuizAnswers });
+
+export const CreateDossierInput = z.object({
+  lang: z.enum(LOCALES),
+  role: z.enum(ROLE_IDS as [string, ...string[]]),
+  shared: z.boolean(),
+  babyName: Name,
+  topics: Topics,
+  answers: QuizAnswers,
+  products: z.array(ProductId).min(1).max(200).optional(),
+});
+
+export const SharedInput = z.object({ shared: z.boolean() });
+export const PinInput = z.object({ pin: z.boolean() });
+export const UnlockInput = z.object({ password: z.string().max(20) });
+export const DeliveryInput = z.object({
+  city: z.string().trim().max(60),
+  address: z.string().trim().max(300),
+  phone: z.string().trim().max(20),
+});
+
+// ——— Cadeaux et virements ———
+
+export const ClaimInput = z.object({ code: Code, itemId: Uuid });
+/** La capture est réduite dans le navigateur en JPEG (environ 100 à 300 Ko). */
+export const ReceiptInput = z.object({ receipt: z.string().max(1_400_000).regex(IMAGE_DATA_RE) });
+
+// ——— Admin ———
+
+export const SETTING_KEYS = ["bank_holder", "bank_name", "bank_rib", "reservation_hours", "delivery_city", "delivery_note"] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+export type Settings = Record<SettingKey, string>;
+
+export const SettingsInput = z.object(
+  Object.fromEntries(SETTING_KEYS.map((k) => [k, z.string().trim().max(300).optional()])) as Record<SettingKey, z.ZodOptional<z.ZodString>>,
+);
+
+const intOrNull = z
+  .union([z.number(), z.string(), z.null()])
+  .transform((v) => (v === null || v === "" ? null : Math.max(0, Math.min(100000, Math.round(Number(v))))))
+  .refine((v) => v === null || Number.isFinite(v));
+
+export const ProductInput = z.object({
+  id: z.string().trim().max(60).optional(),
+  category: z.enum(CATEGORIES.map((c) => c.id) as [string, ...string[]]).optional(),
+  emoji: z.string().trim().max(8).optional(),
+  name: z.object({ fr: z.string().trim().max(120), ar: z.string().trim().max(120).optional(), en: z.string().trim().max(120).optional() }),
+  price: intOrNull.optional(),
+  stock: intOrNull.optional(),
+  active: z.boolean(),
+  imageUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^((https:\/\/|\/)[^\s"'<>]+)?$/)
+    .optional(),
+});
+
+export const PhotoInput = z.object({ photo: z.union([z.null(), z.string().max(1_300_000).regex(IMAGE_DATA_RE)]) });
+export const RejectInput = z.object({ note: z.string().trim().max(200).default("") });
+export const DossierStatusInput = z.object({ status: z.enum(DOSSIER_STATUSES) });
+export const GrantInput = z.object({ email: z.email() });
+
+/** Réponse commune de l'API : « ok » ou une raison courte que le site traduit. */
+export type Result<T = object> = ({ ok: true } & T) | { ok: false; reason: string };

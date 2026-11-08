@@ -1,0 +1,115 @@
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
+import type { Request, Response } from "express";
+import {
+  Code,
+  CreateDossierInput,
+  DeliveryInput,
+  PinInput,
+  SharedInput,
+  UnlockInput,
+  Uuid,
+  type CategoryId,
+  type DossierPage,
+  type DossierSummary,
+  type Result,
+  type User,
+} from "@mamanona/shared";
+import type { z } from "zod";
+import { accessCookie, Domain } from "../../common/domain";
+import { CurrentUser, SignedIn, Viewer } from "../../common/guards";
+import { setCookie, Zod } from "../../common/http";
+import { DossiersService } from "./dossiers.service";
+
+const CodeParam = new Zod(Code);
+const ONE_YEAR = 60 * 60 * 24 * 365;
+
+@Controller("dossiers")
+export class DossiersController {
+  constructor(
+    @Inject(DossiersService) private readonly dossiers: DossiersService,
+    @Inject(Domain) private readonly domain: Domain,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async create(@CurrentUser() user: User, @Body(new Zod(CreateDossierInput)) v: z.infer<typeof CreateDossierInput>): Promise<Result<{ code: string }>> {
+    const code = await this.dossiers.create({
+      ownerId: user.id, ownerRole: v.role, babyName: v.babyName, shared: v.shared, lang: v.lang,
+      topics: v.topics as CategoryId[], answers: v.answers, products: v.products,
+    });
+    return code ? { ok: true, code } : { ok: false, reason: "noproducts" };
+  }
+
+  @Get("mine")
+  @UseGuards(SignedIn)
+  mine(@CurrentUser() user: User): Promise<DossierSummary[]> {
+    return this.dossiers.of(user.id);
+  }
+
+  /** Page d'un dossier : son contenu, ou pourquoi on ne peut pas le voir. */
+  @Get(":code")
+  @UseGuards(Viewer)
+  async view(@Param("code") code: string, @CurrentUser() user: User | null, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<DossierPage> {
+    res.setHeader("cache-control", "no-store");
+    if (!Code.safeParse(code).success) return { state: "missing" };
+    const access = await this.domain.accessState(req, code, user?.id ?? null);
+    if (access !== "open") return { state: access };
+    const dossier = await this.dossiers.view(code, user?.id ?? null);
+    if (!dossier) return { state: "missing" };
+    if (dossier === "private") return { state: "private" };
+    return { state: "open", dossier };
+  }
+
+  /** Le proche entre le mot de passe donné par la maman ; le navigateur garde ensuite un cookie signé pour ce dossier. */
+  @Post(":code/unlock")
+  @HttpCode(200)
+  async unlock(@Param("code", CodeParam) code: string, @Body(new Zod(UnlockInput)) v: z.infer<typeof UnlockInput>, @Res({ passthrough: true }) res: Response): Promise<Result> {
+    const r = await this.dossiers.unlock(code, v.password);
+    if (!r.ok) return r;
+    setCookie(res, accessCookie(code), r.cookie, ONE_YEAR);
+    return { ok: true };
+  }
+
+  @Post(":code/access/reset")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async resetAccess(@Param("code", CodeParam) code: string, @CurrentUser() user: User): Promise<Result<{ password: string }>> {
+    const password = await this.dossiers.resetAccess(code, user.id);
+    return password ? { ok: true, password } : { ok: false, reason: "missing" };
+  }
+
+  @Put(":code/shared")
+  @UseGuards(SignedIn)
+  async setShared(@Param("code", CodeParam) code: string, @CurrentUser() user: User, @Body(new Zod(SharedInput)) v: z.infer<typeof SharedInput>): Promise<Result> {
+    await this.dossiers.setShared(code, user.id, v.shared);
+    return { ok: true };
+  }
+
+  @Put(":code/delivery")
+  @UseGuards(SignedIn)
+  async setDelivery(@Param("code", CodeParam) code: string, @CurrentUser() user: User, @Body(new Zod(DeliveryInput)) v: z.infer<typeof DeliveryInput>): Promise<Result> {
+    await this.dossiers.setDelivery(code, user.id, v);
+    return { ok: true };
+  }
+
+  @Put(":code/pin")
+  @UseGuards(SignedIn)
+  async pin(@Param("code", CodeParam) code: string, @CurrentUser() user: User, @Body(new Zod(PinInput)) v: z.infer<typeof PinInput>): Promise<Result> {
+    return (await this.dossiers.setPinned(code, user.id, v.pin)) ? { ok: true } : { ok: false, reason: "missing" };
+  }
+
+  @Delete(":code")
+  @UseGuards(SignedIn)
+  async remove(@Param("code", CodeParam) code: string, @CurrentUser() user: User): Promise<Result> {
+    const r = await this.dossiers.remove(code, user.id);
+    return r === "ok" ? { ok: true } : { ok: false, reason: r };
+  }
+
+  @Delete(":code/items/:itemId")
+  @UseGuards(SignedIn)
+  async removeItem(@Param("code", CodeParam) code: string, @Param("itemId", new Zod(Uuid)) itemId: string, @CurrentUser() user: User): Promise<Result> {
+    await this.dossiers.removeItem(code, user.id, itemId);
+    return { ok: true };
+  }
+}

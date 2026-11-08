@@ -1,0 +1,68 @@
+import type { PreviewProduct, Result } from "@mamanona/shared";
+
+/**
+ * Appels à l'API depuis le navigateur. Le site et l'API sont servis à la même adresse sur Vercel, donc le cookie de session part tout seul avec chaque appel.
+ */
+
+type Body = Record<string, unknown> | undefined;
+
+async function call<T = object>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: Body): Promise<Result<T>> {
+  try {
+    const res = await fetch(`/api/${path}`, {
+      method,
+      credentials: "same-origin",
+      headers: body ? { "content-type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = (await res.json().catch(() => null)) as (Result<T> & { field?: string }) | null;
+    if (data && typeof data === "object" && "ok" in data) return data;
+    return { ok: false, reason: "error" };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+}
+
+/** Une saisie refusée par l'API devient la raison que les formulaires savent déjà afficher. */
+function fieldReason<T>(r: Result<T> & { field?: string }): Result<T> {
+  if (r.ok || r.reason !== "invalid") return r;
+  const f = r.field;
+  return { ok: false, reason: f === "email" ? "email" : f === "phone" ? "phone" : f === "password" ? "short" : "invalid" };
+}
+
+const enc = encodeURIComponent;
+
+// ——— Compte ———
+
+export const signupAction = async (input: Body) => fieldReason(await call("POST", "auth/signup", input));
+export const loginAction = async (input: Body) => {
+  const r = await call("POST", "auth/login", input);
+  return !r.ok && r.reason === "invalid" ? ({ ok: false, reason: "wrong" } as const) : r;
+};
+export const logoutAction = () => call("POST", "auth/logout");
+export const updateAccountAction = async (input: Body) => fieldReason(await call("PUT", "auth/account", input));
+export const avatarAction = (input: { photo: string | null }) => call<{ url: string | null }>("PUT", "auth/avatar", input);
+
+// ——— Liste ———
+
+export const previewProductsAction = (input: Body) => call<{ products: PreviewProduct[] }>("POST", "catalogue/preview", input);
+export const createDossierAction = (input: Body) => call<{ code: string }>("POST", "dossiers", input);
+export const unlockAction = async ({ code, password }: { code: string; password: string }) => {
+  const r = await call("POST", `dossiers/${enc(code)}/unlock`, { password });
+  return !r.ok && r.reason === "invalid" ? ({ ok: false, reason: "wrong" } as const) : r;
+};
+export const resetAccessAction = ({ code }: { code: string }) => call<{ password: string }>("POST", `dossiers/${enc(code)}/access/reset`);
+export const setSharedAction = ({ code, shared }: { code: string; shared: boolean }) => call("PUT", `dossiers/${enc(code)}/shared`, { shared });
+export const setDeliveryAction = ({ code, ...v }: { code: string; city: string; address: string; phone: string }) => call("PUT", `dossiers/${enc(code)}/delivery`, v);
+export const pinDossierAction = ({ code, pin }: { code: string; pin: boolean }) => call("PUT", `dossiers/${enc(code)}/pin`, { pin });
+export const deleteDossierAction = ({ code }: { code: string }) => call("DELETE", `dossiers/${enc(code)}`);
+export const removeItemAction = ({ code, itemId }: { code: string; itemId: string }) => call("DELETE", `dossiers/${enc(code)}/items/${enc(itemId)}`);
+
+// ——— Cadeaux ———
+
+export const claimAction = (input: { code: string; itemId: string }) => call("POST", "paiements/claims", input);
+export const receiptAction = ({ itemId, receipt }: { code: string; itemId: string; receipt: string }) => call("PUT", `paiements/claims/${enc(itemId)}/receipt`, { receipt });
+export const cancelClaimAction = ({ itemId }: { code: string; itemId: string }) => call("DELETE", `paiements/claims/${enc(itemId)}`);
+
+// ——— Admin ———
+
+export const productPhotoAction = (input: { id: string; photo: string | null }) => call<{ url: string | null }>("PUT", `catalogue/products/${enc(input.id)}/photo`, { photo: input.photo });

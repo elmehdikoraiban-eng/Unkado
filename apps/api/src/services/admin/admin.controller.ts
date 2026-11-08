@@ -1,0 +1,88 @@
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
+import {
+  Code,
+  DossierStatusInput,
+  GrantInput,
+  Uuid,
+  type AdminClaim,
+  type AdminDashboard,
+  type AdminDossier,
+  type AdminMember,
+  type AdminUser,
+  type AdminUserDetail,
+  type Result,
+  type User,
+} from "@mamanona/shared";
+import type { z } from "zod";
+import { AdminOnly, CurrentUser, OwnerOnly } from "../../common/guards";
+import { Zod } from "../../common/http";
+import { AdminService } from "./admin.service";
+
+const Id = new Zod(Uuid);
+const PERIODS = new Set([0, 7, 30, 90, 365]);
+
+@Controller("admin")
+@UseGuards(AdminOnly)
+export class AdminController {
+  constructor(@Inject(AdminService) private readonly admin: AdminService) {}
+
+  @Get("dashboard")
+  dashboard(@Query("days") days?: string): Promise<AdminDashboard> {
+    const n = Number(days ?? 30);
+    return this.admin.dashboard(PERIODS.has(n) ? n : 30);
+  }
+
+  @Get("claims")
+  claims(): Promise<AdminClaim[]> {
+    return this.admin.claims();
+  }
+
+  @Get("dossiers")
+  dossiers(): Promise<AdminDossier[]> {
+    return this.admin.dossiers();
+  }
+
+  @Put("dossiers/:code/status")
+  async status(@Param("code", new Zod(Code)) code: string, @Body(new Zod(DossierStatusInput)) v: z.infer<typeof DossierStatusInput>): Promise<Result> {
+    await this.admin.setDossierStatus(code, v.status);
+    return { ok: true };
+  }
+
+  @Get("users")
+  users(): Promise<AdminUser[]> {
+    return this.admin.users();
+  }
+
+  @Get("users/:id")
+  user(@Param("id", Id) id: string): Promise<AdminUserDetail | null> {
+    return this.admin.user(id);
+  }
+
+  @Delete("users/:id")
+  async deleteUser(@Param("id", Id) id: string, @CurrentUser() actor: User): Promise<Result> {
+    const r = await this.admin.deleteUser(id, actor.id);
+    return r === "ok" ? { ok: true } : { ok: false, reason: r };
+  }
+
+  // ——— Rôles (propriétaire seulement pour modifier) ———
+
+  @Get("members")
+  members(): Promise<AdminMember[]> {
+    return this.admin.members();
+  }
+
+  @Post("members")
+  @HttpCode(200)
+  @UseGuards(OwnerOnly)
+  async grant(@Body(new Zod(GrantInput)) v: z.infer<typeof GrantInput>): Promise<Result> {
+    const r = await this.admin.grant(v.email);
+    return r === "ok" ? { ok: true } : { ok: false, reason: r };
+  }
+
+  @Delete("members/:id")
+  @UseGuards(OwnerOnly)
+  async revoke(@Param("id", Id) id: string): Promise<Result> {
+    await this.admin.revoke(id);
+    return { ok: true };
+  }
+}

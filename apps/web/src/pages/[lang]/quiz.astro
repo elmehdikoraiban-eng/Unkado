@@ -1,0 +1,22 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import { NewDossier } from "@/components/NewDossier";
+import Base from "@/layouts/Base.astro";
+import { CATEGORIES, isLocale, type CategoryId } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+
+const { lang } = Astro.params;
+if (!isLocale(lang)) return Astro.rewrite("/404");
+const me = await Astro.locals.api.me();
+const sujet = Astro.url.searchParams.get("sujet");
+const topic = CATEGORIES.some((c) => c.id === sujet) ? (sujet as CategoryId) : undefined;
+const t = messages(lang);
+const title = { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" }[lang];
+---
+
+<Base lang={lang} title={t.quizTitle} canonical={`/${lang}/quiz`}>
+  <AppShell locale={lang} me={me} active="new" title={title}>
+    <h1 class="sr-only">{t.quizTitle}</h1>
+    <NewDossier client:load locale={lang} user={me.signedIn ? { name: me.name, role: me.role } : null} topic={topic} />
+  </AppShell>
+</Base>

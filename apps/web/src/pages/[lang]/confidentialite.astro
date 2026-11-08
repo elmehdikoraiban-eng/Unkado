@@ -1,0 +1,41 @@
+---
+import Base from "@/layouts/Base.astro";
+import { LOCALES, type Locale } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+
+/** Page fixe : générée une fois au déploiement pour chaque langue. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const TEXT: Record<Locale, string[]> = {
+  fr: [
+    "Mamanona ne demande ni compte, ni e-mail, ni téléphone pour créer une liste.",
+    "Vos réponses au questionnaire et vos choix restent dans votre navigateur.",
+    "Si vous partagez votre liste, nous enregistrons le prénom que vous indiquez et les articles partagés. Quand un proche réserve un cadeau, nous enregistrons le prénom qu'il indique. Ces informations sont visibles par toute personne qui a le lien.",
+    "Pour supprimer une liste partagée, écrivez-nous en indiquant son lien.",
+  ],
+  en: [
+    "Mamanona asks for no account, email or phone number to create a list.",
+    "Your questionnaire answers and choices stay in your browser.",
+    "If you share your list, we store the first name you enter and the shared items. When someone reserves a gift, we store the first name they enter. Anyone with the link can see this information.",
+    "To delete a shared list, write to us with its link.",
+  ],
+  ar: [
+    "Mamanona ما كيطلب لا حساب لا إيميل لا تيليفون باش تصاوبي ليستة.",
+    "الأجوبة ديالك والاختيارات ديالك كيبقاو فالمتصفح ديالك.",
+    "إلا بارطاجيتي الليستة، كنسجلو السمية اللي كتبتي والحوايج اللي بارطاجيتي. منين شي واحد كيحجز هدية، كنسجلو السمية اللي كتب. أي واحد عندو الرابط يقدر يشوف هاد المعلومات.",
+    "باش تمسحي ليستة مبارطاجة، كتبي لينا مع الرابط ديالها.",
+  ],
+};
+
+const lang = Astro.params.lang as Locale;
+---
+
+<Base lang={lang} title={messages(lang).privacy} canonical={`/${lang}/confidentialite`}>
+  <div class="mx-auto max-w-2xl px-4 py-10">
+    <h1 class="text-3xl font-medium tracking-tight">{messages(lang).privacy}</h1>
+    <div class="prose-guide mt-6">{TEXT[lang].map((p) => <p>{p}</p>)}</div>
+  </div>
+</Base>

@@ -1,0 +1,19 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import { Topics } from "@/components/Topics";
+import Base from "@/layouts/Base.astro";
+import { isLocale } from "@mamanona/shared";
+
+/** Accueil : même mise en page que l'espace connecté (barre de gauche + les 12 sujets), pour tout le monde. */
+const { lang } = Astro.params;
+if (!isLocale(lang)) return Astro.rewrite("/404");
+const me = await Astro.locals.api.me();
+---
+
+<Base lang={lang} canonical={`/${lang}`}>
+  <AppShell locale={lang} me={me} active="home">
+    <div class="mx-auto max-w-4xl px-4 lg:px-8">
+      <Topics lang={lang} as="h1" />
+    </div>
+  </AppShell>
+</Base>

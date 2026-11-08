@@ -1,0 +1,56 @@
+---
+import "@/styles/globals.css";
+import SiteHeader from "@/components/SiteHeader.astro";
+import { SiteFooter } from "@/components/SiteFooter";
+import { dir, LOCALES, type Locale } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+import { SITE_URL } from "@/lib/site";
+
+type Props = {
+  lang: Locale;
+  /** Titre de la page ; le nom du site est ajouté après. Sans titre : le titre de l'accueil. */
+  title?: string;
+  description?: string;
+  /** Adresse canonique sans le domaine, par exemple « /fr/quiz ». */
+  canonical?: string;
+  /** Pages privées (compte, listes, admin) : jamais dans Google. */
+  noindex?: boolean;
+  ogType?: "website" | "article";
+};
+
+const { lang, title, description, canonical, noindex = false, ogType = "website" } = Astro.props;
+const t = messages(lang);
+const fullTitle = title ? `${title} · Mamanona` : t.metaTitle;
+const desc = description ?? t.metaDescription;
+const rest = canonical?.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
+---
+
+<!doctype html>
+<html lang={lang === "ar" ? "ar-MA" : lang} dir={dir(lang)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fafbf4" />
+    <meta name="color-scheme" content="light" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {canonical && <link rel="canonical" href={`${SITE_URL}${canonical}`} />}
+    {canonical && rest !== undefined && !rest.startsWith("/guides/") && LOCALES.map((l) => <link rel="alternate" hreflang={l} href={`${SITE_URL}/${l}${rest}`} />)}
+    {canonical && rest !== undefined && !rest.startsWith("/guides/") && <link rel="alternate" hreflang="x-default" href={`${SITE_URL}/fr${rest}`} />}
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="Mamanona" />
+    <meta property="og:title" content={title ?? t.metaTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:locale" content={lang === "ar" ? "ar_MA" : lang === "en" ? "en_US" : "fr_MA"} />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <slot name="head" />
+  </head>
+  <body class="min-h-dvh antialiased">
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand focus:px-4 focus:py-2 focus:text-white">{t.skip}</a>
+    <!-- Dans l'espace connecté, la barre de gauche remplace l'en-tête et le pied de page. -->
+    <div class="[body:has([data-app-shell],[data-admin])_&]:hidden"><SiteHeader locale={lang} /></div>
+    <main id="contenu"><slot /></main>
+    <div class="[body:has([data-app-shell],[data-admin])_&]:hidden"><SiteFooter locale={lang} /></div>
+  </body>
+</html>

@@ -1,0 +1,252 @@
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  completeAnswers,
+  linesFor,
+  type Answers,
+  type CategoryId,
+  type ClaimStatus,
+  type DossierStatus,
+  type DossierSummary,
+  type DossierView,
+  type Line,
+  type Text,
+  type ViewItem,
+} from "@mamanona/shared";
+import { SQL, type Sql } from "../../common/db";
+import { Domain, newAccessCode, newCode, sameText } from "../../common/domain";
+import { avatarUrl } from "../../common/session";
+
+/** Dossiers de naissance : création, vue, partage, mot de passe, épingles, livraison. Écrit dans mn_dossiers, mn_dossier_items et mn_pins. */
+
+type ItemRow = {
+  id: string; product_id: string; qty: number; category: CategoryId; emoji: string; name: Text; why: Partial<Text>;
+  image_url: string | null; price: number; stock: number | null; active: boolean;
+  claim_status: ClaimStatus | null; claim_user: string | null; reference: string | null; amount: number | null;
+  has_receipt: boolean | null; expires_at: string | null; admin_note: string | null; by_name: string | null; by_role: string | null; by_avatar_v: string | null;
+};
+
+type DossierRow = {
+  id: string; code: string; baby_name: string; shared: boolean; status: DossierStatus; topics: CategoryId[]; owner_id: string; access_code: string | null;
+  delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null; owner_name: string; owner_role: string; owner_avatar_v: string | null;
+};
+
+const MAX_UNLOCK_FAILS = 10;
+
+@Injectable()
+export class DossiersService {
+  constructor(
+    @Inject(SQL) private readonly sql: Sql,
+    @Inject(Domain) private readonly domain: Domain,
+  ) {}
+
+  async create(input: {
+    ownerId: string; ownerRole: string; babyName: string; shared: boolean; lang: string;
+    topics: CategoryId[]; answers: Partial<Answers>; products?: string[];
+  }): Promise<string | null> {
+    const answers = completeAnswers(input.answers, input.topics);
+    // La maman a choisi ses produits : on ne garde que ceux-là, toujours parmi les produits proposés.
+    const chosen = input.products ? new Set(input.products) : null;
+    const lines = linesFor(input.topics, answers).filter((l) => !chosen || chosen.has(l.productId));
+    if (!lines.length) return null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const code = newCode();
+      const rows = await this.sql<{ id: string }>`insert into mn_dossiers (code, owner_id, owner_role, baby_name, shared, lang, topics, answers, access_code)
+        values (${code}, ${input.ownerId}, ${input.ownerRole}, ${input.babyName}, ${input.shared}, ${input.lang}, ${input.topics},
+                ${JSON.stringify(answers)}::jsonb, ${newAccessCode()})
+        on conflict (code) do nothing returning id`;
+      if (!rows[0]) continue;
+      await this.addLines(rows[0].id, lines);
+      return code;
+    }
+    throw new Error("code collision");
+  }
+
+  /** Ajoute les articles en une seule requête, seulement ceux encore en vente. */
+  private async addLines(dossierId: string, lines: Line[]): Promise<number> {
+    if (!lines.length) return 0;
+    const rows = await this.sql.query(
+      `insert into mn_dossier_items (dossier_id, product_id, qty)
+       select $1::uuid, p.id, x.qty
+       from jsonb_to_recordset($2::jsonb) as x(product_id text, qty int)
+       join mn_products p on p.id = x.product_id and p.active
+       on conflict do nothing
+       returning id`,
+      [dossierId, JSON.stringify(lines.map((l) => ({ product_id: l.productId, qty: l.qty })))],
+    );
+    return rows.length;
+  }
+
+  /** Dossier resté vide : on le remplit à nouveau à partir de ses sujets et réponses. */
+  private async refillIfEmpty(d: { id: string }) {
+    const rows = await this.sql<{ topics: CategoryId[]; answers: Partial<Answers> }>`select topics, answers from mn_dossiers d
+      where d.id = ${d.id} and not exists (select 1 from mn_dossier_items i where i.dossier_id = d.id)`;
+    if (rows[0]) await this.addLines(d.id, linesFor(rows[0].topics ?? [], rows[0].answers ?? {}));
+  }
+
+  async view(code: string, viewerId: string | null): Promise<DossierView | "private" | null> {
+    await this.domain.releaseExpired();
+    const rows = await this.sql<DossierRow>`select d.id, d.code, d.baby_name, d.shared, d.status, d.topics, d.owner_id, d.access_code,
+        d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name,
+        coalesce(d.owner_role, u.role) as owner_role, u.avatar_v as owner_avatar_v
+      from mn_dossiers d join mn_users u on u.id = d.owner_id where d.code = ${code}`;
+    const d = rows[0];
+    if (!d) return null;
+    const isOwner = viewerId === d.owner_id;
+    if (!d.shared && !isOwner) return "private";
+    if (isOwner) await this.refillIfEmpty(d);
+
+    const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, i.qty, p.category, p.emoji, p.name, p.why, p.image_url, p.price, p.stock, p.active,
+        c.status as claim_status, c.user_id as claim_user, c.reference, c.amount, (c.receipt is not null) as has_receipt,
+        c.expires_at, c.admin_note, cu.name as by_name, cu.role as by_role, cu.avatar_v as by_avatar_v
+      from mn_dossier_items i
+      join mn_products p on p.id = i.product_id
+      left join mn_claims c on c.item_id = i.id
+      left join mn_users cu on cu.id = c.user_id
+      where i.dossier_id = ${d.id}
+      order by p.sort, p.id`;
+
+    const items: ViewItem[] = itemRows.filter((r) => r.active || r.claim_status).map((r) => toItem(r, viewerId));
+
+    const members = new Map<string, DossierView["members"][number]>();
+    members.set("owner", { id: d.owner_id, name: d.owner_name, role: d.owner_role, allPaid: true, count: 0, avatar: avatarUrl(d.owner_id, d.owner_avatar_v) });
+    for (const r of itemRows) {
+      if (!r.claim_status || !r.claim_user) continue;
+      const key = r.claim_user === d.owner_id ? "owner" : r.claim_user;
+      const m = members.get(key) ?? { id: r.claim_user, name: r.by_name ?? "", role: r.by_role ?? "", allPaid: true, count: 0, avatar: avatarUrl(r.claim_user, r.by_avatar_v) };
+      m.count += 1;
+      if (r.claim_status !== "paid") m.allPaid = false;
+      members.set(key, m);
+    }
+
+    return {
+      code: d.code,
+      babyName: d.baby_name,
+      shared: d.shared,
+      status: d.status,
+      topics: d.topics,
+      isOwner,
+      owner: { id: d.owner_id, name: d.owner_name, role: d.owner_role },
+      items,
+      members: [...members.values()],
+      progress: { paid: items.filter((i) => i.claim?.status === "paid").length, total: items.length },
+      delivery: isOwner ? { city: d.delivery_city, address: d.delivery_address, phone: d.delivery_phone } : null,
+      accessCode: isOwner ? (d.access_code ?? (await this.ensureAccessCode(d.id))) : null,
+    };
+  }
+
+  private async ensureAccessCode(id: string): Promise<string> {
+    const value = newAccessCode();
+    await this.sql`update mn_dossiers set access_code = ${value} where id = ${id} and access_code is null`;
+    return value;
+  }
+
+  /** Vérifie le mot de passe du dossier. Après 10 essais ratés, il refuse les essais pendant 15 minutes. */
+  async unlock(code: string, password: string): Promise<{ ok: true; cookie: string } | { ok: false; reason: "wrong" | "locked" }> {
+    const rows = await this.sql<{ id: string; access_code: string | null; access_fails: number; locked: boolean }>`
+      select id, access_code, access_fails, (access_locked_until > now()) as locked from mn_dossiers where code = ${code}`;
+    const d = rows[0];
+    if (!d?.access_code) return { ok: false, reason: "wrong" };
+    if (d.locked) return { ok: false, reason: "locked" };
+    if (!sameText(password.replace(/\D/g, ""), d.access_code)) {
+      const fails = d.access_fails + 1;
+      const lock = fails >= MAX_UNLOCK_FAILS;
+      await this.sql`update mn_dossiers set access_fails = ${lock ? 0 : fails},
+        access_locked_until = case when ${lock} then now() + interval '15 minutes' else access_locked_until end where id = ${d.id}`;
+      return { ok: false, reason: lock ? "locked" : "wrong" };
+    }
+    await this.sql`update mn_dossiers set access_fails = 0 where id = ${d.id}`;
+    return { ok: true, cookie: await this.domain.signAccess(code, d.access_code) };
+  }
+
+  /** Nouveau mot de passe : les proches qui n'ont encore rien réservé devront entrer le nouveau. */
+  async resetAccess(code: string, ownerId: string): Promise<string | null> {
+    const rows = await this.sql<{ access_code: string }>`update mn_dossiers set access_code = ${newAccessCode()}, access_fails = 0, access_locked_until = null
+      where code = ${code} and owner_id = ${ownerId} returning access_code`;
+    return rows[0]?.access_code ?? null;
+  }
+
+  async setShared(code: string, ownerId: string, shared: boolean) {
+    await this.sql`update mn_dossiers set shared = ${shared} where code = ${code} and owner_id = ${ownerId}`;
+  }
+
+  async setDelivery(code: string, ownerId: string, v: { city: string; address: string; phone: string }) {
+    await this.sql`update mn_dossiers set delivery_city = ${v.city || null}, delivery_address = ${v.address || null}, delivery_phone = ${v.phone || null}
+      where code = ${code} and owner_id = ${ownerId}`;
+  }
+
+  /** Supprime une liste, sauf si un proche a déjà payé ou envoyé un reçu : son argent doit rester traçable. */
+  async remove(code: string, ownerId: string): Promise<"ok" | "locked" | "missing"> {
+    const rows = await this.sql<{ id: string; locked: boolean }>`select d.id,
+        exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id
+                where i.dossier_id = d.id and (c.status in ('review', 'paid') or c.receipt is not null)) as locked
+      from mn_dossiers d where d.code = ${code} and d.owner_id = ${ownerId}`;
+    if (!rows[0]) return "missing";
+    if (rows[0].locked) return "locked";
+    await this.sql`delete from mn_dossiers where id = ${rows[0].id} and owner_id = ${ownerId}`;
+    return "ok";
+  }
+
+  /** La maman retire un article qui n'a pas encore été pris. */
+  async removeItem(code: string, ownerId: string, itemId: string) {
+    await this.sql`delete from mn_dossier_items i using mn_dossiers d
+      where i.dossier_id = d.id and d.code = ${code} and d.owner_id = ${ownerId} and i.id = ${itemId}
+        and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
+  }
+
+  /** Listes créées par la personne ou où elle a offert un cadeau. */
+  async of(userId: string): Promise<DossierSummary[]> {
+    return this.sql<DossierSummary>`select d.code, d.baby_name as "babyName", (d.owner_id = ${userId}) as owner, d.topics,
+        d.created_at as "createdAt", d.status,
+        exists (select 1 from mn_pins p where p.dossier_id = d.id and p.user_id = ${userId}) as pinned,
+        (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') as paid,
+        (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as total
+      from mn_dossiers d
+      where d.owner_id = ${userId}
+         or exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.user_id = ${userId})
+      order by d.created_at desc`;
+  }
+
+  /** Épingle ou retire une liste de la barre de gauche, seulement une liste que la personne voit déjà. */
+  async setPinned(code: string, userId: string, pin: boolean): Promise<boolean> {
+    if (!(await this.of(userId)).some((d) => d.code === code)) return false;
+    if (pin) await this.sql`insert into mn_pins (user_id, dossier_id) select ${userId}, id from mn_dossiers where code = ${code} on conflict do nothing`;
+    else await this.sql`delete from mn_pins where user_id = ${userId} and dossier_id = (select id from mn_dossiers where code = ${code})`;
+    return true;
+  }
+}
+
+function toItem(r: ItemRow, viewerId: string | null): ViewItem {
+  const mine = !!viewerId && r.claim_user === viewerId;
+  return {
+    id: r.id,
+    productId: r.product_id,
+    category: r.category,
+    emoji: r.emoji,
+    name: r.name,
+    why: r.why,
+    imageUrl: r.image_url,
+    qty: r.qty,
+    unitPrice: r.price,
+    available: r.stock !== null && r.stock >= r.qty,
+    claim: r.claim_status
+      ? {
+          status: r.claim_status,
+          byName: r.by_name ?? "",
+          byAvatar: r.claim_user ? avatarUrl(r.claim_user, r.by_avatar_v) : null,
+          byRole: r.by_role ?? "",
+          byId: r.claim_user,
+          mine,
+          // Référence, montant et reçu ne sont visibles que par la personne qui offre.
+          ...(mine
+            ? {
+                reference: r.reference ?? undefined,
+                amount: r.amount ?? undefined,
+                hasReceipt: !!r.has_receipt,
+                expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
+                adminNote: r.admin_note,
+              }
+            : {}),
+        }
+      : null,
+  };
+}

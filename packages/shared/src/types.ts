@@ -1,0 +1,119 @@
+import type { CategoryId } from "./catalog";
+import type { ClaimStatus, DossierStatus } from "./dossier";
+import type { Text } from "./locales";
+
+/** Formes des réponses de l'API, lues telles quelles par le site. */
+
+export type User = {
+  id: string;
+  name: string;
+  role: string;
+  email: string | null;
+  phone: string | null;
+  hasPassword: boolean;
+  avatarUrl: string | null;
+};
+
+export type Me =
+  | { signedIn: false }
+  | ({ signedIn: true; latest: string | null; admin: boolean; owner: boolean } & User);
+
+export type Product = {
+  id: string;
+  category: CategoryId;
+  emoji: string;
+  name: Text;
+  why: Partial<Text>;
+  price: number;
+  stock: number | null;
+  active: boolean;
+  image_url: string | null;
+  sort: number;
+};
+
+export type PreviewProduct = { id: string; category: CategoryId; emoji: string; name: Text; price: number; qty: number; image: string | null; must: boolean };
+
+export type PublicSettings = { bank_holder: string; bank_name: string; bank_rib: string; reservation_hours: string; delivery_city: string; delivery_note: string };
+
+export type ViewItem = {
+  id: string;
+  productId: string;
+  category: CategoryId;
+  emoji: string;
+  name: Text;
+  why: Partial<Text>;
+  imageUrl: string | null;
+  qty: number;
+  unitPrice: number;
+  /** Stock validé dans l'admin et suffisant pour la quantité demandée. */
+  available: boolean;
+  claim: null | {
+    status: ClaimStatus;
+    byName: string;
+    byAvatar: string | null;
+    byRole: string;
+    byId: string | null;
+    mine: boolean;
+    reference?: string;
+    amount?: number;
+    hasReceipt?: boolean;
+    expiresAt?: string | null;
+    adminNote?: string | null;
+  };
+};
+
+export type DossierView = {
+  code: string;
+  babyName: string;
+  shared: boolean;
+  status: DossierStatus;
+  topics: CategoryId[];
+  isOwner: boolean;
+  owner: { id: string; name: string; role: string };
+  items: ViewItem[];
+  members: Array<{ id: string; name: string; role: string; allPaid: boolean; count: number; avatar: string | null }>;
+  progress: { paid: number; total: number };
+  delivery: { city: string | null; address: string | null; phone: string | null } | null;
+  /** Mot de passe à donner aux proches : seulement pour la personne qui a créé la liste. */
+  accessCode: string | null;
+};
+
+/** « locked » : il faut le mot de passe du dossier. « private » : la maman ne le partage pas. */
+export type DossierPage = { state: "open"; dossier: DossierView } | { state: "locked" | "private" | "missing" };
+
+export type DossierSummary = { code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[]; createdAt: string; status: DossierStatus; pinned: boolean };
+
+export type AdminClaim = {
+  id: string; status: ClaimStatus; reference: string; amount: number; qty: number; receipt: string | null; admin_note: string | null;
+  created_at: string; expires_at: string | null; payer: string; payer_role: string; payer_phone: string | null;
+  product: Text; code: string; baby_name: string;
+};
+
+export type AdminDossier = {
+  code: string; baby_name: string; shared: boolean; status: DossierStatus; created_at: string;
+  owner: string; owner_role: string; owner_phone: string | null;
+  delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null;
+  paid: number; review: number; reserved: number; total: number; paid_amount: number;
+};
+
+export type Dist = { key: string; count: number }[];
+
+export type AdminDashboard = {
+  users: number; newUsers: number; dossiers: number; newDossiers: number; sharedDossiers: number;
+  items: number; reserved: number; review: number; paid: number; paidAmount: number; paidAmountAll: number;
+  dossiersWithGift: number;
+  series: { day: string; signups: number; dossiers: number; claims: number; paid: number }[];
+  roles: Dist; topics: Dist; sex: Dist; babies: Dist; stage: Dist; langs: Dist;
+  topProducts: { id: string; name: { fr: string }; count: number }[];
+  latestUsers: { id: string; name: string; role: string; email: string | null; created_at: string }[];
+  latestDossiers: { code: string; baby_name: string; owner: string; items: number; created_at: string }[];
+};
+
+export type AdminUser = { id: string; name: string; role: string; email: string | null; phone: string | null; created_at: string; dossiers: number; claims: number; paid_amount: number };
+
+export type AdminUserDetail = AdminUser & {
+  lists: { code: string; baby_name: string; shared: boolean; status: DossierStatus; items: number; paid: number; created_at: string }[];
+  gifts: { reference: string; status: ClaimStatus; amount: number; product: Text; code: string; baby_name: string; created_at: string }[];
+};
+
+export type AdminMember = { id: string; name: string; email: string | null; added_at: string | null };

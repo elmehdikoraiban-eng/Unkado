@@ -1,0 +1,79 @@
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Res, UseGuards } from "@nestjs/common";
+import type { Response } from "express";
+import {
+  PhotoInput,
+  PreviewInput,
+  PRODUCT_ID_RE,
+  ProductId,
+  ProductInput,
+  SettingsInput,
+  type CategoryId,
+  type PreviewProduct,
+  type Product,
+  type Result,
+  type Settings,
+} from "@mamanona/shared";
+import type { z } from "zod";
+import { Domain } from "../../common/domain";
+import { AdminOnly } from "../../common/guards";
+import { sendDataImage, Zod } from "../../common/http";
+import { CatalogueService } from "./catalogue.service";
+
+@Controller()
+export class CatalogueController {
+  constructor(
+    @Inject(CatalogueService) private readonly catalogue: CatalogueService,
+    @Inject(Domain) private readonly domain: Domain,
+  ) {}
+
+  /** Produits conseillés d'après le quiz, avant de créer la liste. */
+  @Post("catalogue/preview")
+  @HttpCode(200)
+  async preview(@Body(new Zod(PreviewInput)) v: z.infer<typeof PreviewInput>): Promise<Result<{ products: PreviewProduct[] }>> {
+    return { ok: true, products: await this.catalogue.preview(v.topics as CategoryId[], v.answers) };
+  }
+
+  /** Photo d'un produit. « /api/photo/… » reste valable pour les photos envoyées avant la migration. */
+  @Get(["catalogue/photo/:id", "photo/:id"])
+  async photo(@Param("id") id: string, @Res() res: Response) {
+    return sendDataImage(res, PRODUCT_ID_RE.test(id) ? await this.catalogue.photo(id) : null);
+  }
+
+  /** Coordonnées du virement et délai de réservation, montrés aux proches. */
+  @Get("catalogue/settings")
+  async settings(): Promise<Settings> {
+    return this.domain.settings();
+  }
+
+  // ——— Admin ———
+
+  @Get("catalogue/products")
+  @UseGuards(AdminOnly)
+  products(): Promise<Product[]> {
+    return this.catalogue.list();
+  }
+
+  @Post("catalogue/products")
+  @HttpCode(200)
+  @UseGuards(AdminOnly)
+  async saveProduct(@Body(new Zod(ProductInput)) v: z.infer<typeof ProductInput>): Promise<Result<{ id: string }>> {
+    const id = await this.catalogue.save(v);
+    return id ? { ok: true, id } : { ok: false, reason: "invalid" };
+  }
+
+  @Put("catalogue/products/:id/photo")
+  @UseGuards(AdminOnly)
+  async setPhoto(
+    @Param("id", new Zod(ProductId)) id: string,
+    @Body(new Zod(PhotoInput)) v: z.infer<typeof PhotoInput>,
+  ): Promise<Result<{ url: string | null }>> {
+    return { ok: true, url: await this.catalogue.setPhoto(id, v.photo) };
+  }
+
+  @Put("catalogue/settings")
+  @UseGuards(AdminOnly)
+  async saveSettings(@Body(new Zod(SettingsInput)) v: z.infer<typeof SettingsInput>): Promise<Result> {
+    await this.catalogue.saveSettings(v);
+    return { ok: true };
+  }
+}
