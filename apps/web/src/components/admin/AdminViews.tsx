@@ -372,6 +372,7 @@ function ClaimInfo({ c, compact }: { c: AdminClaim; compact?: boolean }) {
       <p className="text-sm text-ink-soft">
         {c.product.fr}{c.qty > 1 ? ` × ${c.qty}` : ""}{compact ? <> · <span className="font-semibold text-ink">{formatMad(c.amount, "fr")}</span> · <span dir="ltr" className="font-mono">{c.reference}</span></> : null} · dossier de {c.baby_name} (<Link className="underline" href={`/fr/d/${c.code}`}>{c.code}</Link>)
       </p>
+      {c.gift_note && <p className="text-sm italic text-ink-soft" dir="auto">Mot : « {c.gift_note} »</p>}
       {!compact && (
         <p className="text-sm text-ink-soft">
           Par {c.payer}{roleLabel(c.payer_role) ? ` (${roleLabel(c.payer_role)!.fr})` : ""}{c.payer_phone ? ` · ${c.payer_phone}` : ""} · réservé le {when(c.created_at)}

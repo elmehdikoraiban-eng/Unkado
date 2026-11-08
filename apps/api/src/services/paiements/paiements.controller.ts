@@ -21,7 +21,7 @@ export class PaiementsController {
   @UseGuards(SignedIn)
   async claim(@CurrentUser() user: User, @Body(new Zod(ClaimInput)) v: z.infer<typeof ClaimInput>, @Req() req: Request): Promise<Result> {
     if ((await this.domain.accessState(req, v.code, user.id)) !== "open") return { ok: false, reason: "locked" };
-    return this.paiements.claim(v.code, v.itemId, user.id);
+    return this.paiements.claim(v.code, v.itemId, user.id, v.note);
   }
 
   @Put("claims/:itemId/receipt")

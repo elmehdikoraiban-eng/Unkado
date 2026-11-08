@@ -24,7 +24,7 @@ export class PaiementsService {
   ) {}
 
   /** « Moi je prends ça » : réserve l'article, retire le stock, et donne une référence de virement. */
-  async claim(code: string, itemId: string, userId: string): Promise<ClaimResult> {
+  async claim(code: string, itemId: string, userId: string, note?: string): Promise<ClaimResult> {
     await this.domain.releaseExpired();
     const d = (await this.sql<{ id: string; owner_id: string; shared: boolean }>`select id, owner_id, shared from mn_dossiers where code = ${code}`)[0];
     if (!d) return { ok: false, reason: "notfound" };
@@ -39,8 +39,8 @@ export class PaiementsService {
     if (!stock.length) return { ok: false, reason: "unavailable" };
     const hours = reservationHours(await this.domain.settings());
     try {
-      await this.sql`insert into mn_claims (item_id, user_id, status, reference, amount, qty, expires_at)
-        values (${item.id}, ${userId}, 'reserved', ${newReference(code)}, ${item.price * item.qty}, ${item.qty}, now() + ${hours}::int * interval '1 hour')`;
+      await this.sql`insert into mn_claims (item_id, user_id, status, reference, amount, qty, expires_at, gift_note)
+        values (${item.id}, ${userId}, 'reserved', ${newReference(code)}, ${item.price * item.qty}, ${item.qty}, now() + ${hours}::int * interval '1 hour', ${note || null})`;
       return { ok: true };
     } catch {
       // Quelqu'un a réservé le même article au même moment : on rend le stock.

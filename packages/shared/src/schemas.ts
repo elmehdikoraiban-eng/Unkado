@@ -95,7 +95,8 @@ export const DeliveryInput = z.object({
 
 // ——— Cadeaux et virements ———
 
-export const ClaimInput = z.object({ code: Code, itemId: Uuid });
+/** note : petit mot facultatif pour la maman, affiché sur la liste. */
+export const ClaimInput = z.object({ code: Code, itemId: Uuid, note: z.string().trim().max(200).optional() });
 /** La capture est réduite dans le navigateur en JPEG (environ 100 à 300 Ko). */
 export const ReceiptInput = z.object({ receipt: z.string().max(1_400_000).regex(IMAGE_DATA_RE) });
 /** Virement groupé : tous les articles réservés (pas encore payés) par la personne dans ce dossier. */
