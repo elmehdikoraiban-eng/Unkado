@@ -18,7 +18,7 @@ const MALE = MALE_ROLES;
 type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
 const choice = (selected: boolean) =>
-  `flex w-full items-center gap-3 rounded-[var(--radius-control)] border-2 px-3.5 py-2.5 text-start transition ${
+  `flex w-full items-center gap-2.5 rounded-[var(--radius-control)] border-2 px-3 py-2.5 text-start transition sm:gap-3 sm:px-3.5 ${
     selected ? "border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
   }`;
 
@@ -103,7 +103,7 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col justify-center px-4 py-8 lg:min-h-[calc(100dvh-4rem)]">
+    <div className="mx-auto flex max-w-xl flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:py-8 lg:min-h-[calc(100dvh-4rem)]">
       <div className="flex items-center justify-between text-sm text-muted">
         <button type="button" onClick={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible">
           <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t.back}
@@ -135,9 +135,9 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
             )}
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               {ROLES.filter((r) => r.id === "autre" || (gender === "f" ? FEMALE : MALE).includes(r.id)).map((r) => (
-                <button key={r.id} type="button" aria-pressed={role === r.id} className={choice(role === r.id)} onClick={() => { setRole(r.id); go(); }}>
-                  <img src={`/avatars/${r.id}-${r.id === "amie" && gender === "m" ? 2 : 1}.webp`} alt="" width={48} height={48} className="size-11 shrink-0 rounded-full" />
-                  <span className="font-semibold">{r.label[locale]}</span>
+                <button key={r.id} type="button" aria-pressed={role === r.id} className={`${choice(role === r.id)} max-sm:!gap-2 max-sm:!px-2.5`} onClick={() => { setRole(r.id); go(); }}>
+                  <img src={`/avatars/${r.id}-${r.id === "amie" && gender === "m" ? 2 : 1}.webp`} alt="" width={48} height={48} className="size-8 shrink-0 rounded-full sm:size-11" />
+                  <span className="min-w-0 text-[0.875rem] font-semibold leading-tight sm:text-base">{r.label[locale]}</span>
                 </button>
               ))}
             </div>
@@ -263,7 +263,7 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
                               <span className="min-w-0 flex-1">
                                 <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
                                 <span className="mt-0.5 flex items-center gap-2 text-sm text-muted">
-                                  {formatMad(p.price * p.qty, locale)}
+                                  <span className="whitespace-nowrap">{formatMad(p.price * p.qty, locale)}</span>
                                   {p.must && <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-ink-soft">{t.pickMust}</span>}
                                 </span>
                               </span>

@@ -116,7 +116,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
       </aside>
 
       {/* Mobile : petite barre en haut, la barre de gauche s'ouvre en tiroir. */}
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 px-2 pointer-events-none [&>*]:pointer-events-auto lg:hidden">
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-canvas/90 px-2 backdrop-blur pointer-events-none [&>*]:pointer-events-auto lg:hidden">
         <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
           <Icon name="menu" className="size-6" />
         </button>

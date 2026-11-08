@@ -281,7 +281,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                             <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} seed={cl.byId} star={cl.byId === view.owner.id} starLabel={t.ownerStar} className="size-20 text-xl shadow-md sm:size-24" />
                           </span>
                         )}
-                        {soldOut && <span className="absolute start-2 top-2 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-bold text-muted">⏳ {t.soon}</span>}
+                        {soldOut && <span className="absolute start-2 top-2 whitespace-nowrap rounded-full bg-surface/90 px-2 py-1 text-[0.7rem] font-bold text-muted sm:px-2.5 sm:text-xs">⏳ {t.soon}</span>}
                       </button>
                       <div className="flex flex-1 flex-col p-3">
                         <button type="button" onClick={() => openItem(item)} className="text-start">
