@@ -511,15 +511,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     {current.claim.adminNote && <p className="mt-4 text-sm font-semibold text-danger">{fill(t.payRejected, { note: current.claim.adminNote })}</p>}
                     {bankReady ? (
                       <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
-                        <div className="border-b border-line">
-                          <CopyRow label={t.payAmount} value={formatMad(current.claim.amount ?? 0, locale)} t={t} />
-                          {/* Quantité > 1 : détail du montant, 2 × 150 MAD = 300 MAD. */}
-                          {current.qty > 1 && (
-                            <p className="-mt-1 pb-3 text-sm text-ink-soft tabular-nums" dir="ltr">
-                              {current.qty} × {formatMad(Math.round((current.claim.amount ?? 0) / current.qty), locale)} = <span className="font-semibold text-ink">{formatMad(current.claim.amount ?? 0, locale)}</span>
-                            </p>
-                          )}
-                        </div>
+                        <CopyRow label={t.payAmount} value={formatMad(current.claim.amount ?? 0, locale)} t={t} />
                         <CopyRow label={t.payHolder} value={bank.holder} t={t} />
                         {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
                         <CopyRow label={t.payRib} value={bank.rib} t={t} />
@@ -582,8 +574,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                       <ul className="-mt-1 pb-3 text-sm text-ink-soft">
                         {toTransfer.map((i, n) => (
                           <li key={i.id} className="flex items-baseline justify-between gap-3 py-0.5">
-                            <span className="min-w-0 truncate"><span aria-hidden="true" className="inline-block w-4 text-muted">{n ? "+" : ""}</span>{i.name[locale]}</span>
-                            <span className="shrink-0 tabular-nums">{i.qty > 1 && <span className="text-muted">{i.qty} × {formatMad(Math.round((i.claim?.amount ?? 0) / i.qty), locale)} = </span>}{formatMad(i.claim?.amount ?? 0, locale)}</span>
+                            <span className="min-w-0 truncate"><span aria-hidden="true" className="inline-block w-4 text-muted">{n ? "+" : ""}</span>{i.name[locale]}{i.qty > 1 ? ` × ${i.qty}` : ""}</span>
+                            <span className="shrink-0 tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</span>
                           </li>
                         ))}
                         <li className="mt-1 flex items-baseline justify-between gap-3 border-t border-dashed border-line pt-1.5 font-semibold text-ink">
