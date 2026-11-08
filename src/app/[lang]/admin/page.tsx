@@ -15,7 +15,7 @@ import { roleLabel } from "@/lib/dossier";
 import { formatMad } from "@/lib/i18n/locales";
 import { adminClaims, adminDashboard, adminDossiers, adminStats, adminUserDetail, adminUsers, getSettings, listProducts } from "@/lib/server/dossiers";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
-import { Logo } from "@/components/Logo";
+import { AppShell } from "@/components/AppShell";
 import { QUESTIONS } from "@/lib/quiz";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, isAdmin } from "@/lib/server/session";
@@ -53,41 +53,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const stats = await adminStats().catch(() => null);
   const days = PERIODS.find((p) => String(p.days) === periode)?.days ?? 30;
 
+  const ICONS = { tableau: "chart", virements: "clip", dossiers: "truck", produits: "box", utilisateurs: "users", reglages: "settings" } as const;
+  const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: ICONS[t.id], on: tab === t.id, count: t.id === "virements" ? stats?.review ?? 0 : 0 }));
+  const label = TABS.find((t) => t.id === tab)!.label;
+
+  // Même mise en page que le reste du site : barre de gauche (rubriques de l'admin), barre du haut avec le titre et le compte.
   return (
-    <div data-admin="" className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-40 border-b border-line bg-surface">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
-          <div className="flex items-center gap-3">
-            <Link href="/fr/admin" aria-label="Admin Mamanona"><Logo className="text-[1.3rem]" /></Link>
-            <span className="rounded-md bg-sand px-2 py-0.5 text-xs font-semibold text-ink-soft">Admin</span>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden font-semibold sm:inline">{user.name}</span>
-            <Link href="/fr/moi" className={btnGhost}>Retour au site</Link>
-          </div>
-        </div>
-      </header>
-      <div className="mx-auto max-w-7xl gap-8 px-4 py-6 lg:grid lg:grid-cols-[220px_1fr]">
-        <aside className="mb-6 lg:mb-0">
-          <nav aria-label="Administration" className="flex gap-1 overflow-x-auto pb-1 lg:sticky lg:top-20 lg:flex-col lg:overflow-visible lg:pb-0">
-            {TABS.map((t) => {
-              const count = t.id === "virements" ? stats?.review ?? 0 : 0;
-              return (
-                <Link key={t.id} href={`/fr/admin?onglet=${t.id}`} aria-current={tab === t.id ? "page" : undefined}
-                  className={`flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${tab === t.id ? "bg-ink text-canvas" : "text-ink-soft hover:bg-sand"}`}>
-                  {t.label}
-                  {count > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blush px-1.5 text-xs font-semibold text-ink">{count}<span className="sr-only"> à vérifier</span></span>}
-                </Link>
-              );
-            })}
-          </nav>
-        </aside>
-        <main className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{TABS.find((t) => t.id === tab)!.label}</h1>
-          <div className="mt-5">{await safe(tab, days, sp)}</div>
-        </main>
+    <AppShell locale="fr" user={{ id: user.id, name: user.name, role: user.role, avatarUrl: user.avatarUrl }} active="admin" title={`Admin · ${label}`} adminNav={adminNav}>
+      <div className="mx-auto max-w-6xl px-4 pb-16 pt-2 lg:px-8">
+        <h1 className="mb-5 text-2xl font-semibold tracking-tight lg:sr-only">{label}</h1>
+        {await safe(tab, days, sp)}
       </div>
-    </div>
+    </AppShell>
   );
 }
 
@@ -119,7 +96,7 @@ async function Dashboard({ days }: { days: number }) {
   const named = (rows: { key: string; count: number }[], name: (k: string) => string) => rows.map((r) => ({ name: name(r.key), count: r.count }));
   return (
     <>
-      <p className="-mt-3 mb-4 text-sm text-ink-soft">Chiffres calculés en temps réel depuis la base de données.</p>
+      <p className="mb-4 text-sm text-ink-soft">Chiffres calculés en temps réel depuis la base de données.</p>
       <form method="get" className={`${card} mb-6 flex flex-wrap items-end gap-3 p-3`}>
         <input type="hidden" name="onglet" value="tableau" />
         <label className="flex flex-col gap-1 text-xs font-medium text-muted">

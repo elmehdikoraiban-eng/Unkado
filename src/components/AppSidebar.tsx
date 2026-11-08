@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { logoutAction, pinDossierAction } from "@/app/dossier-actions";
 import { Avatar } from "@/components/Avatar";
-import { Icon as UiIcon } from "@/components/Icon";
+import { Icon as UiIcon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { CATEGORIES } from "@/lib/catalog";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
@@ -61,7 +61,9 @@ function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS
 }
 
 type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean };
-type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[] };
+/** Rubriques de l'admin : elles remplacent les listes et les guides dans la barre de gauche. */
+export type AdminLink = { href: string; label: string; icon: IconName; on: boolean; count?: number };
+type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[] };
 type GuideLink = { slug: string; title: string };
 
 /** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
@@ -70,7 +72,7 @@ const homeOf = (locale: Locale, user: User | null) => (user ? `/${locale}/moi` :
 const WIDE = "17rem";
 const NARROW = "4.25rem";
 
-export function AppSidebar({ locale, user, lists, active, current, startCollapsed, greeting, guides }: Props) {
+export function AppSidebar({ locale, user, lists, active, current, startCollapsed, greeting, guides, adminNav }: Props) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(startCollapsed);
   const [drawer, setDrawer] = useState(false);
@@ -104,7 +106,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         style={{ width: collapsed ? NARROW : WIDE }}
         className="sticky top-0 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 lg:block"
       >
-        <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} collapsed={collapsed} onToggle={toggle} />
+        <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={collapsed} onToggle={toggle} />
       </aside>
 
       {/* Mobile : petite barre en haut, la barre de gauche s'ouvre en tiroir. */}
@@ -119,7 +121,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
           <button type="button" aria-label={L.close[locale]} onClick={() => setDrawer(false)} className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
           <div className="absolute inset-y-0 start-0 w-[86%] max-w-[19rem] bg-surface shadow-2xl">
-            <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} collapsed={false} onClose={() => setDrawer(false)} touch />
+            <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={false} onClose={() => setDrawer(false)} touch />
           </div>
         </div>
       )}
@@ -142,7 +144,7 @@ function Brand({ user, greeting }: { user: User | null; greeting: string }) {
   return user ? <Greeting text={greeting} /> : <Logo className="text-[1.45rem]" />;
 }
 
-function Panel({ locale, user, lists, active, current, greeting, guides, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
+function Panel({ locale, user, lists, active, current, greeting, guides, adminNav, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [pins, setPins] = useState(() => new Set(lists.filter((d) => d.pinned).map((d) => d.code)));
@@ -182,13 +184,28 @@ function Panel({ locale, user, lists, active, current, greeting, guides, collaps
         {/* Seulement pour le compte admin. */}
         {user?.admin && (
           <Link href="/fr/admin" title={collapsed ? "Admin" : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition hover:bg-sand/70 ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
-            <span className="flex size-7 items-center justify-center rounded-full bg-sand text-ink"><UiIcon name="settings" className="size-4" /></span>
+            <span className={`flex size-7 items-center justify-center rounded-full ${active === "admin" ? "bg-ink text-canvas" : "bg-sand text-ink"}`}><UiIcon name="settings" className="size-4" /></span>
             {!collapsed && "Admin"}
           </Link>
         )}
       </nav>
 
       <div className={`mt-5 min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "px-3" : "px-2.5"}`}>
+        {adminNav ? (
+          <>
+            <Section title="Admin" collapsed={collapsed} />
+            {adminNav.map((a) => (
+              <Link key={a.href} href={a.href} title={collapsed ? a.label : undefined} aria-label={collapsed ? a.label : undefined} aria-current={a.on ? "page" : undefined}
+                className={`relative mb-0.5 flex items-center rounded-xl transition ${a.on ? "bg-sand" : "hover:bg-sand/70"} ${collapsed ? "mx-auto size-10 justify-center" : "gap-3 px-3 py-2"}`}>
+                <UiIcon name={a.icon} className={`size-[1.15rem] shrink-0 ${a.on ? "text-ink" : "text-muted"}`} />
+                {!collapsed && <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${a.on ? "font-semibold text-ink" : "text-ink-soft"}`}>{a.label}</span>}
+                {!!a.count && (
+                  <span className={`inline-flex min-w-5 items-center justify-center rounded-full bg-blush px-1.5 text-[0.7rem] font-bold leading-5 text-ink ${collapsed ? "absolute -end-1 -top-1" : ""}`}>{a.count}</span>
+                )}
+              </Link>
+            ))}
+          </>
+        ) : <>
         {pinned.length > 0 && <Section title={L.pinned[locale]} collapsed={collapsed} />}
         {pinned.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
         {recents.length > 0 && <Section title={L.recents[locale]} collapsed={collapsed} spaced={pinned.length > 0} />}
@@ -208,6 +225,7 @@ function Panel({ locale, user, lists, active, current, greeting, guides, collaps
             </Link>
           );
         })}
+        </>}
       </div>
       {!collapsed && <MiniFooter locale={locale} />}
     </div>
@@ -267,7 +285,7 @@ export function TopBar({ locale, user, active, left, title, greeting }: { locale
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
         {/* Sur une page avec un titre (ex. Mon compte), le titre prend la place de l'heure, même style. */}
         {title ? (
-          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted"><Icon name={active === "account" ? "user" : active === "new" ? "plus" : "home"} className="size-4" />{title}</span>
+          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted">{active === "admin" ? <UiIcon name="settings" className="size-4" /> : <Icon name={active === "account" ? "user" : active === "new" ? "plus" : "home"} className="size-4" />}{title}</span>
         ) : (
           <MoroccoClock locale={locale} />
         )}

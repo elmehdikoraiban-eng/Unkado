@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { AppSidebar, TopBar } from "@/components/AppSidebar";
+import { AppSidebar, TopBar, type AdminLink } from "@/components/AppSidebar";
 import type { Locale } from "@/lib/i18n/locales";
 import { dossiersOf } from "@/lib/server/dossiers";
 import { fill } from "@/lib/i18n/messages";
@@ -13,7 +13,7 @@ type ShellUser = { id: string; name: string; role: string; avatarUrl: string | n
  * Pages de l'espace (et l'accueil pour les visiteurs, avec user = null) : une barre fixe à gauche (comme Claude) avec les listes,
  * et le compte en bas. L'en-tête et le pied de page du site sont masqués sur ces pages.
  */
-export async function AppShell({ locale, user: shellUser, active, current, topLeft, title, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; title?: string; children: React.ReactNode }) {
+export async function AppShell({ locale, user: shellUser, active, current, topLeft, title, adminNav, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new" | "admin"; current?: string; topLeft?: React.ReactNode; title?: string; adminNav?: AdminLink[]; children: React.ReactNode }) {
   // Le compte admin voit un lien « Admin » dans le menu du compte.
   const user = shellUser ? { ...shellUser, admin: await isAdmin().catch(() => false) } : null;
   const lists = user ? await dossiersOf(user.id).catch(() => []) : [];
@@ -28,7 +28,7 @@ export async function AppShell({ locale, user: shellUser, active, current, topLe
   const guides = GUIDES.map((g) => ({ slug: g.slug, title: g.title.split(" : ")[0] }));
   return (
     <div data-app-shell="" data-side={collapsed ? "closed" : "open"} className="group/shell lg:flex" style={{ "--side-w": collapsed ? "4.25rem" : "17rem" } as React.CSSProperties}>
-      <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} guides={guides} />
+      <AppSidebar locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} guides={guides} adminNav={adminNav} />
       <div className="min-w-0 flex-1">
         <TopBar locale={locale} user={user} active={active} left={topLeft} title={title} greeting={greeting} />
         {children}
