@@ -1,0 +1,28 @@
+# Site Mamanona sur Netlify. Réglages du site Netlify : dossier de base « apps/web ».
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Anciennes pages de la v1, retirées : on renvoie vers le nouveau parcours.
+[[redirects]]
+  from = "/:lang/ma-liste"
+  to = "/:lang/moi"
+  status = 301
+
+[[redirects]]
+  from = "/:lang/liste/*"
+  to = "/:lang"
+  status = 301
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

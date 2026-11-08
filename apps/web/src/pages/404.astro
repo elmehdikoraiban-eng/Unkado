@@ -1,0 +1,17 @@
+---
+import Base from "@/layouts/Base.astro";
+import { DEFAULT_LOCALE, isLocale } from "@mamanona/shared";
+import { v2 } from "@/lib/i18n/v2";
+
+const first = Astro.url.pathname.split("/")[1];
+const lang = isLocale(first) ? first : DEFAULT_LOCALE;
+const t = v2(lang);
+Astro.response.status = 404;
+---
+
+<Base lang={lang} title={t.notFound} noindex>
+  <div class="mx-auto max-w-xl px-4 py-16 text-center">
+    <h1 class="display text-3xl">{t.notFound}</h1>
+    <a href={`/${lang}`} class="btn btn-primary mt-8">Mamanona</a>
+  </div>
+</Base>

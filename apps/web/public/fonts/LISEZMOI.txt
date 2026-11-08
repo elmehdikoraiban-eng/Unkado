@@ -1,0 +1,2 @@
+Almarai — Copyright 2018 Boutros International (Mourad Boutros), publiée par Google Fonts.
+Licence : SIL Open Font License 1.1 (https://openfontlicense.org). Fichiers WOFF2 réduits aux caractères arabes (paquet @fontsource/almarai).

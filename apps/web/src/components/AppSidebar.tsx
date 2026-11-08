@@ -1,0 +1,417 @@
+
+import Link from "@/components/Link";
+import { usePathname, useRouter } from "@/lib/router";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { logoutAction, pinDossierAction } from "@/lib/actions";
+import { Avatar } from "@/components/Avatar";
+import { Icon as UiIcon, type IconName } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
+import { CATEGORIES } from "@mamanona/shared";
+import { LOCALES, type Locale } from "@mamanona/shared";
+import type { DossierSummary } from "@mamanona/shared";
+
+const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية", en: "English" };
+
+const L = {
+  newList: { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" },
+  home: { fr: "Accueil", en: "Home", ar: "الرئيسية" },
+  guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
+  pinned: { fr: "Épinglées", en: "Pinned", ar: "المثبّتة" },
+  recents: { fr: "Récentes", en: "Recent", ar: "الأخيرة" },
+  pin: { fr: "Épingler", en: "Pin", ar: "ثبّت" },
+  unpin: { fr: "Retirer des épinglées", en: "Unpin", ar: "حيّد من المثبّتة" },
+  account: { fr: "Mon compte", en: "My account", ar: "حسابي" },
+  language: { fr: "Langue", en: "Language", ar: "اللغة" },
+  logout: { fr: "Se déconnecter", en: "Sign out", ar: "خروج" },
+  collapse: { fr: "Réduire la barre", en: "Collapse sidebar", ar: "صغّر الشريط" },
+  expand: { fr: "Ouvrir la barre", en: "Expand sidebar", ar: "كبّر الشريط" },
+  menu: { fr: "Menu", en: "Menu", ar: "القائمة" },
+  close: { fr: "Fermer", en: "Close", ar: "سدّ" },
+  done: { fr: "Tout est offert", en: "All gifted", ar: "كلشي تهدى" },
+  moroccoTime: { fr: "Heure du Maroc", en: "Morocco time", ar: "الساعة ديال المغرب" },
+  privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
+  share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
+  shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
+  login: { fr: "Se connecter", en: "Sign in", ar: "دخول" },
+  signup: { fr: "S’inscrire", en: "Sign up", ar: "تسجّلي" },
+  guestNote: { fr: "Connecte-toi pour retrouver tes listes ici.", en: "Sign in to find your lists here.", ar: "دخلي باش تلقاي الليستات ديالك هنا." },
+} as const;
+
+/** Icônes au trait, même épaisseur que le reste du site. */
+const ICONS = {
+  plus: "M12 5v14M5 12h14",
+  home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z",
+  book: "M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.3 3.6-6 8-6s8 2.7 8 6",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
+  logout: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10",
+  side: "M4 5h16v14H4zM9 5v14",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  close: "M6 6l12 12M18 6L6 18",
+  pin: "M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6",
+  chevron: "M7 10l5 5 5-5",
+} as const;
+function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean };
+/** Rubriques de l'admin : elles remplacent les listes et les guides dans la barre de gauche. */
+export type AdminLink = { href: string; label: string; icon: IconName; on: boolean; count?: number };
+type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[] };
+type GuideLink = { slug: string; title: string };
+
+/** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
+const homeOf = (locale: Locale, user: User | null) => (user ? `/${locale}/moi` : `/${locale}`);
+
+const WIDE = "17rem";
+const NARROW = "4.25rem";
+
+export function AppSidebar({ locale, user, lists, active, current, startCollapsed, greeting, guides, adminNav }: Props) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(startCollapsed);
+  const [drawer, setDrawer] = useState(false);
+
+  useEffect(() => setDrawer(false), [pathname]);
+  useEffect(() => {
+    // Les barres fixes en bas de page se décalent de la largeur de la barre.
+    const shell = document.querySelector<HTMLElement>("[data-app-shell]");
+    shell?.style.setProperty("--side-w", collapsed ? NARROW : WIDE);
+    // Barre fermée : la salutation revient en haut à gauche du contenu.
+    if (shell) shell.dataset.side = collapsed ? "closed" : "open";
+  }, [collapsed]);
+  useEffect(() => {
+    if (!drawer) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawer(false); };
+    document.addEventListener("keydown", esc);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+  }, [drawer]);
+
+  const toggle = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    document.cookie = `mn_side=${next ? "0" : "1"}; path=/; max-age=31536000; samesite=lax`;
+  };
+
+  return (
+    <>
+      {/* Ordinateur : barre fixe à gauche, repliable. */}
+      <aside
+        style={{ width: collapsed ? NARROW : WIDE }}
+        className="sticky top-0 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 lg:block"
+      >
+        <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={collapsed} onToggle={toggle} />
+      </aside>
+
+      {/* Mobile : petite barre en haut, la barre de gauche s'ouvre en tiroir. */}
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 px-2 pointer-events-none [&>*]:pointer-events-auto lg:hidden">
+        <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
+          <Icon name="menu" className="size-6" />
+        </button>
+        <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>
+        {user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
+      </div>
+      {drawer && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
+          <button type="button" aria-label={L.close[locale]} onClick={() => setDrawer(false)} className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
+          <div className="absolute inset-y-0 start-0 w-[86%] max-w-[19rem] bg-surface shadow-2xl">
+            <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={false} onClose={() => setDrawer(false)} touch />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** « ♥ Bonsoir, Mehdi » : remplace le logo quand on est connecté. */
+function Greeting({ text }: { text: string }) {
+  return (
+    <span className="flex items-center gap-2 truncate text-lg font-semibold text-ink">
+      <span aria-hidden="true" className="text-blush">♥</span>
+      <span className="truncate">{text}</span>
+    </span>
+  );
+}
+
+/** Connecté : la salutation ; visiteur : le logo. */
+function Brand({ user, greeting }: { user: User | null; greeting: string }) {
+  return user ? <Greeting text={greeting} /> : <Logo className="text-[1.45rem]" />;
+}
+
+function Panel({ locale, user, lists, active, current, greeting, guides, adminNav, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [pins, setPins] = useState(() => new Set(lists.filter((d) => d.pinned).map((d) => d.code)));
+  const [, start] = useTransition();
+  useEffect(() => setPins(new Set(lists.filter((d) => d.pinned).map((d) => d.code))), [lists]);
+
+  const togglePin = (code: string) => {
+    const pin = !pins.has(code);
+    setPins((s) => { const n = new Set(s); if (pin) n.add(code); else n.delete(code); return n; });
+    start(async () => { await pinDossierAction({ code, pin }); router.refresh(); });
+  };
+
+  const pinned = lists.filter((d) => pins.has(d.code));
+  const recents = lists.filter((d) => !pins.has(d.code));
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className={`flex items-center pt-4 ${collapsed ? "flex-col gap-3 px-3" : "justify-between px-4"}`}>
+        {!collapsed && <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>}
+        {onToggle && (
+          <button type="button" onClick={onToggle} title={collapsed ? L.expand[locale] : L.collapse[locale]} aria-label={collapsed ? L.expand[locale] : L.collapse[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
+            <Icon name="side" className="size-5 rtl:-scale-x-100" />
+          </button>
+        )}
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label={L.close[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
+            <Icon name="close" className="size-5" />
+          </button>
+        )}
+      </div>
+
+      {/* Dans l'admin, la barre ne montre que les rubriques de l'admin. */}
+      {!adminNav && <nav className={`mt-4 grid gap-0.5 ${collapsed ? "justify-items-center px-3" : "px-2.5"}`}>
+        <Link href={`/${locale}/quiz`} title={collapsed ? L.newList[locale] : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition hover:bg-sand/70 ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
+          <span className="flex size-7 items-center justify-center rounded-full bg-brand text-white"><Icon name="plus" className="size-4" /></span>
+          {!collapsed && L.newList[locale]}
+        </Link>
+      </nav>}
+
+      <div className={`mt-5 min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "px-3" : "px-2.5"}`}>
+        {adminNav ? (
+          <>
+            <Section title="Admin" collapsed={collapsed} />
+            {adminNav.map((a) => (
+              <Link key={a.href} href={a.href} title={collapsed ? a.label : undefined} aria-label={collapsed ? a.label : undefined} aria-current={a.on ? "page" : undefined}
+                className={`relative mb-0.5 flex items-center rounded-xl transition ${a.on ? "bg-sand" : "hover:bg-sand/70"} ${collapsed ? "mx-auto size-10 justify-center" : "gap-3 px-3 py-2"}`}>
+                <UiIcon name={a.icon} className={`size-[1.15rem] shrink-0 ${a.on ? "text-ink" : "text-muted"}`} />
+                {!collapsed && <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${a.on ? "font-semibold text-ink" : "text-ink-soft"}`}>{a.label}</span>}
+                {!!a.count && (
+                  <span className={`inline-flex min-w-5 items-center justify-center rounded-full bg-blush px-1.5 text-[0.7rem] font-bold leading-5 text-ink ${collapsed ? "absolute -end-1 -top-1" : ""}`}>{a.count}</span>
+                )}
+              </Link>
+            ))}
+          </>
+        ) : <>
+        {pinned.length > 0 && <Section title={L.pinned[locale]} collapsed={collapsed} />}
+        {pinned.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
+        {recents.length > 0 && <Section title={L.recents[locale]} collapsed={collapsed} spaced={pinned.length > 0} />}
+        {recents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
+        {!user && !collapsed && <p className="px-3 text-sm text-muted">{L.guestNote[locale]}</p>}
+        <Section title={L.guides[locale]} collapsed={collapsed} spaced={lists.length > 0 || !user} />
+        {guides.map((g) => {
+          const on = pathname === `/fr/guides/${g.slug}`;
+          const img = <img src={`/guides/${g.slug}.webp`} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md object-cover" />;
+          return collapsed ? (
+            <Link key={g.slug} href={`/fr/guides/${g.slug}`} hrefLang="fr" title={g.title} aria-label={g.title} aria-current={on ? "page" : undefined} className={`mx-auto mb-1 flex size-10 items-center justify-center rounded-xl transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>{img}</Link>
+          ) : (
+            <Link key={g.slug} href={`/fr/guides/${g.slug}`} hrefLang="fr" aria-current={on ? "page" : undefined} className={`mb-0.5 flex items-center gap-3 rounded-xl py-1.5 pe-3 ps-3 transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>
+              {img}
+              <span lang="fr" dir="ltr" className={`min-w-0 flex-1 truncate rtl:text-right text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{g.title}</span>
+            </Link>
+          );
+        })}
+        </>}
+      </div>
+      {!collapsed && !adminNav && <MiniFooter locale={locale} />}
+    </div>
+  );
+}
+
+function Section({ title, collapsed, spaced = false }: { title: string; collapsed: boolean; spaced?: boolean }) {
+  if (collapsed) return <div className={`mx-auto my-2 h-px w-6 bg-line ${spaced ? "mt-3" : ""}`} />;
+  return <p className={`px-3 pb-1 text-xs font-semibold text-muted ${spaced ? "mt-4" : ""}`}>{title}</p>;
+}
+
+function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSummary; locale: Locale; on: boolean; pinned: boolean; collapsed: boolean; touch: boolean; onPin: () => void }) {
+  const cat = CATEGORIES.find((c) => d.topics.includes(c.id));
+  const name = d.babyName.charAt(0).toLocaleUpperCase(locale) + d.babyName.slice(1);
+  const done = d.status !== "open" || (d.total > 0 && d.paid === d.total);
+  const icon = cat ? (
+    <img src={`/illus/${cat.id}.webp`} alt="" width={28} height={28} className="size-7 shrink-0" />
+  ) : <span aria-hidden="true" className="w-7 shrink-0 text-center">🍼</span>;
+
+  if (collapsed) {
+    return (
+      <Link href={`/${locale}/d/${d.code}`} title={name} aria-label={name} aria-current={on ? "page" : undefined} className={`mx-auto mb-1 flex size-10 items-center justify-center rounded-xl transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>
+        {icon}
+      </Link>
+    );
+  }
+  return (
+    <div className={`group relative mb-0.5 flex items-center rounded-xl transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>
+      <Link href={`/${locale}/d/${d.code}`} aria-current={on ? "page" : undefined} className="flex min-w-0 flex-1 items-center gap-3 py-1.5 pe-9 ps-3">
+        {icon}
+        <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>
+          {d.owner && <span aria-hidden="true" className="me-1 text-[0.8rem] text-star">★</span>}{name}
+        </span>
+        <span className="shrink-0 text-[0.7rem] font-semibold text-muted" dir="ltr">{done ? <IconCheck /> : `${d.paid}/${d.total}`}</span>
+      </Link>
+      <button
+        type="button"
+        onClick={onPin}
+        title={pinned ? L.unpin[locale] : L.pin[locale]}
+        aria-label={`${pinned ? L.unpin[locale] : L.pin[locale]} : ${name}`}
+        aria-pressed={pinned}
+        className={`absolute end-1 flex size-7 items-center justify-center rounded-lg hover:bg-surface ${pinned ? "text-brand" : "text-muted"} ${pinned || touch ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill={pinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="size-4"><path d={ICONS.pin} /></svg>
+      </button>
+    </div>
+  );
+}
+
+/** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
+export function TopBar({ locale, user, active, title, greeting }: { locale: Locale; user: User | null; active: Props["active"]; title?: string; greeting: string }) {
+  return (
+    <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 px-6 pointer-events-none [&>*]:pointer-events-auto lg:flex">
+      <div className="me-auto flex min-w-0 items-center gap-4 truncate">
+        <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Brand user={user} greeting={greeting} /></Link>
+        {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
+        {/* Sur une page avec un titre (ex. Mon compte), le titre prend la place de l'heure, même style. */}
+        {title ? (
+          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted">{active === "admin" ? <UiIcon name="settings" className="size-4" /> : <Icon name={active === "account" ? "user" : active === "new" ? "plus" : active === "guide" ? "book" : "home"} className="size-4" />}{title}</span>
+        ) : (
+          <MoroccoClock locale={locale} />
+        )}
+      </div>
+      {user ? (
+        <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
+      ) : (
+        <>
+          <LoginLink locale={locale} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function MoroccoClock({ locale }: { locale: Locale }) {
+  const [now, setNow] = useState<string | null>(null);
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA-u-nu-latn" : locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Casablanca" });
+    const tick = () => setNow(fmt.format(new Date()));
+    tick();
+    const id = setInterval(tick, 15_000);
+    return () => clearInterval(id);
+  }, [locale]);
+  if (!now) return null;
+  return (
+    <span title={L.moroccoTime[locale]} className="flex items-center gap-1.5 text-[0.95rem] tabular-nums text-muted" dir="ltr">
+      <UiIcon name="clock" className="size-4" />{now}
+    </span>
+  );
+}
+
+/** Mini pied de page, tout en bas de la barre de gauche. */
+function MiniFooter({ locale }: { locale: Locale }) {
+  const pathname = usePathname();
+  const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
+  const [share, setShare] = useState<string>("https://wa.me/");
+  useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
+  return (
+    <div className="px-5 pb-4 pt-2 text-xs text-muted">
+      <p className="flex items-center gap-2">
+        <Link href={`/${locale}/confidentialite`} className="hover:text-ink hover:underline">{L.privacy[locale]}</Link>
+        <span aria-hidden="true">·</span>
+        <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
+      </p>
+      <LangButton locale={locale} rest={rest} />
+      <p className="mt-1.5">© {new Date().getFullYear()} Mamanona</p>
+    </div>
+  );
+}
+
+/** Un bouton « Langue » : au clic, les trois langues en entier, au-dessus du bouton. */
+function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div ref={box} className="relative mt-1.5">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
+        <Icon name="globe" className="size-3.5" />{L.language[locale]}
+        <Icon name="chevron" className={`size-3 transition ${open ? "" : "rotate-180"}`} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute bottom-full start-0 z-40 mb-2 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-lg">
+          {LOCALES.map((l) => (
+            <Link key={l} role="menuitem" href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className="flex items-center justify-between px-4 py-2 text-[0.95rem] text-ink hover:bg-sand">
+              {LANG_NAME[l]}
+              {l === locale && <UiIcon name="check" className="size-4 text-brand" />}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LoginLink({ locale }: { locale: Locale }) {
+  // « S'inscrire » en simple texte, sans cadre, à côté du bouton « Se connecter ».
+  return (
+    <span className="flex items-center gap-1 sm:gap-2">
+      <Link href={`/${locale}/moi`} className="hidden whitespace-nowrap rounded-[var(--radius-control)] px-2 py-2 text-[0.95rem] font-semibold text-ink hover:bg-sand/70 sm:inline sm:px-3">{L.signup[locale]}</Link>
+      {loginBtn(locale)}
+    </span>
+  );
+}
+function loginBtn(locale: Locale) {
+  return <Link href={`/${locale}/connexion`} className="btn btn-primary whitespace-nowrap !px-3.5 !py-2 text-[0.9rem] sm:!px-5 sm:text-[0.95rem]">{L.login[locale]}</Link>;
+}
+
+function AccountMenu({ locale, user, active }: { locale: Locale; user: User; active: boolean }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+
+  const first = user.name.split(/\s+/)[0];
+  const item = "flex w-full items-center gap-3 px-4 py-2.5 text-start text-[0.95rem] text-ink hover:bg-sand";
+  return (
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`flex items-center gap-2 rounded-full py-1 pe-2 ps-1 transition ${open || active ? "bg-sand" : "hover:bg-sand/70"}`}>
+        <Avatar name={user.name} url={user.avatarUrl} role={user.role} seed={user.id} className="size-9 text-xs" />
+        <span className="hidden max-w-[8rem] truncate font-semibold text-ink lg:inline">{first}</span>
+        <Icon name="chevron" className={`size-4 text-muted transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
+          <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
+          <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
+          {user.admin && <Link role="menuitem" href="/fr/admin" className={item}><UiIcon name="settings" className="size-[1.1rem] text-muted" />Admin</Link>}
+          <div className="my-1 border-t border-line" />
+          <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>
+            <Icon name="logout" className="size-[1.1rem] text-muted rtl:-scale-x-100" />{L.logout[locale]}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IconCheck() {
+  return <UiIcon name="check" className="size-4 text-brand" />;
+}

@@ -1,0 +1,179 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import { AdminPhoto } from "@/components/AdminPhoto";
+import { btn, Claims, Dashboard, Dossiers, Flash, input, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
+import Base from "@/layouts/Base.astro";
+import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Product, type Result, type Settings } from "@mamanona/shared";
+
+/**
+ * Admin : rubriques dans la barre de gauche, contenu rendu sur le serveur.
+ * Les formulaires reviennent ici (POST, champ « _action ») ; la page appelle l'API puis réaffiche la rubrique.
+ */
+const TABS = [
+  { id: "tableau", label: "Tableau de bord", icon: "chart" },
+  { id: "virements", label: "Virements", icon: "clip" },
+  { id: "dossiers", label: "Dossiers et livraison", icon: "truck" },
+  { id: "produits", label: "Produits et stock", icon: "box" },
+  { id: "utilisateurs", label: "Utilisateurs", icon: "users" },
+  { id: "roles", label: "Rôles", icon: "lock" },
+  { id: "reglages", label: "Réglages", icon: "settings" },
+] as const;
+
+if (Astro.params.lang !== "fr") return Astro.redirect("/fr/admin");
+const api = Astro.locals.api;
+const me = await api.me();
+// Pas connecté : on passe par la connexion ; autre compte : la page n'existe pas.
+if (!me.signedIn) return Astro.redirect("/fr/connexion?retour=/fr/admin");
+if (!me.admin) return Astro.rewrite("/404");
+
+const sp = Astro.url.searchParams;
+const tab = TABS.find((t) => t.id === sp.get("onglet"))?.id ?? "tableau";
+
+// ——— Formulaires envoyés ———
+if (Astro.request.method === "POST") {
+  const fd = await Astro.request.formData();
+  const f = (k: string) => String(fd.get(k) ?? "").trim();
+  const id = encodeURIComponent(f("id"));
+  const back = new URL(Astro.url);
+  let msg = "saved";
+  try {
+    const action = f("_action");
+    let r: Result | null = null;
+    if (action === "confirm") r = await api.send<Result>("POST", `paiements/admin/${id}/confirm`);
+    else if (action === "reject") r = await api.send<Result>("POST", `paiements/admin/${id}/reject`, { note: f("note") });
+    else if (action === "release") r = await api.send<Result>("POST", `paiements/admin/${id}/release`);
+    else if (action === "status") r = await api.send<Result>("PUT", `admin/dossiers/${encodeURIComponent(f("code"))}/status`, { status: f("status") });
+    else if (action === "settings") r = await api.send<Result>("PUT", "catalogue/settings", Object.fromEntries(SETTING_KEYS.filter((k) => fd.has(k)).map((k) => [k, f(k).slice(0, 300)])));
+    else if (action === "product")
+      r = await api.send<Result>("POST", "catalogue/products", {
+        id: f("id") || undefined,
+        category: f("category") || undefined,
+        emoji: f("emoji") || undefined,
+        name: { fr: f("name_fr"), ar: f("name_ar") || undefined, en: f("name_en") || undefined },
+        price: f("price") === "" ? undefined : Number(f("price")),
+        stock: f("stock") === "" ? null : Number(f("stock")),
+        active: fd.get("active") === "on",
+      });
+    else if (action === "deleteUser") {
+      r = await api.send<Result>("DELETE", `admin/users/${id}`);
+      if (r.ok) back.searchParams.delete("id");
+      msg = r.ok ? "deleted" : r.reason;
+    } else if (action === "grant") {
+      r = await api.send<Result>("POST", "admin/members", { email: f("email") });
+      msg = r.ok ? "ok" : r.reason === "invalid" ? "email" : r.reason;
+    } else if (action === "revoke") {
+      r = await api.send<Result>("DELETE", `admin/members/${id}`);
+      msg = "revoked";
+    }
+    if (!r || (!r.ok && msg === "saved")) msg = "error";
+  } catch {
+    msg = f("_action") === "grant" || f("_action") === "revoke" ? "owner" : "error";
+  }
+  back.searchParams.set("msg", msg);
+  return Astro.redirect(`${back.pathname}${back.search}`, 303);
+}
+
+// ——— Données de la rubrique ———
+const days = PERIODS.find((p) => String(p.days) === sp.get("periode"))?.days ?? 30;
+const msg = sp.get("msg") ?? undefined;
+let failure: string | null = null;
+const data: {
+  dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; products?: Product[];
+  users?: AdminUser[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings;
+} = {};
+const [review] = await Promise.all([
+  api.get<AdminClaim[]>("admin/claims").then((c) => c.filter((x) => x.status === "review").length).catch(() => 0),
+  (async () => {
+    try {
+      if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?days=${days}`);
+      else if (tab === "virements") data.claims = await api.get("admin/claims");
+      else if (tab === "dossiers") data.dossiers = await api.get("admin/dossiers");
+      else if (tab === "produits") data.products = await api.get("catalogue/products");
+      else if (tab === "utilisateurs" && sp.get("id")) data.user = /^[0-9a-f-]{36}$/.test(sp.get("id")!) ? await api.get(`admin/users/${sp.get("id")}`) : null;
+      else if (tab === "utilisateurs") data.users = await api.get("admin/users");
+      else if (tab === "roles") data.members = await api.get("admin/members");
+      else if (tab === "reglages") data.settings = await api.settings();
+    } catch (e) {
+      failure = e instanceof Error ? e.message.slice(0, 200) : "erreur inconnue";
+    }
+  })(),
+]);
+
+const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : 0 }));
+const label = TABS.find((t) => t.id === tab)!.label;
+const products = data.products ?? [];
+const toValidate = products.filter((p) => p.active && p.stock === null).length;
+---
+
+<Base lang="fr" title="Admin" noindex>
+  <AppShell locale="fr" me={me} active="admin" title={`Admin · ${label}`} adminNav={adminNav}>
+    <div class="mx-auto max-w-6xl px-4 pb-16 pt-2 lg:px-8">
+      <h1 class="mb-5 text-2xl font-semibold tracking-tight lg:sr-only">{label}</h1>
+      {failure ? (
+        <p role="alert" class="rounded-[var(--radius-card)] bg-sun-soft p-4 text-sm">
+          L'API ne répond pas : <code>{failure}</code>. Vérifie que le projet mamanona-api est bien déployé sur Vercel et que Neon y est connecté.
+        </p>
+      ) : (
+        <>
+          {tab === "tableau" && data.dashboard && <Dashboard days={days} d={data.dashboard} />}
+          {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} /></>}
+          {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} /></>}
+          {tab === "utilisateurs" && data.users && <Users all={data.users} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
+          {tab === "utilisateurs" && !data.users && <UserDetail u={data.user ?? null} msg={msg} />}
+          {tab === "roles" && data.members && <Roles members={data.members} owner={me.owner} msg={msg} />}
+          {tab === "reglages" && data.settings && <><Flash msg={msg} /><SettingsForm s={data.settings} /></>}
+          {tab === "produits" && (
+            <div>
+              <Flash msg={msg} />
+              <p class="text-sm text-ink-soft">
+                Un article ne peut être payé que si son stock est rempli et supérieur à 0. Stock vide = pas encore validé (« Bientôt disponible »). Clique sur 📷 pour mettre la vraie photo du produit : elle s'affiche tout de suite dans les dossiers.
+                {toValidate > 0 && <strong class="text-ink"> {toValidate} produits à valider.</strong>}
+              </p>
+              <details class="mt-4 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+                <summary class="font-semibold">➕ Ajouter un produit</summary>
+                <form method="post" class="mt-3 grid gap-2 sm:grid-cols-3">
+                  <input type="hidden" name="_action" value="product" />
+                  <input name="name_fr" required placeholder="Nom (français)" class={input} />
+                  <input name="name_ar" placeholder="Nom (darija)" class={input} dir="rtl" />
+                  <input name="name_en" placeholder="Nom (anglais)" class={input} />
+                  <select name="category" class={input}>{CATEGORIES.map((c) => <option value={c.id}>{c.name.fr}</option>)}</select>
+                  <input name="price" type="number" min="0" required placeholder="Prix (MAD)" class={input} />
+                  <input name="stock" type="number" min="0" placeholder="Stock" class={input} />
+                  <input name="emoji" placeholder="Emoji 🎁" class={input} />
+                  <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="active" checked /> En vente</label>
+                  <button class={`${btn} sm:col-span-2`}>Ajouter</button>
+                </form>
+              </details>
+              {CATEGORIES.map((c) => {
+                const rows = products.filter((p) => p.category === c.id);
+                return rows.length > 0 && (
+                  <section class="mt-6">
+                    <h2 class="text-xl font-medium">{c.name.fr}</h2>
+                    <div class="mt-2 grid gap-2">
+                      {rows.map((p) => (
+                        <div class={`flex flex-col gap-3 rounded-[var(--radius-control)] border bg-surface p-3 sm:flex-row sm:items-center ${p.stock === null && p.active ? "border-sun" : "border-line"}`}>
+                          <AdminPhoto client:visible id={p.id} url={p.image_url} emoji={p.emoji} />
+                          <form method="post" class="grid flex-1 items-center gap-2 sm:grid-cols-[2.5rem_1fr_7rem_6rem_auto_auto]">
+                            <input type="hidden" name="_action" value="product" />
+                            <input type="hidden" name="id" value={p.id} />
+                            <input type="hidden" name="category" value={p.category} />
+                            <input name="emoji" value={p.emoji} aria-label="Emoji" class={`${input} w-10 text-center`} />
+                            <input name="name_fr" value={p.name.fr} aria-label="Nom" class={input} />
+                            <label class="text-xs text-muted">Prix MAD<input name="price" type="number" min="0" value={p.price} class={`${input} block w-full`} /></label>
+                            <label class="text-xs text-muted">Stock<input name="stock" type="number" min="0" value={p.stock ?? ""} placeholder="à valider" class={`${input} block w-full`} /></label>
+                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="active" checked={p.active} /> En vente</label>
+                            <button class={btn}>Enregistrer</button>
+                          </form>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  </AppShell>
+</Base>

@@ -1,0 +1,233 @@
+
+import { useRouter } from "@/lib/router";
+import { useState, useTransition } from "react";
+import { loginAction, signupAction, updateAccountAction } from "@/lib/actions";
+import { AvatarPicker } from "@/components/Avatar";
+
+import type { Locale } from "@mamanona/shared";
+import { v2 } from "@/lib/i18n/v2";
+
+const field = "mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-2.5 text-base font-normal";
+const label = "text-sm font-semibold";
+const MIN = 8;
+
+type T = ReturnType<typeof v2>;
+
+function errorText(t: T, reason: string): string {
+  switch (reason) {
+    case "mismatch": return t.authMismatch;
+    case "short": return t.authShort;
+    case "email": return t.authEmailBad;
+    case "phone": return t.authPhoneBad;
+    case "emailTaken": return t.authEmailTaken;
+    case "phoneTaken": return t.authPhoneTaken;
+    case "wrong": return t.authWrong;
+    case "locked": return t.loginLocked;
+    case "passwordRequired": return t.authPasswordRequired;
+    case "unavailable":
+    case "error": return t.errorDb;
+    default: return t.errorGeneric;
+  }
+}
+
+/**
+ * Deux onglets : « Créer un compte » (nom complet, email, téléphone, mot de passe ×2) et « Se connecter ».
+ * `role` connu (questionnaire) : on ne le redemande pas. Sinon, on demande « Tu es… ».
+ */
+export function AuthPanel({
+  locale,
+  start: initial = "signup",
+  role,
+  next,
+  onDone,
+  tabs = true,
+}: {
+  locale: Locale;
+  start?: "signup" | "login";
+  role?: string | null;
+  next?: string;
+  onDone?: () => void;
+  /** Sur les pages Connexion / Inscription, pas d'onglets : un seul formulaire, le lien en bas permet de changer. */
+  tabs?: boolean;
+}) {
+  const t = v2(locale);
+  const router = useRouter();
+  const [tab, setTab] = useState<"signup" | "login">(initial);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [myRole, setMyRole] = useState(role ?? "");
+  const [gender, setGender] = useState<"f" | "m" | null>(null);
+  const [identifier, setIdentifier] = useState("");
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function done() {
+    // Le menu passe de « Connexion » à « Mes dossiers » sans recharger la page.
+    window.dispatchEvent(new Event("mn-auth"));
+    if (onDone) onDone();
+    else {
+      router.push(next ?? `/${locale}/moi`);
+      router.refresh();
+    }
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (tab === "signup") {
+      if (password.length < MIN) return setError(errorText(t, "short"));
+      if (!role && !myRole) return setError(t.genderAsk);
+    }
+    start(async () => {
+      const res =
+        tab === "signup"
+          ? await signupAction({ name, email, phone, password, role: role ?? myRole })
+          : await loginAction({ identifier, password });
+      if (res.ok) done();
+      else setError(errorText(t, res.reason));
+    });
+  }
+
+  const tabBtn = (id: "signup" | "login", text: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === id}
+      onClick={() => { setTab(id); setError(null); setPassword(""); }}
+      className={`flex-1 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
+    >
+      {text}
+    </button>
+  );
+
+  return (
+    <div>
+      {tabs && (
+        <div role="tablist" className="mb-5 flex gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+          {tabBtn("signup", t.authSignup)}
+          {tabBtn("login", t.authLogin)}
+        </div>
+      )}
+      <form onSubmit={submit} className="grid gap-3">
+        {tab === "signup" ? (
+          <>
+            <label className={label}>{t.authFullName}<input required minLength={2} maxLength={40} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
+            {!role && (
+              <div className="grid gap-2">
+                <p className={label}>{t.joinRole}</p>
+                {/* D'abord femme ou homme, puis seulement les rôles qui vont avec. */}
+                {/* Boutons radio classiques : un cercle, un point dedans quand c'est choisi. */}
+                <div role="radiogroup" aria-label={t.joinRole} className="flex flex-wrap gap-x-8 gap-y-2">
+                  {(["f", "m"] as const).map((g) => (
+                    <label key={g} className="flex cursor-pointer items-center gap-2.5 py-1 text-[0.95rem] font-normal text-ink">
+                      <input type="radio" name="gender" value={g} checked={gender === g} onChange={() => { setGender(g); setMyRole(g === "f" ? "femme" : "homme"); }} className="peer sr-only" />
+                      <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border-2 border-line-strong transition peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 [&>span]:scale-0 peer-checked:[&>span]:scale-100">
+                        <span className="size-2.5 rounded-full bg-brand transition-transform" />
+                      </span>
+                      {(g === "f" ? t.genderF : t.genderM).replace(/^\p{Extended_Pictographic}\s*/u, "")}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+            <label className={label}>{t.authEmail}<input type="email" required maxLength={120} dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
+              <label className={label}>{t.authPhone}<input type="tel" required maxLength={24} dir="ltr" autoComplete="tel" placeholder="06 12 34 56 78" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} /></label>
+            <div>
+              <label className={label}>
+                {t.authPassword}
+                <PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} required minLength={MIN} autoComplete="new-password" aria-describedby="pw-hint" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </label>
+              <p id="pw-hint" className="mt-1 text-xs text-muted">{t.authPasswordHint}</p>
+            </div>
+          </>
+        ) : (
+          <>
+            <label className={label}>{t.authIdentifier}<input required maxLength={120} dir="ltr" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={field} /></label>
+            <label className={label}>{t.authPassword}<PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+          </>
+        )}
+        {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+        <button type="submit" disabled={pending} className="btn btn-primary mt-1 w-full disabled:opacity-50">
+          {pending ? "…" : tab === "signup" ? t.authSignupGo : t.authLogin}
+        </button>
+        <p className="text-center text-sm text-muted">
+          {tab === "signup" ? t.authHaveAccount : t.authNoAccount}{" "}
+          <button type="button" onClick={() => { if (!tabs && !onDone) { router.push(tab === "signup" ? `/${locale}/connexion` : `/${locale}/moi`); return; } setTab(tab === "signup" ? "login" : "signup"); setError(null); }} className="font-semibold text-brand underline-offset-4 hover:underline">
+            {tab === "signup" ? t.authLogin : t.authSignup}
+          </button>
+        </p>
+      </form>
+    </div>
+  );
+}
+
+const SHOW = { fr: ["Afficher", "Masquer"], en: ["Show", "Hide"], ar: ["بيّن", "خبّي"] } as const;
+
+/** Mot de passe avec « Afficher / Masquer » (remplace la répétition du mot de passe). */
+function PasswordInput({ show, onToggle, locale, ...rest }: { show: boolean; onToggle: () => void; locale: Locale } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <span className="relative mt-1 block">
+      <input {...rest} type={show ? "text" : "password"} maxLength={100} className={`${field} !mt-0 pe-24`} />
+      <button type="button" onClick={onToggle} aria-pressed={show} className="absolute inset-y-0 end-2 my-auto h-9 rounded-[var(--radius-small)] px-3 text-sm font-semibold text-muted hover:bg-sand hover:text-ink">
+        {SHOW[locale][show ? 1 : 0]}
+      </button>
+    </span>
+  );
+}
+
+export function AccountForm({ locale, user }: { locale: Locale; user: { id: string; name: string; email: string | null; phone: string | null; hasPassword: boolean; avatarUrl: string | null; role: string } }) {
+  const t = v2(locale);
+  const router = useRouter();
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email ?? "");
+  const [phone, setPhone] = useState(user.phone ?? "");
+  const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <section className="mt-6 rounded-[var(--radius-card)] bg-surface p-5">
+      {!user.hasPassword && <p className="mb-4 text-sm font-semibold text-sun">{t.authComplete}</p>}
+      <div>
+        <AvatarPicker name={user.name} url={user.avatarUrl} role={user.role} seed={user.id} label={user.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => router.refresh()} />
+        <p className="mt-2 text-sm text-muted">{t.avatarHint}</p>
+      </div>
+      <form
+        className="mt-4 grid gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setMsg(null);
+          if (password && password.length < MIN) return setMsg({ ok: false, text: t.authShort });
+          if (password !== password2) return setMsg({ ok: false, text: t.authMismatch });
+          start(async () => {
+            const res = await updateAccountAction({ name, email, phone, password });
+            if (res.ok) {
+              setPassword("");
+              setPassword2("");
+              setMsg({ ok: true, text: t.accountSaved });
+              router.refresh();
+            } else setMsg({ ok: false, text: errorText(t, res.reason) });
+          });
+        }}
+      >
+        <label className={label}>{t.authFullName}<input required minLength={2} maxLength={40} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
+        <label className={label}>{t.authEmail}<input type="email" required maxLength={120} dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
+        <label className={label}>{t.authPhone}<input type="tel" required maxLength={24} dir="ltr" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} /></label>
+        <label className={label}>
+          {user.hasPassword ? t.authNewPassword : t.authPassword}
+          <input type="password" required={!user.hasPassword} minLength={MIN} maxLength={100} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+        </label>
+        {(password || !user.hasPassword) && (
+          <label className={label}>{t.authPassword2}<input type="password" required minLength={MIN} maxLength={100} autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} className={field} /></label>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={pending} className="btn btn-primary">{t.accountSave}</button>
+          {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-brand" : "text-danger"}`}>{msg.text}</span>}
+        </div>
+      </form>
+    </section>
+  );
+}

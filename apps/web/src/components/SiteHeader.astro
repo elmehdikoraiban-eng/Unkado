@@ -1,0 +1,29 @@
+---
+import { AccountLinkIsland, LanguageSwitchIsland } from "@/components/islands";
+import { Logo } from "@/components/Logo";
+import type { Locale } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+
+const { locale } = Astro.props as { locale: Locale };
+const t = messages(locale);
+const url = { pathname: Astro.url.pathname, search: Astro.url.search };
+---
+
+<header class="sticky top-0 z-30 bg-canvas/75 backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(1px))]:bg-canvas">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-6 sm:px-8 sm:py-9">
+    <a href={`/${locale}`} aria-label={`${t.siteName} — ${t.home}`}>
+      <Logo className="text-[1.45rem] sm:text-[2.1rem]" />
+    </a>
+    <div class="flex items-center gap-2 sm:gap-10">
+      <nav aria-label={t.home} class="hidden items-center gap-7 text-[0.95rem] text-ink sm:flex">
+        <a href={`/${locale}/quiz`} class="hover:text-brand">{t.navQuiz}</a>
+        <a href={`/${locale}/guides`} class="hover:text-brand">{t.navGuides}</a>
+      </nav>
+      <AccountLinkIsland client:idle url={url} locale={locale} className="whitespace-nowrap text-[0.8rem] font-semibold text-ink hover:text-brand sm:text-[0.95rem] sm:font-normal" />
+      <!-- Une fois connecté, la langue se choisit dans le menu du compte. -->
+      <div class="[body:has([data-signed-in])_&]:hidden">
+        <LanguageSwitchIsland client:idle url={url} current={locale} />
+      </div>
+    </div>
+  </div>
+</header>

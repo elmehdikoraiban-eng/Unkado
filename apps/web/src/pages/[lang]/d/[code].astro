@@ -1,0 +1,42 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import { DossierView } from "@/components/DossierView";
+import { UnlockForm } from "@/components/UnlockForm";
+import Base from "@/layouts/Base.astro";
+import { isLocale } from "@mamanona/shared";
+import { v2 } from "@/lib/i18n/v2";
+
+const { lang, code = "" } = Astro.params;
+if (!isLocale(lang)) return Astro.rewrite("/404");
+const t = v2(lang);
+const [me, page] = await Promise.all([Astro.locals.api.me(), Astro.locals.api.dossier(code)]);
+const view = page.state === "open" ? page.dossier : null;
+// Coordonnées du virement : seulement pour qui a un cadeau à payer.
+const toPay = !!view?.items.some((i) => i.claim?.mine && i.claim.status !== "paid");
+const s = toPay ? await Astro.locals.api.settings() : null;
+const bank = { holder: s?.bank_holder ?? "", name: s?.bank_name ?? "", rib: s?.bank_rib ?? "" };
+const viewer = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl } : null;
+Astro.response.headers.set("cache-control", "private, no-store");
+---
+
+<!-- Aperçu WhatsApp : rien du dossier (pas même le prénom du bébé) avant le mot de passe. -->
+<Base lang={lang} title={t.lockedTitle} description={t.lockedText} noindex>
+  {page.state === "locked" && (
+    <div class="mx-auto max-w-md px-4 py-16">
+      <UnlockForm client:load locale={lang} code={code} />
+    </div>
+  )}
+  {(page.state === "private" || page.state === "missing") && (
+    <div class="mx-auto max-w-xl px-4 py-16 text-center">
+      <h1 class="display text-3xl">{page.state === "private" ? t.privateTitle : t.notFound}</h1>
+      {page.state === "private" && <p class="mt-3 text-ink-soft">{t.privateText}</p>}
+      <a href={`/${lang}/quiz`} class="btn btn-primary mt-8">{t.makeMine}</a>
+    </div>
+  )}
+  {view && !viewer && <DossierView client:load locale={lang} view={view} bank={bank} signedIn={false} me={null} accessCode={null} />}
+  {view && viewer && (
+    <AppShell locale={lang} me={me} active="list" current={code}>
+      <DossierView client:load locale={lang} view={view} bank={bank} signedIn me={viewer} accessCode={view.accessCode} />
+    </AppShell>
+  )}
+</Base>

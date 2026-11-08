@@ -72,7 +72,7 @@ run("API Mamanona", () => {
   it("connecte par téléphone et bloque après 5 essais ratés", async () => {
     const ok = await request(server()).post("/api/auth/login").send({ identifier: "06 00 00 00 03", password: AUNT.password });
     expect(ok.body).toEqual({ ok: true });
-    expect(ok.headers["set-cookie"]?.join(";")).toMatch(/mn_s=.*HttpOnly/);
+    expect(String(ok.headers["set-cookie"])).toMatch(/mn_s=.*HttpOnly/);
     const tries = [];
     for (let i = 0; i < 5; i++) tries.push((await request(server()).post("/api/auth/login").send({ identifier: OWNER.email, password: "mauvais!!" })).body.reason);
     expect(tries).toEqual(["wrong", "wrong", "wrong", "wrong", "locked"]);
