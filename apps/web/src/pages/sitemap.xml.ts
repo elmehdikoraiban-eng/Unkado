@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/site";
 export const prerender = true;
 
 export const GET: APIRoute = () => {
-  const pages = ["", "/quiz", "/guides"].flatMap((p) =>
+  const pages = ["", "/quiz", "/guides", "/confidentialite", "/cgu"].flatMap((p) =>
     LOCALES.map((l) => {
       const alt = LOCALES.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${SITE_URL}/${x}${p}"/>`).join("");
       return `<url><loc>${SITE_URL}/${l}${p}</loc>${alt}</url>`;
