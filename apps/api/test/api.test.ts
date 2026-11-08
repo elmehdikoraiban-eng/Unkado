@@ -193,7 +193,10 @@ run("API Mamanona", () => {
 
     const receipt = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
     expect((await mom.put("/api/paiements/batch/receipt").send({ code, reference: batch.body.reference, receipt })).body).toEqual({ ok: false, reason: "error" });
-    expect((await aunt.put("/api/paiements/batch/receipt").send({ code, reference: batch.body.reference, receipt })).body).toEqual({ ok: true });
+    expect((await aunt.put("/api/paiements/batch/receipt").send({ code, reference: batch.body.reference, receipt, note: "Mabrouk !" })).body).toEqual({ ok: true });
+    // Un seul mot pour tout le virement : affiché une fois sur la liste.
+    const notes = (await mom.get(`/api/dossiers/${code}`)).body.dossier.items.map((i: { claim: { note?: string | null } | null }) => i.claim?.note).filter(Boolean);
+    expect(notes).toEqual(["Mabrouk !"]);
 
     const claims = (await owner.get("/api/admin/claims")).body as { id: string; status: string; batch_ref: string | null }[];
     const inBatch = claims.filter((c) => c.batch_ref === batch.body.reference);
