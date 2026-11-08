@@ -56,10 +56,13 @@ export class PaiementsService {
     return rows.length > 0;
   }
 
-  /** Annule sa propre réservation tant qu'elle n'est pas payée. */
+  /**
+   * Annule sa propre réservation tant que le reçu n'est pas envoyé. Après le reçu, l'argent est
+   * peut-être déjà parti : seule l'admin peut libérer l'article, pour garder la trace du virement.
+   */
   async cancel(itemId: string, userId: string): Promise<boolean> {
     const rows = await this.sql<{ product_id: string; qty: number }>`delete from mn_claims c using mn_dossier_items i
-      where c.item_id = i.id and c.item_id = ${itemId} and c.user_id = ${userId} and c.status <> 'paid'
+      where c.item_id = i.id and c.item_id = ${itemId} and c.user_id = ${userId} and c.status = 'reserved' and c.receipt is null
       returning i.product_id, c.qty`;
     await this.domain.restock(rows);
     return rows.length > 0;

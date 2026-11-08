@@ -87,7 +87,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const canClaim = view.shared || view.isOwner;
   const topicList = CATEGORIES.filter((c) => view.topics.includes(c.id));
   const topicNames = topicList.map((c) => c.name[locale]).join(", ");
-  const toPay = view.items.filter((i) => i.claim?.mine && i.claim.status !== "paid");
+  // « À payer » : réservé par moi, reçu pas encore envoyé. Avec un reçu, le virement attend la vérification de l'admin.
+  const toPay = view.items.filter((i) => i.claim?.mine && i.claim.status === "reserved");
   const current = open ? view.items.find((i) => i.id === open.id) ?? null : null;
   const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}${password ? `\n${fill(t.sharePasswordLine, { password })}` : ""}`;
   const waLink = `https://wa.me/?text=${encodeURIComponent(shareBody)}`;
@@ -273,7 +274,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         </span>
                         {cl && (
                           <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? "bg-brand text-white" : cl.mine ? "bg-blush text-ink" : "bg-sun-soft text-sun"}`}>
-                            {cl.status === "paid" ? t.badgePaid : cl.mine ? t.badgeMine : t.badgeReserved}
+                            {cl.status === "paid" ? t.badgePaid : cl.mine ? (cl.status === "review" ? t.badgeReview : t.badgeMine) : t.badgeReserved}
                           </span>
                         )}
                         {bought && cl && (
@@ -295,8 +296,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                           {!cl && item.available && canClaim && (
                             <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
-                          {cl?.mine && cl.status !== "paid" && (
+                          {cl?.mine && cl.status === "reserved" && (
                             <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-blush px-3 py-2 text-sm font-bold text-ink">{t.toPayGo}</button>
+                          )}
+                          {cl?.mine && cl.status === "review" && (
+                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand-soft px-3 py-2 text-sm font-bold text-brand">{t.reviewGo}</button>
                           )}
                         </div>
                       </div>
@@ -454,9 +458,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   </>
                 )}
                 {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
-                <button type="button" disabled={pending} onClick={() => { run(() => cancelClaimAction({ code: view.code, itemId: current.id })); setOpen(null); }} className="mt-5 block text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
-                  {t.payCancel}
-                </button>
+                {current.claim.status === "reserved" && (
+                  <button type="button" disabled={pending} onClick={() => { run(() => cancelClaimAction({ code: view.code, itemId: current.id })); setOpen(null); }} className="mt-5 block text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
+                    {t.payCancel}
+                  </button>
+                )}
               </div>
             )}
 

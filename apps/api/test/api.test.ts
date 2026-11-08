@@ -139,6 +139,11 @@ run("API Mamanona", () => {
     const receipt = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
     expect((await aunt.put(`/api/paiements/claims/${itemId}/receipt`).send({ receipt })).body).toEqual({ ok: true });
 
+    // Reçu envoyé : la personne ne peut plus annuler, la trace du virement reste pour l'admin.
+    expect((await aunt.delete(`/api/paiements/claims/${itemId}`)).body).toEqual({ ok: false, reason: "locked" });
+    const mine = (await aunt.get(`/api/dossiers/${code}`)).body.dossier.items.find((i: { id: string }) => i.id === itemId);
+    expect(mine.claim).toMatchObject({ status: "review", mine: true, hasReceipt: true });
+
     expect((await aunt.get("/api/admin/claims")).status).toBe(403);
     const claims = await owner.get("/api/admin/claims");
     const claim = claims.body.find((c: { code: string }) => c.code === code);

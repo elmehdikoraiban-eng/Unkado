@@ -33,8 +33,7 @@ export class PaiementsController {
   @Delete("claims/:itemId")
   @UseGuards(SignedIn)
   async cancel(@Param("itemId", Id) itemId: string, @CurrentUser() user: User): Promise<Result> {
-    await this.paiements.cancel(itemId, user.id);
-    return { ok: true };
+    return (await this.paiements.cancel(itemId, user.id)) ? { ok: true } : { ok: false, reason: "locked" };
   }
 
   // ——— Admin ———
