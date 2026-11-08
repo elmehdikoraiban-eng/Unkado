@@ -29,6 +29,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             <Link href={`/${locale}/moi`} className="underline-offset-4 hover:underline">{t.navList}</Link>
             <Link href={`/${locale}/contact`} className="underline-offset-4 hover:underline">{L.contact[locale]}</Link>
             <Link href={`/${locale}/confidentialite`} className="underline-offset-4 hover:underline">{t.privacy}</Link>
+            <Link href={`/${locale}/cgu`} className="underline-offset-4 hover:underline">{t.terms}</Link>
           </nav>
         </div>
         <div className="space-y-3">

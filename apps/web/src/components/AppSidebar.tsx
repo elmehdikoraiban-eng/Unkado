@@ -7,6 +7,7 @@ import { logoutAction, pinDossierAction } from "@/lib/actions";
 import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
+import { SOCIAL_LINKS } from "@/lib/site";
 import { CATEGORIES } from "@mamanona/shared";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import type { DossierSummary } from "@mamanona/shared";
@@ -31,6 +32,7 @@ const L = {
   done: { fr: "Tout est offert", en: "All gifted", ar: "كلشي تهدى" },
   moroccoTime: { fr: "Heure du Maroc", en: "Morocco time", ar: "الساعة ديال المغرب" },
   privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
+  terms: { fr: "CGU", en: "Terms", ar: "الشروط" },
   contact: { fr: "Contact", en: "Contact", ar: "تواصلي معانا" },
   share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
   shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
@@ -362,13 +364,24 @@ function MiniFooter({ locale }: { locale: Locale }) {
   return (
     <div className="px-5 pb-4 pt-2 text-xs text-muted">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Link href={`/${locale}/contact`} className="hover:text-ink hover:underline">{L.contact[locale]}</Link>
-        <span aria-hidden="true">·</span>
         <Link href={`/${locale}/confidentialite`} className="hover:text-ink hover:underline">{L.privacy[locale]}</Link>
+        <span aria-hidden="true">·</span>
+        <Link href={`/${locale}/cgu`} className="hover:text-ink hover:underline">{L.terms[locale]}</Link>
         <span aria-hidden="true">·</span>
         <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
       </p>
-      <LangButton locale={locale} rest={rest} />
+      <div className="mt-1.5 flex items-center gap-1.5">
+        <LangButton locale={locale} rest={rest} />
+        <span aria-hidden="true">·</span>
+        <Link href={`/${locale}/contact`} className="hover:text-ink hover:underline">{L.contact[locale]}</Link>
+      </div>
+      <p className="mt-2 flex items-center gap-3">
+        {SOCIAL_LINKS.map((s) => (
+          <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="transition-colors hover:text-ink">
+            <UiIcon name={s.name} className="size-[1.05rem]" />
+          </a>
+        ))}
+      </p>
       <p className="mt-1.5">© {new Date().getFullYear()} Mamanona</p>
     </div>
   );
@@ -387,7 +400,7 @@ function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
   return (
-    <div ref={box} className="relative mt-1.5">
+    <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
         <Icon name="globe" className="size-3.5" />{L.language[locale]}
         <Icon name="chevron" className={`size-3 transition ${open ? "" : "rotate-180"}`} />

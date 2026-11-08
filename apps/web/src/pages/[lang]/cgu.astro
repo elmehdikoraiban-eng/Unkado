@@ -1,0 +1,162 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import Base from "@/layouts/Base.astro";
+import { LOCALES, type Locale, type Me } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+
+/** Page préparée au déploiement pour chaque langue, servie depuis le cache ; le compte se charge dans le navigateur. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+type Block = { h: string; p: string[]; link?: { to: "contact" | "confidentialite"; label: string } };
+
+/** Conditions générales d'utilisation. Décrit le fonctionnement réel du site (réservation, virement, livraison). À relire par un juriste. */
+const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> = {
+  fr: {
+    intro: "Les règles pour utiliser Mamanona, en clair. En créant un compte ou en réservant un cadeau, tu les acceptes.",
+    updated: "Mise à jour : 8 novembre 2026",
+    blocks: [
+      { h: "Le service", p: [
+        "Mamanona t'aide à préparer l'arrivée de bébé au Maroc : un questionnaire, une liste de naissance avec des prix en dirhams, et une liste à partager avec tes proches pour qu'ils offrent les cadeaux.",
+        "Les guides et conseils sont généraux. Ils ne remplacent pas l'avis de ton médecin, de ta sage-femme ou du pédiatre.",
+      ] },
+      { h: "Ton compte", p: [
+        "Il faut un compte pour créer une liste ou offrir un cadeau. Donne des informations exactes et garde ton mot de passe pour toi : tout ce qui est fait depuis ton compte est sous ta responsabilité.",
+        "Nous pouvons suspendre ou supprimer un compte utilisé pour tromper, harceler ou abîmer le site.",
+      ] },
+      { h: "Les listes partagées", p: [
+        "La personne qui crée une liste choisit à qui elle envoie le lien et le code. Elle s'assure que le prénom du bébé et l'adresse de livraison sont justes.",
+      ] },
+      { h: "Réserver et payer un cadeau", p: [
+        "Un article ne peut être réservé que s'il est en stock. En réservant, il est bloqué pour toi pendant le délai affiché au moment de la réservation. Sans virement dans ce délai, la réservation est annulée et l'article redevient libre.",
+        "Le paiement se fait par virement bancaire, avec la référence donnée. Tu envoies ensuite le reçu sur le site ; le cadeau est compté comme payé une fois le virement vérifié par l'équipe Mamanona.",
+        "Le prix à payer est celui affiché au moment de la réservation, en dirhams.",
+      ] },
+      { h: "Livraison", p: [
+        "Les cadeaux payés sont livrés au Maroc, à l'adresse indiquée dans la liste. Le délai et les villes desservies sont indiqués sur le site.",
+      ] },
+      { h: "Annulation et remboursement", p: [
+        "Tu peux annuler ta réservation tant que tu n'as pas payé. Après le paiement, écris-nous depuis la page Contact : nous regardons chaque demande et te répondons rapidement.",
+      ], link: { to: "contact", label: "Nous contacter" } },
+      { h: "Contenu du site", p: [
+        "Les textes, illustrations, logos et le nom Mamanona appartiennent à Mamanona. Tu peux partager les liens du site, mais pas recopier son contenu pour un autre service.",
+      ] },
+      { h: "Responsabilité", p: [
+        "Nous faisons de notre mieux pour que le site fonctionne et que les informations soient justes, mais il peut y avoir des interruptions ou des erreurs, par exemple sur un prix ou un stock. Dans ce cas, nous te prévenons et corrigeons.",
+      ] },
+      { h: "Tes données", p: [
+        "Ce que nous enregistrons et pourquoi est expliqué sur la page Confidentialité.",
+      ], link: { to: "confidentialite", label: "Lire la page Confidentialité" } },
+      { h: "Changements", p: [
+        "Ces conditions peuvent évoluer. La date en haut de la page indique la dernière mise à jour. Elles sont soumises au droit marocain.",
+      ] },
+    ],
+  },
+  en: {
+    intro: "The rules for using Mamanona, in plain words. By creating an account or reserving a gift, you accept them.",
+    updated: "Updated: November 8, 2026",
+    blocks: [
+      { h: "The service", p: [
+        "Mamanona helps you get ready for your baby in Morocco: a questionnaire, a baby registry with prices in dirhams, and a list to share with your loved ones so they can give the gifts.",
+        "Guides and advice are general. They do not replace the advice of your doctor, midwife or pediatrician.",
+      ] },
+      { h: "Your account", p: [
+        "You need an account to create a list or give a gift. Give accurate information and keep your password to yourself: everything done from your account is your responsibility.",
+        "We may suspend or delete an account used to deceive, harass or damage the site.",
+      ] },
+      { h: "Shared lists", p: [
+        "The person who creates a list chooses who gets the link and the code. They make sure the baby's name and the delivery address are correct.",
+      ] },
+      { h: "Reserving and paying for a gift", p: [
+        "An item can only be reserved if it is in stock. Once reserved, it is held for you for the time shown when you reserve. Without a bank transfer in that time, the reservation is cancelled and the item becomes available again.",
+        "Payment is by bank transfer, with the reference given. You then upload the receipt on the site; the gift counts as paid once the Mamanona team has checked the transfer.",
+        "The price to pay is the one shown when you reserve, in dirhams.",
+      ] },
+      { h: "Delivery", p: [
+        "Paid gifts are delivered in Morocco, to the address given in the list. The delivery time and the cities served are shown on the site.",
+      ] },
+      { h: "Cancellation and refunds", p: [
+        "You can cancel your reservation as long as you have not paid. After payment, write to us from the Contact page: we look at every request and reply quickly.",
+      ], link: { to: "contact", label: "Contact us" } },
+      { h: "Site content", p: [
+        "The texts, illustrations, logos and the Mamanona name belong to Mamanona. You may share links to the site, but not copy its content for another service.",
+      ] },
+      { h: "Liability", p: [
+        "We do our best to keep the site working and the information accurate, but there may be outages or mistakes, for example on a price or a stock level. If so, we let you know and fix it.",
+      ] },
+      { h: "Your data", p: [
+        "What we store and why is explained on the Privacy page.",
+      ], link: { to: "confidentialite", label: "Read the Privacy page" } },
+      { h: "Changes", p: [
+        "These terms may change. The date at the top of the page shows the last update. They are governed by Moroccan law.",
+      ] },
+    ],
+  },
+  ar: {
+    intro: "القواعد ديال استعمال Mamanona، بالواضح. ملي كتصاوبي حساب ولا كتحجزي هدية، راك موافقة عليهم.",
+    updated: "آخر تحديث: 8 نونبر 2026",
+    blocks: [
+      { h: "الخدمة", p: [
+        "Mamanona كيعاونك توجدي لجية البيبي فالمغرب: أسئلة، ليستة الزيادة بالأثمنة بالدرهم، وليستة تبارطاجيها مع العائلة باش يهديو الهدايا.",
+        "النصائح عامة. ما كتعوضش الرأي ديال الطبيب، القابلة ولا طبيب الأطفال.",
+      ] },
+      { h: "الحساب ديالك", p: [
+        "خاصك حساب باش تصاوبي ليستة ولا تهدي هدية. عطي معلومات صحيحة وخبي كلمة السر ديالك: كلشي اللي كيتدار من الحساب ديالك راه على مسؤوليتك.",
+        "نقدرو نوقفو ولا نمسحو حساب تستعمل للغش، للتحرش ولا باش يخسر الموقع.",
+      ] },
+      { h: "الليستات المبارطاجة", p: [
+        "اللي كتصاوب الليستة هي اللي كتختار لمن تصيفط الرابط والكود. وهي اللي كتأكد بلي سمية البيبي وعنوان التوصيل صحاح.",
+      ] },
+      { h: "الحجز والخلاص ديال الهدية", p: [
+        "ما يتحجز حتى شي حاجة إلا إلا كانت فالستوك. ملي كتحجزيها، كتبقى ليك خلال المدة اللي كتبان ملي كتحجزي. إلا ما درتيش الفيرمة فهاد المدة، الحجز كيتلغى والحاجة كترجع متاحة.",
+        "الخلاص كيكون بفيرمة بنكية، بالرقم المرجعي اللي كيتعطى. من بعد كتصيفطي الوصل فالموقع؛ الهدية كتحسب مخلصة ملي الفريق ديال Mamanona يتأكد من الفيرمة.",
+        "الثمن اللي كتخلصي هو اللي كان باين ملي حجزتي، بالدرهم.",
+      ] },
+      { h: "التوصيل", p: [
+        "الهدايا المخلصة كتوصل فالمغرب، للعنوان اللي مكتوب فالليستة. المدة والمدن اللي كنوصلو ليها مكتوبين فالموقع.",
+      ] },
+      { h: "الإلغاء والرجوع ديال الفلوس", p: [
+        "تقدري تلغي الحجز ديالك مادام ما خلصتيش. من بعد الخلاص، كتبي لينا من صفحة التواصل: كنشوفو كل طلب وكنجاوبوك بسرعة.",
+      ], link: { to: "contact", label: "تواصلي معانا" } },
+      { h: "المحتوى ديال الموقع", p: [
+        "النصوص، الرسومات، اللوغو والسمية Mamanona ديال Mamanona. تقدري تبارطاجي الروابط ديال الموقع، ولكن ما تنقليش المحتوى ديالو لشي خدمة أخرى.",
+      ] },
+      { h: "المسؤولية", p: [
+        "كنديرو جهدنا باش الموقع يخدم والمعلومات تكون صحيحة، ولكن يقدر يوقع شي توقف ولا شي غلط، بحال فثمن ولا فالستوك. فهاد الحالة، كنعلموك وكنصلحو.",
+      ] },
+      { h: "المعلومات ديالك", p: [
+        "شنو كنسجلو وعلاش، مشروح فصفحة الخصوصية.",
+      ], link: { to: "confidentialite", label: "قراي صفحة الخصوصية" } },
+      { h: "التغييرات", p: [
+        "هاد الشروط تقدر تتبدل. التاريخ لفوق كيبين آخر تحديث. وكتخضع للقانون المغربي.",
+      ] },
+    ],
+  },
+};
+
+const lang = Astro.params.lang as Locale;
+const t = messages(lang);
+const me: Me = { signedIn: false };
+const page = TEXT[lang];
+---
+
+<Base lang={lang} title={t.terms} canonical={`/${lang}/cgu`}>
+  <AppShell locale={lang} me={me} active="home" title={t.terms}>
+    <div class="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
+      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">{t.terms}</h1>
+      <p class="mt-3 text-ink-soft">{page.intro}</p>
+      <p class="mt-1 text-sm text-muted">{page.updated}</p>
+      <div class="prose-guide mt-6">
+        {page.blocks.map((b) => (
+          <>
+            <h2>{b.h}</h2>
+            {b.p.map((p) => <p>{p}</p>)}
+            {b.link && <p><a href={`/${lang}/${b.link.to}`} class="font-semibold text-ink underline">{b.link.label}</a></p>}
+          </>
+        ))}
+      </div>
+    </div>
+  </AppShell>
+</Base>
