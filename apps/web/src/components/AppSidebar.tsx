@@ -1,4 +1,5 @@
 
+import { Skel } from "@/components/Skel";
 import Link from "@/components/Link";
 import { usePathname, useRouter } from "@/lib/router";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -62,7 +63,7 @@ function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS
 type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean };
 /** Rubriques de l'admin : elles remplacent les listes et les guides dans la barre de gauche. */
 export type AdminLink = { href: string; label: string; icon: IconName; on: boolean; count?: number };
-type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[] };
+type Props = { locale: Locale; user: User | null; loading?: boolean; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[] };
 type GuideLink = { slug: string; title: string };
 
 /** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
@@ -71,7 +72,7 @@ const homeOf = (locale: Locale, _user: User | null) => `/${locale}`;
 const WIDE = "17rem";
 const NARROW = "4.25rem";
 
-export function AppSidebar({ locale, user, lists, active, current, startCollapsed, greeting, guides, adminNav }: Props) {
+export function AppSidebar({ locale, user, loading = false, lists, active, current, startCollapsed, greeting, guides, adminNav }: Props) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(startCollapsed);
   const [drawer, setDrawer] = useState(false);
@@ -105,7 +106,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         style={{ width: collapsed ? NARROW : WIDE }}
         className="sticky top-0 hidden h-dvh shrink-0 border-e border-line bg-surface transition-[width] duration-200 lg:block"
       >
-        <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={collapsed} onToggle={toggle} />
+        <Panel locale={locale} user={user} loading={loading} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={collapsed} onToggle={toggle} />
       </aside>
 
       {/* Mobile : petite barre en haut, la barre de gauche s'ouvre en tiroir. */}
@@ -113,14 +114,14 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
         <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
           <Icon name="menu" className="size-6" />
         </button>
-        <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>
-        {user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
+        <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Brand user={user} greeting={greeting} />}</Link>
+        {loading ? <Skel className="size-9 rounded-full" /> : user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
           <button type="button" aria-label={L.close[locale]} onClick={() => setDrawer(false)} className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
           <div className="absolute inset-y-0 start-0 w-[86%] max-w-[19rem] bg-surface shadow-2xl">
-            <Panel locale={locale} user={user} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={false} onClose={() => setDrawer(false)} touch />
+            <Panel locale={locale} user={user} loading={loading} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={false} onClose={() => setDrawer(false)} touch />
           </div>
         </div>
       )}
@@ -138,12 +139,28 @@ function Greeting({ text }: { text: string }) {
   );
 }
 
+/** Trois lignes de liste en attente. */
+function SkelRows({ collapsed }: { collapsed: boolean }) {
+  return (
+    <div aria-busy="true" className="grid gap-1.5">
+      {collapsed
+        ? [0, 1, 2].map((i) => <Skel key={i} className="mx-auto size-10 rounded-xl" />)
+        : [0, 1, 2].map((i) => (
+            <span key={i} className="flex items-center gap-3 px-3 py-1.5">
+              <Skel className="size-7 shrink-0" />
+              <Skel className={`h-3.5 ${["w-28", "w-36", "w-24"][i]}`} />
+            </span>
+          ))}
+    </div>
+  );
+}
+
 /** Connecté : la salutation ; visiteur : le logo. */
 function Brand({ user, greeting }: { user: User | null; greeting: string }) {
   return user ? <Greeting text={greeting} /> : <Logo className="text-[1.45rem]" />;
 }
 
-function Panel({ locale, user, lists, active, current, greeting, guides, adminNav, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
+function Panel({ locale, user, loading = false, lists, active, current, greeting, guides, adminNav, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [pins, setPins] = useState(() => new Set(lists.filter((d) => d.pinned).map((d) => d.code)));
@@ -162,7 +179,7 @@ function Panel({ locale, user, lists, active, current, greeting, guides, adminNa
   return (
     <div className="flex h-full flex-col">
       <div className={`flex items-center pt-4 ${collapsed ? "flex-col gap-3 px-3" : "justify-between px-4"}`}>
-        {!collapsed && <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>}
+        {!collapsed && <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-36" /> : <Brand user={user} greeting={greeting} />}</Link>}
         {onToggle && (
           <button type="button" onClick={onToggle} title={collapsed ? L.expand[locale] : L.collapse[locale]} aria-label={collapsed ? L.expand[locale] : L.collapse[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
             <Icon name="side" className="size-5 rtl:-scale-x-100" />
@@ -199,12 +216,13 @@ function Panel({ locale, user, lists, active, current, greeting, guides, adminNa
             ))}
           </>
         ) : <>
+        {loading && <SkelRows collapsed={collapsed} />}
         {pinned.length > 0 && <Section title={L.pinned[locale]} collapsed={collapsed} />}
         {pinned.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
         {recents.length > 0 && <Section title={L.recents[locale]} collapsed={collapsed} spaced={pinned.length > 0} />}
         {recents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
-        {!user && !collapsed && <p className="px-3 text-sm text-muted">{L.guestNote[locale]}</p>}
-        <Section title={L.guides[locale]} collapsed={collapsed} spaced={lists.length > 0 || !user} />
+        {!user && !loading && !collapsed && <p className="px-3 text-sm text-muted">{L.guestNote[locale]}</p>}
+        <Section title={L.guides[locale]} collapsed={collapsed} spaced={lists.length > 0 || !user || loading} />
         {guides.map((g) => {
           const on = pathname === `/fr/guides/${g.slug}`;
           const img = <img src={`/guides/${g.slug}.webp`} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md object-cover" />;
@@ -268,11 +286,11 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 }
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
-export function TopBar({ locale, user, active, title, greeting }: { locale: Locale; user: User | null; active: Props["active"]; title?: string; greeting: string }) {
+export function TopBar({ locale, user, loading = false, active, title, greeting }: { locale: Locale; user: User | null; loading?: boolean; active: Props["active"]; title?: string; greeting: string }) {
   return (
     <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 px-6 pointer-events-none [&>*]:pointer-events-auto lg:flex">
       <div className="me-auto flex min-w-0 items-center gap-4 truncate">
-        <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Brand user={user} greeting={greeting} /></Link>
+        <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block">{loading ? <Skel className="h-5 w-36" /> : <Brand user={user} greeting={greeting} />}</Link>
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
         {/* Sur une page avec un titre (ex. Mon compte), le titre prend la place de l'heure, même style. */}
         {title ? (
@@ -281,7 +299,9 @@ export function TopBar({ locale, user, active, title, greeting }: { locale: Loca
           <MoroccoClock locale={locale} />
         )}
       </div>
-      {user ? (
+      {loading ? (
+        <Skel className="ms-3 size-9 rounded-full" />
+      ) : user ? (
         <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
       ) : (
         <>

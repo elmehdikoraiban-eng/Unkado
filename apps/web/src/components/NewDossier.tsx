@@ -1,4 +1,5 @@
 
+import { Skel } from "@/components/Skel";
 import { useRouter } from "@/lib/router";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
@@ -231,7 +232,19 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
             <h2 className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.pickTitle}</h2>
             <p className="mt-2 text-ink-soft">{t.pickHelp}</p>
             {loadingProducts || !products ? (
-              <p className="py-10 text-center text-muted">{t.pickLoading}</p>
+              <ul aria-busy="true" className="mt-6 grid gap-2">
+                <li className="sr-only">{t.pickLoading}</li>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <li key={i} aria-hidden="true" className="flex items-center gap-3 rounded-[var(--radius-control)] border-2 border-line bg-surface p-2.5 pe-4">
+                    <Skel className="size-14 shrink-0 rounded-xl" />
+                    <span className="grid min-w-0 flex-1 gap-2">
+                      <Skel className={`h-4 ${["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5"][i]}`} />
+                      <Skel className="h-3 w-20" />
+                    </span>
+                    <Skel className="size-6 shrink-0" />
+                  </li>
+                ))}
+              </ul>
             ) : (
               <>
                 {CATEGORIES.filter((c) => products.some((p) => p.category === c.id)).map((c) => (
