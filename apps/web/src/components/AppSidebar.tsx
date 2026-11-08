@@ -35,6 +35,7 @@ const L = {
   shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
   login: { fr: "Se connecter", en: "Sign in", ar: "دخول" },
   signup: { fr: "S’inscrire", en: "Sign up", ar: "تسجّلي" },
+  showAll: { fr: "Afficher tout", en: "Show all", ar: "شوفي كلشي" },
   guestNote: { fr: "Connecte-toi pour retrouver tes listes ici.", en: "Sign in to find your lists here.", ar: "دخلي باش تلقاي الليستات ديالك هنا." },
 } as const;
 
@@ -51,7 +52,11 @@ const ICONS = {
   close: "M6 6l12 12M18 6L6 18",
   pin: "M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6",
   chevron: "M7 10l5 5 5-5",
+  more: "M4.8 12a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0zM10.8 12a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0zM16.8 12a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0z",
 } as const;
+
+/** Nombre de listes récentes et de guides montrés dans la barre ; le reste est derrière « Afficher tout ». */
+const SHOWN = 3;
 function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS; className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
@@ -175,6 +180,8 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
 
   const pinned = lists.filter((d) => pins.has(d.code));
   const recents = lists.filter((d) => !pins.has(d.code));
+  // Les 3 plus récentes, plus celle qu'on regarde si elle est plus loin.
+  const shownRecents = recents.filter((d, i) => i < SHOWN || d.code === current);
 
   return (
     <div className="flex h-full flex-col">
@@ -220,10 +227,11 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
         {pinned.length > 0 && <Section title={L.pinned[locale]} collapsed={collapsed} />}
         {pinned.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
         {recents.length > 0 && <Section title={L.recents[locale]} collapsed={collapsed} spaced={pinned.length > 0} />}
-        {recents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
+        {shownRecents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
+        {recents.length > shownRecents.length && <ShowAll href={`/${locale}/moi`} locale={locale} collapsed={collapsed} on={pathname === `/${locale}/moi`} />}
         {!user && !loading && !collapsed && <p className="px-3 text-sm text-muted">{L.guestNote[locale]}</p>}
         <Section title={L.guides[locale]} collapsed={collapsed} spaced={lists.length > 0 || !user || loading} />
-        {guides.map((g) => {
+        {guides.filter((g, i) => i < SHOWN || pathname === `/fr/guides/${g.slug}`).map((g) => {
           const on = pathname === `/fr/guides/${g.slug}`;
           const img = <img src={`/guides/${g.slug}.webp`} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md object-cover" />;
           return collapsed ? (
@@ -235,10 +243,25 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
             </Link>
           );
         })}
+        <ShowAll href={`/${locale}/guides`} locale={locale} collapsed={collapsed} on={pathname === `/${locale}/guides`} />
         </>}
       </div>
       {!collapsed && !adminNav && <MiniFooter locale={locale} />}
     </div>
+  );
+}
+
+/** « Afficher tout » : mène à la page qui montre toutes les listes, ou tous les guides. */
+function ShowAll({ href, locale, collapsed, on }: { href: string; locale: Locale; collapsed: boolean; on: boolean }) {
+  return collapsed ? (
+    <Link href={href} title={L.showAll[locale]} aria-label={L.showAll[locale]} aria-current={on ? "page" : undefined} className={`mx-auto mb-1 flex size-10 items-center justify-center rounded-xl text-muted transition hover:text-ink ${on ? "bg-sand" : "hover:bg-sand/70"}`}>
+      <Icon name="more" className="size-5" />
+    </Link>
+  ) : (
+    <Link href={href} aria-current={on ? "page" : undefined} className={`mb-0.5 flex items-center gap-3 rounded-xl py-1.5 pe-3 ps-3 text-[0.95rem] text-muted transition hover:text-ink ${on ? "bg-sand font-semibold text-ink" : "hover:bg-sand/70"}`}>
+      <span className="flex size-7 shrink-0 items-center justify-center"><Icon name="more" className="size-5" /></span>
+      {L.showAll[locale]}
+    </Link>
   );
 }
 
