@@ -32,6 +32,7 @@ const fr = {
   disclaimer: "Prix indicatifs, à vérifier en magasin. Mamanona ne remplace pas l'avis de votre médecin, de votre sage-femme ou du pédiatre.",
   footerAbout: "Mamanona aide les futures mamans au Maroc à préparer l'arrivée de bébé, sans dépenser plus que nécessaire.",
   privacy: "Confidentialité",
+  about: "À propos",
   terms: "Conditions générales d'utilisation",
   // Questionnaire
   quizTitle: "Créer ma liste de naissance",
@@ -136,6 +137,7 @@ const en: Messages = {
   disclaimer: "Indicative prices, check in store. Mamanona does not replace advice from your doctor, midwife or paediatrician.",
   footerAbout: "Mamanona helps mums-to-be in Morocco get ready for baby without spending more than needed.",
   privacy: "Privacy",
+  about: "About",
   terms: "Terms of use",
   quizTitle: "Create my baby registry",
   questionOf: "Question {n} of {total}",
@@ -233,6 +235,7 @@ const ar: Messages = {
   disclaimer: "الأثمنة تقريبية، تأكدي منها فالمحل. Mamanona ما كيعوّضش رأي الطبيب، القابلة ولا طبيب الأطفال.",
   footerAbout: "Mamanona كيعاون الماماوات فالمغرب يوجدو لجية البيبي، بلا ما يصرفو كثر من اللازم.",
   privacy: "الخصوصية",
+  about: "علينا",
   terms: "شروط الاستخدام",
   quizTitle: "نصاوب ليستة الزيادة ديالي",
   questionOf: "السؤال {n} من {total}",

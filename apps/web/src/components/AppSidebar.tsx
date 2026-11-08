@@ -33,6 +33,7 @@ const L = {
   moroccoTime: { fr: "Heure du Maroc", en: "Morocco time", ar: "الساعة ديال المغرب" },
   privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
   terms: { fr: "CGU", en: "Terms", ar: "الشروط" },
+  about: { fr: "À propos", en: "About", ar: "علينا" },
   contact: { fr: "Contact", en: "Contact", ar: "تواصلي معانا" },
   share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
   shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
@@ -363,6 +364,13 @@ function MiniFooter({ locale }: { locale: Locale }) {
   useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
   return (
     <div className="px-5 pb-4 pt-2 text-xs text-muted">
+      <p className="mb-2 flex items-center gap-3">
+        {SOCIAL_LINKS.map((s) => (
+          <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="transition-colors hover:text-ink">
+            <UiIcon name={s.name} className="size-[1.05rem]" />
+          </a>
+        ))}
+      </p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Link href={`/${locale}/confidentialite`} className="hover:text-ink hover:underline">{L.privacy[locale]}</Link>
         <span aria-hidden="true">·</span>
@@ -370,19 +378,16 @@ function MiniFooter({ locale }: { locale: Locale }) {
         <span aria-hidden="true">·</span>
         <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
       </p>
-      <div className="mt-1.5 flex items-center gap-1.5">
-        <LangButton locale={locale} rest={rest} />
+      <p className="mt-1.5 flex items-center gap-2">
+        <Link href={`/${locale}/a-propos`} className="hover:text-ink hover:underline">{L.about[locale]}</Link>
         <span aria-hidden="true">·</span>
         <Link href={`/${locale}/contact`} className="hover:text-ink hover:underline">{L.contact[locale]}</Link>
-      </div>
-      <p className="mt-2 flex items-center gap-3">
-        {SOCIAL_LINKS.map((s) => (
-          <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="transition-colors hover:text-ink">
-            <UiIcon name={s.name} className="size-[1.05rem]" />
-          </a>
-        ))}
       </p>
-      <p className="mt-1.5">© {new Date().getFullYear()} Mamanona</p>
+      <div className="mt-1.5 flex items-center gap-1.5">
+        <span>© {new Date().getFullYear()} Mamanona</span>
+        <span aria-hidden="true">·</span>
+        <LangButton locale={locale} rest={rest} />
+      </div>
     </div>
   );
 }
