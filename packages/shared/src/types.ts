@@ -116,4 +116,6 @@ export type AdminUserDetail = AdminUser & {
   gifts: { reference: string; status: ClaimStatus; amount: number; product: Text; code: string; baby_name: string; created_at: string }[];
 };
 
+export type AdminMessage = { id: string; user_id: string | null; name: string; email: string; phone: string | null; topic: string; message: string; lang: string; done: boolean; created_at: string };
+
 export type AdminMember = { id: string; name: string; email: string | null; added_at: string | null };

@@ -1,9 +1,9 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import { AdminPhoto } from "@/components/AdminPhoto";
-import { btn, Claims, Dashboard, Dossiers, Flash, input, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
+import { btn, Claims, Dashboard, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Product, type Result, type Settings } from "@mamanona/shared";
+import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type Product, type Result, type Settings } from "@mamanona/shared";
 
 /**
  * Admin : rubriques dans la barre de gauche, contenu rendu sur le serveur.
@@ -15,6 +15,7 @@ const TABS = [
   { id: "dossiers", label: "Dossiers et livraison", icon: "truck" },
   { id: "produits", label: "Produits et stock", icon: "box" },
   { id: "utilisateurs", label: "Utilisateurs", icon: "users" },
+  { id: "messages", label: "Messages", icon: "mail" },
   { id: "roles", label: "Rôles", icon: "lock" },
   { id: "reglages", label: "Réglages", icon: "settings" },
 ] as const;
@@ -58,6 +59,11 @@ if (Astro.request.method === "POST") {
       r = await api.send<Result>("DELETE", `admin/users/${id}`);
       if (r.ok) back.searchParams.delete("id");
       msg = r.ok ? "deleted" : r.reason;
+    } else if (action === "messageDone") {
+      r = await api.send<Result>("PUT", `admin/messages/${id}/done`, { done: f("done") === "1" });
+    } else if (action === "messageDelete") {
+      r = await api.send<Result>("DELETE", `admin/messages/${id}`);
+      msg = "removed";
     } else if (action === "grant") {
       r = await api.send<Result>("POST", "admin/members", { email: f("email") });
       msg = r.ok ? "ok" : r.reason === "invalid" ? "email" : r.reason;
@@ -79,10 +85,11 @@ const msg = sp.get("msg") ?? undefined;
 let failure: string | null = null;
 const data: {
   dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; products?: Product[];
-  users?: AdminUser[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings;
+  users?: AdminUser[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
 } = {};
-const [review] = await Promise.all([
+const [review, unread] = await Promise.all([
   api.get<AdminClaim[]>("admin/claims").then((c) => c.filter((x) => x.status === "review").length).catch(() => 0),
+  api.get<{ count: number }>("admin/messages/unread").then((r) => r.count).catch(() => 0),
   (async () => {
     try {
       if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?days=${days}`);
@@ -93,13 +100,14 @@ const [review] = await Promise.all([
       else if (tab === "utilisateurs") data.users = await api.get("admin/users");
       else if (tab === "roles") data.members = await api.get("admin/members");
       else if (tab === "reglages") data.settings = await api.settings();
+      else if (tab === "messages") data.messages = await api.get("admin/messages");
     } catch (e) {
       failure = e instanceof Error ? e.message.slice(0, 200) : "erreur inconnue";
     }
   })(),
 ]);
 
-const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : 0 }));
+const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : t.id === "messages" ? unread : 0 }));
 const label = TABS.find((t) => t.id === tab)!.label;
 const products = data.products ?? [];
 const toValidate = products.filter((p) => p.active && p.stock === null).length;
@@ -120,6 +128,7 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
           {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} /></>}
           {tab === "utilisateurs" && data.users && <Users all={data.users} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
           {tab === "utilisateurs" && !data.users && <UserDetail u={data.user ?? null} msg={msg} />}
+          {tab === "messages" && data.messages && <Messages list={data.messages} msg={msg} />}
           {tab === "roles" && data.members && <Roles members={data.members} owner={me.owner} msg={msg} />}
           {tab === "reglages" && data.settings && <><Flash msg={msg} /><SettingsForm s={data.settings} /></>}
           {tab === "produits" && (

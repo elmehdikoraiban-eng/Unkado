@@ -6,6 +6,7 @@ import { SITE_URL } from "@/lib/site";
 
 const L: Record<string, Text> = {
   explore: { fr: "Mamanona", en: "Mamanona", ar: "Mamanona" },
+  contact: { fr: "Nous contacter", en: "Contact us", ar: "تواصلي معانا" },
   guides: { fr: "Nos guides", en: "Our guides", ar: "النصائح ديالنا" },
   share: { fr: "Faire connaître", en: "Spread the word", ar: "عرّفي بينا" },
   shareWa: { fr: "Envoyer Mamanona à une amie sur WhatsApp", en: "Send Mamanona to a friend on WhatsApp", ar: "صيفطي Mamanona لصاحبتك فالواتساب" },
@@ -26,6 +27,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <nav className="flex flex-col gap-1.5 text-ink-soft">
             <Link href={`/${locale}/quiz`} className="underline-offset-4 hover:underline">{t.navQuiz}</Link>
             <Link href={`/${locale}/moi`} className="underline-offset-4 hover:underline">{t.navList}</Link>
+            <Link href={`/${locale}/contact`} className="underline-offset-4 hover:underline">{L.contact[locale]}</Link>
             <Link href={`/${locale}/confidentialite`} className="underline-offset-4 hover:underline">{t.privacy}</Link>
           </nav>
         </div>

@@ -134,6 +134,23 @@ export const PhotoInput = z.object({ photo: z.union([z.null(), z.string().max(1_
 export const RejectInput = z.object({ note: z.string().trim().max(200).default("") });
 export const DossierStatusInput = z.object({ status: z.enum(DOSSIER_STATUSES) });
 export const GrantInput = z.object({ email: z.email() });
+export const MessageDoneInput = z.object({ done: z.boolean() });
+
+// ——— Contact ———
+
+/** Sujets proposés sur la page Contact (le texte de chaque sujet est dans le site). */
+export const CONTACT_TOPICS = ["question", "gift", "delivery", "account", "other"] as const;
+export type ContactTopic = (typeof CONTACT_TOPICS)[number];
+export const ContactInput = z.object({
+  name: z.string().trim().min(2).max(60),
+  email: Email,
+  phone: z.string().trim().max(20).optional(),
+  topic: z.enum(CONTACT_TOPICS),
+  message: z.string().trim().min(10).max(2000),
+  lang: z.enum(["fr", "ar", "en"]).default("fr"),
+  /** Champ caché : un robot le remplit, une personne non. */
+  website: z.string().max(200).optional(),
+});
 
 /** Réponse commune de l'API : « ok » ou une raison courte que le site traduit. */
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; reason: string };

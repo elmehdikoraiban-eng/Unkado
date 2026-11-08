@@ -10,7 +10,7 @@ export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
 }
 
-type Block = { h: string; p: string[] };
+type Block = { h: string; p: string[]; link?: string };
 
 /** Ce que le site enregistre vraiment (tables mn_* de l'API). À tenir à jour si on ajoute une donnée. */
 const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
@@ -28,6 +28,9 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
       { h: "Les cadeaux et les virements", p: [
         "Quand un proche réserve un cadeau, nous gardons son nom, le montant et une référence de paiement. Le reçu de virement qu'il envoie sert seulement à vérifier le paiement.",
       ] },
+      { h: "Les messages", p: [
+        "Si tu nous écris depuis la page Contact, nous gardons ton nom, ton e-mail, ton téléphone si tu le donnes, et ton message, seulement pour te répondre.",
+      ] },
       { h: "Qui voit tes informations", p: [
         "L'équipe Mamanona voit les comptes, les listes, les adresses de livraison et les reçus, pour vérifier les paiements et livrer les cadeaux. Nous ne vendons ni ne prêtons ces informations à personne, et il n'y a pas de publicité ni de suivi sur le site.",
       ] },
@@ -36,8 +39,8 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
       ] },
       { h: "Supprimer tes données", p: [
         "Tu peux supprimer une liste toi-même depuis la liste, avec ses articles et ses réservations. Seule exception : si un proche a déjà payé ou envoyé un reçu, la liste est gardée pour que son argent reste traçable.",
-        "Pour supprimer ton compte et tout ce qui va avec, écris-nous : nous le faisons à la main.",
-      ] },
+        "Pour supprimer ton compte et tout ce qui va avec, écris-nous depuis la page Contact : nous le faisons à la main.",
+      ], link: "Nous contacter" },
     ],
   },
   en: {
@@ -54,6 +57,9 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
       { h: "Gifts and bank transfers", p: [
         "When someone reserves a gift, we keep their name, the amount and a payment reference. The transfer receipt they send is only used to check the payment.",
       ] },
+      { h: "Messages", p: [
+        "If you write to us from the Contact page, we keep your name, email, phone if you give it, and your message, only to reply to you.",
+      ] },
       { h: "Who sees your information", p: [
         "The Mamanona team sees accounts, lists, delivery addresses and receipts, to check payments and deliver gifts. We never sell or lend this information, and there is no advertising or tracking on the site.",
       ] },
@@ -62,8 +68,8 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
       ] },
       { h: "Deleting your data", p: [
         "You can delete a list yourself from the list page, with its items and reservations. One exception: once someone has paid or sent a receipt, the list is kept so their money stays traceable.",
-        "To delete your account and everything linked to it, write to us: we do it by hand.",
-      ] },
+        "To delete your account and everything linked to it, write to us from the Contact page: we do it by hand.",
+      ], link: "Contact us" },
     ],
   },
   ar: {
@@ -80,6 +86,9 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
       { h: "الهدايا والفيرمات", p: [
         "منين شي واحد كيحجز هدية، كنحتافظو بسميتو، المبلغ ورقم مرجعي ديال الخلاص. الوصل ديال الفيرمة اللي كيصيفط كيتستعمل غير باش نتأكدو من الخلاص.",
       ] },
+      { h: "الرسائل", p: [
+        "إلا كتبتي لينا من صفحة التواصل، كنحتافظو بسميتك، الإيميل، التيليفون إلا عطيتيه، والرسالة ديالك، غير باش نجاوبوك.",
+      ] },
       { h: "شكون كيشوف المعلومات ديالك", p: [
         "الفريق ديال Mamanona كيشوف الحسابات، الليستات، عناوين التوصيل والوصولات، باش يتأكد من الخلاص ويوصل الهدايا. ما كنبيعو ما كنسلفو هاد المعلومات لحتى واحد، وما كاين لا إشهار لا تتبع فالموقع.",
       ] },
@@ -88,8 +97,8 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
       ] },
       { h: "مسح المعلومات ديالك", p: [
         "تقدري تمسحي ليستة بوحدك من الصفحة ديالها، مع الحوايج والحجوزات ديالها. غير إلا شي واحد خلص ولا صيفط وصل، الليستة كتبقى باش فلوسو تبقى معروفة فين مشات.",
-        "باش تمسحي الحساب ديالك وكلشي اللي مرتبط بيه، كتبي لينا: كنديروها بيدينا.",
-      ] },
+        "باش تمسحي الحساب ديالك وكلشي اللي مرتبط بيه، كتبي لينا من صفحة التواصل: كنديروها بيدينا.",
+      ], link: "تواصلي معانا" },
     ],
   },
 };
@@ -110,6 +119,7 @@ const page = TEXT[lang];
           <>
             <h2>{b.h}</h2>
             {b.p.map((p) => <p>{p}</p>)}
+            {b.link && <p><a href={`/${lang}/contact`} class="font-semibold text-ink underline">{b.link}</a></p>}
           </>
         ))}
       </div>
