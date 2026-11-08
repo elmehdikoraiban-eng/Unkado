@@ -11,8 +11,8 @@ const PATHS = {
   tiktok: "M13.2 3.5v11.3a3.7 3.7 0 1 1-3.7-3.7M13.2 3.5c.4 2.8 2.4 4.7 5.3 4.9",
   substack: "M5 4h14M5 8h14M5 12h14v8.5l-7-3.9-7 3.9z",
   google: "M18.2 6.2A8.5 8.5 0 1 0 20.5 12h-7.8",
-  // Bulle ouverte en bas à gauche, comme les cadres ci-dessus, avec le combiné au centre.
-  whatsapp: "M7.8 19.9A8.5 8.5 0 1 0 4.1 16.2M4.1 16.2 3.3 20.7l4.5-.8M9.3 8.6c.1 3.2 2.9 6 6.1 6.1l1.1-1.4-1.9-1.1-.9.6a4.4 4.4 0 0 1-2.5-2.5l.6-.9-1.1-1.9z",
+  // Bulle ouverte avec sa pointe en bas à gauche, combiné au centre (dessin inspiré de Tabler Icons, MIT).
+  whatsapp: "M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1",
 } as const;
 
 export type SocialName = keyof typeof PATHS;
