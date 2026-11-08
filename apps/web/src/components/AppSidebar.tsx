@@ -66,7 +66,7 @@ type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; activ
 type GuideLink = { slug: string; title: string };
 
 /** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
-const homeOf = (locale: Locale, user: User | null) => (user ? `/${locale}/moi` : `/${locale}`);
+const homeOf = (locale: Locale, _user: User | null) => `/${locale}`;
 
 const WIDE = "17rem";
 const NARROW = "4.25rem";

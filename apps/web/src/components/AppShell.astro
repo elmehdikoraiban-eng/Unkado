@@ -1,7 +1,7 @@
 ---
 import type { AdminLink } from "@/components/AppSidebar";
 import { SidebarIsland, TopBarIsland } from "@/components/islands";
-import type { Locale, Me } from "@mamanona/shared";
+import type { DossierSummary, Locale, Me } from "@mamanona/shared";
 import { greetingFor } from "@/lib/greeting";
 import { GUIDES } from "@/lib/guides";
 
@@ -12,6 +12,8 @@ type Props = {
   current?: string;
   title?: string;
   adminNav?: AdminLink[];
+  /** Listes déjà chargées par la page : évite un second appel. */
+  lists?: DossierSummary[];
 };
 
 /**
@@ -19,10 +21,10 @@ type Props = {
  * L'en-tête et le pied de page du site sont masqués sur ces pages.
  * Page préparée à l'avance (accueil, quiz, guides) : rendue pour un visiteur, puis complétée dans le navigateur.
  */
-const { locale, me, active, current, title, adminNav } = Astro.props;
+const { locale, me, active, current, title, adminNav, lists: known } = Astro.props;
 const live = Astro.isPrerendered;
 const user = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl, admin: me.admin } : null;
-const lists = user ? await Astro.locals.api.myDossiers() : [];
+const lists = known ?? (user ? await Astro.locals.api.myDossiers() : []);
 const collapsed = !live && Astro.cookies.get("mn_side")?.value === "0";
 // La salutation prend la place du logo, en haut de la barre de gauche ; visiteur : « Bonsoir » sans prénom.
 const greeting = greetingFor(locale, user?.name ?? null);

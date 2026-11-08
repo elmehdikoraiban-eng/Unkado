@@ -5,36 +5,29 @@ import { MyLists } from "@/components/MyLists";
 import { Topics } from "@/components/Topics";
 import Base from "@/layouts/Base.astro";
 import { isLocale } from "@mamanona/shared";
-import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 
 const { lang } = Astro.params;
 if (!isLocale(lang)) return Astro.rewrite("/404");
+// Ancien lien « ?onglet=connexion » : la connexion a sa propre page.
+if (Astro.url.searchParams.get("onglet") === "connexion") return Astro.redirect(`/${lang}/connexion`, 301);
 const t = v2(lang);
-const tab = Astro.url.searchParams.get("onglet");
-const vue = Astro.url.searchParams.get("vue");
 const me = await Astro.locals.api.me();
-// Visiteur : inscription (ou connexion avec ?onglet=connexion) dans la même mise en page que l'accueil.
-const mode = tab === "connexion" ? "login" : "signup";
-const authTitle = mode === "login" ? t.authLogin : t.authSignup;
-const lists = me.signedIn && vue === "listes" ? await Astro.locals.api.myDossiers() : [];
-const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Casablanca" }).format(new Date()));
-const hello = hour >= 18 || hour < 5 ? t.helloEvening : t.helloDay;
+// Connecté : ses listes (les sujets pour démarrer s'il n'en a pas encore). Visiteur : l'inscription.
+const lists = me.signedIn ? await Astro.locals.api.myDossiers() : [];
 ---
 
 <Base lang={lang} title={t.meTitlePage} noindex>
   {me.signedIn ? (
-    <AppShell locale={lang} me={me} active="home">
-      <div class={`mx-auto max-w-4xl px-4 lg:px-8 ${vue === "listes" ? "pb-16 pt-4 lg:pt-2" : ""}`}>
-        <!-- La salutation visible est en haut de la barre de gauche ; ici, le titre pour les lecteurs d'écran. -->
-        <h1 class="sr-only">{fill(hello, { name: me.name.split(/\s+/)[0] })}</h1>
-        {vue !== "listes" && <Topics lang={lang} />}
-        {vue === "listes" && <MyLists lang={lang} lists={lists} />}
+    <AppShell locale={lang} me={me} active="home" title={t.meTitlePage} lists={lists}>
+      <div class="mx-auto max-w-4xl px-4 pb-16 pt-4 lg:px-8 lg:pt-2">
+        <h1 class="sr-only">{t.meTitlePage}</h1>
+        {lists.length > 0 ? <MyLists lang={lang} lists={lists} /> : <Topics lang={lang} />}
       </div>
     </AppShell>
   ) : (
-    <AppShell locale={lang} me={me} active="account" title={authTitle}>
-      <AuthPage client:load locale={lang} mode={mode} title={authTitle} next={`/${lang}/moi`} />
+    <AppShell locale={lang} me={me} active="account" title={t.authSignup}>
+      <AuthPage client:load locale={lang} mode="signup" title={t.authSignup} next={`/${lang}/moi`} />
     </AppShell>
   )}
 </Base>
