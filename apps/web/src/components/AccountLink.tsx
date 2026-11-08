@@ -94,7 +94,7 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
             </div>
           </div>
           <div className="my-1 border-t border-line" />
-          <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setMe({ signedIn: false }); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>
+          <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setMe({ signedIn: false }); setOpen(false); router.push(`/${locale}`); }}>
             <Icon name="logout" />{L.logout[locale]}
           </button>
         </div>
