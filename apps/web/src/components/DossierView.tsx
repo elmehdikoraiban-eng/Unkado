@@ -146,7 +146,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       return;
     }
     start(async () => {
-      const res = await claimAction({ code: view.code, itemId: item.id, note: note.trim() || undefined });
+      const res = await claimAction({ code: view.code, itemId: item.id });
       if (res.ok) setOpen({ id: item.id, step: "pay" });
       else {
         setOpen({ id: item.id, step: "detail" });
@@ -162,7 +162,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     start(async () => {
       try {
         const receipt = await compressImage(file);
-        const res = await receiptAction({ code: view.code, itemId: item.id, receipt });
+        const res = await receiptAction({ code: view.code, itemId: item.id, receipt, note: note.trim() || undefined });
         if (res.ok) setOpen({ id: item.id, step: "thanks" });
         else setError(t.errorGeneric);
       } catch {
@@ -174,6 +174,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
   function payAll() {
     setError(null);
+    setNote("");
     start(async () => {
       const res = await batchAction({ code: view.code });
       // Pas de rechargement ici : la page se recharge entièrement et fermerait la fenêtre.
@@ -189,7 +190,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     start(async () => {
       try {
         const receipt = await compressImage(file);
-        const res = await batchReceiptAction({ code: view.code, reference: batch.reference, receipt });
+        const res = await batchReceiptAction({ code: view.code, reference: batch.reference, receipt, note: note.trim() || undefined });
         if (res.ok) setBatch({ ...batch, step: "thanks" });
         else setError(t.errorGeneric);
       } catch {
@@ -373,7 +374,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         {cl?.note && <p className="mt-1.5 rounded-[var(--radius-small)] bg-sand px-2.5 py-1.5 text-sm italic text-ink-soft" dir="auto"><span className="line-clamp-3">« {cl.note} »</span></p>}
                         <div className="mt-auto pt-3">
                           {!cl && item.available && canClaim && (
-                            <button type="button" disabled={pending} onClick={() => openItem(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
+                            <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
                           {cl?.mine && cl.status === "reserved" && (
                             <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
@@ -473,11 +474,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   {current.claim ? null : current.available ? (
                     canClaim && (
                       <>
-                        <label className="mt-5 block text-sm font-semibold">
-                          {t.giftNote}
-                          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} dir="auto" placeholder={t.giftNoteHint} className={field} />
-                        </label>
-                        <p className="mt-3 text-sm text-muted">{t.reserveNote}</p>
+                        <p className="mt-5 text-sm text-muted">{t.reserveNote}</p>
                         <button type="button" disabled={pending} onClick={() => reserve(current)} className="btn btn-primary mt-3 w-full disabled:opacity-50">
                           {pending ? "…" : fill(t.giveFor, { price: formatMad(current.qty * current.unitPrice, locale) })}
                         </button>
@@ -538,10 +535,16 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     )}
                     {current.claim.expiresAt && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(current.claim.expiresAt) })}</p>}
                     {bankReady && (
-                      <label className="btn btn-primary mt-5 w-full cursor-pointer">
+                      <>
+                      <label className="mt-5 block text-sm font-semibold">
+                        {t.giftNote}
+                        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} dir="auto" placeholder={t.giftNoteHint} className={field} />
+                      </label>
+                      <label className="btn btn-primary mt-4 w-full cursor-pointer">
                         <Icon name="clip" className="me-1.5" />{pending ? t.payUploading : t.payUpload}
                         <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => upload(current, e.target.files?.[0])} />
                       </label>
+                      </>
                     )}
                   </>
                 )}
@@ -610,10 +613,16 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 )}
                 {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
                 {bankReady && toTransfer.length > 0 && (
-                  <label className="btn btn-primary mt-5 w-full cursor-pointer">
+                  <>
+                  <label className="mt-5 block text-sm font-semibold">
+                    {t.giftNote}
+                    <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} dir="auto" placeholder={t.giftNoteHint} className={field} />
+                  </label>
+                  <label className="btn btn-primary mt-4 w-full cursor-pointer">
                     <Icon name="clip" className="me-1.5" />{pending ? t.payUploading : t.payUpload}
                     <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => uploadAll(e.target.files?.[0])} />
                   </label>
+                  </>
                 )}
                 {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
               </div>

@@ -24,7 +24,7 @@ export class PaiementsService {
   ) {}
 
   /** « Moi je prends ça » : réserve l'article, retire le stock, et donne une référence de virement. */
-  async claim(code: string, itemId: string, userId: string, note?: string): Promise<ClaimResult> {
+  async claim(code: string, itemId: string, userId: string): Promise<ClaimResult> {
     await this.domain.releaseExpired();
     const d = (await this.sql<{ id: string; owner_id: string; shared: boolean }>`select id, owner_id, shared from mn_dossiers where code = ${code}`)[0];
     if (!d) return { ok: false, reason: "notfound" };
@@ -39,8 +39,8 @@ export class PaiementsService {
     if (!stock.length) return { ok: false, reason: "unavailable" };
     const hours = reservationHours(await this.domain.settings());
     try {
-      await this.sql`insert into mn_claims (item_id, user_id, status, reference, amount, qty, expires_at, gift_note)
-        values (${item.id}, ${userId}, 'reserved', ${newReference(code)}, ${item.price * item.qty}, ${item.qty}, now() + ${hours}::int * interval '1 hour', ${note || null})`;
+      await this.sql`insert into mn_claims (item_id, user_id, status, reference, amount, qty, expires_at)
+        values (${item.id}, ${userId}, 'reserved', ${newReference(code)}, ${item.price * item.qty}, ${item.qty}, now() + ${hours}::int * interval '1 hour')`;
       return { ok: true };
     } catch {
       // Quelqu'un a réservé le même article au même moment : on rend le stock.
@@ -50,8 +50,8 @@ export class PaiementsService {
   }
 
   /** La personne envoie la capture de son virement : l'article attend la confirmation de l'admin. */
-  async attachReceipt(itemId: string, userId: string, receipt: string): Promise<boolean> {
-    const rows = await this.sql`update mn_claims set receipt = ${receipt}, status = 'review', expires_at = null, admin_note = null
+  async attachReceipt(itemId: string, userId: string, receipt: string, note?: string): Promise<boolean> {
+    const rows = await this.sql`update mn_claims set receipt = ${receipt}, gift_note = ${note || null}, status = 'review', expires_at = null, admin_note = null
       where item_id = ${itemId} and user_id = ${userId} and status in ('reserved', 'review') returning id`;
     return rows.length > 0;
   }
@@ -77,12 +77,17 @@ export class PaiementsService {
   }
 
   /** Une seule capture pour le virement groupé : tous les articles du groupe passent en vérification. */
-  async attachBatchReceipt(code: string, reference: string, userId: string, receipt: string): Promise<boolean> {
+  async attachBatchReceipt(code: string, reference: string, userId: string, receipt: string, note?: string): Promise<boolean> {
     const rows = await this.sql`update mn_claims c set receipt = ${receipt}, status = 'review', expires_at = null, admin_note = null
       from mn_dossier_items i, mn_dossiers d
       where i.id = c.item_id and d.id = i.dossier_id and d.code = ${code}
         and c.batch_ref = ${reference} and c.user_id = ${userId} and c.status in ('reserved', 'review') returning c.id`;
-    return rows.length > 0;
+    if (!rows.length) return false;
+    // Le petit mot est gardé une seule fois, sur le premier article du virement, pour ne pas le répéter sur la liste.
+    const ids = rows.map((r) => (r as { id: string }).id);
+    await this.sql`update mn_claims set gift_note = null where id = any(${ids}::uuid[])`;
+    if (note) await this.sql`update mn_claims set gift_note = ${note} where id = (select id from mn_claims where id = any(${ids}::uuid[]) order by created_at, id limit 1)`;
+    return true;
   }
 
   /** Annule sa propre réservation tant qu'elle n'est pas payée. */

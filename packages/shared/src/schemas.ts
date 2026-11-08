@@ -95,10 +95,10 @@ export const DeliveryInput = z.object({
 
 // ——— Cadeaux et virements ———
 
-/** note : petit mot facultatif pour la maman, affiché sur la liste. */
-export const ClaimInput = z.object({ code: Code, itemId: Uuid, note: z.string().trim().max(200).optional() });
+export const ClaimInput = z.object({ code: Code, itemId: Uuid });
 /** La capture est réduite dans le navigateur en JPEG (environ 100 à 300 Ko). */
-export const ReceiptInput = z.object({ receipt: z.string().max(1_400_000).regex(IMAGE_DATA_RE) });
+/** note : petit mot facultatif écrit au moment du paiement, affiché sur la liste. */
+export const ReceiptInput = z.object({ receipt: z.string().max(1_400_000).regex(IMAGE_DATA_RE), note: z.string().trim().max(200).optional() });
 /** Virement groupé : tous les articles réservés (pas encore payés) par la personne dans ce dossier. */
 export const BatchInput = z.object({ code: Code });
 export const BatchReceiptInput = ReceiptInput.extend({ code: Code, reference: z.string().min(4).max(40) });

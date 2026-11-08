@@ -59,10 +59,10 @@ export const removeItemAction = ({ code, itemId }: { code: string; itemId: strin
 
 // ——— Cadeaux ———
 
-export const claimAction = (input: { code: string; itemId: string; note?: string }) => call("POST", "paiements/claims", input);
-export const receiptAction = ({ itemId, receipt }: { code: string; itemId: string; receipt: string }) => call("PUT", `paiements/claims/${enc(itemId)}/receipt`, { receipt });
+export const claimAction = (input: { code: string; itemId: string }) => call("POST", "paiements/claims", input);
+export const receiptAction = ({ itemId, receipt, note }: { code: string; itemId: string; receipt: string; note?: string }) => call("PUT", `paiements/claims/${enc(itemId)}/receipt`, { receipt, note });
 export const batchAction = (input: { code: string }) => call<{ reference: string }>("POST", "paiements/batch", input);
-export const batchReceiptAction = (input: { code: string; reference: string; receipt: string }) => call("PUT", "paiements/batch/receipt", input);
+export const batchReceiptAction = (input: { code: string; reference: string; receipt: string; note?: string }) => call("PUT", "paiements/batch/receipt", input);
 export const cancelClaimAction = ({ itemId }: { code: string; itemId: string }) => call("DELETE", `paiements/claims/${enc(itemId)}`);
 
 // ——— Admin ———

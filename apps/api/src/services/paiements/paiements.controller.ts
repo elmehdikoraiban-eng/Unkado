@@ -21,13 +21,13 @@ export class PaiementsController {
   @UseGuards(SignedIn)
   async claim(@CurrentUser() user: User, @Body(new Zod(ClaimInput)) v: z.infer<typeof ClaimInput>, @Req() req: Request): Promise<Result> {
     if ((await this.domain.accessState(req, v.code, user.id)) !== "open") return { ok: false, reason: "locked" };
-    return this.paiements.claim(v.code, v.itemId, user.id, v.note);
+    return this.paiements.claim(v.code, v.itemId, user.id);
   }
 
   @Put("claims/:itemId/receipt")
   @UseGuards(SignedIn)
   async receipt(@Param("itemId", Id) itemId: string, @CurrentUser() user: User, @Body(new Zod(ReceiptInput)) v: z.infer<typeof ReceiptInput>): Promise<Result> {
-    return (await this.paiements.attachReceipt(itemId, user.id, v.receipt)) ? { ok: true } : { ok: false, reason: "error" };
+    return (await this.paiements.attachReceipt(itemId, user.id, v.receipt, v.note)) ? { ok: true } : { ok: false, reason: "error" };
   }
 
   @Post("batch")
@@ -40,7 +40,7 @@ export class PaiementsController {
   @Put("batch/receipt")
   @UseGuards(SignedIn)
   async batchReceipt(@CurrentUser() user: User, @Body(new Zod(BatchReceiptInput)) v: z.infer<typeof BatchReceiptInput>): Promise<Result> {
-    return (await this.paiements.attachBatchReceipt(v.code, v.reference, user.id, v.receipt)) ? { ok: true } : { ok: false, reason: "error" };
+    return (await this.paiements.attachBatchReceipt(v.code, v.reference, user.id, v.receipt, v.note)) ? { ok: true } : { ok: false, reason: "error" };
   }
 
   @Delete("claims/:itemId")
