@@ -61,6 +61,8 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const go = () => setIndex((i) => Math.min(i + 1, steps.length - 1));
   const productsKey = JSON.stringify([topics, answers]);
+  // À chaque étape, on remonte en haut : sinon la nouvelle question s'ouvre à moitié cachée sous la barre.
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [index]);
   useEffect(() => {
     if (step.kind !== "products") return;
     let alive = true;
@@ -182,19 +184,20 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
           <fieldset>
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.topicsTitle}</legend>
             <p className="mt-2 text-ink-soft">{t.topicsHelp}</p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {/* 3 par ligne, carte verticale : les 12 sujets tiennent dans l'écran. */}
+            <div className="mt-5 grid grid-cols-3 gap-2">
               {CATEGORIES.map((c) => {
                 const on = topics.includes(c.id);
                 return (
-                  <button key={c.id} type="button" aria-pressed={on} className={choice(on)} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
+                  <button key={c.id} type="button" aria-pressed={on} className={`${choice(on)} !flex-col !gap-1 !px-2 !py-2.5 text-center`} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`/illus/${c.id}.webp`} alt="" width={44} height={44} className="size-11 shrink-0" />
-                    <span className="font-semibold">{c.name[locale]}</span>
+                    <span className="text-sm font-semibold leading-tight">{c.name[locale]}</span>
                   </button>
                 );
               })}
             </div>
-            <button type="button" disabled={topics.length === 0} onClick={go} className="btn btn-primary mt-8 w-full disabled:opacity-50">{t.next}</button>
+            <button type="button" disabled={topics.length === 0} onClick={go} className="btn btn-primary mt-6 w-full disabled:opacity-50">{t.next}</button>
           </fieldset>
         )}
 
