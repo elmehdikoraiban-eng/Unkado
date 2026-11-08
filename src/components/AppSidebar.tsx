@@ -179,6 +179,13 @@ function Panel({ locale, user, lists, active, current, greeting, guides, collaps
           <span className="flex size-7 items-center justify-center rounded-full bg-brand text-white"><Icon name="plus" className="size-4" /></span>
           {!collapsed && L.newList[locale]}
         </Link>
+        {/* Seulement pour le compte admin. */}
+        {user?.admin && (
+          <Link href="/fr/admin" title={collapsed ? "Admin" : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition hover:bg-sand/70 ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
+            <span className="flex size-7 items-center justify-center rounded-full bg-sand text-ink"><UiIcon name="settings" className="size-4" /></span>
+            {!collapsed && "Admin"}
+          </Link>
+        )}
       </nav>
 
       <div className={`mt-5 min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "px-3" : "px-2.5"}`}>
@@ -386,7 +393,7 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
-          {user.admin && <Link role="menuitem" href="/fr/admin" className={item}><Icon name="home" className="size-[1.1rem] text-muted" />Admin</Link>}
+          {user.admin && <Link role="menuitem" href="/fr/admin" className={item}><UiIcon name="settings" className="size-[1.1rem] text-muted" />Admin</Link>}
           <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>
             <Icon name="logout" className="size-[1.1rem] text-muted rtl:-scale-x-100" />{L.logout[locale]}
