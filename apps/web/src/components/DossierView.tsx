@@ -13,6 +13,7 @@ import { formatMad, type Locale } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import type { DossierView as View, ViewItem } from "@mamanona/shared";
+import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 
 type Bank = { holder: string; name: string; rib: string };
 type T = ReturnType<typeof v2>;
@@ -69,6 +70,30 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const [shareUrl, setShareUrl] = useState("");
   const [password, setPassword] = useState(accessCode ?? null);
   const [avatarSet, setAvatarSet] = useState(false);
+  // Cadeaux payés depuis la dernière visite sur cet appareil : leur tampon « Payé » se pose avec une petite animation.
+  const [freshPaid, setFreshPaid] = useState<Set<string>>(new Set());
+  const paidKey = view.items.filter((i) => i.claim?.status === "paid").map((i) => i.id).join(",");
+  useEffect(() => {
+    const key = `mn_seen_paid_${view.code}`;
+    const paid = paidKey ? paidKey.split(",") : [];
+    try {
+      const raw = localStorage.getItem(key);
+      // Première visite : on ne fait rien bouger, on retient seulement ce qui est déjà payé.
+      if (raw !== null) {
+        const seen = new Set(raw ? raw.split(",") : []);
+        setFreshPaid(new Set(paid.filter((id) => !seen.has(id))));
+      }
+      localStorage.setItem(key, paid.join(","));
+    } catch { /* stockage bloqué : pas d'animation */ }
+  }, [view.code, paidKey]);
+  // Confettis : liste qui vient d'être créée, ou cadeau payé depuis la dernière visite.
+  useEffect(() => {
+    let fresh = freshPaid.size > 0;
+    try {
+      if (sessionStorage.getItem(NEW_LIST_KEY) === view.code) { sessionStorage.removeItem(NEW_LIST_KEY); fresh = true; }
+    } catch { /* stockage bloqué */ }
+    if (fresh) confetti();
+  }, [view.code, freshPaid]);
 
   useEffect(() => setShareUrl(`${window.location.origin}/${locale}/d/${view.code}`), [locale, view.code]);
   useEffect(() => {
@@ -170,7 +195,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <div className="min-w-[10rem] flex-1">
           <p className="text-sm font-semibold">{fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-sm bg-pistache transition-all" style={{ width: `${pct}%` }} />
+            <div className="anim-fill h-full rounded-sm bg-pistache" style={{ width: `${pct}%` }} />
           </div>
         </div>
         {view.shared && view.members.length > 0 && (
@@ -272,13 +297,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && (
-                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? "bg-brand text-white" : cl.mine ? "bg-blush text-white" : "bg-sun-soft text-sun"}`}>
+                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? `bg-brand text-white ${freshPaid.has(item.id) ? "anim-stamp" : ""}` : cl.mine ? "bg-blush text-white" : "bg-sun-soft text-sun"}`}>
                             {cl.status === "paid" ? t.badgePaid : cl.mine ? t.badgeMine : t.badgeReserved}
                           </span>
                         )}
                         {bought && cl && (
                           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center">
-                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} seed={cl.byId} star={cl.byId === view.owner.id} starLabel={t.ownerStar} className="size-20 text-xl shadow-md sm:size-24" />
+                            <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} seed={cl.byId} star={cl.byId === view.owner.id} starLabel={t.ownerStar} className={`size-20 text-xl shadow-md sm:size-24 ${freshPaid.has(item.id) ? "anim-hop" : ""}`} />
                           </span>
                         )}
                         {soldOut && <span className="absolute start-2 top-2 whitespace-nowrap rounded-full bg-surface/90 px-2 py-1 text-[0.7rem] font-bold text-muted sm:px-2.5 sm:text-xs">⏳ {t.soon}</span>}

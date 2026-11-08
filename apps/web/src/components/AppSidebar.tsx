@@ -147,7 +147,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
 function Greeting({ text }: { text: string }) {
   return (
     <span className="flex items-center gap-2 truncate text-lg font-semibold text-ink">
-      <span aria-hidden="true" className="text-lilac">♥</span>
+      <span aria-hidden="true" className="anim-beat text-lilac">♥</span>
       <span className="truncate">{text}</span>
     </span>
   );

@@ -102,3 +102,50 @@ details[open] .faq-plus { transform: rotate(45deg); }
 .marquee { animation: marquee 45s linear infinite; }
 .marquee:hover { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
+
+/* Animations « mobile de berceau » : peu de mouvement, courtes (0,16 s à 0,42 s), seulement transform et opacity.
+   Tout est coupé si le téléphone demande moins d'animations (bloc à la fin). */
+:root { --ease-out: cubic-bezier(.2,.8,.2,1); --ease-pop: cubic-bezier(.34,1.56,.64,1); }
+/* 1. Accueil : les sujets montent l'un après l'autre ; au survol, l'icône se balance comme un jouet suspendu. */
+@keyframes mn-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.anim-rise { animation: mn-rise .42s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes mn-sway { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 60% { transform: rotate(4deg); } 85% { transform: rotate(-1.5deg); } }
+.anim-sway { transform-origin: 50% 10%; }
+.group:hover .anim-sway, .group:focus-visible .anim-sway { animation: mn-sway 1.2s ease-in-out; }
+/* 5. L'icône Sommeil respire très lentement, comme un bébé qui dort. */
+@keyframes mn-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+.anim-breathe { animation: mn-breathe 4.5s ease-in-out infinite; transform-origin: 50% 80%; }
+/* 2. Quiz : la nouvelle question glisse depuis le côté de lecture ; le choix s'enfonce un peu au toucher. */
+@keyframes mn-slide { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes mn-slide-rtl { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.anim-slide { animation: mn-slide .42s var(--ease-out); }
+[dir="rtl"] .anim-slide { animation-name: mn-slide-rtl; }
+.anim-press { transition: transform .16s var(--ease-out), border-color .16s, background-color .16s; }
+.anim-press:active { transform: scale(.97); }
+@keyframes mn-pop { 0% { transform: scale(1); } 40% { transform: scale(.95); } 100% { transform: scale(1); } }
+.anim-pop { animation: mn-pop .26s var(--ease-pop); }
+/* 3. Liste : la barre se remplit, et le tampon « Payé » se pose la première fois qu'on le voit. */
+@keyframes mn-fill { from { transform: scaleX(0); } }
+.anim-fill { transform-origin: left; animation: mn-fill .7s var(--ease-out) .1s backwards; transition: width .7s var(--ease-out); }
+[dir="rtl"] .anim-fill { transform-origin: right; }
+@keyframes mn-stamp { from { opacity: 0; transform: scale(1.5) rotate(-8deg); } to { opacity: 1; transform: none; } }
+.anim-stamp { animation: mn-stamp .32s var(--ease-pop) .3s backwards; }
+@keyframes mn-hop { 0%,100% { transform: none; } 40% { transform: translateY(-6px); } }
+.anim-hop { animation: mn-hop .5s var(--ease-out) .45s; }
+/* 4. Chargement : une lueur lente passe sur les blocs gris. */
+@keyframes mn-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.skel-shimmer { background: linear-gradient(90deg, var(--color-sand) 0%, var(--color-surface) 50%, var(--color-sand) 100%); background-size: 200% 100%; animation: mn-shimmer 1.4s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .skel-shimmer { animation: none !important; }
+  .confetti-layer { display: none; }
+  .anim-press:active { transform: none; }
+}
+
+/* Cœur du logo : bat une fois à l'ouverture de la page. */
+@keyframes mn-beat { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.25); } 40% { transform: scale(.95); } 60% { transform: scale(1.12); } }
+.anim-beat { display: inline-block; transform-origin: 50% 60%; animation: mn-beat .9s var(--ease-out) .25s; }
+/* Confettis aux quatre couleurs (voir lib/confetti.ts). */
+.confetti-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.confetti-piece { position: absolute; top: -12px; left: var(--x); width: 8px; height: 12px; border-radius: 2px; animation: mn-confetti var(--d) cubic-bezier(.2,.6,.4,1) var(--delay) forwards; }
+@keyframes mn-confetti { to { transform: translate(var(--dx), 105vh) rotate(var(--r)); opacity: .9; } }
