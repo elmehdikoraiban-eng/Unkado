@@ -150,11 +150,13 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{parent ? t.modeTitleParent : t.modeTitleRelative}</legend>
             <div className="mt-6 grid gap-3">
               <button type="button" aria-pressed={shared === false} className={choice(shared === false)} onClick={() => { setShared(false); go(); }}>
-                <span aria-hidden="true" className="text-2xl">🔒</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/quiz/mode-private.webp" alt="" width={48} height={48} className="size-12 shrink-0" />
                 <span><span className="block font-semibold">{t.modePrivate}</span><span className="block text-sm text-muted">{parent ? t.modePrivateHint : t.modePrivateHintRelative}</span></span>
               </button>
               <button type="button" aria-pressed={shared === true} className={choice(shared === true)} onClick={() => { setShared(true); go(); }}>
-                <span aria-hidden="true" className="text-2xl">👨‍👩‍👧</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/quiz/mode-family.webp" alt="" width={48} height={48} className="size-12 shrink-0" />
                 <span><span className="block font-semibold">{t.modeFamily}</span><span className="block text-sm text-muted">{parent ? t.modeFamilyHint : t.modeFamilyHintRelative}</span></span>
               </button>
             </div>
@@ -219,7 +221,9 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
                     if (q.id === "babies" && answers.babies !== o.value) delete next.sex;
                     setAnswers(next); go();
                   }}>
-                    <span aria-hidden="true" className="text-2xl">{o.emoji}</span>
+                    {/* Icône 3D dans le style des avatars : /quiz/<question>-<réponse>.webp */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/quiz/${q.id}-${o.value}.webp`} alt="" width={48} height={48} className="size-12 shrink-0" />
                     <span><span className="block font-semibold">{o.label[locale]}</span>{o.hint && <span className="block text-sm text-muted">{o.hint[locale]}</span>}</span>
                   </button>
                 ))}
