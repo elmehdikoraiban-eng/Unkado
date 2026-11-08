@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, HttpCode, Inject, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
-import { ClaimInput, ReceiptInput, RejectInput, Uuid, type Result, type User } from "@mamanona/shared";
+import { BatchInput, BatchReceiptInput, ClaimInput, ReceiptInput, RejectInput, Uuid, type Result, type User } from "@mamanona/shared";
 import type { z } from "zod";
 import { Domain } from "../../common/domain";
 import { AdminOnly, CurrentUser, SignedIn } from "../../common/guards";
@@ -30,6 +30,19 @@ export class PaiementsController {
     return (await this.paiements.attachReceipt(itemId, user.id, v.receipt)) ? { ok: true } : { ok: false, reason: "error" };
   }
 
+  @Post("batch")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async batch(@CurrentUser() user: User, @Body(new Zod(BatchInput)) v: z.infer<typeof BatchInput>): Promise<Result<{ reference: string }>> {
+    return this.paiements.batch(v.code, user.id);
+  }
+
+  @Put("batch/receipt")
+  @UseGuards(SignedIn)
+  async batchReceipt(@CurrentUser() user: User, @Body(new Zod(BatchReceiptInput)) v: z.infer<typeof BatchReceiptInput>): Promise<Result> {
+    return (await this.paiements.attachBatchReceipt(v.code, v.reference, user.id, v.receipt)) ? { ok: true } : { ok: false, reason: "error" };
+  }
+
   @Delete("claims/:itemId")
   @UseGuards(SignedIn)
   async cancel(@Param("itemId", Id) itemId: string, @CurrentUser() user: User): Promise<Result> {
@@ -52,6 +65,22 @@ export class PaiementsController {
   @UseGuards(AdminOnly)
   async reject(@Param("claimId", Id) id: string, @Body(new Zod(RejectInput)) v: z.infer<typeof RejectInput>): Promise<Result> {
     await this.paiements.reject(id, v.note);
+    return { ok: true };
+  }
+
+  @Post("admin/batch/:reference/confirm")
+  @HttpCode(200)
+  @UseGuards(AdminOnly)
+  async confirmBatch(@Param("reference") reference: string): Promise<Result> {
+    await this.paiements.confirmBatch(reference);
+    return { ok: true };
+  }
+
+  @Post("admin/batch/:reference/reject")
+  @HttpCode(200)
+  @UseGuards(AdminOnly)
+  async rejectBatch(@Param("reference") reference: string, @Body(new Zod(RejectInput)) v: z.infer<typeof RejectInput>): Promise<Result> {
+    await this.paiements.rejectBatch(reference, v.note);
     return { ok: true };
   }
 

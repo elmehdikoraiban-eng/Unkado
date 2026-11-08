@@ -21,7 +21,7 @@ import { avatarUrl } from "../../common/session";
 type ItemRow = {
   id: string; product_id: string; qty: number; category: CategoryId; emoji: string; name: Text; why: Partial<Text>;
   image_url: string | null; price: number; stock: number | null; active: boolean;
-  claim_status: ClaimStatus | null; claim_user: string | null; reference: string | null; amount: number | null;
+  claim_status: ClaimStatus | null; claim_user: string | null; reference: string | null; batch_ref: string | null; amount: number | null;
   has_receipt: boolean | null; expires_at: string | null; admin_note: string | null; by_name: string | null; by_role: string | null; by_avatar_v: string | null;
 };
 
@@ -96,7 +96,7 @@ export class DossiersService {
     if (isOwner) await this.refillIfEmpty(d);
 
     const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, i.qty, p.category, p.emoji, p.name, p.why, p.image_url, p.price, p.stock, p.active,
-        c.status as claim_status, c.user_id as claim_user, c.reference, c.amount, (c.receipt is not null) as has_receipt,
+        c.status as claim_status, c.user_id as claim_user, c.reference, c.batch_ref, c.amount, (c.receipt is not null) as has_receipt,
         c.expires_at, c.admin_note, cu.name as by_name, cu.role as by_role, cu.avatar_v as by_avatar_v
       from mn_dossier_items i
       join mn_products p on p.id = i.product_id
@@ -240,6 +240,7 @@ function toItem(r: ItemRow, viewerId: string | null): ViewItem {
           ...(mine
             ? {
                 reference: r.reference ?? undefined,
+                batchRef: r.batch_ref,
                 amount: r.amount ?? undefined,
                 hasReceipt: !!r.has_receipt,
                 expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,

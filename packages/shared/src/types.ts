@@ -55,6 +55,8 @@ export type ViewItem = {
     byId: string | null;
     mine: boolean;
     reference?: string;
+    /** Référence du virement groupé, quand l'article est payé avec d'autres en un seul virement. */
+    batchRef?: string | null;
     amount?: number;
     hasReceipt?: boolean;
     expiresAt?: string | null;
@@ -84,7 +86,7 @@ export type DossierPage = { state: "open"; dossier: DossierView } | { state: "lo
 export type DossierSummary = { code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[]; createdAt: string; status: DossierStatus; pinned: boolean };
 
 export type AdminClaim = {
-  id: string; status: ClaimStatus; reference: string; amount: number; qty: number; receipt: string | null; admin_note: string | null;
+  id: string; status: ClaimStatus; reference: string; batch_ref: string | null; amount: number; qty: number; receipt: string | null; admin_note: string | null;
   created_at: string; expires_at: string | null; payer: string; payer_role: string; payer_phone: string | null;
   product: Text; code: string; baby_name: string;
 };

@@ -56,6 +56,35 @@ export class PaiementsService {
     return rows.length > 0;
   }
 
+  /**
+   * « Tout payer en un virement » : regroupe les articles réservés par la personne dans ce dossier
+   * sous une seule référence, celle à écrire dans le motif du virement.
+   */
+  async batch(code: string, userId: string): Promise<{ ok: true; reference: string } | { ok: false; reason: "notfound" }> {
+    await this.domain.releaseExpired();
+    const rows = await this.sql<{ id: string; batch_ref: string | null }>`select c.id, c.batch_ref from mn_claims c
+      join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
+      where d.code = ${code} and c.user_id = ${userId} and c.status = 'reserved'`;
+    if (!rows.length) return { ok: false, reason: "notfound" };
+    // Même groupe qu'avant (au plus un article retiré, annulé ou expiré) : on garde la référence.
+    // Un article ajouté depuis donne un nouveau total, donc une nouvelle référence.
+    const refs = new Set(rows.map((r) => r.batch_ref));
+    const kept = refs.size === 1 ? rows[0].batch_ref : null;
+    if (kept) return { ok: true, reference: kept };
+    const reference = newReference(code);
+    await this.sql`update mn_claims set batch_ref = ${reference} where id = any(${rows.map((r) => r.id)}::uuid[])`;
+    return { ok: true, reference };
+  }
+
+  /** Une seule capture pour le virement groupé : tous les articles du groupe passent en vérification. */
+  async attachBatchReceipt(code: string, reference: string, userId: string, receipt: string): Promise<boolean> {
+    const rows = await this.sql`update mn_claims c set receipt = ${receipt}, status = 'review', expires_at = null, admin_note = null
+      from mn_dossier_items i, mn_dossiers d
+      where i.id = c.item_id and d.id = i.dossier_id and d.code = ${code}
+        and c.batch_ref = ${reference} and c.user_id = ${userId} and c.status in ('reserved', 'review') returning c.id`;
+    return rows.length > 0;
+  }
+
   /** Annule sa propre réservation tant qu'elle n'est pas payée. */
   async cancel(itemId: string, userId: string): Promise<boolean> {
     const rows = await this.sql<{ product_id: string; qty: number }>`delete from mn_claims c using mn_dossier_items i
@@ -76,6 +105,17 @@ export class PaiementsService {
     const hours = reservationHours(await this.domain.settings());
     await this.sql`update mn_claims set status = 'reserved', receipt = null, admin_note = ${note || null},
       expires_at = now() + ${hours}::int * interval '1 hour' where id = ${claimId} and status <> 'paid'`;
+  }
+
+  /** Virement groupé : confirme ou refuse d'un coup tous les articles qui partagent sa référence. */
+  async confirmBatch(reference: string) {
+    await this.sql`update mn_claims set status = 'paid', paid_at = now(), expires_at = null where batch_ref = ${reference} and status <> 'paid'`;
+  }
+
+  async rejectBatch(reference: string, note: string) {
+    const hours = reservationHours(await this.domain.settings());
+    await this.sql`update mn_claims set status = 'reserved', receipt = null, admin_note = ${note || null},
+      expires_at = now() + ${hours}::int * interval '1 hour' where batch_ref = ${reference} and status <> 'paid'`;
   }
 
   async release(claimId: string) {

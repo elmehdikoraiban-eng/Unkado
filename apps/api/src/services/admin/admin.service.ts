@@ -24,12 +24,12 @@ export class AdminService {
   /** Virements à vérifier, réservations en cours et paiements des 7 derniers jours. */
   async claims(): Promise<AdminClaim[]> {
     await this.domain.releaseExpired();
-    return this.sql<AdminClaim>`select c.id, c.status, c.reference, c.amount, c.qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
+    return this.sql<AdminClaim>`select c.id, c.status, c.reference, c.batch_ref, c.amount, c.qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name
       from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
       where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
-      order by (c.status = 'review') desc, c.created_at desc limit 300`;
+      order by (c.status = 'review') desc, c.batch_ref nulls last, c.created_at desc limit 300`;
   }
 
   dossiers(): Promise<AdminDossier[]> {
