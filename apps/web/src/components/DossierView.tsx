@@ -272,7 +272,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && (
-                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? "bg-brand text-white" : cl.mine ? "bg-blush text-ink" : "bg-sun-soft text-sun"}`}>
+                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? "bg-brand text-white" : cl.mine ? "bg-blush text-white" : "bg-sun-soft text-sun"}`}>
                             {cl.status === "paid" ? t.badgePaid : cl.mine ? t.badgeMine : t.badgeReserved}
                           </span>
                         )}
@@ -296,7 +296,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                             <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
                           {cl?.mine && cl.status !== "paid" && (
-                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-blush px-3 py-2 text-sm font-bold text-ink">{t.toPayGo}</button>
+                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-blush px-3 py-2 text-sm font-bold text-white">{t.toPayGo}</button>
                           )}
                         </div>
                       </div>
@@ -320,7 +320,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <p className="text-sm font-semibold">{fill(toPay.length > 1 ? t.toPayMany : t.toPay, { n: toPay.length })}</p>
-            <button type="button" onClick={() => openItem(toPay[0])} className="rounded-[var(--radius-control)] bg-blush px-6 py-2.5 font-bold text-ink">{t.toPayGo}</button>
+            <button type="button" onClick={() => openItem(toPay[0])} className="rounded-[var(--radius-control)] bg-blush px-6 py-2.5 font-bold text-white">{t.toPayGo}</button>
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (

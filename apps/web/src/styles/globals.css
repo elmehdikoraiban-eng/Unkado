@@ -8,39 +8,44 @@
 @font-face { font-family: "Almarai"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/almarai-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: "Almarai"; font-style: normal; font-weight: 800; font-display: swap; src: url("/fonts/almarai-800.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 
-/* Charte « Jardin joyeux » : fond crème clair, vert feuille, mandarine, tournesol et bleu ciel. */
+/* Charte « Vif » : fond gris très clair et quatre couleurs vives, pour fille comme pour garçon : bleu (boutons), rose, jaune, vert. */
 @theme {
-  --color-ink: #2b3a2c;
-  --color-ink-soft: #4a5a4a;
-  --color-muted: #7c8a7b;
-  --color-line: #e9ecdc;
-  --color-line-strong: #d6dcc2;
-  --color-canvas: #fafbf4;
+  --color-ink: #1f2430;
+  --color-ink-soft: #474b55;
+  --color-muted: #6f737b;
+  --color-line: #e3e4e7;
+  --color-line-strong: #d1d3d7;
+  --color-canvas: #f6f7f9;
   --color-surface: #ffffff;
-  --color-sand: #f2f4e6;
-  --color-blush: #ffa53c;
-  --color-blush-soft: #fff0dc;
-  --color-brand: #2e9e5b;
-  --color-brand-strong: #237d47;
-  --color-brand-soft: #e2f4e8;
-  --color-sage: #2e9e5b;
-  --color-sage-soft: #e2f4e8;
+  --color-sand: #ebecef;
+  --color-blush: #2f7bf5;
+  --color-blush-soft: #deeafd;
+  --color-brand: #179c60;
+  --color-brand-strong: #127d4d;
+  --color-brand-soft: #e2f5ed;
+  --color-sage: #179c60;
+  --color-sage-soft: #e2f5ed;
   --color-sun: #8a5a00;
-  --color-sun-soft: #fbf1dc;
-  --color-lilac: #3b8fd9;
-  --color-lilac-soft: #e3f0fb;
-  --color-pistache: #ffa53c;
+  --color-sun-soft: #fff4d6;
+  --color-lilac: #f2477e;
+  --color-lilac-soft: #fde5ed;
+  --color-pistache: #286fe6;
   --color-taupe: #7a706c;
-  --color-footer: #eef1e2;
+  --color-footer: #e9eaed;
   /* Couleurs par rôle : on n'écrit plus de code couleur directement dans les pages. */
   --color-danger: #a63d2f;
   --color-danger-soft: #fbf1ee;
   --color-danger-line: #e8c4bd;
   --color-whatsapp: #1f8f4e;
   --color-star: #ffc21a;
-  --color-star-soft: #fff5d1;
+  --color-star-soft: #fff4d6;
   --color-star-ink: #8a6a12;
-  --color-on-pistache: #2b2a1c;
+  --color-on-pistache: #ffffff;
+  /* Les quatre couleurs du logo. */
+  --color-logo-blue: #2f7bf5;
+  --color-logo-pink: #f2477e;
+  --color-logo-yellow: #f5b400;
+  --color-logo-green: #22b573;
   /* Trois arrondis seulement : 8 (petits éléments), 12 (champs et boutons), 16 (cartes). Le rond complet reste pour les avatars et les pastilles. */
   --radius-small: 8px;
   --radius-card: 16px;

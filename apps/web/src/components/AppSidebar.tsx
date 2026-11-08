@@ -139,7 +139,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
 function Greeting({ text }: { text: string }) {
   return (
     <span className="flex items-center gap-2 truncate text-lg font-semibold text-ink">
-      <span aria-hidden="true" className="text-blush">♥</span>
+      <span aria-hidden="true" className="text-lilac">♥</span>
       <span className="truncate">{text}</span>
     </span>
   );
@@ -218,7 +218,7 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
                 <UiIcon name={a.icon} className={`size-[1.15rem] shrink-0 ${a.on ? "text-ink" : "text-muted"}`} />
                 {!collapsed && <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${a.on ? "font-semibold text-ink" : "text-ink-soft"}`}>{a.label}</span>}
                 {!!a.count && (
-                  <span className={`inline-flex min-w-5 items-center justify-center rounded-full bg-blush px-1.5 text-[0.7rem] font-bold leading-5 text-ink ${collapsed ? "absolute -end-1 -top-1" : ""}`}>{a.count}</span>
+                  <span className={`inline-flex min-w-5 items-center justify-center rounded-full bg-blush px-1.5 text-[0.7rem] font-bold leading-5 text-white ${collapsed ? "absolute -end-1 -top-1" : ""}`}>{a.count}</span>
                 )}
               </Link>
             ))}
