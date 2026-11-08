@@ -40,6 +40,13 @@ const legacy = [
 web.routes = [security, ...legacy, ...api, ...web.routes];
 await writeFile(`${OUT}/config.json`, JSON.stringify(web, null, 2));
 
+// Toutes les fonctions à Francfort, à côté de la base Neon (eu-central-1) : chaque requête à la base reste locale.
+const REGIONS = ["fra1"];
+for (const dir of [`${OUT}/functions/_render.func`, ...(await readdir(`${OUT}/functions/api`)).map((f) => `${OUT}/functions/api/${f}`)]) {
+  const file = `${dir}/.vc-config.json`;
+  await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, "utf8")), regions: REGIONS }, null, 2));
+}
+
 // Tables à jour avant la mise en ligne (rien à faire si elles le sont déjà).
 // Seulement pour la production : un aperçu de branche ne touche jamais au schéma de la base.
 const prod = !process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production";
