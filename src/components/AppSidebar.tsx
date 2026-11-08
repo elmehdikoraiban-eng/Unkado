@@ -60,7 +60,7 @@ function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS
   );
 }
 
-type User = { id: string; name: string; role: string; avatarUrl: string | null };
+type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean };
 type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[] };
 type GuideLink = { slug: string; title: string };
 
@@ -386,6 +386,7 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
+          {user.admin && <Link role="menuitem" href="/fr/admin" className={item}><Icon name="home" className="size-[1.1rem] text-muted" />Admin</Link>}
           <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>
             <Icon name="logout" className="size-[1.1rem] text-muted rtl:-scale-x-100" />{L.logout[locale]}

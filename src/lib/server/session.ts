@@ -9,7 +9,6 @@ import { db } from "@/lib/server/db";
  */
 export const SESSION_COOKIE = "mn_s";
 export const SIGNED_IN_COOKIE = "mn_in";
-const ADMIN_COOKIE = "mn_admin";
 const TWO_YEARS = 60 * 60 * 24 * 365 * 2;
 
 export type User = { id: string; name: string; role: string; email: string | null; phone: string | null; hasPassword: boolean; avatarUrl: string | null };
@@ -168,47 +167,13 @@ export async function signOut() {
   (await cookies()).delete(SIGNED_IN_COOKIE);
 }
 
-// ——— Admin : un seul mot de passe, réglé dans Vercel (ADMIN_PASSWORD) ———
+// ——— Admin : réservé aux comptes listés ici (connexion normale par e-mail et mot de passe) ———
 
-function adminSignature(password: string): string {
-  return createHmac("sha256", password).update("mamanona-admin-v1").digest("hex");
-}
-
-/** Espaces ou retour à la ligne collés par erreur dans Vercel : on les ignore. */
-function adminPassword(): string {
-  return (process.env.ADMIN_PASSWORD ?? "").trim();
-}
-
-export function adminConfigured(): boolean {
-  return !!adminPassword();
-}
+const ADMIN_EMAILS = ["elmehdikoraiban@gmail.com"];
 
 export async function isAdmin(): Promise<boolean> {
-  const password = adminPassword();
-  if (!password) return false;
-  const value = (await cookies()).get(ADMIN_COOKIE)?.value ?? "";
-  const expected = adminSignature(password);
-  return value.length === expected.length && timingSafeEqual(Buffer.from(value), Buffer.from(expected));
-}
-
-export async function adminSignIn(attempt: string): Promise<boolean> {
-  const password = adminPassword();
-  if (!password) return false;
-  const a = createHash("sha256").update(attempt).digest();
-  const b = createHash("sha256").update(password).digest();
-  if (!timingSafeEqual(a, b)) return false;
-  (await cookies()).set(ADMIN_COOKIE, adminSignature(password), {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
-  return true;
-}
-
-export async function adminSignOut() {
-  (await cookies()).delete(ADMIN_COOKIE);
+  const user = await currentUser().catch(() => null);
+  return !!user?.email && user.hasPassword && ADMIN_EMAILS.includes(user.email.trim().toLowerCase());
 }
 
 export async function setAvatar(userId: string, data: string | null) {

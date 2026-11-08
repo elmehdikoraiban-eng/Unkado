@@ -17,7 +17,7 @@ import {
   setProductPhoto,
   SETTING_KEYS,
 } from "@/lib/server/dossiers";
-import { adminSignIn, adminSignOut, isAdmin } from "@/lib/server/session";
+import { isAdmin } from "@/lib/server/session";
 
 const ADMIN = "/fr/admin";
 
@@ -26,16 +26,6 @@ async function guard() {
 }
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
-
-export async function loginAction(fd: FormData) {
-  const ok = await adminSignIn(str(fd, "password"));
-  redirect(ok ? ADMIN : `${ADMIN}?erreur=1`);
-}
-
-export async function logoutAction() {
-  await adminSignOut();
-  redirect(ADMIN);
-}
 
 export async function confirmClaimAction(fd: FormData) {
   await guard();

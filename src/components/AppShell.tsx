@@ -5,6 +5,7 @@ import { dossiersOf } from "@/lib/server/dossiers";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { GUIDES } from "@/lib/guides";
+import { isAdmin } from "@/lib/server/session";
 
 type ShellUser = { id: string; name: string; role: string; avatarUrl: string | null };
 
@@ -12,7 +13,9 @@ type ShellUser = { id: string; name: string; role: string; avatarUrl: string | n
  * Pages de l'espace (et l'accueil pour les visiteurs, avec user = null) : une barre fixe à gauche (comme Claude) avec les listes,
  * et le compte en bas. L'en-tête et le pied de page du site sont masqués sur ces pages.
  */
-export async function AppShell({ locale, user, active, current, topLeft, title, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; title?: string; children: React.ReactNode }) {
+export async function AppShell({ locale, user: shellUser, active, current, topLeft, title, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new"; current?: string; topLeft?: React.ReactNode; title?: string; children: React.ReactNode }) {
+  // Le compte admin voit un lien « Admin » dans le menu du compte.
+  const user = shellUser ? { ...shellUser, admin: await isAdmin().catch(() => false) } : null;
   const lists = user ? await dossiersOf(user.id).catch(() => []) : [];
   const collapsed = (await cookies()).get("mn_side")?.value === "0";
   // La salutation prend la place du logo, en haut de la barre de gauche.

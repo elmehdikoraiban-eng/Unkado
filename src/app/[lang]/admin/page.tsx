@@ -3,8 +3,6 @@ import Link from "next/link";
 import {
   confirmClaimAction,
   dossierStatusAction,
-  loginAction,
-  logoutAction,
   productAction,
   rejectClaimAction,
   releaseClaimAction,
@@ -15,7 +13,8 @@ import { CATEGORIES } from "@/lib/catalog";
 import { roleLabel } from "@/lib/dossier";
 import { formatMad } from "@/lib/i18n/locales";
 import { adminClaims, adminDossiers, adminStats, getSettings, listProducts } from "@/lib/server/dossiers";
-import { adminConfigured, isAdmin } from "@/lib/server/session";
+import { notFound, redirect } from "next/navigation";
+import { currentUser, isAdmin } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
@@ -35,35 +34,12 @@ const when = (d: string | null) => (d ? new Intl.DateTimeFormat("fr-FR", { dateS
 const CLAIM_LABEL = { reserved: "🟡 Réservé, sans reçu", review: "🔵 Reçu à vérifier", paid: "🟢 Payé" } as const;
 const DOSSIER_LABEL = { open: "Ouvert", preparing: "En préparation", shipped: "Envoyé", delivered: "Livré" } as const;
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ onglet?: string; erreur?: string }> }) {
-  const { onglet, erreur } = await searchParams;
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
+  const { onglet } = await searchParams;
 
-  if (!adminConfigured()) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16">
-        <h1 className="display text-3xl">Admin Mamanona</h1>
-        <p className="mt-4 text-ink-soft">
-          Pour activer l&apos;admin, ajoute la variable <code className="rounded bg-sand px-1">ADMIN_PASSWORD</code> dans Vercel → Settings → Environment Variables, puis fais un Redeploy.
-        </p>
-      </div>
-    );
-  }
-
-  if (!(await isAdmin())) {
-    return (
-      <div className="mx-auto max-w-sm px-4 py-16">
-        <h1 className="display text-3xl">Admin Mamanona</h1>
-        <form action={loginAction} className="mt-6 grid gap-3">
-          <label className="text-sm font-semibold">
-            Mot de passe
-            <input name="password" type="password" required autoFocus className={`${input} mt-1 block w-full !py-2.5 !text-base`} />
-          </label>
-          {erreur && <p role="alert" className="text-sm font-semibold text-danger">Mot de passe incorrect.</p>}
-          <button type="submit" className={`${btn} !py-2.5`}>Entrer</button>
-        </form>
-      </div>
-    );
-  }
+  // Admin : seulement le compte d'El Mehdi. Pas connecté : on passe par la connexion ; autre compte : la page n'existe pas.
+  if (!(await currentUser().catch(() => null))) redirect("/fr/connexion?retour=/fr/admin");
+  if (!(await isAdmin())) notFound();
 
   const tab = TABS.find((t) => t.id === onglet)?.id ?? "virements";
   const stats = await adminStats().catch(() => null);
@@ -72,7 +48,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <div className="mx-auto max-w-6xl px-4 pb-20 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="display text-3xl">Admin</h1>
-        <form action={logoutAction}><button className={btnGhost}>Se déconnecter</button></form>
+        <Link href="/fr/moi" className={btnGhost}>Retour au site</Link>
       </div>
       {stats && (
         <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
