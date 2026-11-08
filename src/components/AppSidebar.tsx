@@ -108,7 +108,7 @@ export function AppSidebar({ locale, user, lists, active, current, startCollapse
       </aside>
 
       {/* Mobile : petite barre en haut, la barre de gauche s'ouvre en tiroir. */}
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-canvas px-2 lg:hidden">
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 px-2 pointer-events-none [&>*]:pointer-events-auto lg:hidden">
         <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
           <Icon name="menu" className="size-6" />
         </button>
@@ -254,7 +254,7 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
 export function TopBar({ locale, user, active, left, title, greeting }: { locale: Locale; user: User | null; active: Props["active"]; left?: React.ReactNode; title?: string; greeting: string }) {
   return (
-    <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 bg-canvas px-6 lg:flex">
+    <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 px-6 pointer-events-none [&>*]:pointer-events-auto lg:flex">
       <div className="me-auto flex min-w-0 items-center gap-4 truncate">
         <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block"><Brand user={user} greeting={greeting} /></Link>
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
