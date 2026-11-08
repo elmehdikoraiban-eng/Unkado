@@ -71,6 +71,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const [open, setOpen] = useState<{ id: string; step: Step } | null>(null);
   // Virement groupé : plusieurs articles réservés payés en une fois, avec une seule référence.
   const [batch, setBatch] = useState<{ step: "pay" | "thanks"; reference: string } | null>(null);
+  const [batchTab, setBatchTab] = useState<"items" | "bank" | "receipt">("items");
   const [error, setError] = useState<string | null>(null);
   // Petit mot facultatif écrit avant « Je l'offre ».
   const [note, setNote] = useState("");
@@ -184,7 +185,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     start(async () => {
       const res = await batchAction({ code: view.code });
       // Pas de rechargement ici : la page se recharge entièrement et fermerait la fenêtre.
-      if (res.ok) setBatch({ step: "pay", reference: res.reference });
+      if (res.ok) { setBatchTab("items"); setBatch({ step: "pay", reference: res.reference }); }
       else setError(t.errorGeneric);
     });
   }
@@ -582,10 +583,25 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             </div>
             {batch.step === "thanks" ? thanks(closeBatch) : (
               <div className="p-5">
-                <p className="font-semibold">{fill(t.payAllCount, { n: toTransfer.length })}</p>
-                {/* Récapitulatif façon ticket : chaque article avec sa photo et son prix, puis le total à virer. */}
-                <div className="mt-3 overflow-hidden rounded-[var(--radius-control)] border border-line">
-                  <ul className="divide-y divide-line">
+                {/* Total toujours visible en haut, puis le détail rangé en trois onglets. */}
+                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3">
+                  <div>
+                    <p className="text-xs font-semibold text-brand">{fill(t.payAllCount, { n: toTransfer.length })}</p>
+                    <p className="text-2xl font-bold tabular-nums">{formatMad(transferTotal, locale)}</p>
+                  </div>
+                  {bankReady && <CopyButton value={formatMad(transferTotal, locale)} t={t} />}
+                </div>
+                <div role="tablist" className="mt-4 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+                  {(["items", "bank", "receipt"] as const).map((id, n) => (
+                    <button key={id} type="button" role="tab" aria-selected={batchTab === id} onClick={() => setBatchTab(id)} className={`flex items-center justify-center gap-1.5 rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold transition ${batchTab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                      <span className={`flex size-5 items-center justify-center rounded-full text-xs ${batchTab === id ? "bg-brand text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
+                      {id === "items" ? t.payTabItems : id === "bank" ? t.payTabBank : t.payTabReceipt}
+                    </button>
+                  ))}
+                </div>
+                {batchTab === "items" && (
+                  <>
+                  <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-control)] border border-line">
                     {toTransfer.map((i) => (
                       <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
                         <Picture item={i} className="size-11 shrink-0 rounded-lg bg-sand !text-xl" />
@@ -597,28 +613,27 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                       </li>
                     ))}
                   </ul>
-                  <div className="flex items-center justify-between gap-3 bg-brand-soft px-3 py-3">
-                    <div>
-                      <p className="text-xs font-semibold text-brand">{t.payTotal}</p>
-                      <p className="text-2xl font-bold tabular-nums">{formatMad(transferTotal, locale)}</p>
-                    </div>
-                    {bankReady && <CopyButton value={formatMad(transferTotal, locale)} t={t} />}
-                  </div>
-                </div>
-                {bankReady ? (
-                  <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
+                  <button type="button" onClick={() => setBatchTab("bank")} className="btn btn-primary mt-4 w-full">{t.payNext}</button>
+                  </>
+                )}
+                {batchTab !== "items" && !bankReady && (
+                  <p className="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm">{t.payBankMissing}</p>
+                )}
+                {batchTab === "bank" && bankReady && (
+                  <>
+                  <div className="mt-3 rounded-[var(--radius-control)] border border-line px-4">
                     <CopyRow label={t.payHolder} value={bank.holder} t={t} />
                     {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
                     <CopyRow label={t.payRib} value={bank.rib} t={t} />
                     <CopyRow label={t.payAllRef} value={batch.reference} t={t} />
                   </div>
-                ) : (
-                  <p className="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm">{t.payBankMissing}</p>
+                  {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
+                  <button type="button" onClick={() => setBatchTab("receipt")} className="btn btn-primary mt-4 w-full">{t.payNext}</button>
+                  </>
                 )}
-                {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
-                {bankReady && toTransfer.length > 0 && (
+                {batchTab === "receipt" && bankReady && toTransfer.length > 0 && (
                   <>
-                  <label className="mt-5 block text-sm font-semibold">
+                  <label className="mt-4 block text-sm font-semibold">
                     {t.giftNote}
                     <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} dir="auto" placeholder={t.giftNoteHint} className={field} />
                   </label>
