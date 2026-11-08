@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { batchAction, batchReceiptAction, cancelClaimAction, claimAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
+import { SocialIcon } from "@/components/SocialIcon";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
 import { CATEGORIES } from "@mamanona/shared";
 import { compressImage } from "@/lib/compress";
@@ -257,7 +258,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
             {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp/15 px-4 py-2 text-sm font-bold text-whatsapp hover:bg-whatsapp/25"><Icon name="whatsapp" className="me-1.5 size-4" />{t.inviteShort}</a>
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp/15 px-4 py-2 text-sm font-bold text-whatsapp hover:bg-whatsapp/25"><SocialIcon name="whatsapp" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</a>
           </div>
         )}
       </div>
@@ -282,7 +283,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               <h2 className="text-lg font-semibold"><Icon name="share" className="me-1.5 text-muted" />{t.shareTitle}</h2>
               <p className="mt-1 text-sm text-ink-soft">{t.shareText}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp/15 px-5 py-2.5 font-bold text-whatsapp hover:bg-whatsapp/25">{t.shareWhatsapp}</a>
+                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp/15 px-5 py-2.5 font-bold text-whatsapp hover:bg-whatsapp/25"><SocialIcon name="whatsapp" className="me-1.5 size-5 align-[-0.3em]" />{t.shareWhatsapp}</a>
                 <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(shareBody); setCopied(true); } catch { setCopied(false); } }} className="rounded-[var(--radius-control)] border border-line-strong px-5 py-2.5 font-bold">
                   {copied ? t.shareCopied : password ? t.shareCopyBoth : t.shareCopy}
                 </button>
@@ -341,13 +342,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   const soldOut = !cl && !item.available;
                   const bought = cl?.status === "paid";
                   return (
-                    <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status !== "paid" ? "border-lilac" : "border-line"}`}>
+                    <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status !== "paid" ? "border-brand" : "border-line"}`}>
                       <button type="button" onClick={() => openItem(item)} className="group relative block text-start" aria-label={item.name[locale]}>
                         <span className={`block bg-sand ${soldOut ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && (
-                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? `bg-brand text-white ${freshPaid.has(item.id) ? "anim-stamp" : ""}` : cl.mine ? "bg-lilac text-white" : "bg-sun-soft text-sun"}`}>
+                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? `bg-brand text-white ${freshPaid.has(item.id) ? "anim-stamp" : ""}` : cl.mine ? "bg-brand text-white" : "bg-sun-soft text-sun"}`}>
                             {cl.status === "paid" ? t.badgePaid : cl.mine ? t.badgeMine : t.badgeReserved}
                           </span>
                         )}
@@ -401,7 +402,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : view.isOwner && view.shared && tab === "list" ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-[var(--radius-control)] bg-whatsapp/15 px-6 py-3.5 text-center font-bold text-whatsapp hover:bg-whatsapp/25">💬 {t.inviteFamily}</a>
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-[var(--radius-control)] bg-whatsapp/15 px-6 py-3.5 text-center font-bold text-whatsapp hover:bg-whatsapp/25"><SocialIcon name="whatsapp" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</a>
             {password && <p className="mt-1.5 text-center text-xs text-muted"><Icon name="lock" /> {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
         </div>
