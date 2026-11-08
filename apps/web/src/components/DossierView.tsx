@@ -257,7 +257,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
             {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp px-4 py-2 text-sm font-bold text-white hover:opacity-90"><Icon name="whatsapp" className="me-1.5 size-4" />{t.inviteShort}</a>
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp/15 px-4 py-2 text-sm font-bold text-whatsapp hover:bg-whatsapp/25"><Icon name="whatsapp" className="me-1.5 size-4" />{t.inviteShort}</a>
           </div>
         )}
       </div>
@@ -282,7 +282,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               <h2 className="text-lg font-semibold"><Icon name="share" className="me-1.5 text-muted" />{t.shareTitle}</h2>
               <p className="mt-1 text-sm text-ink-soft">{t.shareText}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp px-5 py-2.5 font-bold text-white hover:opacity-90">{t.shareWhatsapp}</a>
+                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp/15 px-5 py-2.5 font-bold text-whatsapp hover:bg-whatsapp/25">{t.shareWhatsapp}</a>
                 <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(shareBody); setCopied(true); } catch { setCopied(false); } }} className="rounded-[var(--radius-control)] border border-line-strong px-5 py-2.5 font-bold">
                   {copied ? t.shareCopied : password ? t.shareCopyBoth : t.shareCopy}
                 </button>
@@ -371,7 +371,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                             <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
                           {cl?.mine && cl.status !== "paid" && (
-                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-lilac px-3 py-2 text-sm font-bold text-white">{t.toPayGo}</button>
+                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
                           )}
                         </div>
                       </div>
@@ -395,13 +395,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <p className="text-sm font-semibold">{fill(toPay.length > 1 ? t.toPayMany : t.toPay, { n: toPay.length })}</p>
-            <button type="button" disabled={pending} onClick={() => (toTransfer.length > 1 ? payAll() : openItem(toTransfer[0] ?? toPay[0]))} className="rounded-[var(--radius-control)] bg-lilac px-6 py-2.5 font-bold text-white disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
+            <button type="button" disabled={pending} onClick={() => (toTransfer.length > 1 ? payAll() : openItem(toTransfer[0] ?? toPay[0]))} className="rounded-[var(--radius-control)] bg-brand px-6 py-2.5 font-bold text-white hover:bg-brand-strong disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-[var(--radius-control)] bg-whatsapp px-6 py-3.5 text-center font-bold text-white hover:opacity-90">💬 {t.inviteFamily}</a>
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-[var(--radius-control)] bg-whatsapp/15 px-6 py-3.5 text-center font-bold text-whatsapp hover:bg-whatsapp/25">💬 {t.inviteFamily}</a>
             {password && <p className="mt-1.5 text-center text-xs text-muted"><Icon name="lock" /> {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
         </div>
