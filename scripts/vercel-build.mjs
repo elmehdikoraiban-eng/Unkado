@@ -32,7 +32,12 @@ const security = {
   },
   continue: true,
 };
-web.routes = [security, ...api, ...web.routes];
+// Anciennes pages de la v1, retirées : on renvoie vers le nouveau parcours.
+const legacy = [
+  { src: "^/(fr|ar|en)/ma-liste$", headers: { Location: "/$1/moi" }, status: 301 },
+  { src: "^/(fr|ar|en)/liste/[^/]+$", headers: { Location: "/$1" }, status: 301 },
+];
+web.routes = [security, ...legacy, ...api, ...web.routes];
 await writeFile(`${OUT}/config.json`, JSON.stringify(web, null, 2));
 
 // Tables à jour avant la mise en ligne (rien à faire si elles le sont déjà).

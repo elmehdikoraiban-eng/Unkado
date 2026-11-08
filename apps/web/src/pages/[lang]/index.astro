@@ -2,12 +2,17 @@
 import AppShell from "@/components/AppShell.astro";
 import { Topics } from "@/components/Topics";
 import Base from "@/layouts/Base.astro";
-import { isLocale } from "@mamanona/shared";
+import { LOCALES, type Locale, type Me } from "@mamanona/shared";
 
 /** Accueil : même mise en page que l'espace connecté (barre de gauche + les 12 sujets), pour tout le monde. */
-const { lang } = Astro.params;
-if (!isLocale(lang)) return Astro.rewrite("/404");
-const me = await Astro.locals.api.me();
+/** Page préparée au déploiement pour chaque langue, servie depuis le cache ; le compte se charge dans le navigateur. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const me: Me = { signedIn: false };
 ---
 
 <Base lang={lang} canonical={`/${lang}`}>
