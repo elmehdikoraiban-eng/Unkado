@@ -28,7 +28,7 @@ for (const service of SERVICES) {
     outfile: `${dir}/index.js`,
     bundle: true,
     platform: "node",
-    target: "node22",
+    target: "node24",
     format: "cjs",
     minify: true,
     keepNames: true,
@@ -40,7 +40,7 @@ for (const service of SERVICES) {
   });
   await writeFile(
     `${dir}/.vc-config.json`,
-    JSON.stringify({ runtime: "nodejs22.x", handler: "index.js", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 15 }, null, 2),
+    JSON.stringify({ runtime: "nodejs24.x", handler: "index.js", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 15 }, null, 2),
   );
 }
 

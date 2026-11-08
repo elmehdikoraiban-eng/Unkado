@@ -36,7 +36,9 @@ web.routes = [security, ...api, ...web.routes];
 await writeFile(`${OUT}/config.json`, JSON.stringify(web, null, 2));
 
 // Tables à jour avant la mise en ligne (rien à faire si elles le sont déjà).
-if (process.env.DATABASE_URL) run("npm run migrate -w @mamanona/api");
-else console.log("Pas de DATABASE_URL : migrations sautées.");
+// Seulement pour la production : un aperçu de branche ne touche jamais au schéma de la base.
+const prod = !process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production";
+if (process.env.DATABASE_URL && prod) run("npm run migrate -w @mamanona/api");
+else console.log("Migrations sautées (pas de DATABASE_URL ou aperçu).");
 
 console.log(`Prêt : site + ${api.length} routes d'API dans ${OUT}`);
