@@ -18,8 +18,8 @@ const MALE = MALE_ROLES;
 type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
 const choice = (selected: boolean) =>
-  `flex w-full items-center gap-3 rounded-[var(--radius-control)] border-2 px-3.5 py-2.5 text-start transition ${
-    selected ? "border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
+  `anim-press flex w-full items-center gap-3 rounded-[var(--radius-control)] border-2 px-3.5 py-2.5 text-start ${
+    selected ? "anim-pop border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
   }`;
 
 export function NewDossier({ locale, user, topic }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId }) {
@@ -111,10 +111,10 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
         <span aria-live="polite">{fill(t.stepOf, { n: index + 1, total: steps.length })}</span>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${progress}%`, background: barColor }} />
+        <div className="h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%`, background: barColor }} />
       </div>
 
-      <div className="mt-8" key={step.kind === "question" ? step.id : step.kind}>
+      <div className="anim-slide mt-8" key={step.kind === "question" ? step.id : step.kind}>
         {step.kind === "role" && (
           <fieldset>
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>

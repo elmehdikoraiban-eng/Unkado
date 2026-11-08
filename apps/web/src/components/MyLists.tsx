@@ -41,7 +41,7 @@ export function MyLists({ lang, lists }: { lang: Locale; lists: DossierSummary[]
                   <div className="flex items-baseline justify-between text-sm">
                     <span className="font-semibold">{fill(t.progress, { paid: d.paid, total: d.total })}</span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-sand"><div className="h-full rounded-full bg-pistache" style={{ width: `${pct}%` }} /></div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-sand"><div className="anim-fill h-full rounded-full bg-pistache" style={{ width: `${pct}%` }} /></div>
                 </div>
               </a>
             </li>
