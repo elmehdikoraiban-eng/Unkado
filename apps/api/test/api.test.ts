@@ -169,6 +169,47 @@ run("API Mamanona", () => {
     expect((await aunt.post("/api/admin/members").send({ email: MOM.email })).status).toBe(403);
   });
 
+  it("paie plusieurs articles en un seul virement", async () => {
+    const view = await aunt.get(`/api/dossiers/${code}`);
+    const free = view.body.dossier.items.filter((i: { claim: unknown }) => !i.claim).slice(0, 2) as { id: string; productId: string; qty: number; unitPrice: number }[];
+    expect(free).toHaveLength(2);
+    const products = (await owner.get("/api/catalogue/products")).body as { id: string; name: { fr: string }; price: number }[];
+    for (const f of free) {
+      const p = products.find((x) => x.id === f.productId)!;
+      await owner.post("/api/catalogue/products").send({ id: p.id, name: { fr: p.name.fr }, price: p.price, stock: 10, active: true });
+      expect((await aunt.post("/api/paiements/claims").send({ code, itemId: f.id })).body).toEqual({ ok: true });
+    }
+
+    expect((await mom.post("/api/paiements/batch").send({ code })).body).toEqual({ ok: false, reason: "notfound" });
+    const batch = await aunt.post("/api/paiements/batch").send({ code });
+    expect(batch.body.ok).toBe(true);
+    expect(batch.body.reference).toMatch(/^MN-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    // Même groupe : même référence, pour qu'un virement déjà fait reste valable.
+    expect((await aunt.post("/api/paiements/batch").send({ code })).body.reference).toBe(batch.body.reference);
+
+    const after = await aunt.get(`/api/dossiers/${code}`);
+    const grouped = after.body.dossier.items.filter((i: { claim: { batchRef?: string } | null }) => i.claim?.batchRef === batch.body.reference);
+    expect(grouped).toHaveLength(2);
+
+    const receipt = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    expect((await mom.put("/api/paiements/batch/receipt").send({ code, reference: batch.body.reference, receipt })).body).toEqual({ ok: false, reason: "error" });
+    expect((await aunt.put("/api/paiements/batch/receipt").send({ code, reference: batch.body.reference, receipt })).body).toEqual({ ok: true });
+
+    const claims = (await owner.get("/api/admin/claims")).body as { id: string; status: string; batch_ref: string | null }[];
+    const inBatch = claims.filter((c) => c.batch_ref === batch.body.reference);
+    expect(inBatch.map((c) => c.status)).toEqual(["review", "review"]);
+
+    expect((await owner.post(`/api/paiements/admin/batch/${batch.body.reference}/reject`).send({ note: "Montant incomplet" })).body).toEqual({ ok: true });
+    const rejected = await aunt.get(`/api/dossiers/${code}`);
+    for (const i of rejected.body.dossier.items.filter((x: { claim: { batchRef?: string } | null }) => x.claim?.batchRef === batch.body.reference))
+      expect(i.claim).toMatchObject({ status: "reserved", adminNote: "Montant incomplet" });
+
+    expect((await aunt.put("/api/paiements/batch/receipt").send({ code, reference: batch.body.reference, receipt })).body).toEqual({ ok: true });
+    expect((await mom.post(`/api/paiements/admin/batch/${batch.body.reference}/confirm`)).status).toBe(403);
+    expect((await owner.post(`/api/paiements/admin/batch/${batch.body.reference}/confirm`)).body).toEqual({ ok: true });
+    expect((await mom.get(`/api/dossiers/${code}`)).body.dossier.progress.paid).toBe(3);
+  });
+
   it("met à jour le compte et la photo de profil", async () => {
     const photo = "data:image/png;base64,iVBORw0KGgo=";
     const res = await mom.put("/api/auth/avatar").send({ photo });

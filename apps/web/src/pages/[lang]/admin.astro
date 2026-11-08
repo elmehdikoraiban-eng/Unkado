@@ -42,6 +42,8 @@ if (Astro.request.method === "POST") {
     let r: Result | null = null;
     if (action === "confirm") r = await api.send<Result>("POST", `paiements/admin/${id}/confirm`);
     else if (action === "reject") r = await api.send<Result>("POST", `paiements/admin/${id}/reject`, { note: f("note") });
+    else if (action === "confirmBatch") r = await api.send<Result>("POST", `paiements/admin/batch/${encodeURIComponent(f("ref"))}/confirm`);
+    else if (action === "rejectBatch") r = await api.send<Result>("POST", `paiements/admin/batch/${encodeURIComponent(f("ref"))}/reject`, { note: f("note") });
     else if (action === "release") r = await api.send<Result>("POST", `paiements/admin/${id}/release`);
     else if (action === "status") r = await api.send<Result>("PUT", `admin/dossiers/${encodeURIComponent(f("code"))}/status`, { status: f("status") });
     else if (action === "settings") r = await api.send<Result>("PUT", "catalogue/settings", Object.fromEntries(SETTING_KEYS.filter((k) => fd.has(k)).map((k) => [k, f(k).slice(0, 300)])));

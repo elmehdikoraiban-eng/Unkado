@@ -2,7 +2,7 @@
 import Link from "@/components/Link";
 import { useRouter } from "@/lib/router";
 import { useEffect, useState, useTransition } from "react";
-import { cancelClaimAction, claimAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/lib/actions";
+import { batchAction, batchReceiptAction, cancelClaimAction, claimAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
@@ -62,6 +62,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<"list" | "settings">("list");
   const [open, setOpen] = useState<{ id: string; step: Step } | null>(null);
+  // Virement groupé : plusieurs articles réservés payés en une fois, avec une seule référence.
+  const [batch, setBatch] = useState<{ step: "pay" | "thanks"; reference: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [authed, setAuthed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -96,16 +98,19 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   }, [view.code, freshPaid]);
 
   useEffect(() => setShareUrl(`${window.location.origin}/${locale}/d/${view.code}`), [locale, view.code]);
+  const modal = !!open || !!batch;
+  // Après l'envoi du reçu, on recharge la page en fermant, pour voir les articles « en vérification ».
+  const closeBatch = () => setBatch((b) => { if (b?.step === "thanks") router.refresh(); return null; });
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    if (!modal) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(null); closeBatch(); } };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [open]);
+  }, [modal]);
 
   const pct = view.progress.total ? Math.round((view.progress.paid / view.progress.total) * 100) : 0;
   const bankReady = !!(bank.rib && bank.holder);
@@ -113,6 +118,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const topicList = CATEGORIES.filter((c) => view.topics.includes(c.id));
   const topicNames = topicList.map((c) => c.name[locale]).join(", ");
   const toPay = view.items.filter((i) => i.claim?.mine && i.claim.status !== "paid");
+  // Articles à virer maintenant (le reçu n'est pas encore envoyé) : au-delà d'un, on propose un seul virement.
+  const toTransfer = toPay.filter((i) => i.claim?.status === "reserved");
+  const transferTotal = toTransfer.reduce((sum, i) => sum + (i.claim?.amount ?? 0), 0);
+  const transferDeadline = toTransfer.map((i) => i.claim?.expiresAt).filter((d): d is string => !!d).sort()[0];
   const current = open ? view.items.find((i) => i.id === open.id) ?? null : null;
   const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}${password ? `\n${fill(t.sharePasswordLine, { password })}` : ""}`;
   const waLink = `https://wa.me/?text=${encodeURIComponent(shareBody)}`;
@@ -158,6 +167,47 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       router.refresh();
     });
   }
+
+  function payAll() {
+    setError(null);
+    start(async () => {
+      const res = await batchAction({ code: view.code });
+      // Pas de rechargement ici : la page se recharge entièrement et fermerait la fenêtre.
+      if (res.ok) setBatch({ step: "pay", reference: res.reference });
+      else setError(t.errorGeneric);
+    });
+  }
+
+  function uploadAll(file: File | undefined) {
+    setError(null);
+    if (!batch) return;
+    if (!file || !file.type.startsWith("image/")) return setError(t.payBadFile);
+    start(async () => {
+      try {
+        const receipt = await compressImage(file);
+        const res = await batchReceiptAction({ code: view.code, reference: batch.reference, receipt });
+        if (res.ok) setBatch({ ...batch, step: "thanks" });
+        else setError(t.errorGeneric);
+      } catch {
+        setError(t.payBadFile);
+      }
+    });
+  }
+
+  const thanks = (onClose: () => void) => (
+    <div className="p-8 text-center">
+      <p className="text-5xl" aria-hidden="true">🎁</p>
+      <h2 className="display mt-4 text-3xl">{t.thanksTitle}</h2>
+      <p className="mt-3 text-ink-soft">{t.thanksText}</p>
+      {(!me?.avatarUrl || avatarSet) && (
+        <div className="mt-6 rounded-[var(--radius-control)] bg-sand p-4 text-start">
+          <p className="mb-3 text-sm text-ink-soft">{t.thanksAvatar}</p>
+          <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} role={me?.role} seed={me?.id} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
+        </div>
+      )}
+      <button type="button" onClick={onClose} className="btn btn-primary mt-6 w-full">{t.close}</button>
+    </div>
+  );
 
   const sorted = [...view.items].sort((a, b) => rank(a) - rank(b));
   const groups = topicList.length > 1
@@ -341,11 +391,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       )}
 
       {/* ——— Barre collée en bas ——— */}
-      {!open && (toPay.length > 0 ? (
+      {!modal && (toPay.length > 0 ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <p className="text-sm font-semibold">{fill(toPay.length > 1 ? t.toPayMany : t.toPay, { n: toPay.length })}</p>
-            <button type="button" onClick={() => openItem(toPay[0])} className="rounded-[var(--radius-control)] bg-lilac px-6 py-2.5 font-bold text-white">{t.toPayGo}</button>
+            <button type="button" disabled={pending} onClick={() => (toTransfer.length > 1 ? payAll() : openItem(toTransfer[0] ?? toPay[0]))} className="rounded-[var(--radius-control)] bg-lilac px-6 py-2.5 font-bold text-white disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (
@@ -460,7 +510,15 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     {current.claim.adminNote && <p className="mt-4 text-sm font-semibold text-danger">{fill(t.payRejected, { note: current.claim.adminNote })}</p>}
                     {bankReady ? (
                       <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
-                        <CopyRow label={t.payAmount} value={formatMad(current.claim.amount ?? 0, locale)} t={t} />
+                        <div className="border-b border-line">
+                          <CopyRow label={t.payAmount} value={formatMad(current.claim.amount ?? 0, locale)} t={t} />
+                          {/* Quantité > 1 : détail du montant, 2 × 150 MAD = 300 MAD. */}
+                          {current.qty > 1 && (
+                            <p className="-mt-1 pb-3 text-sm text-ink-soft tabular-nums" dir="ltr">
+                              {current.qty} × {formatMad(Math.round((current.claim.amount ?? 0) / current.qty), locale)} = <span className="font-semibold text-ink">{formatMad(current.claim.amount ?? 0, locale)}</span>
+                            </p>
+                          )}
+                        </div>
                         <CopyRow label={t.payHolder} value={bank.holder} t={t} />
                         {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
                         <CopyRow label={t.payRib} value={bank.rib} t={t} />
@@ -485,18 +543,70 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               </div>
             )}
 
-            {open.step === "thanks" && (
-              <div className="p-8 text-center">
-                <p className="text-5xl" aria-hidden="true">🎁</p>
-                <h2 className="display mt-4 text-3xl">{t.thanksTitle}</h2>
-                <p className="mt-3 text-ink-soft">{t.thanksText}</p>
-                {(!me?.avatarUrl || avatarSet) && (
-                  <div className="mt-6 rounded-[var(--radius-control)] bg-sand p-4 text-start">
-                    <p className="mb-3 text-sm text-ink-soft">{t.thanksAvatar}</p>
-                    <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} role={me?.role} seed={me?.id} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
+            {open.step === "thanks" && thanks(() => setOpen(null))}
+          </div>
+        </div>
+      )}
+
+      {/* ——— Fenêtre « un seul virement » pour plusieurs articles ——— */}
+      {batch && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={closeBatch}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.payAllTitle}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]"
+          >
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
+              <span className="text-sm font-semibold">{t.payAllTitle}</span>
+              <button type="button" onClick={closeBatch} aria-label={t.close} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg">×</button>
+            </div>
+            {batch.step === "thanks" ? thanks(closeBatch) : (
+              <div className="p-5">
+                <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 -space-x-3 rtl:space-x-reverse">
+                    {toTransfer.slice(0, 3).map((i) => <Picture key={i.id} item={i} className="size-14 rounded-xl border-2 border-surface bg-sand !text-2xl" />)}
                   </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold">{fill(t.payAllCount, { n: toTransfer.length })}</p>
+                    <p className="text-sm text-ink-soft">{t.payTitle}</p>
+                  </div>
+                </div>
+                {bankReady ? (
+                  <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
+                    <div className="border-b border-line">
+                      <CopyRow label={t.payTotal} value={formatMad(transferTotal, locale)} t={t} />
+                      {/* Détail du total : article 1 + article 2 = total. */}
+                      <ul className="-mt-1 pb-3 text-sm text-ink-soft">
+                        {toTransfer.map((i, n) => (
+                          <li key={i.id} className="flex items-baseline justify-between gap-3 py-0.5">
+                            <span className="min-w-0 truncate"><span aria-hidden="true" className="inline-block w-4 text-muted">{n ? "+" : ""}</span>{i.name[locale]}</span>
+                            <span className="shrink-0 tabular-nums">{i.qty > 1 && <span className="text-muted">{i.qty} × {formatMad(Math.round((i.claim?.amount ?? 0) / i.qty), locale)} = </span>}{formatMad(i.claim?.amount ?? 0, locale)}</span>
+                          </li>
+                        ))}
+                        <li className="mt-1 flex items-baseline justify-between gap-3 border-t border-dashed border-line pt-1.5 font-semibold text-ink">
+                          <span><span aria-hidden="true" className="inline-block w-4 text-muted">=</span>{t.payTotalLine}</span>
+                          <span className="shrink-0 tabular-nums">{formatMad(transferTotal, locale)}</span>
+                        </li>
+                      </ul>
+                    </div>
+                    <CopyRow label={t.payHolder} value={bank.holder} t={t} />
+                    {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
+                    <CopyRow label={t.payRib} value={bank.rib} t={t} />
+                    <CopyRow label={t.payAllRef} value={batch.reference} t={t} />
+                  </div>
+                ) : (
+                  <p className="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm">{t.payBankMissing}</p>
                 )}
-                <button type="button" onClick={() => setOpen(null)} className="btn btn-primary mt-6 w-full">{t.close}</button>
+                {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
+                {bankReady && toTransfer.length > 0 && (
+                  <label className="btn btn-primary mt-5 w-full cursor-pointer">
+                    <Icon name="clip" className="me-1.5" />{pending ? t.payUploading : t.payUpload}
+                    <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => uploadAll(e.target.files?.[0])} />
+                  </label>
+                )}
+                {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
               </div>
             )}
           </div>

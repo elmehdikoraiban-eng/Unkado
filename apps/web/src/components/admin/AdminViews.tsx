@@ -348,42 +348,90 @@ export function Roles({ msg, members, owner }: { msg?: string; members: AdminMem
   );
 }
 
+/** Un virement à vérifier : un seul article, ou plusieurs articles payés ensemble (même référence de virement groupé). */
+type ClaimGroup = { key: string; batch: string | null; claims: AdminClaim[] };
+
+function groupClaims(claims: AdminClaim[]): ClaimGroup[] {
+  const open = new Map<string, AdminClaim[]>();
+  for (const c of claims) if (c.batch_ref && c.status !== "paid") open.set(c.batch_ref, [...(open.get(c.batch_ref) ?? []), c]);
+  const out: ClaimGroup[] = [];
+  const done = new Set<string>();
+  for (const c of claims) {
+    const g = c.batch_ref && c.status !== "paid" ? open.get(c.batch_ref)! : null;
+    if (g && g.length > 1) {
+      if (!done.has(c.batch_ref!)) out.push({ key: c.batch_ref!, batch: c.batch_ref, claims: g });
+      done.add(c.batch_ref!);
+    } else out.push({ key: c.id, batch: null, claims: [c] });
+  }
+  return out;
+}
+
+function ClaimInfo({ c, compact }: { c: AdminClaim; compact?: boolean }) {
+  return (
+    <>
+      <p className="text-sm text-ink-soft">
+        {c.product.fr}{c.qty > 1 ? ` × ${c.qty}` : ""}{compact ? <> · <span className="font-semibold text-ink">{formatMad(c.amount, "fr")}</span> · <span dir="ltr" className="font-mono">{c.reference}</span></> : null} · dossier de {c.baby_name} (<Link className="underline" href={`/fr/d/${c.code}`}>{c.code}</Link>)
+      </p>
+      {!compact && (
+        <p className="text-sm text-ink-soft">
+          Par {c.payer}{roleLabel(c.payer_role) ? ` (${roleLabel(c.payer_role)!.fr})` : ""}{c.payer_phone ? ` · ${c.payer_phone}` : ""} · réservé le {when(c.created_at)}
+          {c.status === "reserved" && c.expires_at ? ` · expire le ${when(c.expires_at)}` : ""}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function Claims({ claims }: { claims: AdminClaim[] }) {
   if (!claims.length) return <p className="text-ink-soft">Aucune réservation en cours.</p>;
   return (
     <ul className="grid gap-3">
-      {claims.map((c) => (
-        <li key={c.id} className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 md:grid-cols-[1fr_auto]">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{CLAIM_LABEL[c.status]}</p>
-            <p className="mt-1 text-lg font-semibold">{formatMad(c.amount, "fr")} · <span dir="ltr" className="font-mono">{c.reference}</span></p>
-            <p className="text-sm text-ink-soft">
-              {c.product.fr}{c.qty > 1 ? ` × ${c.qty}` : ""} · dossier de {c.baby_name} (<Link className="underline" href={`/fr/d/${c.code}`}>{c.code}</Link>)
-            </p>
-            <p className="text-sm text-ink-soft">
-              Par {c.payer}{roleLabel(c.payer_role) ? ` (${roleLabel(c.payer_role)!.fr})` : ""}{c.payer_phone ? ` · ${c.payer_phone}` : ""} · réservé le {when(c.created_at)}
-              {c.status === "reserved" && c.expires_at ? ` · expire le ${when(c.expires_at)}` : ""}
-            </p>
-            {c.admin_note && <p className="mt-1 text-sm text-danger">Note envoyée : {c.admin_note}</p>}
-            {c.status !== "paid" && (
-              <div className="mt-3 flex flex-wrap items-end gap-2">
-                <form method="post"><input type="hidden" name="_action" value="confirm" /><input type="hidden" name="id" value={c.id} /><button className={btn}>Confirmer le paiement</button></form>
-                <form method="post" className="flex flex-wrap items-end gap-2"><input type="hidden" name="_action" value="reject" />
-                  <input type="hidden" name="id" value={c.id} />
-                  <input name="note" maxLength={200} placeholder="Motif (ex. virement introuvable)" className={input} />
-                  <button className={btnGhost}>Refuser le reçu</button>
-                </form>
-                <form method="post"><input type="hidden" name="_action" value="release" /><input type="hidden" name="id" value={c.id} /><button className={btnGhost}>Libérer l&apos;article</button></form>
-              </div>
+      {groupClaims(claims).map(({ key, batch, claims: list }) => {
+        const c = list[0];
+        const receipt = list.find((x) => x.receipt)?.receipt ?? null;
+        const total = list.reduce((sum, x) => sum + x.amount, 0);
+        const statuses = [...new Set(list.map((x) => x.status))];
+        return (
+          <li key={key} className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 md:grid-cols-[1fr_auto]">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{statuses.map((st) => CLAIM_LABEL[st]).join(" · ")}{batch ? ` · virement groupé (${list.length} articles)` : ""}</p>
+              <p className="mt-1 text-lg font-semibold">{formatMad(total, "fr")} · <span dir="ltr" className="font-mono">{batch ?? c.reference}</span></p>
+              {batch ? (
+                <>
+                  <ul className="mt-1 grid gap-1 border-s-2 border-line ps-3">
+                    {list.map((x) => (
+                      <li key={x.id} className="flex flex-wrap items-center gap-2">
+                        <ClaimInfo c={x} compact />
+                        <form method="post"><input type="hidden" name="_action" value="release" /><input type="hidden" name="id" value={x.id} /><button className="text-xs font-semibold text-ink-soft underline-offset-4 hover:underline">Libérer</button></form>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-sm text-ink-soft">
+                    Par {c.payer}{roleLabel(c.payer_role) ? ` (${roleLabel(c.payer_role)!.fr})` : ""}{c.payer_phone ? ` · ${c.payer_phone}` : ""} · réservé le {when(c.created_at)}
+                  </p>
+                </>
+              ) : <ClaimInfo c={c} />}
+              {c.admin_note && <p className="mt-1 text-sm text-danger">Note envoyée : {c.admin_note}</p>}
+              {c.status !== "paid" && (
+                <div className="mt-3 flex flex-wrap items-end gap-2">
+                  <form method="post"><input type="hidden" name="_action" value={batch ? "confirmBatch" : "confirm"} /><input type="hidden" name={batch ? "ref" : "id"} value={batch ?? c.id} /><button className={btn}>{batch ? "Confirmer tout le virement" : "Confirmer le paiement"}</button></form>
+                  <form method="post" className="flex flex-wrap items-end gap-2"><input type="hidden" name="_action" value={batch ? "rejectBatch" : "reject"} />
+                    <input type="hidden" name={batch ? "ref" : "id"} value={batch ?? c.id} />
+                    <input name="note" maxLength={200} placeholder="Motif (ex. virement introuvable)" className={input} />
+                    <button className={btnGhost}>Refuser le reçu</button>
+                  </form>
+                  {!batch && <form method="post"><input type="hidden" name="_action" value="release" /><input type="hidden" name="id" value={c.id} /><button className={btnGhost}>Libérer l&apos;article</button></form>}
+                </div>
+              )}
+            </div>
+            {receipt && (
+              <a href={receipt} target="_blank" rel="noopener noreferrer" className="block">
+                <img src={receipt} alt={`Reçu ${batch ?? c.reference}`} className="max-h-64 w-auto rounded-xl border border-line" />
+              </a>
             )}
-          </div>
-          {c.receipt && (
-            <a href={c.receipt} target="_blank" rel="noopener noreferrer" className="block">
-              <img src={c.receipt} alt={`Reçu ${c.reference}`} className="max-h-64 w-auto rounded-xl border border-line" />
-            </a>
-          )}
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }
