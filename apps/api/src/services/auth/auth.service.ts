@@ -1,0 +1,113 @@
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { Inject, Injectable } from "@nestjs/common";
+import { normalizeEmail, normalizePhone, type User } from "@mamanona/shared";
+import { SQL, type Sql } from "../../common/db";
+import { avatarUrl, hashToken, newToken, USER_COLS } from "../../common/session";
+
+/** Comptes : nom, email, téléphone et mot de passe. Seul service qui écrit dans mn_users et mn_sessions. */
+
+function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString("hex");
+  return `${salt}:${scryptSync(password, salt, 32).toString("hex")}`;
+}
+
+function checkPassword(password: string, stored: string): boolean {
+  const [salt, h] = stored.split(":");
+  if (!salt || !h) return false;
+  const got = scryptSync(password, salt, 32);
+  const want = Buffer.from(h, "hex");
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+export type LoginResult = { ok: true; user: User; token: string } | { ok: false; reason: "wrong" | "locked" };
+
+const MAX_FAILS = 5;
+
+@Injectable()
+export class AuthService {
+  constructor(@Inject(SQL) private readonly sql: Sql) {}
+
+  /** Ouvre une session et renvoie le jeton à mettre dans le cookie. */
+  async openSession(userId: string): Promise<string> {
+    const token = newToken();
+    await this.sql`insert into mn_sessions (token_hash, user_id) values (${hashToken(token)}, ${userId})`;
+    return token;
+  }
+
+  async closeSession(token: string) {
+    await this.sql`delete from mn_sessions where token_hash = ${hashToken(token)}`;
+  }
+
+  /** Email ou téléphone déjà pris par un autre compte. */
+  async taken(v: { email: string; phone: string }, exceptUserId?: string): Promise<"email" | "phone" | null> {
+    const rows = await this.sql<{ id: string; email: string | null; phone: string | null }>`
+      select id, lower(email) as email, phone from mn_users
+      where lower(email) = ${v.email} or (phone = ${v.phone} and password_hash is not null)`;
+    const others = rows.filter((r) => r.id !== exceptUserId);
+    if (others.some((r) => r.email === v.email)) return "email";
+    if (others.some((r) => r.phone === v.phone)) return "phone";
+    return null;
+  }
+
+  async create(input: { name: string; role: string; email: string; phone: string; password: string }): Promise<{ user: User; token: string }> {
+    const rows = await this.sql.query<User>(
+      `insert into mn_users (token_hash, name, role, email, phone, password_hash) values ($1, $2, $3, $4, $5, $6) returning ${USER_COLS}`,
+      [hashToken(newToken()), input.name, input.role, input.email, input.phone, hashPassword(input.password)],
+    );
+    return { user: rows[0], token: await this.openSession(rows[0].id) };
+  }
+
+  /** Change le nom, l'email, le téléphone et, si donné, le mot de passe. */
+  async update(userId: string, v: { name: string; email: string; phone: string; password: string | null }) {
+    if (v.password) {
+      await this.sql`update mn_users set name = ${v.name}, email = ${v.email}, phone = ${v.phone},
+        password_hash = ${hashPassword(v.password)}, pin_fails = 0, locked_until = null where id = ${userId}`;
+    } else {
+      await this.sql`update mn_users set name = ${v.name}, email = ${v.email}, phone = ${v.phone} where id = ${userId}`;
+    }
+  }
+
+  /** Connexion avec l'email ou le téléphone. Après 5 essais ratés, le compte est bloqué 15 minutes. */
+  async login(identifier: string, password: string): Promise<LoginResult> {
+    const id = identifier.trim();
+    const [col, value] = id.includes("@") ? ["lower(email)", normalizeEmail(id)] : ["phone", normalizePhone(id)];
+    const rows = await this.sql.query<User & { password_hash: string; pin_fails: number; locked: boolean }>(
+      `select ${USER_COLS}, password_hash, pin_fails, (locked_until > now()) as locked
+       from mn_users where ${col} = $1 and password_hash is not null`,
+      [value],
+    );
+    const u = rows[0];
+    if (!u) return { ok: false, reason: "wrong" };
+    if (u.locked) return { ok: false, reason: "locked" };
+    if (!checkPassword(password, u.password_hash)) {
+      const fails = u.pin_fails + 1;
+      const lock = fails >= MAX_FAILS;
+      await this.sql`update mn_users set pin_fails = ${lock ? 0 : fails},
+        locked_until = case when ${lock} then now() + interval '15 minutes' else locked_until end where id = ${u.id}`;
+      return { ok: false, reason: lock ? "locked" : "wrong" };
+    }
+    await this.sql`update mn_users set pin_fails = 0, locked_until = null where id = ${u.id}`;
+    const { password_hash: _h, pin_fails: _f, locked: _l, ...user } = u;
+    return { ok: true, user, token: await this.openSession(u.id) };
+  }
+
+  /** Dernière liste de la personne (créée par elle ou où elle a offert), pour le lien « Mes dossiers ». */
+  async latestDossier(userId: string): Promise<string | null> {
+    const rows = await this.sql<{ code: string }>`select d.code from mn_dossiers d
+      where d.owner_id = ${userId}
+         or exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.user_id = ${userId})
+      order by d.created_at desc limit 1`;
+    return rows[0]?.code ?? null;
+  }
+
+  async setAvatar(userId: string, data: string | null): Promise<string | null> {
+    const v = data ? Date.now().toString(36) : null;
+    await this.sql`update mn_users set avatar = ${data}, avatar_v = ${v} where id = ${userId}`;
+    return avatarUrl(userId, v);
+  }
+
+  async avatar(userId: string): Promise<string | null> {
+    const rows = await this.sql<{ avatar: string | null }>`select avatar from mn_users where id = ${userId}`;
+    return rows[0]?.avatar ?? null;
+  }
+}

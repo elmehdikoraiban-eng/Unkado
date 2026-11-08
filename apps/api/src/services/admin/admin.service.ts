@@ -1,0 +1,153 @@
+import { Inject, Injectable } from "@nestjs/common";
+import type { AdminClaim, AdminDashboard, AdminDossier, AdminMember, AdminUser, AdminUserDetail, Dist, DossierStatus } from "@mamanona/shared";
+import { SQL, type Sql } from "../../common/db";
+import { Domain } from "../../common/domain";
+import { isOwnerEmail } from "../../common/session";
+
+/**
+ * Admin : lit toutes les tables pour le tableau de bord. N'écrit que dans mn_admins,
+ * plus le statut de livraison d'un dossier et la suppression d'un compte (actions réservées à l'admin).
+ */
+
+const USER_STATS = `u.id, u.name, u.role, u.email, u.phone, u.created_at,
+  (select count(*)::int from mn_dossiers d where d.owner_id = u.id) as dossiers,
+  (select count(*)::int from mn_claims c where c.user_id = u.id) as claims,
+  (select coalesce(sum(amount), 0)::int from mn_claims c where c.user_id = u.id and c.status = 'paid') as paid_amount`;
+
+@Injectable()
+export class AdminService {
+  constructor(
+    @Inject(SQL) private readonly sql: Sql,
+    @Inject(Domain) private readonly domain: Domain,
+  ) {}
+
+  /** Virements à vérifier, réservations en cours et paiements des 7 derniers jours. */
+  async claims(): Promise<AdminClaim[]> {
+    await this.domain.releaseExpired();
+    return this.sql<AdminClaim>`select c.id, c.status, c.reference, c.amount, c.qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
+        u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name
+      from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
+      join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
+      where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
+      order by (c.status = 'review') desc, c.created_at desc limit 300`;
+  }
+
+  dossiers(): Promise<AdminDossier[]> {
+    return this.sql<AdminDossier>`select d.code, d.baby_name, d.shared, d.status, d.created_at, u.name as owner,
+        coalesce(d.owner_role, u.role) as owner_role, u.phone as owner_phone, d.delivery_city, d.delivery_address, d.delivery_phone,
+        count(c.id) filter (where c.status = 'paid')::int as paid,
+        count(c.id) filter (where c.status = 'review')::int as review,
+        count(c.id) filter (where c.status = 'reserved')::int as reserved,
+        count(i.id)::int as total,
+        coalesce(sum(c.amount) filter (where c.status = 'paid'), 0)::int as paid_amount
+      from mn_dossiers d join mn_users u on u.id = d.owner_id
+      left join mn_dossier_items i on i.dossier_id = d.id left join mn_claims c on c.item_id = i.id
+      group by d.id, u.id order by d.created_at desc limit 300`;
+  }
+
+  async setDossierStatus(code: string, status: DossierStatus) {
+    await this.sql`update mn_dossiers set status = ${status} where code = ${code}`;
+  }
+
+  /** Tous les chiffres du tableau de bord pour les `days` derniers jours (0 = depuis le début). */
+  async dashboard(days: number): Promise<AdminDashboard> {
+    const sql = this.sql;
+    const since = days > 0 ? new Date(Date.now() - days * 86400000).toISOString() : "2000-01-01T00:00:00Z";
+    type Kpis = Omit<AdminDashboard, "series" | "roles" | "topics" | "sex" | "babies" | "stage" | "langs" | "topProducts" | "latestUsers" | "latestDossiers">;
+    const dist = async (q: Promise<Dist>) => (await q).filter((r) => r.key);
+    const [[k], start, roles, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers] = await Promise.all([
+      sql<Kpis>`select
+        (select count(*)::int from mn_users) as users,
+        (select count(*)::int from mn_users where created_at >= ${since}) as "newUsers",
+        (select count(*)::int from mn_dossiers) as dossiers,
+        (select count(*)::int from mn_dossiers where created_at >= ${since}) as "newDossiers",
+        (select count(*)::int from mn_dossiers where created_at >= ${since} and shared) as "sharedDossiers",
+        (select count(*)::int from mn_dossier_items where created_at >= ${since}) as items,
+        (select count(*)::int from mn_claims where created_at >= ${since} and status = 'reserved') as reserved,
+        (select count(*)::int from mn_claims where status = 'review') as review,
+        (select count(*)::int from mn_claims where status = 'paid' and paid_at >= ${since}) as paid,
+        (select coalesce(sum(amount), 0)::int from mn_claims where status = 'paid' and paid_at >= ${since}) as "paidAmount",
+        (select coalesce(sum(amount), 0)::int from mn_claims where status = 'paid') as "paidAmountAll",
+        (select count(distinct i.dossier_id)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id
+           join mn_dossiers d on d.id = i.dossier_id where d.created_at >= ${since}) as "dossiersWithGift"`,
+      // Courbe : au plus 365 jours, à partir de la première donnée si la période est « depuis le début ».
+      sql<{ d: string }>`select to_char(greatest(${since}::timestamptz,
+          coalesce(least((select min(created_at) from mn_users), (select min(created_at) from mn_dossiers)), now()),
+          now() - interval '365 days')::date, 'YYYY-MM-DD') as d`,
+      dist(sql<Dist[number]>`select coalesce(owner_role, u.role) as key, count(*)::int as count from mn_dossiers d join mn_users u on u.id = d.owner_id where d.created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select t as key, count(*)::int as count from mn_dossiers, unnest(topics) t where created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and answers ? 'sex' group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select lang as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+      sql<AdminDashboard["topProducts"][number]>`select p.id, p.name, count(*)::int as count from mn_claims c join mn_dossier_items i on i.id = c.item_id
+        join mn_products p on p.id = i.product_id where c.created_at >= ${since} group by p.id order by 3 desc limit 10`,
+      sql<AdminDashboard["latestUsers"][number]>`select id, name, role, email, created_at from mn_users order by created_at desc limit 6`,
+      sql<AdminDashboard["latestDossiers"][number]>`select d.code, d.baby_name, u.name as owner,
+        (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as items, d.created_at
+        from mn_dossiers d join mn_users u on u.id = d.owner_id order by d.created_at desc limit 6`,
+    ]);
+    const series = await sql<AdminDashboard["series"][number]>`select to_char(day, 'YYYY-MM-DD') as day,
+        (select count(*)::int from mn_users where created_at::date = day) as signups,
+        (select count(*)::int from mn_dossiers where created_at::date = day) as dossiers,
+        (select count(*)::int from mn_claims where created_at::date = day) as claims,
+        (select count(*)::int from mn_claims where status = 'paid' and paid_at::date = day) as paid
+      from generate_series(${start[0].d}::date, now()::date, interval '1 day') as day order by day`;
+    return { ...k, series, roles, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
+  }
+
+  users(): Promise<AdminUser[]> {
+    return this.sql.query<AdminUser>(`select ${USER_STATS} from mn_users u order by u.created_at desc limit 500`);
+  }
+
+  async user(id: string): Promise<AdminUserDetail | null> {
+    const [u] = await this.sql.query<AdminUser>(`select ${USER_STATS} from mn_users u where u.id = $1`, [id]);
+    if (!u) return null;
+    const [lists, gifts] = await Promise.all([
+      this.sql<AdminUserDetail["lists"][number]>`select d.code, d.baby_name, d.shared, d.status, d.created_at,
+          (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as items,
+          (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') as paid
+        from mn_dossiers d where d.owner_id = ${id} order by d.created_at desc`,
+      this.sql<AdminUserDetail["gifts"][number]>`select c.reference, c.status, c.amount, p.name as product, d.code, d.baby_name, c.created_at
+        from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
+        where c.user_id = ${id} order by c.created_at desc`,
+    ]);
+    return { ...u, lists, gifts };
+  }
+
+  /**
+   * Supprime un compte, ses listes et ses réservations. Refusé s'il y a de l'argent en jeu
+   * (cadeau payé ou reçu envoyé, par lui ou sur ses listes) : la trace des virements doit rester complète.
+   */
+  async deleteUser(id: string, actorId: string): Promise<"ok" | "missing" | "money" | "self"> {
+    if (id === actorId) return "self";
+    const [r] = await this.sql<{ email: string | null; money: boolean }>`select email,
+        exists(select 1 from mn_claims c where c.status in ('paid', 'review') and (c.user_id = ${id}
+          or c.item_id in (select i.id from mn_dossier_items i join mn_dossiers d on d.id = i.dossier_id where d.owner_id = ${id}))) as money
+      from mn_users where id = ${id}`;
+    if (!r) return "missing";
+    if (isOwnerEmail(r.email)) return "self";
+    if (r.money) return "money";
+    await this.sql`delete from mn_users where id = ${id}`;
+    return "ok";
+  }
+
+  // ——— Rôles : qui a accès à l'admin ———
+
+  members(): Promise<AdminMember[]> {
+    return this.sql<AdminMember>`select u.id, u.name, u.email, a.added_at from mn_admins a join mn_users u on u.id = a.user_id order by a.added_at`;
+  }
+
+  /** Donne l'accès à un compte existant (avec mot de passe), trouvé par son e-mail. */
+  async grant(email: string): Promise<"ok" | "unknown" | "already"> {
+    if (isOwnerEmail(email)) return "already";
+    const rows = await this.sql<{ id: string }>`select id from mn_users where lower(email) = ${email.trim().toLowerCase()} and password_hash is not null`;
+    if (!rows[0]) return "unknown";
+    const added = await this.sql`insert into mn_admins (user_id) values (${rows[0].id}) on conflict do nothing returning user_id`;
+    return added.length ? "ok" : "already";
+  }
+
+  async revoke(userId: string) {
+    await this.sql`delete from mn_admins where user_id = ${userId}`;
+  }
+}

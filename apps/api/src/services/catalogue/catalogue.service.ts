@@ -1,0 +1,116 @@
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  buildList,
+  completeAnswers,
+  ITEMS,
+  SETTING_KEYS,
+  type Answers,
+  type CategoryId,
+  type PreviewProduct,
+  type Product,
+  type Settings,
+  type Text,
+} from "@mamanona/shared";
+import { SQL, type Sql } from "../../common/db";
+
+/** Catalogue vendu (produits, photos) et réglages du site. Seul service qui écrit dans mn_products, mn_product_photos et mn_settings. */
+
+/** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux modifiés dans l'admin. */
+export async function seedProducts(sql: Sql) {
+  const rows = ITEMS.filter((i) => i.price[1] > 0).map((it, i) => ({
+    id: it.id, category: it.category, emoji: it.emoji, name: it.name, why: it.why, price: it.price[1], sort: i,
+  }));
+  await sql.query(
+    `insert into mn_products (id, category, emoji, name, why, price, sort)
+     select id, category, emoji, name, why, price, sort
+     from jsonb_to_recordset($1::jsonb) as x(id text, category text, emoji text, name jsonb, why jsonb, price int, sort int)
+     on conflict (id) do nothing`,
+    [JSON.stringify(rows)],
+  );
+}
+
+const slug = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
+
+export type ProductEdit = {
+  id?: string;
+  category?: string;
+  emoji?: string;
+  name: { fr: string; ar?: string; en?: string };
+  price?: number | null;
+  stock?: number | null;
+  active: boolean;
+  imageUrl?: string;
+};
+
+@Injectable()
+export class CatalogueService {
+  constructor(@Inject(SQL) private readonly sql: Sql) {}
+
+  /** Produits proposés pour ces sujets, avec les prix et photos du catalogue vendu, pour que la maman choisisse. */
+  async preview(topics: CategoryId[], answers: Partial<Answers>): Promise<PreviewProduct[]> {
+    const full = completeAnswers(answers, topics);
+    const lines = buildList(full, "confort").lines.filter((l) => topics.includes(l.category));
+    if (!lines.length) return [];
+    const ids = lines.map((l) => l.id);
+    type Row = { id: string; emoji: string; name: Text; price: number; image_url: string | null };
+    const rows = await this.sql<Row>`select id, emoji, name, price, image_url from mn_products where active and id = any(${ids})`;
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return lines.flatMap((l) => {
+      const p = byId.get(l.id);
+      return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" }] : [];
+    });
+  }
+
+  async list(): Promise<Product[]> {
+    return this.sql<Product>`select id, category, emoji, name, why, price, stock, active, image_url, sort from mn_products order by sort, id`;
+  }
+
+  /** Crée ou modifie un produit depuis l'admin. Un champ laissé vide garde l'ancienne valeur. */
+  async save(edit: ProductEdit): Promise<string | null> {
+    const id = edit.id || slug(edit.name.fr);
+    if (!/^[a-z0-9-]{2,60}$/.test(id)) return null;
+    const prev = (await this.sql<Product>`select * from mn_products where id = ${id}`)[0];
+    const category = edit.category || prev?.category;
+    if (!category) return null;
+    const name = {
+      fr: edit.name.fr || prev?.name.fr || id,
+      ar: edit.name.ar || prev?.name.ar || edit.name.fr || id,
+      en: edit.name.en || prev?.name.en || edit.name.fr || id,
+    };
+    const imageUrl = edit.imageUrl === undefined ? (prev?.image_url ?? null) : edit.imageUrl || null;
+    await this.sql`insert into mn_products (id, category, emoji, name, why, price, stock, active, image_url, sort)
+      values (${id}, ${category}, ${edit.emoji || prev?.emoji || "🎁"}, ${JSON.stringify(name)}::jsonb, ${JSON.stringify(prev?.why ?? {})}::jsonb,
+              ${edit.price ?? prev?.price ?? 0}, ${edit.stock ?? null}, ${edit.active}, ${imageUrl}, ${prev?.sort ?? 1000})
+      on conflict (id) do update set category = excluded.category, emoji = excluded.emoji, name = excluded.name,
+        price = excluded.price, stock = excluded.stock, active = excluded.active, image_url = excluded.image_url, updated_at = now()`;
+    return id;
+  }
+
+  /** Enregistre (ou retire) la photo d'un produit et renvoie sa nouvelle adresse. */
+  async setPhoto(id: string, data: string | null): Promise<string | null> {
+    if (!data) {
+      await this.sql`delete from mn_product_photos where product_id = ${id}`;
+      await this.sql`update mn_products set image_url = null, updated_at = now() where id = ${id}`;
+      return null;
+    }
+    const url = `/api/catalogue/photo/${id}?v=${Date.now().toString(36)}`;
+    await this.sql`insert into mn_product_photos (product_id, data) values (${id}, ${data})
+      on conflict (product_id) do update set data = excluded.data, updated_at = now()`;
+    await this.sql`update mn_products set image_url = ${url}, updated_at = now() where id = ${id}`;
+    return url;
+  }
+
+  async photo(id: string): Promise<string | null> {
+    const rows = await this.sql<{ data: string }>`select data from mn_product_photos where product_id = ${id}`;
+    return rows[0]?.data ?? null;
+  }
+
+  async saveSettings(values: Partial<Settings>) {
+    for (const key of SETTING_KEYS) {
+      const v = values[key];
+      if (v === undefined) continue;
+      await this.sql`insert into mn_settings (key, value) values (${key}, ${v}) on conflict (key) do update set value = excluded.value`;
+    }
+  }
+}

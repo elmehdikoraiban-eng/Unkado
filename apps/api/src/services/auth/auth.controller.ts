@@ -1,0 +1,89 @@
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
+import type { Request, Response } from "express";
+import { AccountInput, AvatarInput, genderOf, LoginInput, SignupInput, type Me, type Result, type User } from "@mamanona/shared";
+import type { z } from "zod";
+import { CurrentUser, SignedIn } from "../../common/guards";
+import { clearCookie, sendDataImage, setCookie, Zod } from "../../common/http";
+import { SessionReader, SESSION_COOKIE, SIGNED_IN_COOKIE, TWO_YEARS } from "../../common/session";
+import { AuthService } from "./auth.service";
+
+const UUID_RE = /^[0-9a-f-]{36}$/;
+
+@Controller("auth")
+export class AuthController {
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(SessionReader) private readonly session: SessionReader,
+  ) {}
+
+  /** Qui est connecté (menu du haut, pages du compte). Remet aussi le repère « mn_in » lisible par la page. */
+  @Get("me")
+  async me(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<Me> {
+    res.setHeader("cache-control", "no-store");
+    const user = await this.session.user(req);
+    if (!user) {
+      clearCookie(res, SIGNED_IN_COOKIE);
+      return { signedIn: false };
+    }
+    setCookie(res, SIGNED_IN_COOKIE, "1", TWO_YEARS, false);
+    const [latest, admin] = await Promise.all([this.auth.latestDossier(user.id), this.session.isAdmin(user)]);
+    return { signedIn: true, ...user, latest, admin, owner: this.session.isOwner(user) };
+  }
+
+  @Post("signup")
+  @HttpCode(200)
+  async signup(@Body(new Zod(SignupInput)) input: z.infer<typeof SignupInput>, @Res({ passthrough: true }) res: Response): Promise<Result> {
+    const clash = await this.auth.taken(input);
+    if (clash) return { ok: false, reason: clash === "email" ? "emailTaken" : "phoneTaken" };
+    // Le compte ne garde que le genre ; le rôle de la liste est gardé sur la liste elle-même.
+    const { token } = await this.auth.create({ ...input, role: genderOf(input.role) === "m" ? "homme" : "femme" });
+    this.startSession(res, token);
+    return { ok: true };
+  }
+
+  @Post("login")
+  @HttpCode(200)
+  async login(@Body(new Zod(LoginInput)) input: z.infer<typeof LoginInput>, @Res({ passthrough: true }) res: Response): Promise<Result> {
+    const r = await this.auth.login(input.identifier, input.password);
+    if (!r.ok) return r;
+    this.startSession(res, r.token);
+    return { ok: true };
+  }
+
+  @Post("logout")
+  @HttpCode(200)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<Result> {
+    const token = this.session.token(req);
+    if (token) await this.auth.closeSession(token);
+    clearCookie(res, SESSION_COOKIE);
+    clearCookie(res, SIGNED_IN_COOKIE);
+    return { ok: true };
+  }
+
+  @Put("account")
+  @UseGuards(SignedIn)
+  async account(@CurrentUser() user: User, @Body(new Zod(AccountInput)) v: z.infer<typeof AccountInput>): Promise<Result> {
+    if (!v.password && !user.hasPassword) return { ok: false, reason: "passwordRequired" };
+    const clash = await this.auth.taken(v, user.id);
+    if (clash) return { ok: false, reason: clash === "email" ? "emailTaken" : "phoneTaken" };
+    await this.auth.update(user.id, { ...v, password: v.password || null });
+    return { ok: true };
+  }
+
+  @Put("avatar")
+  @UseGuards(SignedIn)
+  async setAvatar(@CurrentUser() user: User, @Body(new Zod(AvatarInput)) v: z.infer<typeof AvatarInput>): Promise<Result<{ url: string | null }>> {
+    return { ok: true, url: await this.auth.setAvatar(user.id, v.photo) };
+  }
+
+  /** Photo de profil. L'adresse change à chaque nouvelle photo (?v=…), donc elle se garde en cache. */
+  @Get("avatar/:id")
+  async avatar(@Param("id") id: string, @Res() res: Response) {
+    return sendDataImage(res, UUID_RE.test(id) ? await this.auth.avatar(id) : null);
+  }
+
+  private startSession(res: Response, token: string) {
+    setCookie(res, SESSION_COOKIE, token, TWO_YEARS);
+    setCookie(res, SIGNED_IN_COOKIE, "1", TWO_YEARS, false);
+  }
+}

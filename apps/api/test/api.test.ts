@@ -1,0 +1,188 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { AppModule } from "../src/app.module";
+import { createApp } from "../src/bootstrap";
+import { createSql, type Sql } from "../src/common/db";
+import { migrate } from "../scripts/migrate";
+
+/**
+ * Parcours complet sur une vraie base Postgres (LOCAL_DATABASE_URL, vidée au début) :
+ * comptes, dossier, mot de passe du dossier, réservation, virement, admin.
+ */
+const url = process.env.LOCAL_DATABASE_URL;
+const run = url ? describe : describe.skip;
+
+let app: NestExpressApplication;
+let sql: Sql;
+const server = () => app.getHttpServer();
+
+const OWNER = { name: "El Mehdi", email: "elmehdikoraiban@gmail.com", phone: "0600000001", password: "motdepasse1", role: "homme" };
+const MOM = { name: "Salma", email: "salma@example.com", phone: "+212 6 00 00 00 02", password: "motdepasse2", role: "maman" };
+const AUNT = { name: "Nadia", email: "nadia@example.com", phone: "0600000003", password: "motdepasse3", role: "tante" };
+
+async function signup(user: typeof OWNER) {
+  const agent = request.agent(server());
+  const res = await agent.post("/api/auth/signup").send(user);
+  expect(res.body).toEqual({ ok: true });
+  return agent;
+}
+
+run("API Mamanona", () => {
+  let owner: request.Agent, mom: request.Agent, aunt: request.Agent;
+  let code = "";
+  let accessCode = "";
+  let itemId = "";
+  let productId = "";
+
+  beforeAll(async () => {
+    sql = await createSql();
+    await sql.query("drop schema public cascade; create schema public");
+    await migrate(sql, () => {});
+    app = await createApp(AppModule);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it("applique les migrations une seule fois et remplit le catalogue", async () => {
+    await migrate(sql, () => {});
+    const [{ n }] = await sql<{ n: number }>`select count(*)::int as n from mn_products`;
+    expect(n).toBeGreaterThan(50);
+  });
+
+  it("inscrit des comptes et refuse un e-mail déjà pris", async () => {
+    owner = await signup(OWNER);
+    mom = await signup(MOM);
+    aunt = await signup(AUNT);
+    const again = await request(server()).post("/api/auth/signup").send({ ...MOM, phone: "0600000009" });
+    expect(again.body).toEqual({ ok: false, reason: "emailTaken" });
+    const me = await mom.get("/api/auth/me");
+    expect(me.body).toMatchObject({ signedIn: true, name: "Salma", role: "femme", phone: "0600000002", admin: false });
+    expect((await owner.get("/api/auth/me")).body).toMatchObject({ admin: true, owner: true });
+  });
+
+  it("refuse une saisie invalide avec le champ en cause", async () => {
+    const res = await request(server()).post("/api/auth/signup").send({ ...MOM, email: "pas-un-mail" });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ ok: false, reason: "invalid", field: "email" });
+  });
+
+  it("connecte par téléphone et bloque après 5 essais ratés", async () => {
+    const ok = await request(server()).post("/api/auth/login").send({ identifier: "06 00 00 00 03", password: AUNT.password });
+    expect(ok.body).toEqual({ ok: true });
+    expect(ok.headers["set-cookie"]?.join(";")).toMatch(/mn_s=.*HttpOnly/);
+    const tries = [];
+    for (let i = 0; i < 5; i++) tries.push((await request(server()).post("/api/auth/login").send({ identifier: OWNER.email, password: "mauvais!!" })).body.reason);
+    expect(tries).toEqual(["wrong", "wrong", "wrong", "wrong", "locked"]);
+    const blocked = await request(server()).post("/api/auth/login").send({ identifier: OWNER.email, password: OWNER.password });
+    expect(blocked.body).toEqual({ ok: false, reason: "locked" });
+  });
+
+  it("propose des produits d'après le quiz puis crée le dossier", async () => {
+    const preview = await request(server()).post("/api/catalogue/preview").send({ topics: ["valise", "sommeil"], answers: { stage: "t3" } });
+    expect(preview.body.ok).toBe(true);
+    expect(preview.body.products.length).toBeGreaterThan(3);
+    productId = preview.body.products[0].id;
+
+    const anonymous = await request(server()).post("/api/dossiers").send({ lang: "fr", role: "maman", shared: true, babyName: "Yasmine", topics: ["valise"], answers: {} });
+    expect(anonymous.status).toBe(401);
+
+    const created = await mom.post("/api/dossiers").send({ lang: "fr", role: "maman", shared: true, babyName: "Yasmine", topics: ["valise", "sommeil"], answers: { stage: "t3" } });
+    expect(created.body.ok).toBe(true);
+    code = created.body.code;
+    expect(code).toMatch(/^[a-z2-9]{8}$/);
+
+    const view = await mom.get(`/api/dossiers/${code}`);
+    expect(view.body.state).toBe("open");
+    expect(view.body.dossier).toMatchObject({ babyName: "Yasmine", isOwner: true });
+    accessCode = view.body.dossier.accessCode;
+    expect(accessCode).toMatch(/^\d{6}$/);
+    itemId = view.body.dossier.items.find((i: { productId: string }) => i.productId === productId).id;
+
+    const mine = await mom.get("/api/dossiers/mine");
+    expect(mine.body.map((d: { code: string }) => d.code)).toEqual([code]);
+  });
+
+  it("demande le mot de passe du dossier aux proches", async () => {
+    expect((await aunt.get(`/api/dossiers/${code}`)).body).toEqual({ state: "locked" });
+    expect((await aunt.post(`/api/dossiers/${code}/unlock`).send({ password: "000000" === accessCode ? "111111" : "000000" })).body).toEqual({ ok: false, reason: "wrong" });
+    expect((await aunt.post("/api/paiements/claims").send({ code, itemId })).body).toEqual({ ok: false, reason: "locked" });
+    expect((await aunt.post(`/api/dossiers/${code}/unlock`).send({ password: accessCode })).body).toEqual({ ok: true });
+    const view = await aunt.get(`/api/dossiers/${code}`);
+    expect(view.body.state).toBe("open");
+    expect(view.body.dossier).toMatchObject({ isOwner: false, accessCode: null, delivery: null });
+  });
+
+  it("réserve un cadeau seulement si l'admin a validé le stock", async () => {
+    expect((await aunt.post("/api/paiements/claims").send({ code, itemId })).body).toEqual({ ok: false, reason: "unavailable" });
+
+    expect((await mom.get("/api/catalogue/products")).status).toBe(403);
+    const products = await owner.get("/api/catalogue/products");
+    const p = products.body.find((x: { id: string }) => x.id === productId);
+    const saved = await owner.post("/api/catalogue/products").send({ id: p.id, name: { fr: p.name.fr }, price: p.price, stock: 5, active: true });
+    expect(saved.body).toEqual({ ok: true, id: p.id });
+
+    expect((await aunt.post("/api/paiements/claims").send({ code, itemId })).body).toEqual({ ok: true });
+    expect((await mom.post("/api/paiements/claims").send({ code, itemId })).body).toEqual({ ok: false, reason: "taken" });
+
+    const view = await aunt.get(`/api/dossiers/${code}`);
+    const item = view.body.dossier.items.find((i: { id: string }) => i.id === itemId);
+    expect(item.claim).toMatchObject({ status: "reserved", mine: true, byName: "Nadia" });
+    expect(item.claim.reference).toMatch(/^MN-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    const momView = await mom.get(`/api/dossiers/${code}`);
+    expect(momView.body.dossier.items.find((i: { id: string }) => i.id === itemId).claim.reference).toBeUndefined();
+  });
+
+  it("suit le virement jusqu'au paiement confirmé par l'admin", async () => {
+    const receipt = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    expect((await aunt.put(`/api/paiements/claims/${itemId}/receipt`).send({ receipt })).body).toEqual({ ok: true });
+
+    expect((await aunt.get("/api/admin/claims")).status).toBe(403);
+    const claims = await owner.get("/api/admin/claims");
+    const claim = claims.body.find((c: { code: string }) => c.code === code);
+    expect(claim).toMatchObject({ status: "review", payer: "Nadia", receipt });
+
+    expect((await owner.post(`/api/paiements/admin/${claim.id}/confirm`)).body).toEqual({ ok: true });
+    const view = await mom.get(`/api/dossiers/${code}`);
+    expect(view.body.dossier.progress.paid).toBe(1);
+    expect(view.body.dossier.members.map((m: { name: string }) => m.name)).toEqual(["Salma", "Nadia"]);
+  });
+
+  it("garde la trace de l'argent : ni la liste ni le compte ne peuvent être supprimés", async () => {
+    expect((await mom.delete(`/api/dossiers/${code}`)).body).toEqual({ ok: false, reason: "locked" });
+    const users = await owner.get("/api/admin/users");
+    const nadia = users.body.find((u: { name: string }) => u.name === "Nadia");
+    expect(nadia).toMatchObject({ claims: 1 });
+    expect((await owner.delete(`/api/admin/users/${nadia.id}`)).body).toEqual({ ok: false, reason: "money" });
+  });
+
+  it("montre le tableau de bord et gère les rôles admin", async () => {
+    const dash = await owner.get("/api/admin/dashboard?days=7");
+    expect(dash.body).toMatchObject({ users: 3, dossiers: 1, paid: 1 });
+    expect(dash.body.series.length).toBeGreaterThan(0);
+
+    expect((await owner.post("/api/admin/members").send({ email: AUNT.email })).body).toEqual({ ok: true });
+    expect((await aunt.get("/api/admin/claims")).status).toBe(200);
+    // Une admin ajoutée ne peut pas donner l'accès à d'autres : seul le propriétaire le peut.
+    expect((await aunt.post("/api/admin/members").send({ email: MOM.email })).status).toBe(403);
+  });
+
+  it("met à jour le compte et la photo de profil", async () => {
+    const photo = "data:image/png;base64,iVBORw0KGgo=";
+    const res = await mom.put("/api/auth/avatar").send({ photo });
+    expect(res.body.url).toMatch(/^\/api\/auth\/avatar\/[0-9a-f-]{36}\?v=/);
+    const img = await request(server()).get(res.body.url.split("?")[0]);
+    expect(img.status).toBe(200);
+    expect(img.headers["content-type"]).toBe("image/png");
+
+    expect((await mom.put("/api/auth/account").send({ name: "Salma B", email: MOM.email, phone: "0600000002", password: "" })).body).toEqual({ ok: true });
+    expect((await mom.put("/api/auth/account").send({ name: "Salma B", email: AUNT.email, phone: "0600000002", password: "" })).body).toEqual({ ok: false, reason: "emailTaken" });
+  });
+
+  it("déconnecte", async () => {
+    expect((await mom.post("/api/auth/logout")).body).toEqual({ ok: true });
+    expect((await mom.get("/api/auth/me")).body).toEqual({ signedIn: false });
+  });
+});
