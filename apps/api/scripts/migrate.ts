@@ -28,7 +28,8 @@ if (process.argv[1]?.endsWith("migrate.ts")) {
   if (!process.env.LOCAL_DATABASE_URL && !connectionString()) {
     console.log("Pas de base configurée : migrations ignorées.");
   } else {
-    migrate(await createSql())
+    createSql()
+      .then((sql) => migrate(sql))
       .then(() => process.exit(0))
       .catch((e) => {
         console.error(e);
