@@ -608,7 +608,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 </div>
                 {batchTab === "items" && (
                   <>
-                  <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-control)] border border-line">
+                  {/* Au-delà de 5 articles, seule la liste défile (la fenêtre garde sa taille). */}
+                  <ul className={`mt-3 divide-y divide-line rounded-[var(--radius-control)] border border-line ${toTransfer.length > 5 ? "max-h-[22.5rem] overflow-y-auto overscroll-contain" : "overflow-hidden"}`}>
                     {toTransfer.map((i) => (
                       <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
                         <Picture item={i} className="size-11 shrink-0 rounded-lg bg-sand !text-xl" />
