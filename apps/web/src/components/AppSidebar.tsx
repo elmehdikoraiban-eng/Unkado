@@ -8,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { SOCIAL_LINKS } from "@/lib/site";
+import { SocialIcon } from "@/components/SocialIcon";
 import { CATEGORIES } from "@mamanona/shared";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import type { DossierSummary } from "@mamanona/shared";
@@ -364,10 +365,10 @@ function MiniFooter({ locale }: { locale: Locale }) {
   useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
   return (
     <div className="px-5 pb-4 pt-2 text-xs text-muted">
-      <p className="mb-2 flex items-center gap-3">
+      <p className="mb-2.5 flex items-center gap-3.5">
         {SOCIAL_LINKS.map((s) => (
           <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="transition-colors hover:text-ink">
-            <UiIcon name={s.name} className="size-[1.05rem]" />
+            <SocialIcon name={s.name} className="size-4" />
           </a>
         ))}
       </p>
