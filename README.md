@@ -1,49 +1,30 @@
 # Mamanona — liste de naissance personnalisée au Maroc
 
-La future maman répond à 12 questions (2-3 minutes, sans inscription) et reçoit une liste de naissance adaptée :
-saison et région, logement, voiture, allaitement ou biberon, couchage, couches, budget, Sbou3.
-Chaque article a une priorité (Indispensable / Pratique / Bonus), un prix indicatif en MAD selon trois niveaux
-(Essentiel / Confort / Premium) et où l'acheter. La liste se partage par WhatsApp : la famille réserve ses cadeaux.
+La future maman choisit un sujet (valise maternité, Sbou3, sommeil…), répond à quelques questions et reçoit une liste
+de produits en MAD. Elle la partage par WhatsApp : la famille choisit un cadeau, paie par virement et envoie son reçu ;
+l'admin confirme et prépare la livraison. Interface en français, darija (de droite à gauche) et anglais.
 
-Next.js 15, React 19, Tailwind CSS v4, base Postgres Neon (offre gratuite), zod, Vitest. Interface en français,
-darija (écriture arabe, de droite à gauche) et anglais.
+Astro + îlots React, Tailwind CSS v4, API NestJS en 5 services, Postgres Neon, Zod, Vitest. Tout sur Vercel.
 
-## Lancer en local
+| Dossier | Rôle | Hébergement |
+|---|---|---|
+| `apps/web` | Site Astro (pages rendues sur le serveur, îlots React) | Vercel, une fonction de rendu |
+| `apps/api` | API NestJS en 5 services : auth, catalogue, dossiers, paiements, admin | Vercel, une fonction par service |
+| `packages/shared` | Catalogue, quiz, moteur, schémas Zod, types | partagé |
+
+Un seul projet Vercel (dossier racine = racine du dépôt). `scripts/vercel-build.mjs` construit le site et les 5 services puis les réunit dans `.vercel/output` : `/api/<service>/*` va à la fonction du service, le reste au site. Même adresse pour tout, le cookie de session suit tout seul.
+
+## Variables
+
+- `DATABASE_URL` : fournie par l'intégration Neon. Les tables se mettent à jour à chaque déploiement (`npm run migrate`).
+- `PUBLIC_SITE_URL` (facultatif) : adresse publique, par défaut `https://mamanona.vercel.app`.
+
+## En local
 
 ```bash
 npm install
-cp .env.example .env.local   # DATABASE_URL est facultatif : sans base, tout marche sauf le partage
-npm run dev                  # http://localhost:3000
-npm test                     # tests du moteur de liste
-TEST_DATABASE_URL=postgres://… npm test   # + partage et réservation sur un Postgres local
+LOCAL_DATABASE_URL=postgres://… npm run dev -w @mamanona/api   # API sur :4000
+npm run dev -w @mamanona/web                                    # site sur :4321, /api relayé vers :4000
 ```
 
-## Organisation
-
-```
-src/lib/quiz.ts        les 12 questions, et l'encodage des réponses dans l'adresse (?r=…)
-src/lib/catalog.ts     catégories et articles : textes FR/AR/EN, prix par niveau, conditions
-src/lib/engine.ts      construit la liste à partir des réponses (quantités, jumeaux, seconde main…)
-src/lib/guides.ts      guides SEO (français pour l'instant)
-src/lib/i18n/          langues et textes de l'interface
-src/app/[lang]/        pages : accueil, quiz, ma-liste, liste/[code] (vue famille), guides, confidentialité
-src/app/actions.ts     créer une liste partagée, réserver un cadeau
-db/schema.sql          tables mamanona_registries et mamanona_reservations (créées toutes seules au premier partage)
-```
-
-Les réponses et les cases cochées restent dans le navigateur. Seule une liste **partagée** est enregistrée dans
-la base Neon, avec le prénom saisi, et les prénoms des proches qui réservent.
-
-## Mettre en ligne
-
-1. Importer le dépôt sur Vercel.
-2. Onglet Storage → Create Database → Neon (Free), et la connecter au projet : `DATABASE_URL` est ajoutée toute seule.
-3. Ajouter `NEXT_PUBLIC_SITE_URL` (adresse du site), puis redéployer. Les tables se créent au premier partage.
-
-## À valider avant le lancement
-
-- **Prix** : indicatifs, à vérifier en magasin et à mettre à jour régulièrement.
-- **Exemples de marques** : leur disponibilité au Maroc est à confirmer.
-- **Liens d'achat et affiliation** : pas encore branchés (aucun lien sortant pour l'instant).
-- **Guides** : à traduire en darija et en anglais.
-- **Anti-abus** : pas encore de limite de fréquence sur la création de listes et les réservations.
+Tests : `npm test -w @mamanona/shared` et `LOCAL_DATABASE_URL=… npm test -w @mamanona/api`.

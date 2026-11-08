@@ -1,11 +1,8 @@
 node_modules
-.next
 .env
 .env.local
 *.tsbuildinfo
-next-env.d.ts
 test-results
 .vercel
-.netlify
 dist
 .astro
