@@ -449,7 +449,7 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
           {user.admin && <Link role="menuitem" href="/fr/admin" className={item}><UiIcon name="settings" className="size-[1.1rem] text-muted" />Admin</Link>}
           <div className="my-1 border-t border-line" />
-          <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); router.refresh(); }}>
+          <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); }}>
             <Icon name="logout" className="size-[1.1rem] text-muted rtl:-scale-x-100" />{L.logout[locale]}
           </button>
         </div>

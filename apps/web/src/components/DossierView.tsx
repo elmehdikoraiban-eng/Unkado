@@ -505,7 +505,7 @@ function DeleteZone({ locale, code, locked }: { locale: Locale; code: string; lo
               disabled={pending}
               onClick={() => start(async () => {
                 const r = await deleteDossierAction({ code });
-                if (r.ok) { router.push(`/${locale}/moi`); router.refresh(); }
+                if (r.ok) router.push(`/${locale}/moi`);
                 else setRefused(true);
               })}
               className="rounded-[var(--radius-control)] bg-danger px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"

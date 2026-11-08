@@ -25,7 +25,7 @@ export function useSearchParams(): URLSearchParams {
   return useMemo(() => new URLSearchParams(search), [search]);
 }
 
-/** push : aller à une page. refresh : recharger la page pour voir les données à jour. */
+/** push : aller à une page (chargement complet, pas besoin de refresh après). refresh : recharger la page actuelle. */
 export function useRouter() {
   return useMemo(
     () => ({
