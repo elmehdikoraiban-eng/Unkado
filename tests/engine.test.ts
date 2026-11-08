@@ -5,7 +5,8 @@ import { decodeAnswers, encodeAnswers, QUESTIONS, type Answers } from "@/lib/qui
 import { LOCALES } from "@/lib/i18n/locales";
 
 const base: Answers = {
-  stage: "t3", first: "yes", babies: "one", season: "mid", region: "coast", home: "lift", car: "yes",
+  stage: "t3", first: "yes", babies: "one",
+  sex: "unknown", season: "mid", region: "coast", home: "lift", car: "yes",
   feeding: "breast", sleep: "parents", diapers: "disposable", budget: "confort", prefs: [],
 };
 const ids = (a: Answers) => buildList(a).lines.map((l) => l.id);

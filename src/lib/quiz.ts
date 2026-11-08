@@ -5,6 +5,7 @@ export type Answers = {
   stage: "t1" | "t2" | "t3" | "born";
   first: "yes" | "no";
   babies: "one" | "twins";
+  sex: "girl" | "boy" | "girls" | "boys" | "mixed" | "unknown";
   season: "summer" | "winter" | "mid";
   region: "coast" | "hot" | "cold";
   home: "lift" | "stairs" | "house";
@@ -18,7 +19,8 @@ export type Answers = {
 
 export type QuestionId = keyof Answers;
 
-export type Option = { value: string; label: Text; hint?: Text; emoji: string };
+/** `for` : l'option ne s'affiche que pour un bébé seul ou pour des jumeaux. */
+export type Option = { value: string; label: Text; hint?: Text; emoji: string; for?: "one" | "twins" };
 
 export type Question = {
   id: QuestionId;
@@ -58,6 +60,18 @@ export const QUESTIONS: Question[] = [
     options: [
       { value: "one", emoji: "👶", label: { fr: "Un bébé", en: "One baby", ar: "بيبي واحد" } },
       { value: "twins", emoji: "👶👶", label: { fr: "Des jumeaux", en: "Twins", ar: "توأم" } },
+    ],
+  },
+  {
+    id: "sex",
+    title: { fr: "Fille ou garçon ?", en: "Girl or boy?", ar: "بنت ولا ولد؟" },
+    options: [
+      { value: "girl", for: "one", emoji: "👧", label: { fr: "Une fille", en: "A girl", ar: "بنت" } },
+      { value: "boy", for: "one", emoji: "👦", label: { fr: "Un garçon", en: "A boy", ar: "ولد" } },
+      { value: "girls", for: "twins", emoji: "👧👧", label: { fr: "Deux filles", en: "Two girls", ar: "جوج بنات" } },
+      { value: "boys", for: "twins", emoji: "👦👦", label: { fr: "Deux garçons", en: "Two boys", ar: "جوج ولاد" } },
+      { value: "mixed", for: "twins", emoji: "👧👦", label: { fr: "Une fille et un garçon", en: "A girl and a boy", ar: "بنت وولد" } },
+      { value: "unknown", emoji: "🤍", label: { fr: "On ne sait pas encore", en: "We don't know yet", ar: "مازال ما عرفناش" }, hint: { fr: "Ou c'est la surprise !", en: "Or it's a surprise!", ar: "ولا بغيناها مفاجأة!" } },
     ],
   },
   {

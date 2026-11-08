@@ -36,7 +36,7 @@ export const isParent = (id: string) => !!ROLES.find((r) => r.id === id)?.parent
 export const TOPIC_IDS = CATEGORIES.map((c) => c.id) as CategoryId[];
 
 /** Questions posées pour chaque sujet. Les questions communes (stade, nombre de bébés) sont toujours posées. */
-export const COMMON_QUESTIONS: QuestionId[] = ["stage", "babies"];
+export const COMMON_QUESTIONS: QuestionId[] = ["stage", "babies", "sex"];
 export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
   valise: ["feeding", "season"],
   sommeil: ["sleep", "season", "region"],
@@ -56,7 +56,7 @@ export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
 export function questionsFor(topics: CategoryId[]): QuestionId[] {
   const wanted = new Set<QuestionId>(COMMON_QUESTIONS);
   for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
-  const order: QuestionId[] = ["stage", "babies", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
+  const order: QuestionId[] = ["stage", "babies", "sex", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
   return order.filter((q) => wanted.has(q));
 }
 
@@ -66,6 +66,7 @@ export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[])
     stage: "t3",
     first: "yes",
     babies: "one",
+    sex: "unknown",
     season: "mid",
     region: "coast",
     home: "lift",

@@ -208,8 +208,14 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
               <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{q.title[locale]}</legend>
               {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
               <div className="mt-6 grid gap-3">
-                {q.options.map((o) => (
-                  <button key={o.value} type="button" aria-pressed={answers[q.id] === o.value} className={choice(answers[q.id] === o.value)} onClick={() => { setAnswers({ ...answers, [q.id]: o.value }); go(); }}>
+                {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
+                {q.options.filter((o) => !o.for || o.for === (answers.babies ?? "one")).map((o) => (
+                  <button key={o.value} type="button" aria-pressed={answers[q.id] === o.value} className={choice(answers[q.id] === o.value)} onClick={() => {
+                    const next = { ...answers, [q.id]: o.value };
+                    // Passer de jumeaux à un bébé (ou l'inverse) annule le sexe déjà choisi.
+                    if (q.id === "babies" && answers.babies !== o.value) delete next.sex;
+                    setAnswers(next); go();
+                  }}>
                     <span aria-hidden="true" className="text-2xl">{o.emoji}</span>
                     <span><span className="block font-semibold">{o.label[locale]}</span>{o.hint && <span className="block text-sm text-muted">{o.hint[locale]}</span>}</span>
                   </button>
