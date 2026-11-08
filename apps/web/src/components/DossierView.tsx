@@ -217,7 +217,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
   return (
     <div className="mx-auto max-w-5xl">
-    <div className={`min-w-0 flex-1 px-4 pt-6 lg:px-8 lg:pt-2 ${toPay.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
+    <div className={`min-w-0 flex-1 px-4 pt-6 lg:px-8 lg:pt-2 ${toTransfer.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
       {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -342,14 +342,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   const soldOut = !cl && !item.available;
                   const bought = cl?.status === "paid";
                   return (
-                    <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status !== "paid" ? "border-brand" : "border-line"}`}>
+                    <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status === "reserved" ? "border-brand" : "border-line"}`}>
                       <button type="button" onClick={() => openItem(item)} className="group relative block text-start" aria-label={item.name[locale]}>
                         <span className={`block bg-sand ${soldOut ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && (
-                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? `bg-brand text-white ${freshPaid.has(item.id) ? "anim-stamp" : ""}` : cl.mine ? "bg-brand text-white" : "bg-sun-soft text-sun"}`}>
-                            {cl.status === "paid" ? t.badgePaid : cl.mine ? t.badgeMine : t.badgeReserved}
+                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? `bg-brand text-white ${freshPaid.has(item.id) ? "anim-stamp" : ""}` : cl.mine ? (cl.status === "review" ? "bg-brand-soft text-brand" : "bg-brand text-white") : "bg-sun-soft text-sun"}`}>
+                            {cl.status === "paid" ? t.badgePaid : cl.mine ? (cl.status === "review" ? t.badgeReview : t.badgeMine) : t.badgeReserved}
                           </span>
                         )}
                         {bought && cl && (
@@ -371,8 +371,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                           {!cl && item.available && canClaim && (
                             <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
-                          {cl?.mine && cl.status !== "paid" && (
+                          {cl?.mine && cl.status === "reserved" && (
                             <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
+                          )}
+                          {/* Reçu envoyé : plus rien à payer, Mamanona vérifie le virement. */}
+                          {cl?.mine && cl.status === "review" && (
+                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand-soft px-3 py-2 text-sm font-bold text-brand">⏳ {t.badgeReview}</button>
                           )}
                         </div>
                       </div>
@@ -392,11 +396,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       )}
 
       {/* ——— Barre collée en bas ——— */}
-      {!modal && (toPay.length > 0 ? (
+      {!modal && (toTransfer.length > 0 ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-            <p className="text-sm font-semibold">{fill(toPay.length > 1 ? t.toPayMany : t.toPay, { n: toPay.length })}</p>
-            <button type="button" disabled={pending} onClick={() => (toTransfer.length > 1 ? payAll() : openItem(toTransfer[0] ?? toPay[0]))} className="rounded-[var(--radius-control)] bg-brand px-6 py-2.5 font-bold text-white hover:bg-brand-strong disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
+            <p className="text-sm font-semibold">{fill(toTransfer.length > 1 ? t.toPayMany : t.toPay, { n: toTransfer.length })}</p>
+            <button type="button" disabled={pending} onClick={() => (toTransfer.length > 1 ? payAll() : openItem(toTransfer[0]))} className="rounded-[var(--radius-control)] bg-brand px-6 py-2.5 font-bold text-white hover:bg-brand-strong disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (
