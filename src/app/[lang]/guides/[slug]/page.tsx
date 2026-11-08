@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AppShell } from "@/components/AppShell";
+import { currentUser } from "@/lib/server/session";
 import { Rich } from "@/components/Rich";
 import { getGuide, GUIDES } from "@/lib/guides";
 import { fill, messages } from "@/lib/i18n/messages";
@@ -42,12 +44,17 @@ export default async function GuidePage({ params }: Props) {
     mainEntityOfPage: `${SITE_URL}/fr/guides/${g.slug}`,
     publisher: { "@type": "Organization", name: "Mamanona", url: SITE_URL },
   };
+  const u = await currentUser().catch(() => null);
+  const user = u && { id: u.id, name: u.name, role: u.role, avatarUrl: u.avatarUrl };
+  // Même mise en page que le reste du site : barre de gauche (le guide ouvert y est en surbrillance), titre « Guides » en haut.
   return (
-    <article className="mx-auto max-w-2xl px-4 py-10">
+    <AppShell locale="fr" user={user} active="guide" title={t.navGuides}>
+    <article className="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <nav className="text-sm text-muted"><Link href="/fr/guides" className="hover:text-brand">{t.navGuides}</Link></nav>
-      <p className="mt-4 text-4xl" aria-hidden="true">{g.emoji}</p>
-      <h1 className="mt-2 text-3xl font-medium tracking-tight leading-tight sm:text-4xl">{g.title}</h1>
+      <nav className="text-sm text-muted lg:hidden"><Link href="/fr/guides" className="hover:text-brand">{t.navGuides}</Link></nav>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/guides/${g.slug}.webp`} alt="" width={672} height={280} className="mt-4 aspect-[12/5] w-full rounded-[var(--radius-card)] object-cover" />
+      <h1 className="mt-6 text-3xl font-medium tracking-tight leading-tight sm:text-4xl">{g.title}</h1>
       <p className="mt-3 text-sm text-muted">{fill(t.updated, { date })} · {fill(t.readingTime, { n: g.minutes })}</p>
       <div className="prose-guide mt-6">
         {g.body.map((b, i) =>
@@ -63,5 +70,6 @@ export default async function GuidePage({ params }: Props) {
       </div>
       <p className="mt-6 text-xs text-muted">{t.disclaimer}</p>
     </article>
+    </AppShell>
   );
 }

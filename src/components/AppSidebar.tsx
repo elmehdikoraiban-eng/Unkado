@@ -63,7 +63,7 @@ function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS
 type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean };
 /** Rubriques de l'admin : elles remplacent les listes et les guides dans la barre de gauche. */
 export type AdminLink = { href: string; label: string; icon: IconName; on: boolean; count?: number };
-type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[] };
+type Props = { locale: Locale; user: User | null; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[] };
 type GuideLink = { slug: string; title: string };
 
 /** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
@@ -279,7 +279,7 @@ export function TopBar({ locale, user, active, left, title, greeting }: { locale
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
         {/* Sur une page avec un titre (ex. Mon compte), le titre prend la place de l'heure, même style. */}
         {title ? (
-          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted">{active === "admin" ? <UiIcon name="settings" className="size-4" /> : <Icon name={active === "account" ? "user" : active === "new" ? "plus" : "home"} className="size-4" />}{title}</span>
+          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted">{active === "admin" ? <UiIcon name="settings" className="size-4" /> : <Icon name={active === "account" ? "user" : active === "new" ? "plus" : active === "guide" ? "book" : "home"} className="size-4" />}{title}</span>
         ) : (
           <MoroccoClock locale={locale} />
         )}

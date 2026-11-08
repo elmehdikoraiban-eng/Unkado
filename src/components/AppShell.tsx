@@ -13,7 +13,7 @@ type ShellUser = { id: string; name: string; role: string; avatarUrl: string | n
  * Pages de l'espace (et l'accueil pour les visiteurs, avec user = null) : une barre fixe à gauche (comme Claude) avec les listes,
  * et le compte en bas. L'en-tête et le pied de page du site sont masqués sur ces pages.
  */
-export async function AppShell({ locale, user: shellUser, active, current, topLeft, title, adminNav, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new" | "admin"; current?: string; topLeft?: React.ReactNode; title?: string; adminNav?: AdminLink[]; children: React.ReactNode }) {
+export async function AppShell({ locale, user: shellUser, active, current, topLeft, title, adminNav, children }: { locale: Locale; user: ShellUser | null; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; topLeft?: React.ReactNode; title?: string; adminNav?: AdminLink[]; children: React.ReactNode }) {
   // Le compte admin voit un lien « Admin » dans le menu du compte.
   const user = shellUser ? { ...shellUser, admin: await isAdmin().catch(() => false) } : null;
   const lists = user ? await dossiersOf(user.id).catch(() => []) : [];
