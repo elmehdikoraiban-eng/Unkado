@@ -1,17 +1,17 @@
-# Mamanona v2 : Astro (Netlify) + NestJS (Vercel)
+# Mamanona v2 : Astro + NestJS, tout sur Vercel
 
 | Dossier | Rôle | Hébergement |
 |---|---|---|
-| `apps/web` | Site Astro (pages rendues sur le serveur, îlots React) | Netlify, dossier de base `apps/web` |
-| `apps/api` | API NestJS en 5 services : auth, catalogue, dossiers, paiements, admin | Vercel, dossier racine `apps/api` |
+| `apps/web` | Site Astro (pages rendues sur le serveur, îlots React) | Vercel, une fonction de rendu |
+| `apps/api` | API NestJS en 5 services : auth, catalogue, dossiers, paiements, admin | Vercel, une fonction par service |
 | `packages/shared` | Catalogue, quiz, moteur, schémas Zod, types | partagé |
 
-Le navigateur n'appelle que `/api/*` sur le site Netlify, qui relaie vers Vercel : un seul domaine, le cookie de session suit tout seul.
+Un seul projet Vercel (dossier racine = racine du dépôt). `scripts/vercel-build.mjs` construit le site et les 5 services puis les réunit dans `.vercel/output` : `/api/<service>/*` va à la fonction du service, le reste au site. Même adresse pour tout, le cookie de session suit tout seul.
 
 ## Variables
 
-- Netlify : `API_URL` (ex. `https://mamanona-api.vercel.app`), `PUBLIC_SITE_URL` (ex. `https://mamanona.netlify.app`).
-- Vercel : `DATABASE_URL` (fournie par l'intégration Neon). Les tables se créent au déploiement (`npm run migrate`).
+- `DATABASE_URL` : fournie par l'intégration Neon. Les tables se mettent à jour à chaque déploiement (`npm run migrate`).
+- `PUBLIC_SITE_URL` (facultatif) : adresse publique, par défaut `https://mamanona.vercel.app`.
 
 ## En local
 

@@ -1,0 +1,42 @@
+// Construit tout Mamanona pour un seul projet Vercel (Build Output API v3) :
+// le site Astro (une fonction de rendu + fichiers statiques) et les 5 services de l'API NestJS
+// (une fonction chacun), servis à la même adresse. Le navigateur appelle /api/* sans relais.
+import { execSync } from "node:child_process";
+import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+
+const OUT = ".vercel/output";
+const WEB = "apps/web/.vercel/output";
+const API = "apps/api/.vercel/output";
+const run = (cmd) => execSync(cmd, { stdio: "inherit" });
+
+run("npm run build -w @mamanona/api");
+run("npm run build -w @mamanona/web");
+
+// Le site d'abord, puis on y ajoute les fonctions de l'API.
+await rm(OUT, { recursive: true, force: true });
+await cp(WEB, OUT, { recursive: true, verbatimSymlinks: true });
+for (const fn of await readdir(`${API}/functions/api`)) {
+  await cp(`${API}/functions/api/${fn}`, `${OUT}/functions/api/${fn}`, { recursive: true });
+}
+
+// Routes : en-têtes de sécurité partout, l'API avant toutes les pages, puis les routes d'Astro.
+const api = JSON.parse(await readFile(`${API}/config.json`, "utf8")).routes.filter((r) => r.dest);
+const web = JSON.parse(await readFile(`${WEB}/config.json`, "utf8"));
+const security = {
+  src: "^/(.*)$",
+  headers: {
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  },
+  continue: true,
+};
+web.routes = [security, ...api, ...web.routes];
+await writeFile(`${OUT}/config.json`, JSON.stringify(web, null, 2));
+
+// Tables à jour avant la mise en ligne (rien à faire si elles le sont déjà).
+if (process.env.DATABASE_URL) run("npm run migrate -w @mamanona/api");
+else console.log("Pas de DATABASE_URL : migrations sautées.");
+
+console.log(`Prêt : site + ${api.length} routes d'API dans ${OUT}`);

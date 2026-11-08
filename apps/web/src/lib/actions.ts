@@ -1,8 +1,7 @@
 import type { PreviewProduct, Result } from "@mamanona/shared";
 
 /**
- * Appels à l'API depuis le navigateur. Le site et l'API ont la même adresse (Netlify relaie /api/*
- * vers Vercel), donc le cookie de session part tout seul avec chaque appel.
+ * Appels à l'API depuis le navigateur. Le site et l'API sont servis à la même adresse sur Vercel, donc le cookie de session part tout seul avec chaque appel.
  */
 
 type Body = Record<string, unknown> | undefined;
