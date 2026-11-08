@@ -20,7 +20,9 @@ export function TimeChart({ data }: { data: Point[] }) {
   const label = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
   return (
     <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-64 w-full" role="img" aria-label="Évolution quotidienne : inscriptions, listes, cadeaux réservés et payés">
+      {/* Sur téléphone, le graphique garde une largeur lisible et défile de côté. */}
+      <div className="-mx-1 overflow-x-auto px-1">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-64 w-full min-w-[640px]" role="img" aria-label="Évolution quotidienne : inscriptions, listes, cadeaux réservés et payés">
         {[0, 1, 2, 3, 4].map((g) => (
           <g key={g}>
             <line x1={L} x2={W - R} y1={y(g * step)} y2={y(g * step)} stroke="var(--color-line)" />
@@ -34,6 +36,7 @@ export function TimeChart({ data }: { data: Point[] }) {
           <polyline key={s.key} fill="none" stroke={s.color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" points={data.map((d, i) => `${x(i)},${y(d[s.key])}`).join(" ")} />
         ))}
       </svg>
+      </div>
       <figcaption className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-ink-soft">
         {SERIES.map((s) => (
           <span key={s.key} className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full" style={{ background: s.color }} />{s.label}</span>

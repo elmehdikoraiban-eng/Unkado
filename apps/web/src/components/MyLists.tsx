@@ -12,7 +12,7 @@ export function MyLists({ lang, lists }: { lang: Locale; lists: DossierSummary[]
   const cap = (n: string) => n.charAt(0).toLocaleUpperCase(lang) + n.slice(1);
   if (!sorted.length) return null;
   return (
-    <section className="mt-12">
+    <section className="mt-2 lg:mt-12">
       <h2 className="section-title">{t.sideTitle}</h2>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sorted.map((d) => {
@@ -27,7 +27,7 @@ export function MyLists({ lang, lists }: { lang: Locale; lists: DossierSummary[]
                       <img key={c.id} src={`/illus/${c.id}.webp`} alt="" width={56} height={56} className="size-14 rounded-2xl bg-sand p-1" />
                     ))}
                   </div>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${d.owner ? "bg-star-soft text-star-ink" : "bg-sand text-ink-soft"}`}>{d.owner ? `★ ${t.dashMine}` : t.meGuest}</span>
+                  <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${d.owner ? "bg-star-soft text-star-ink" : "bg-sand text-ink-soft"}`}>{d.owner ? `★ ${t.dashMine}` : t.meGuest}</span>
                 </div>
                 <p className="mt-4 text-lg font-semibold">{cap(d.babyName)}</p>
                 {done(d) && (
