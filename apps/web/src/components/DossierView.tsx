@@ -72,6 +72,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   // Virement groupé : plusieurs articles réservés payés en une fois, avec une seule référence.
   const [batch, setBatch] = useState<{ step: "pay" | "thanks"; reference: string } | null>(null);
   const [batchTab, setBatchTab] = useState<"items" | "bank" | "receipt">("items");
+  const [receiptFile, setReceiptFile] = useState<{ file: File; url: string } | null>(null);
+  const pickReceipt = (file: File | undefined) => {
+    setError(null);
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return setError(t.payBadFile);
+    setReceiptFile((old) => { if (old) URL.revokeObjectURL(old.url); return { file, url: URL.createObjectURL(file) }; });
+  };
   const [error, setError] = useState<string | null>(null);
   // Petit mot facultatif écrit avant « Je l'offre ».
   const [note, setNote] = useState("");
@@ -185,12 +192,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     start(async () => {
       const res = await batchAction({ code: view.code });
       // Pas de rechargement ici : la page se recharge entièrement et fermerait la fenêtre.
-      if (res.ok) { setBatchTab("items"); setBatch({ step: "pay", reference: res.reference }); }
+      if (res.ok) { setBatchTab("items"); setReceiptFile(null); setBatch({ step: "pay", reference: res.reference }); }
       else setError(t.errorGeneric);
     });
   }
 
-  function uploadAll(file: File | undefined) {
+  function uploadAll(file: File | undefined = receiptFile?.file) {
     setError(null);
     if (!batch) return;
     if (!file || !file.type.startsWith("image/")) return setError(t.payBadFile);
@@ -637,10 +644,32 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     {t.giftNote}
                     <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} dir="auto" placeholder={t.giftNoteHint} className={field} />
                   </label>
-                  <label className="btn btn-primary mt-4 w-full cursor-pointer">
-                    <Icon name="clip" className="me-1.5" />{pending ? t.payUploading : t.payUpload}
-                    <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => uploadAll(e.target.files?.[0])} />
-                  </label>
+                  {/* Zone d'envoi : on choisit (ou glisse) la capture, on la voit, puis on l'envoie. */}
+                  <p className="mt-4 text-sm font-semibold">{t.receiptLabel}</p>
+                  {receiptFile ? (
+                    <div className="mt-1.5 flex items-center gap-3 rounded-[var(--radius-control)] border border-line p-2.5">
+                      <img src={receiptFile.url} alt="" className="size-16 shrink-0 rounded-lg bg-sand object-cover" />
+                      <p className="min-w-0 flex-1 truncate text-sm">{receiptFile.file.name}</p>
+                      <label className="shrink-0 cursor-pointer rounded-[var(--radius-control)] border border-line px-3 py-1.5 text-sm font-semibold hover:bg-sand">
+                        {t.receiptChange}
+                        <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => { pickReceipt(e.target.files?.[0]); e.target.value = ""; }} />
+                      </label>
+                    </div>
+                  ) : (
+                    <label
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => { e.preventDefault(); pickReceipt(e.dataTransfer.files?.[0]); }}
+                      className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-brand hover:bg-brand-soft"
+                    >
+                      <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="clip" /></span>
+                      <span className="text-sm font-semibold">{t.receiptPick}</span>
+                      <span className="text-xs text-muted">{t.receiptHint}</span>
+                      <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => { pickReceipt(e.target.files?.[0]); e.target.value = ""; }} />
+                    </label>
+                  )}
+                  <button type="button" disabled={!receiptFile || pending} onClick={() => uploadAll()} className="btn btn-primary mt-4 w-full disabled:opacity-50">
+                    {pending ? t.payUploading : t.receiptSend}
+                  </button>
                   </>
                 )}
                 {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
