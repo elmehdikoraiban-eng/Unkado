@@ -34,7 +34,7 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
   const [shared, setShared] = useState<boolean | null>(null);
   const [baby, setBaby] = useState("");
   const [babyUnknown, setBabyUnknown] = useState(false);
-  // Venu d'un sujet de l'accueil : il est déjà coché.
+  // Venu d'un sujet de l'accueil : il est déjà choisi, et l'étape des sujets est sautée.
   const [topics, setTopics] = useState<CategoryId[]>(topic ? [topic] : []);
   const [answers, setAnswers] = useState<Partial<Record<QuestionId, string>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -49,13 +49,14 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
       { kind: "role" as const },
       { kind: "mode" },
       { kind: "baby" },
-      { kind: "topics" },
+      // Venu d'un sujet de l'accueil : il est déjà choisi, on ne repose pas la question.
+      ...(topic ? [] : [{ kind: "topics" as const }]),
       ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
       { kind: "products" as const },
       // Déjà connecté : on crée la liste directement depuis le choix des produits.
       ...(user ? [] : [{ kind: "me" as const }]),
     ],
-    [topics, user],
+    [topics, topic, user],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   const parent = role ? isParent(role) : true;
