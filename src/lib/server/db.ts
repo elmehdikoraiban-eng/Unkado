@@ -130,6 +130,11 @@ const SCHEMA = [
     created_at timestamptz not null default now(),
     primary key (user_id, dossier_id)
   )`,
+  // Comptes qui ont accès à l'admin, en plus du propriétaire (réglés dans Admin → Rôles).
+  `create table if not exists mn_admins (
+    user_id uuid primary key references mn_users (id) on delete cascade,
+    added_at timestamptz not null default now()
+  )`,
 ];
 
 async function localClient(url: string): Promise<Sql> {

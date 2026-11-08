@@ -8,7 +8,7 @@ import { buildList } from "@/lib/engine";
 import type { Answers } from "@/lib/quiz";
 import { newAccessCode } from "@/lib/server/access";
 import { db, seedProducts } from "@/lib/server/db";
-import { avatarUrl } from "@/lib/server/session";
+import { avatarUrl, isOwnerEmail } from "@/lib/server/session";
 import { newCode } from "@/lib/server/registry";
 
 type Sql = NonNullable<Awaited<ReturnType<typeof db>>>;
@@ -630,8 +630,10 @@ export async function adminUserDetail(id: string): Promise<AdminUserDetail | nul
  * Supprime un compte, ses listes et ses réservations. Refusé s'il y a de l'argent en jeu
  * (cadeau payé ou reçu envoyé, par lui ou sur ses listes) : on garderait sinon une trace incomplète des virements.
  */
-export async function adminDeleteUser(id: string): Promise<{ ok: true } | { ok: false; reason: "missing" | "money" }> {
+export async function adminDeleteUser(id: string): Promise<{ ok: true } | { ok: false; reason: "missing" | "money" | "self" }> {
   const sql = await sqlOrThrow();
+  const owner = (await sql`select email from mn_users where id = ${id}`) as Array<{ email: string | null }>;
+  if (owner[0] && isOwnerEmail(owner[0].email)) return { ok: false, reason: "self" };
   const [r] = (await sql`select exists(select 1 from mn_users where id = ${id}) as found,
       exists(select 1 from mn_claims c where c.status in ('paid', 'review') and (c.user_id = ${id}
         or c.item_id in (select i.id from mn_dossier_items i join mn_dossiers d on d.id = i.dossier_id where d.owner_id = ${id}))) as money`) as Array<{ found: boolean; money: boolean }>;
@@ -639,4 +641,27 @@ export async function adminDeleteUser(id: string): Promise<{ ok: true } | { ok: 
   if (r.money) return { ok: false, reason: "money" };
   await sql`delete from mn_users where id = ${id}`;
   return { ok: true };
+}
+
+// ——— Rôles : qui a accès à l'admin ———
+
+export type AdminMember = { id: string; name: string; email: string | null; added_at: string | null };
+
+export async function adminMembers(): Promise<AdminMember[]> {
+  const sql = await sqlOrThrow();
+  return (await sql`select u.id, u.name, u.email, a.added_at from mn_admins a join mn_users u on u.id = a.user_id order by a.added_at`) as AdminMember[];
+}
+
+/** Donne l'accès à un compte existant (avec mot de passe), trouvé par son e-mail. */
+export async function adminGrant(email: string): Promise<"ok" | "unknown" | "already"> {
+  const sql = await sqlOrThrow();
+  const rows = (await sql`select id from mn_users where lower(email) = ${email.trim().toLowerCase()} and password_hash is not null`) as Array<{ id: string }>;
+  if (!rows[0]) return "unknown";
+  const added = (await sql`insert into mn_admins (user_id) values (${rows[0].id}) on conflict do nothing returning user_id`) as unknown[];
+  return added.length ? "ok" : "already";
+}
+
+export async function adminRevoke(userId: string) {
+  const sql = await sqlOrThrow();
+  await sql`delete from mn_admins where user_id = ${userId}`;
 }

@@ -169,11 +169,24 @@ export async function signOut() {
 
 // ——— Admin : réservé aux comptes listés ici (connexion normale par e-mail et mot de passe) ———
 
-const ADMIN_EMAILS = ["elmehdikoraiban@gmail.com"];
+/** Propriétaire : admin pour toujours, et seul à pouvoir donner ou retirer l'accès (Admin → Rôles). */
+export const OWNER_EMAILS = ["elmehdikoraiban@gmail.com"];
+
+export const isOwnerEmail = (email: string | null) => !!email && OWNER_EMAILS.includes(email.trim().toLowerCase());
+
+export async function isOwner(): Promise<boolean> {
+  const user = await currentUser().catch(() => null);
+  return !!user?.hasPassword && isOwnerEmail(user.email);
+}
 
 export async function isAdmin(): Promise<boolean> {
   const user = await currentUser().catch(() => null);
-  return !!user?.email && user.hasPassword && ADMIN_EMAILS.includes(user.email.trim().toLowerCase());
+  if (!user?.hasPassword) return false;
+  if (isOwnerEmail(user.email)) return true;
+  const sql = await db().catch(() => null);
+  if (!sql) return false;
+  const rows = (await sql`select 1 from mn_admins where user_id = ${user.id}`) as unknown[];
+  return rows.length > 0;
 }
 
 export async function setAvatar(userId: string, data: string | null) {

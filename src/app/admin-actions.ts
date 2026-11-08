@@ -8,6 +8,8 @@ import { DOSSIER_STATUSES } from "@/lib/dossier";
 import {
   adminConfirmClaim,
   adminDeleteUser,
+  adminGrant,
+  adminRevoke,
   adminRejectClaim,
   adminReleaseClaim,
   adminSetDossierStatus,
@@ -18,7 +20,7 @@ import {
   setProductPhoto,
   SETTING_KEYS,
 } from "@/lib/server/dossiers";
-import { currentUser, isAdmin } from "@/lib/server/session";
+import { currentUser, isAdmin, isOwner, isOwnerEmail } from "@/lib/server/session";
 
 const ADMIN = "/fr/admin";
 
@@ -126,4 +128,20 @@ export async function deleteUserAction(fd: FormData) {
   if (!res.ok) redirect(`${USERS}&id=${id}&msg=${res.reason}`);
   revalidatePath("/", "layout");
   redirect(`${USERS}&msg=deleted`);
+}
+
+const ROLES_TAB = "/fr/admin?onglet=roles";
+
+export async function grantAdminAction(fd: FormData) {
+  if (!(await isOwner())) redirect(`${ROLES_TAB}&msg=owner`);
+  const email = z.string().email().safeParse(str(fd, "email"));
+  if (!email.success) redirect(`${ROLES_TAB}&msg=email`);
+  if (isOwnerEmail(email.data)) redirect(`${ROLES_TAB}&msg=already`);
+  redirect(`${ROLES_TAB}&msg=${await adminGrant(email.data)}`);
+}
+
+export async function revokeAdminAction(fd: FormData) {
+  if (!(await isOwner())) redirect(`${ROLES_TAB}&msg=owner`);
+  await adminRevoke(z.string().uuid().parse(str(fd, "id")));
+  redirect(`${ROLES_TAB}&msg=revoked`);
 }

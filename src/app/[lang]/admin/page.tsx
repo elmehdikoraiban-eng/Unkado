@@ -7,18 +7,20 @@ import {
   rejectClaimAction,
   releaseClaimAction,
   deleteUserAction,
+  grantAdminAction,
+  revokeAdminAction,
   settingsAction,
 } from "@/app/admin-actions";
 import { AdminPhoto } from "@/components/AdminPhoto";
 import { CATEGORIES } from "@/lib/catalog";
 import { roleLabel } from "@/lib/dossier";
 import { formatMad } from "@/lib/i18n/locales";
-import { adminClaims, adminDashboard, adminDossiers, adminStats, adminUserDetail, adminUsers, getSettings, listProducts } from "@/lib/server/dossiers";
+import { adminClaims, adminDashboard, adminDossiers, adminMembers, adminStats, adminUserDetail, adminUsers, getSettings, listProducts } from "@/lib/server/dossiers";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
 import { AppShell } from "@/components/AppShell";
 import { QUESTIONS } from "@/lib/quiz";
 import { notFound, redirect } from "next/navigation";
-import { currentUser, isAdmin } from "@/lib/server/session";
+import { currentUser, isAdmin, isOwner, OWNER_EMAILS } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
@@ -29,6 +31,7 @@ const TABS = [
   { id: "dossiers", label: "Dossiers et livraison" },
   { id: "produits", label: "Produits et stock" },
   { id: "utilisateurs", label: "Utilisateurs" },
+  { id: "roles", label: "Rôles" },
   { id: "reglages", label: "Réglages" },
 ] as const;
 
@@ -53,7 +56,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const stats = await adminStats().catch(() => null);
   const days = PERIODS.find((p) => String(p.days) === periode)?.days ?? 30;
 
-  const ICONS = { tableau: "chart", virements: "clip", dossiers: "truck", produits: "box", utilisateurs: "users", reglages: "settings" } as const;
+  const ICONS = { tableau: "chart", virements: "clip", dossiers: "truck", produits: "box", utilisateurs: "users", roles: "lock", reglages: "settings" } as const;
   const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: ICONS[t.id], on: tab === t.id, count: t.id === "virements" ? stats?.review ?? 0 : 0 }));
   const label = TABS.find((t) => t.id === tab)!.label;
 
@@ -200,8 +203,14 @@ const iconBtn = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-l
 const MSG: Record<string, [string, string]> = {
   deleted: ["Compte supprimé, avec ses listes et ses réservations.", "bg-brand-soft"],
   money: ["Suppression refusée : ce compte a des cadeaux payés ou des reçus à vérifier (par lui ou sur ses listes).", "bg-sun-soft"],
-  self: ["Tu ne peux pas supprimer ton propre compte admin.", "bg-sun-soft"],
+  self: ["Le compte du propriétaire ne peut pas être supprimé.", "bg-sun-soft"],
   missing: ["Ce compte n'existe plus.", "bg-sun-soft"],
+  ok: ["Accès à l'admin donné. La personne voit « Admin » dans son menu de compte.", "bg-brand-soft"],
+  revoked: ["Accès à l'admin retiré.", "bg-brand-soft"],
+  already: ["Ce compte a déjà accès à l'admin.", "bg-sun-soft"],
+  unknown: ["Aucun compte avec cet e-mail. La personne doit d'abord créer son compte sur Mamanona.", "bg-sun-soft"],
+  email: ["Cet e-mail n'est pas valide.", "bg-sun-soft"],
+  owner: ["Seul le propriétaire peut donner ou retirer l'accès.", "bg-sun-soft"],
 };
 const Flash = ({ msg }: { msg?: string }) => (msg && MSG[msg] ? <p role="status" className={`mb-4 rounded-[var(--radius-card)] px-4 py-3 text-sm font-medium ${MSG[msg][1]}`}>{MSG[msg][0]}</p> : null);
 
@@ -336,10 +345,55 @@ async function UserDetail({ id, msg }: { id: string; msg?: string }) {
   );
 }
 
+async function Roles({ msg }: { msg?: string }) {
+  const [members, owner] = await Promise.all([adminMembers(), isOwner()]);
+  return (
+    <>
+      <Flash msg={msg} />
+      <p className="mb-4 max-w-2xl text-sm text-ink-soft">
+        Les comptes listés ici ont accès à tout l&apos;admin : virements, dossiers, produits, utilisateurs et réglages. Ils se connectent avec leur propre e-mail et mot de passe.
+      </p>
+      <section className={`${card} p-4`}>
+        <h2 className="mb-2 font-semibold">Accès à l&apos;admin</h2>
+        <ul className="divide-y divide-line text-sm">
+          {OWNER_EMAILS.map((e) => (
+            <li key={e} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <span className="font-medium">{e}</span>
+              <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-semibold text-canvas">Propriétaire</span>
+            </li>
+          ))}
+          {members.map((m) => (
+            <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <Link href={`/fr/admin?onglet=utilisateurs&id=${m.id}`} className="hover:text-brand"><span className="font-medium">{m.name}</span> <span className="text-muted">· {m.email}</span></Link>
+              <span className="flex items-center gap-2">
+                <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-semibold text-ink-soft">Admin</span>
+                {owner && (
+                  <form action={revokeAdminAction}><input type="hidden" name="id" value={m.id} /><button className={iconBtn}>Retirer</button></form>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {owner ? (
+        <form action={grantAdminAction} className={`${card} mt-4 flex flex-wrap items-end gap-3 p-4`}>
+          <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold">
+            Donner l&apos;accès à un compte
+            <input name="email" type="email" required placeholder="E-mail du compte Mamanona" className={`${input} h-10 !text-base font-normal`} />
+            <span className="text-xs font-normal text-muted">La personne doit déjà avoir un compte avec mot de passe.</span>
+          </label>
+          <button className={`${btn} h-10`}>Donner l&apos;accès</button>
+        </form>
+      ) : <p className="mt-4 text-sm text-muted">Seul le propriétaire peut donner ou retirer l&apos;accès.</p>}
+    </>
+  );
+}
+
 /** Si la base ne répond pas, l'admin affiche la raison au lieu d'une page d'erreur. */
 async function safe(tab: string, days: number, sp: UsersParams) {
   try {
     if (tab === "tableau") return await Dashboard({ days });
+    if (tab === "roles") return await Roles({ msg: sp.msg });
     if (tab === "utilisateurs") return sp.id ? await UserDetail({ id: sp.id, msg: sp.msg }) : await Users(sp);
     if (tab === "virements") return await Claims();
     if (tab === "dossiers") return await Dossiers();
