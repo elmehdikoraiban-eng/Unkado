@@ -1,0 +1,203 @@
+---
+import TextPage, { type TextBlock } from "@/components/TextPage.astro";
+import { LOCALES, type Locale } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+
+/** Page préparée au déploiement pour chaque langue, servie depuis le cache. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+/** Questions fréquentes. Réponses tirées du fonctionnement réel du site (réservation, virement, reçu). */
+const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }> = {
+  "fr": {
+    "intro": "Les réponses aux questions qu'on nous pose le plus, pour les mamans comme pour les proches.",
+    "blocks": [
+      {
+        "h": "Mamanona, c'est gratuit ?",
+        "p": [
+          "Oui. Créer un compte, faire le questionnaire et partager ta liste ne coûte rien. Tes proches paient seulement les cadeaux qu'ils offrent."
+        ]
+      },
+      {
+        "h": "Comment mes proches voient ma liste ?",
+        "p": [
+          "Tu leur envoies le lien de ta liste, par exemple sur WhatsApp, avec son code à 6 chiffres. Sans le lien et le code, personne ne peut l'ouvrir."
+        ]
+      },
+      {
+        "h": "Comment offrir un cadeau ?",
+        "p": [
+          "Ouvre la liste, choisis un article et réserve-le. Il est bloqué pour toi et les autres voient qu'il est pris. Tu reçois ensuite le RIB et une référence pour faire le virement."
+        ],
+        "link": {
+          "to": "livraison-paiement",
+          "label": "Livraison et paiement"
+        }
+      },
+      {
+        "h": "Combien de temps ma réservation est gardée ?",
+        "p": [
+          "Le délai est affiché au moment où tu réserves (48 heures en général). Sans virement dans ce délai, l'article redevient libre pour les autres."
+        ]
+      },
+      {
+        "h": "J'ai fait le virement, et ensuite ?",
+        "p": [
+          "Envoie la capture du reçu depuis la liste. L'équipe vérifie le virement, généralement sous 24 h, puis ton nom s'affiche « Payé ✓ » sur la liste."
+        ]
+      },
+      {
+        "h": "Je peux annuler une réservation ?",
+        "p": [
+          "Oui, tant que tu n'as pas payé : bouton « Annuler ma réservation » sur la liste. Après le paiement, écris-nous."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "Nous contacter"
+        }
+      },
+      {
+        "h": "Les proches voient combien j'ai payé ?",
+        "p": [
+          "Non. Sur la liste, on voit qui a offert quel cadeau, jamais le montant."
+        ]
+      },
+      {
+        "h": "Les prix sont-ils à jour ?",
+        "p": [
+          "Les prix sont en dirhams et viennent de magasins au Maroc. Le prix à payer est celui affiché au moment de la réservation."
+        ]
+      }
+    ]
+  },
+  "en": {
+    "intro": "Answers to the questions we hear most, for mums and for their loved ones.",
+    "blocks": [
+      {
+        "h": "Is Mamanona free?",
+        "p": [
+          "Yes. Creating an account, taking the questionnaire and sharing your list cost nothing. Your loved ones only pay for the gifts they give."
+        ]
+      },
+      {
+        "h": "How do my loved ones see my list?",
+        "p": [
+          "Send them your list's link, for example on WhatsApp, with its 6-digit code. Without the link and the code, no one can open it."
+        ]
+      },
+      {
+        "h": "How do I give a gift?",
+        "p": [
+          "Open the list, pick an item and reserve it. It is held for you and others see it's taken. You then get the bank details (RIB) and a reference for the transfer."
+        ],
+        "link": {
+          "to": "livraison-paiement",
+          "label": "Delivery and payment"
+        }
+      },
+      {
+        "h": "How long is my reservation held?",
+        "p": [
+          "The time is shown when you reserve (usually 48 hours). Without a transfer in that time, the item becomes available again."
+        ]
+      },
+      {
+        "h": "I made the transfer, what now?",
+        "p": [
+          "Upload a screenshot of the receipt from the list. The team checks the transfer, usually within 24 hours, then your name shows « Paid ✓ » on the list."
+        ]
+      },
+      {
+        "h": "Can I cancel a reservation?",
+        "p": [
+          "Yes, as long as you haven't paid: use « Cancel my reservation » on the list. After payment, write to us."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "Contact us"
+        }
+      },
+      {
+        "h": "Can others see how much I paid?",
+        "p": [
+          "No. The list shows who gave which gift, never the amount."
+        ]
+      },
+      {
+        "h": "Are prices up to date?",
+        "p": [
+          "Prices are in dirhams and come from shops in Morocco. The price to pay is the one shown when you reserve."
+        ]
+      }
+    ]
+  },
+  "ar": {
+    "intro": "الأجوبة على الأسئلة اللي كيتسولونا بزاف، للماماوات وللعائلة.",
+    "blocks": [
+      {
+        "h": "Mamanona فابور؟",
+        "p": [
+          "إيه. الحساب، الأسئلة والبارطاج ديال الليستة كلشي فابور. العائلة كتخلص غير الهدايا اللي كتهدي."
+        ]
+      },
+      {
+        "h": "كيفاش العائلة كتشوف الليستة ديالي؟",
+        "p": [
+          "صيفطي ليهم الرابط ديال الليستة، مثلا فالواتساب، مع الكود ديال 6 أرقام. بلا الرابط والكود حتى واحد ما يقدر يحلها."
+        ]
+      },
+      {
+        "h": "كيفاش نهدي هدية؟",
+        "p": [
+          "حلي الليستة، ختاري حاجة واحجزيها. كتبقى ليك والآخرين كيشوفو بلي تحجزات. من بعد كيبان ليك الـRIB ورقم مرجعي باش ديري الفيرمة."
+        ],
+        "link": {
+          "to": "livraison-paiement",
+          "label": "التوصيل والخلاص"
+        }
+      },
+      {
+        "h": "شحال كيبقى الحجز ديالي؟",
+        "p": [
+          "المدة كتبان ملي كتحجزي (عادة 48 ساعة). إلا ما درتيش الفيرمة فهاد المدة، الحاجة كترجع متاحة للآخرين."
+        ]
+      },
+      {
+        "h": "درت الفيرمة، ومن بعد؟",
+        "p": [
+          "صيفطي تصويرة الوصل من الليستة. الفريق كيتأكد من الفيرمة، عادة فـ 24 ساعة، ومن بعد كتبان سميتك « تخلّص ✓ » فالليستة."
+        ]
+      },
+      {
+        "h": "نقدر نلغي الحجز؟",
+        "p": [
+          "إيه، مادام ما خلصتيش: البوطونة « لغي الحجز ديالي » فالليستة. من بعد الخلاص، كتبي لينا."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "تواصلي معانا"
+        }
+      },
+      {
+        "h": "واش العائلة كتشوف شحال خلصت؟",
+        "p": [
+          "لا. فالليستة كيبان شكون هدى شنو، عمر المبلغ ما كيبان."
+        ]
+      },
+      {
+        "h": "واش الأثمنة محيّنة؟",
+        "p": [
+          "الأثمنة بالدرهم ومن محلات فالمغرب. الثمن اللي كتخلصي هو اللي كان باين ملي حجزتي."
+        ]
+      }
+    ]
+  }
+};
+
+const lang = Astro.params.lang as Locale;
+const page = TEXT[lang];
+---
+
+<TextPage lang={lang} slug="faq" title={messages(lang).faq} intro={page.intro} note={page.note} blocks={page.blocks} />

@@ -1,0 +1,31 @@
+---
+/** Page de texte simple (FAQ, mentions légales, livraison…) : titre, intro, sections avec un lien éventuel. */
+import AppShell from "@/components/AppShell.astro";
+import Base from "@/layouts/Base.astro";
+import type { Locale, Me } from "@mamanona/shared";
+
+export type TextBlock = { h: string; p: string[]; link?: { to: string; label: string } };
+
+interface Props { lang: Locale; slug: string; title: string; intro: string; blocks: TextBlock[]; note?: string }
+const { lang, slug, title, intro, blocks, note } = Astro.props;
+const me: Me = { signedIn: false };
+---
+
+<Base lang={lang} title={title} canonical={`/${lang}/${slug}`}>
+  <AppShell locale={lang} me={me} active="home" title={title}>
+    <div class="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
+      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">{title}</h1>
+      <p class="mt-3 text-ink-soft">{intro}</p>
+      {note && <p class="mt-1 text-sm text-muted">{note}</p>}
+      <div class="prose-guide mt-6">
+        {blocks.map((b) => (
+          <>
+            <h2>{b.h}</h2>
+            {b.p.map((p) => <p>{p}</p>)}
+            {b.link && <p><a href={`/${lang}/${b.link.to}`} class="font-semibold text-ink underline">{b.link.label}</a></p>}
+          </>
+        ))}
+      </div>
+    </div>
+  </AppShell>
+</Base>

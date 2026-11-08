@@ -35,6 +35,10 @@ const L = {
   privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
   terms: { fr: "CGU", en: "Terms", ar: "الشروط" },
   about: { fr: "À propos", en: "About", ar: "علينا" },
+  faq: { fr: "FAQ", en: "FAQ", ar: "الأسئلة" },
+  legal: { fr: "Mentions légales", en: "Legal notice", ar: "المعلومات القانونية" },
+  shipping: { fr: "Livraison et paiement", en: "Delivery & payment", ar: "التوصيل والخلاص" },
+  howItWorks: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" },
   contact: { fr: "Contact", en: "Contact", ar: "تواصلي معانا" },
   share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
   shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
@@ -383,7 +387,17 @@ function MiniFooter({ locale }: { locale: Locale }) {
         <Link href={`/${locale}/a-propos`} className="hover:text-ink hover:underline">{L.about[locale]}</Link>
         <span aria-hidden="true">·</span>
         <Link href={`/${locale}/contact`} className="hover:text-ink hover:underline">{L.contact[locale]}</Link>
+        <span aria-hidden="true">·</span>
+        <Link href={`/${locale}/faq`} className="hover:text-ink hover:underline">{L.faq[locale]}</Link>
       </p>
+      {/* Ligne qui peut passer à la ligne : chaque lien porte son « · » devant, et celui qui tombe en début de ligne est masqué. */}
+      <div className="mt-1.5 overflow-hidden">
+        <p className="-ms-[1.15rem] flex flex-wrap items-center gap-y-1">
+          {([["mentions-legales", L.legal], ["livraison-paiement", L.shipping], ["comment-ca-marche", L.howItWorks]] as const).map(([slug, label]) => (
+            <Link key={slug} href={`/${locale}/${slug}`} className="before:inline-block before:w-[1.15rem] before:text-center before:content-['·'] hover:text-ink hover:underline">{label[locale]}</Link>
+          ))}
+        </p>
+      </div>
       <div className="mt-1.5 flex items-center gap-1.5">
         <span>© {new Date().getFullYear()} Mamanona</span>
         <span aria-hidden="true">·</span>
