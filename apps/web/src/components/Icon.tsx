@@ -27,6 +27,8 @@ export const ICON_PATHS = {
   facebook: "M17.5 3H15a4.5 4.5 0 0 0-4.5 4.5V10H8v3.5h2.5V21H14v-7.5h2.7l.8-3.5H14V7.5a1 1 0 0 1 1-1h2.5z",
   linkedin: "M4 9.5h3.5V20H4zM5.75 6.5a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zM11 20V9.5h3.3v1.6c.6-1.1 1.9-1.9 3.4-1.9 2.4 0 3.8 1.5 3.8 4.4V20H18v-5.6c0-1.4-.6-2.2-1.8-2.2s-1.9.9-1.9 2.2V20z",
   substack: "M5 4h14M5 8h14M5 12h14v8l-7-4-7 4z",
+  tiktok: "M14.5 2.5v12.5a4.5 4.5 0 1 1-4.5-4.5M14.5 2.5c.4 3 2.6 5.2 6 5.5",
+  google: "M20.5 12a8.5 8.5 0 1 1-2.5-6M20.5 12H12.5",
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

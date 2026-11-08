@@ -15,5 +15,8 @@ export const SOCIAL_LINKS = [
   { name: "instagram", label: "Instagram", href: "https://www.instagram.com/mamanona" },
   { name: "facebook", label: "Facebook", href: "https://www.facebook.com/mamanona" },
   { name: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/company/mamanona" },
+  { name: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@mamanona" },
   { name: "substack", label: "Substack", href: "https://mamanona.substack.com" },
+  // Google : ajoute Mamanona aux « sources préférées » de la personne (Google Actualités / À la une).
+  { name: "google", label: "Google : ajouter Mamanona à mes sources préférées", href: `https://www.google.com/preferences/source?q=${new URL(SITE_URL).host}` },
 ] as const;
