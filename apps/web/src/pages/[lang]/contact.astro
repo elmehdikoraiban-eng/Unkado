@@ -1,0 +1,130 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import Base from "@/layouts/Base.astro";
+import { CONTACT_TOPICS, isLocale, type ContactTopic, type Locale, type Result } from "@mamanona/shared";
+
+/**
+ * Page Contact : un formulaire simple, envoyé au serveur (marche même sans JavaScript).
+ * Les messages arrivent dans Admin → Messages.
+ */
+type T = {
+  title: string; intro: string; name: string; email: string; phone: string; optional: string; topic: string; message: string;
+  placeholder: string; send: string; sent: string; again: string; limit: string; invalid: string; error: string; privacy: string;
+  topics: Record<ContactTopic, string>;
+};
+
+const TEXT: Record<Locale, T> = {
+  fr: {
+    title: "Nous contacter",
+    intro: "Une question sur une liste, un cadeau, une livraison ou ton compte ? Écris-nous, nous te répondons par e-mail ou par téléphone.",
+    name: "Ton nom", email: "Ton e-mail", phone: "Ton téléphone", optional: "facultatif", topic: "Sujet", message: "Ton message",
+    placeholder: "Explique-nous en quelques mots…", send: "Envoyer",
+    sent: "Merci, ton message est bien arrivé. Nous te répondons dès que possible.", again: "Envoyer un autre message",
+    limit: "Tu as déjà envoyé plusieurs messages cette heure-ci. Réessaie un peu plus tard.",
+    invalid: "Vérifie ton nom, ton e-mail et ton message (au moins 10 caractères).",
+    error: "Le message n'est pas parti. Réessaie dans un instant.",
+    privacy: "Ton message sert seulement à te répondre.",
+    topics: { question: "Une question", gift: "Un cadeau ou un virement", delivery: "Une livraison", account: "Mon compte ou mes données", other: "Autre chose" },
+  },
+  en: {
+    title: "Contact us",
+    intro: "A question about a list, a gift, a delivery or your account? Write to us, we will reply by email or phone.",
+    name: "Your name", email: "Your email", phone: "Your phone", optional: "optional", topic: "Subject", message: "Your message",
+    placeholder: "Tell us in a few words…", send: "Send",
+    sent: "Thank you, your message has arrived. We will reply as soon as we can.", again: "Send another message",
+    limit: "You have already sent several messages this hour. Please try again a bit later.",
+    invalid: "Check your name, email and message (at least 10 characters).",
+    error: "The message was not sent. Please try again in a moment.",
+    privacy: "Your message is only used to reply to you.",
+    topics: { question: "A question", gift: "A gift or a transfer", delivery: "A delivery", account: "My account or my data", other: "Something else" },
+  },
+  ar: {
+    title: "تواصلي معانا",
+    intro: "عندك سؤال على شي ليستة، شي هدية، التوصيل ولا الحساب ديالك؟ كتبي لينا، غادي نجاوبوك فالإيميل ولا فالتيليفون.",
+    name: "السمية ديالك", email: "الإيميل ديالك", phone: "التيليفون ديالك", optional: "ماشي ضروري", topic: "الموضوع", message: "الرسالة ديالك",
+    placeholder: "شرحي لينا فشي كلمات…", send: "صيفطي",
+    sent: "شكرا، الرسالة ديالك وصلات. غادي نجاوبوك فأقرب وقت.", again: "صيفطي رسالة أخرى",
+    limit: "صيفطتي بزاف ديال الرسائل هاد الساعة. عاودي من بعد شوية.",
+    invalid: "تأكدي من السمية، الإيميل والرسالة (على الأقل 10 حروف).",
+    error: "الرسالة ما مشاتش. عاودي من بعد شوية.",
+    privacy: "الرسالة ديالك كتستعمل غير باش نجاوبوك.",
+    topics: { question: "سؤال", gift: "هدية ولا فيرمة", delivery: "التوصيل", account: "الحساب ولا المعلومات ديالي", other: "حاجة أخرى" },
+  },
+};
+
+const { lang } = Astro.params;
+if (!isLocale(lang)) return Astro.rewrite("/404");
+const t = TEXT[lang];
+const api = Astro.locals.api;
+
+// ——— Message envoyé : on l'enregistre puis on revient ici (POST → redirection, pas de double envoi). ———
+if (Astro.request.method === "POST") {
+  const fd = await Astro.request.formData();
+  const f = (k: string) => String(fd.get(k) ?? "").trim();
+  let state = "sent";
+  try {
+    const r = await api.send<Result>("POST", "contact", {
+      name: f("name"), email: f("email"), phone: f("phone") || undefined, topic: f("topic"), message: f("message"), lang, website: f("website") || undefined,
+    });
+    if (!r.ok) state = r.reason === "limit" ? "limit" : "invalid";
+  } catch {
+    state = "error";
+  }
+  return Astro.redirect(`/${lang}/contact?etat=${state}`, 303);
+}
+
+const me = await api.me();
+const state = Astro.url.searchParams.get("etat");
+const sent = state === "sent";
+const alert = state === "limit" ? t.limit : state === "invalid" ? t.invalid : state === "error" ? t.error : null;
+const field = "mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-2.5 text-base font-normal";
+const label = "block text-sm font-semibold";
+---
+
+<Base lang={lang} title={t.title} canonical={`/${lang}/contact`}>
+  <AppShell locale={lang} me={me} active="home" title={t.title}>
+    <div class="mx-auto max-w-xl px-4 pb-16 pt-6 lg:pt-2">
+      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">{t.title}</h1>
+      {sent ? (
+        <div class="mt-6 rounded-[var(--radius-card)] bg-brand-soft p-5" role="status">
+          <p class="font-medium">{t.sent}</p>
+          <a href={`/${lang}/contact`} class="btn btn-secondary btn-sm mt-4">{t.again}</a>
+        </div>
+      ) : (
+        <>
+          <p class="mt-3 text-ink-soft">{t.intro}</p>
+          {alert && <p role="alert" class="mt-5 rounded-[var(--radius-card)] bg-sun-soft px-4 py-3 text-sm font-medium">{alert}</p>}
+          <form method="post" class="mt-6 grid gap-4 rounded-[var(--radius-card)] bg-surface p-5 sm:p-6">
+            <label class={label}>{t.name}
+              <input name="name" required minlength="2" maxlength="60" autocomplete="name" value={me.signedIn ? me.name : ""} class={field} />
+            </label>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class={label}>{t.email}
+                <input name="email" type="email" required maxlength="120" dir="ltr" autocomplete="email" value={me.signedIn ? me.email ?? "" : ""} class={field} />
+              </label>
+              <label class={label}>{t.phone} <span class="font-normal text-muted">({t.optional})</span>
+                <input name="phone" type="tel" maxlength="20" dir="ltr" autocomplete="tel" placeholder="06 12 34 56 78" value={me.signedIn ? me.phone ?? "" : ""} class={field} />
+              </label>
+            </div>
+            <label class={label}>{t.topic}
+              <select name="topic" class={field}>
+                {CONTACT_TOPICS.map((k) => <option value={k}>{t.topics[k]}</option>)}
+              </select>
+            </label>
+            <label class={label}>{t.message}
+              <textarea name="message" required minlength="10" maxlength="2000" rows="6" placeholder={t.placeholder} class={field}></textarea>
+            </label>
+            {/* Piège à robots : caché aux personnes, rempli par les robots. */}
+            <div aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+              <label>Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <button class="btn btn-primary">{t.send}</button>
+              <a href={`/${lang}/confidentialite`} class="text-sm text-muted hover:text-ink hover:underline">{t.privacy}</a>
+            </div>
+          </form>
+        </>
+      )}
+    </div>
+  </AppShell>
+</Base>

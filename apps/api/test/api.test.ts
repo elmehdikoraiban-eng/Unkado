@@ -181,6 +181,28 @@ run("API Mamanona", () => {
     expect((await mom.put("/api/auth/account").send({ name: "Salma B", email: AUNT.email, phone: "0600000002", password: "" })).body).toEqual({ ok: false, reason: "emailTaken" });
   });
 
+  it("reçoit les messages de la page Contact et les montre à l'admin", async () => {
+    const msg = { name: "Visiteuse", email: "v@example.com", topic: "question", message: "Bonjour, comment ça marche ?", lang: "fr" };
+    expect((await request(server()).post("/api/contact").send(msg)).body).toEqual({ ok: true });
+    // Robot (champ caché rempli) : « ok » mais rien n'est gardé.
+    expect((await request(server()).post("/api/contact").send({ ...msg, website: "http://spam" })).body).toEqual({ ok: true });
+    expect((await request(server()).post("/api/contact").send({ ...msg, message: "court" })).status).toBe(400);
+    // Une personne connectée est reliée à son compte.
+    expect((await mom.post("/api/contact").send({ ...msg, name: "Salma", email: MOM.email, topic: "account" })).body).toEqual({ ok: true });
+    // Au plus 5 par heure et par e-mail.
+    for (let i = 0; i < 4; i++) await request(server()).post("/api/contact").send(msg);
+    expect((await request(server()).post("/api/contact").send(msg)).body).toEqual({ ok: false, reason: "limit" });
+
+    expect((await mom.get("/api/admin/messages")).status).toBe(403);
+    const list = (await owner.get("/api/admin/messages")).body as { id: string; user_id: string | null; topic: string }[];
+    expect(list).toHaveLength(6);
+    expect(list.filter((m) => m.user_id)).toHaveLength(1);
+    expect((await owner.get("/api/admin/messages/unread")).body).toEqual({ count: 6 });
+    expect((await owner.put(`/api/admin/messages/${list[0].id}/done`).send({ done: true })).body).toEqual({ ok: true });
+    expect((await owner.delete(`/api/admin/messages/${list[1].id}`)).body).toEqual({ ok: true });
+    expect((await owner.get("/api/admin/messages/unread")).body).toEqual({ count: 4 });
+  });
+
   it("déconnecte", async () => {
     expect((await mom.post("/api/auth/logout")).body).toEqual({ ok: true });
     expect((await mom.get("/api/auth/me")).body).toEqual({ signedIn: false });

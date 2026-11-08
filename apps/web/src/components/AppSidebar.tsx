@@ -31,6 +31,7 @@ const L = {
   done: { fr: "Tout est offert", en: "All gifted", ar: "كلشي تهدى" },
   moroccoTime: { fr: "Heure du Maroc", en: "Morocco time", ar: "الساعة ديال المغرب" },
   privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
+  contact: { fr: "Contact", en: "Contact", ar: "تواصلي معانا" },
   share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
   shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
   login: { fr: "Se connecter", en: "Sign in", ar: "دخول" },
@@ -360,7 +361,9 @@ function MiniFooter({ locale }: { locale: Locale }) {
   useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
   return (
     <div className="px-5 pb-4 pt-2 text-xs text-muted">
-      <p className="flex items-center gap-2">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <Link href={`/${locale}/contact`} className="hover:text-ink hover:underline">{L.contact[locale]}</Link>
+        <span aria-hidden="true">·</span>
         <Link href={`/${locale}/confidentialite`} className="hover:text-ink hover:underline">{L.privacy[locale]}</Link>
         <span aria-hidden="true">·</span>
         <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>

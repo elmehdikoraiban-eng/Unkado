@@ -9,6 +9,7 @@ import {
   type AdminDashboard,
   type AdminDossier,
   type AdminMember,
+  type AdminMessage,
   type AdminUser,
   type AdminUserDetail,
   type Settings,
@@ -169,6 +170,7 @@ const MSG: Record<string, [string, string]> = {
   email: ["Cet e-mail n'est pas valide.", "bg-sun-soft"],
   owner: ["Seul le propriétaire peut donner ou retirer l'accès.", "bg-sun-soft"],
   saved: ["Enregistré.", "bg-brand-soft"],
+  removed: ["Message supprimé.", "bg-brand-soft"],
   error: ["L'action n'a pas abouti. Vérifie les champs puis réessaie.", "bg-sun-soft"],
 };
 export const Flash = ({ msg }: { msg?: string }) => (msg && MSG[msg] ? <p role="status" className={`mb-4 rounded-[var(--radius-card)] px-4 py-3 text-sm font-medium ${MSG[msg][1]}`}>{MSG[msg][0]}</p> : null);
@@ -446,5 +448,47 @@ export function SettingsForm({ s }: { s: Settings }) {
       ))}
       <button className={`${btn} !py-2.5`}>Enregistrer les réglages</button>
     </form>
+  );
+}
+
+const TOPIC_LABEL: Record<string, string> = {
+  question: "Question", gift: "Cadeau ou virement", delivery: "Livraison", account: "Compte ou données", other: "Autre",
+};
+
+/** Messages de la page Contact : les nouveaux en haut, puis ceux déjà traités. */
+export function Messages({ list, msg }: { list: AdminMessage[]; msg?: string }) {
+  const open = list.filter((m) => !m.done).length;
+  return (
+    <div>
+      <Flash msg={msg} />
+      <p className="mb-4 text-sm text-ink-soft">
+        Messages envoyés depuis la page Contact du site. {open > 0 ? <strong className="text-ink">{open} à traiter.</strong> : "Tout est traité."}
+      </p>
+      {!list.length ? <p className="text-ink-soft">Aucun message pour le moment.</p> : (
+        <ul className="grid gap-3">
+          {list.map((m) => (
+            <li key={m.id} className={`rounded-[var(--radius-card)] border bg-surface p-4 ${m.done ? "border-line opacity-70" : "border-sun"}`}>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <p className="font-semibold">{m.name}</p>
+                <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-semibold">{TOPIC_LABEL[m.topic] ?? m.topic}</span>
+                {!m.done && <span className="rounded-full bg-sun-soft px-2 py-0.5 text-xs font-semibold text-sun">Nouveau</span>}
+                <span className="text-xs text-muted">{when(m.created_at)} · {m.lang.toUpperCase()}</span>
+              </div>
+              <p className="mt-2 whitespace-pre-line break-words text-[0.95rem]">{m.message}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <a href={`mailto:${m.email}?subject=${encodeURIComponent("Mamanona : ta question")}`} className={btnGhost} dir="ltr">{m.email}</a>
+                {m.phone && <a href={waLink(m.phone)} target="_blank" rel="noopener noreferrer" className={btnGhost} dir="ltr">WhatsApp {m.phone}</a>}
+                {m.user_id && <Link href={`/fr/admin?onglet=utilisateurs&id=${m.user_id}`} className="text-sm underline">Voir son compte</Link>}
+                <span className="flex-1" />
+                <form method="post"><input type="hidden" name="_action" value="messageDone" /><input type="hidden" name="id" value={m.id} /><input type="hidden" name="done" value={m.done ? "0" : "1"} />
+                  <button className={m.done ? btnGhost : btn}>{m.done ? "Remettre à traiter" : "Marquer comme traité"}</button>
+                </form>
+                <form method="post"><input type="hidden" name="_action" value="messageDelete" /><input type="hidden" name="id" value={m.id} /><button className={btnGhost}>Supprimer</button></form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

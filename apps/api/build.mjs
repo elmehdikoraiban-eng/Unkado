@@ -48,6 +48,8 @@ const routes = [
   ...SERVICES.map((s) => ({ src: `^/api/${s}(?:/.*)?$`, dest: `/api/${s}` })),
   // Photos de produits envoyées avant la migration.
   { src: "^/api/photo/.*$", dest: "/api/catalogue" },
+  // Page Contact : servie par le service admin, qui range les messages.
+  { src: "^/api/contact/?$", dest: "/api/admin" },
   { handle: "filesystem" },
 ];
 await mkdir(`${OUT}/static`, { recursive: true });
