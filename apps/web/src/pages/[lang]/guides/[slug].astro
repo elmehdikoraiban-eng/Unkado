@@ -2,14 +2,18 @@
 import AppShell from "@/components/AppShell.astro";
 import { Rich } from "@/components/Rich";
 import Base from "@/layouts/Base.astro";
-import { getGuide } from "@/lib/guides";
+import { GUIDES, getGuide } from "@/lib/guides";
+import type { Me } from "@mamanona/shared";
 import { fill, messages } from "@/lib/i18n/messages";
 import { SITE_URL } from "@/lib/site";
 
-// Les guides n'existent qu'en français pour l'instant.
-const { lang, slug = "" } = Astro.params;
-const g = getGuide(slug);
-if (lang !== "fr" || !g) return Astro.rewrite("/404");
+/** Guides préparés au déploiement, servis depuis le cache. Ils n'existent qu'en français pour l'instant. */
+export const prerender = true;
+export function getStaticPaths() {
+  return GUIDES.map((g) => ({ params: { lang: "fr", slug: g.slug } }));
+}
+
+const g = getGuide(Astro.params.slug ?? "")!;
 const t = messages("fr");
 const date = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(new Date(g.updated));
 const jsonLd = {
@@ -22,7 +26,7 @@ const jsonLd = {
   mainEntityOfPage: `${SITE_URL}/fr/guides/${g.slug}`,
   publisher: { "@type": "Organization", name: "Mamanona", url: SITE_URL },
 };
-const me = await Astro.locals.api.me();
+const me: Me = { signedIn: false };
 ---
 
 <Base lang="fr" title={g.title} description={g.description} canonical={`/fr/guides/${g.slug}`} ogType="article">

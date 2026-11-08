@@ -18,11 +18,6 @@ export default defineConfig({
   build: { inlineStylesheets: "auto" },
   // Pas de retouche d'images côté serveur : fonction plus légère, démarrage plus rapide.
   image: { service: passthroughImageService() },
-  // Anciennes pages de la v1, retirées : on renvoie vers le nouveau parcours.
-  redirects: {
-    "/[lang]/ma-liste": "/[lang]/moi",
-    "/[lang]/liste/[code]": "/[lang]",
-  },
   vite: {
     plugins: [tailwindcss()],
     server: { proxy: { "/api": process.env.API_URL || "http://localhost:4000" } },

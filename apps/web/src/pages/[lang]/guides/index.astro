@@ -1,14 +1,19 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
-import { isLocale } from "@mamanona/shared";
+import { LOCALES, type Locale, type Me } from "@mamanona/shared";
 import { GUIDES } from "@/lib/guides";
 import { fill, messages } from "@/lib/i18n/messages";
 
-const { lang } = Astro.params;
-if (!isLocale(lang)) return Astro.rewrite("/404");
+/** Page préparée au déploiement pour chaque langue, servie depuis le cache ; le compte se charge dans le navigateur. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
 const t = messages(lang);
-const me = await Astro.locals.api.me();
+const me: Me = { signedIn: false };
 ---
 
 <Base lang={lang} title={t.guidesTitle} description={t.guidesIntro} canonical={`/${lang}/guides`}>
