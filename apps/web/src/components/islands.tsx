@@ -34,7 +34,7 @@ export const SidebarIsland = ({ url, live = false, ...p }: ComponentProps<typeof
   const props = session ? { ...p, user, lists: session.lists, greeting: greetingFor(p.locale, user?.name ?? null) } : p;
   return (
     <WithUrl url={url}>
-      <AppSidebar key={collapsed ? "c" : "o"} {...props} startCollapsed={collapsed} />
+      <AppSidebar key={collapsed ? "c" : "o"} {...props} loading={live && !session} startCollapsed={collapsed} />
     </WithUrl>
   );
 };
@@ -43,7 +43,7 @@ export const TopBarIsland = ({ url, live = false, ...p }: ComponentProps<typeof 
   const session = useSession(live);
   const user = session ? toUser(session.me) : p.user;
   const props = session ? { ...p, user, greeting: greetingFor(p.locale, user?.name ?? null) } : p;
-  return <WithUrl url={url}><TopBar {...props} /></WithUrl>;
+  return <WithUrl url={url}><TopBar {...props} loading={live && !session} /></WithUrl>;
 };
 
 /** Questionnaire sur une page préparée : le sujet vient de l'adresse (?sujet=…), le compte de la session. */

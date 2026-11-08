@@ -64,7 +64,7 @@ export function AccountLink({ locale, className }: { locale: Locale; className?:
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
 
-  if (me === null) return <span className={`${className} inline-block h-9 w-9`} aria-hidden="true" />;
+  if (me === null) return <span className={`${className} inline-block size-9 animate-pulse rounded-full bg-sand`} aria-hidden="true" />;
   if (!me.signedIn || !("name" in me)) return <Link href={`/${locale}/connexion`} className={className}>{L.signIn[locale]}</Link>;
 
   const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
