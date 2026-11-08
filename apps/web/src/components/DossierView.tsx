@@ -28,23 +28,29 @@ function rank(i: ViewItem): number {
   return i.claim.status === "paid" ? 2 : 1;
 }
 
-function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
+function CopyButton({ value, t, className = "" }: { value: string; t: T; className?: string }) {
   const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`shrink-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-1.5 text-sm font-semibold ${className}`}
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(value); setCopied(true); } catch { setCopied(false); }
+      }}
+    >
+      {copied ? t.payCopied : t.payCopy}
+    </button>
+  );
+}
+
+function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0">
       <div className="min-w-0">
         <p className="text-xs text-muted">{label}</p>
         <p className="break-words font-semibold" dir="ltr">{value}</p>
       </div>
-      <button
-        type="button"
-        className="shrink-0 rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-sm font-semibold"
-        onClick={async () => {
-          try { await navigator.clipboard.writeText(value); setCopied(true); } catch { setCopied(false); }
-        }}
-      >
-        {copied ? t.payCopied : t.payCopy}
-      </button>
+      <CopyButton value={value} t={t} />
     </div>
   );
 }
@@ -576,33 +582,31 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             </div>
             {batch.step === "thanks" ? thanks(closeBatch) : (
               <div className="p-5">
-                <div className="flex items-center gap-3">
-                  <div className="flex shrink-0 -space-x-3 rtl:space-x-reverse">
-                    {toTransfer.slice(0, 3).map((i) => <Picture key={i.id} item={i} className="size-14 rounded-xl border-2 border-surface bg-sand !text-2xl" />)}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold">{fill(t.payAllCount, { n: toTransfer.length })}</p>
-                    <p className="text-sm text-ink-soft">{t.payTitle}</p>
+                <p className="font-semibold">{fill(t.payAllCount, { n: toTransfer.length })}</p>
+                {/* Récapitulatif façon ticket : chaque article avec sa photo et son prix, puis le total à virer. */}
+                <div className="mt-3 overflow-hidden rounded-[var(--radius-control)] border border-line">
+                  <ul className="divide-y divide-line">
+                    {toTransfer.map((i) => (
+                      <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
+                        <Picture item={i} className="size-11 shrink-0 rounded-lg bg-sand !text-xl" />
+                        <p className="min-w-0 flex-1 text-sm leading-snug">
+                          <span className="line-clamp-2">{i.name[locale]}</span>
+                          {i.qty > 1 && <span className="text-xs text-muted">× {i.qty}</span>}
+                        </p>
+                        <p className="shrink-0 font-semibold tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</p>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex items-center justify-between gap-3 bg-brand-soft px-3 py-3">
+                    <div>
+                      <p className="text-xs font-semibold text-brand">{t.payTotal}</p>
+                      <p className="text-2xl font-bold tabular-nums">{formatMad(transferTotal, locale)}</p>
+                    </div>
+                    {bankReady && <CopyButton value={formatMad(transferTotal, locale)} t={t} />}
                   </div>
                 </div>
                 {bankReady ? (
                   <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
-                    <div className="border-b border-line">
-                      <CopyRow label={t.payTotal} value={formatMad(transferTotal, locale)} t={t} />
-                      {/* Détail du total : article 1 + article 2 = total. */}
-                      <ul className="-mt-1 pb-3 text-sm text-ink-soft">
-                        {toTransfer.map((i, n) => (
-                          <li key={i.id} className="flex items-baseline justify-between gap-3 py-0.5">
-                            <span className="min-w-0 truncate"><span aria-hidden="true" className="inline-block w-4 text-muted">{n ? "+" : ""}</span>{i.name[locale]}{i.qty > 1 ? ` × ${i.qty}` : ""}</span>
-                            <span className="shrink-0 tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</span>
-                          </li>
-                        ))}
-                        <li className="mt-1 flex items-baseline justify-between gap-3 border-t border-dashed border-line pt-1.5 font-semibold text-ink">
-                          <span><span aria-hidden="true" className="inline-block w-4 text-muted">=</span>{t.payTotalLine}</span>
-                          <span className="shrink-0 tabular-nums">{formatMad(transferTotal, locale)}</span>
-                        </li>
-                      </ul>
-                    </div>
                     <CopyRow label={t.payHolder} value={bank.holder} t={t} />
                     {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
                     <CopyRow label={t.payRib} value={bank.rib} t={t} />
