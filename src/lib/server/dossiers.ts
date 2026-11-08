@@ -535,3 +535,70 @@ export async function adminStats(): Promise<{ dossiers: number; users: number; p
       (select count(*)::int from mn_claims where status = 'review') as review`) as Array<{ dossiers: number; users: number; paidMonth: number; review: number }>;
   return rows[0];
 }
+
+// ——— Tableau de bord de l'admin ———
+
+export type Dist = { key: string; count: number }[];
+export type AdminDashboard = {
+  users: number; newUsers: number; dossiers: number; newDossiers: number; sharedDossiers: number;
+  items: number; reserved: number; review: number; paid: number; paidAmount: number; paidAmountAll: number;
+  dossiersWithGift: number;
+  series: { day: string; signups: number; dossiers: number; claims: number; paid: number }[];
+  roles: Dist; topics: Dist; sex: Dist; babies: Dist; stage: Dist; langs: Dist;
+  topProducts: { id: string; name: { fr: string }; count: number }[];
+  latestUsers: { id: string; name: string; role: string; email: string | null; created_at: string }[];
+  latestDossiers: { code: string; baby_name: string; owner: string; items: number; created_at: string }[];
+};
+
+/** Tous les chiffres du tableau de bord pour les `days` derniers jours (0 = depuis le début). */
+export async function adminDashboard(days: number): Promise<AdminDashboard> {
+  const sql = await sqlOrThrow();
+  const since = days > 0 ? new Date(Date.now() - days * 86400000).toISOString() : "2000-01-01T00:00:00Z";
+  const [k] = (await sql`select
+      (select count(*)::int from mn_users) as users,
+      (select count(*)::int from mn_users where created_at >= ${since}) as "newUsers",
+      (select count(*)::int from mn_dossiers) as dossiers,
+      (select count(*)::int from mn_dossiers where created_at >= ${since}) as "newDossiers",
+      (select count(*)::int from mn_dossiers where created_at >= ${since} and shared) as "sharedDossiers",
+      (select count(*)::int from mn_dossier_items where created_at >= ${since}) as items,
+      (select count(*)::int from mn_claims where created_at >= ${since} and status = 'reserved') as reserved,
+      (select count(*)::int from mn_claims where status = 'review') as review,
+      (select count(*)::int from mn_claims where status = 'paid' and paid_at >= ${since}) as paid,
+      (select coalesce(sum(amount), 0)::int from mn_claims where status = 'paid' and paid_at >= ${since}) as "paidAmount",
+      (select coalesce(sum(amount), 0)::int from mn_claims where status = 'paid') as "paidAmountAll",
+      (select count(distinct i.dossier_id)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id where d.created_at >= ${since}) as "dossiersWithGift"`) as Array<Omit<AdminDashboard, "series" | "roles" | "topics" | "sex" | "babies" | "stage" | "langs" | "topProducts" | "latestUsers" | "latestDossiers">>;
+  // Courbe : au plus 365 jours, à partir de la première donnée si la période est « depuis le début ».
+  const start = (await sql`select greatest(${since}::timestamptz, coalesce(least((select min(created_at) from mn_users), (select min(created_at) from mn_dossiers)), now()), now() - interval '365 days')::date as d`) as Array<{ d: string }>;
+  const series = (await sql`select to_char(day, 'YYYY-MM-DD') as day,
+      (select count(*)::int from mn_users where created_at::date = day) as signups,
+      (select count(*)::int from mn_dossiers where created_at::date = day) as dossiers,
+      (select count(*)::int from mn_claims where created_at::date = day) as claims,
+      (select count(*)::int from mn_claims where status = 'paid' and paid_at::date = day) as paid
+    from generate_series(${start[0].d}::date, now()::date, interval '1 day') as day order by day`) as AdminDashboard["series"];
+  const dist = async (q: Promise<unknown>) => ((await q) as Dist).filter((r) => r.key);
+  const [roles, topics, sex, babies, stage, langs] = await Promise.all([
+    dist(sql`select coalesce(owner_role, u.role) as key, count(*)::int as count from mn_dossiers d join mn_users u on u.id = d.owner_id where d.created_at >= ${since} group by 1 order by 2 desc`),
+    dist(sql`select t as key, count(*)::int as count from mn_dossiers, unnest(topics) t where created_at >= ${since} group by 1 order by 2 desc`),
+    dist(sql`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and answers ? 'sex' group by 1 order by 2 desc`),
+    dist(sql`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+    dist(sql`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+    dist(sql`select lang as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+  ]);
+  const topProducts = (await sql`select p.id, p.name, count(*)::int as count from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_products p on p.id = i.product_id
+    where c.created_at >= ${since} group by p.id order by 3 desc limit 10`) as AdminDashboard["topProducts"];
+  const latestUsers = (await sql`select id, name, role, email, created_at from mn_users order by created_at desc limit 6`) as AdminDashboard["latestUsers"];
+  const latestDossiers = (await sql`select d.code, d.baby_name, u.name as owner, (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as items, d.created_at
+    from mn_dossiers d join mn_users u on u.id = d.owner_id order by d.created_at desc limit 6`) as AdminDashboard["latestDossiers"];
+  return { ...k, series, roles, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
+}
+
+export type AdminUser = { id: string; name: string; role: string; email: string | null; phone: string | null; created_at: string; dossiers: number; claims: number; paid_amount: number };
+
+export async function adminUsers(): Promise<AdminUser[]> {
+  const sql = await sqlOrThrow();
+  return (await sql`select u.id, u.name, u.role, u.email, u.phone, u.created_at,
+      (select count(*)::int from mn_dossiers d where d.owner_id = u.id) as dossiers,
+      (select count(*)::int from mn_claims c where c.user_id = u.id) as claims,
+      (select coalesce(sum(amount), 0)::int from mn_claims c where c.user_id = u.id and c.status = 'paid') as paid_amount
+    from mn_users u order by u.created_at desc limit 500`) as AdminUser[];
+}

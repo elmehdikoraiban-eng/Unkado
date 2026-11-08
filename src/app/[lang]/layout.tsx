@@ -44,9 +44,9 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {t.skip}
         </a>
         {/* Dans l'espace connecté, la barre de gauche remplace l'en-tête et le pied de page. */}
-        <div className="[body:has([data-app-shell])_&]:hidden"><SiteHeader locale={lang} /></div>
+        <div className="[body:has([data-app-shell],[data-admin])_&]:hidden"><SiteHeader locale={lang} /></div>
         <main id="contenu">{children}</main>
-        <div className="[body:has([data-app-shell])_&]:hidden"><SiteFooter locale={lang} /></div>
+        <div className="[body:has([data-app-shell],[data-admin])_&]:hidden"><SiteFooter locale={lang} /></div>
       </body>
     </html>
   );
