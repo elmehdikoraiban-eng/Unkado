@@ -28,23 +28,29 @@ function rank(i: ViewItem): number {
   return i.claim.status === "paid" ? 2 : 1;
 }
 
-function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
+function CopyButton({ value, t, className = "" }: { value: string; t: T; className?: string }) {
   const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`shrink-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-1.5 text-sm font-semibold ${className}`}
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(value); setCopied(true); } catch { setCopied(false); }
+      }}
+    >
+      {copied ? t.payCopied : t.payCopy}
+    </button>
+  );
+}
+
+function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0">
       <div className="min-w-0">
         <p className="text-xs text-muted">{label}</p>
         <p className="break-words font-semibold" dir="ltr">{value}</p>
       </div>
-      <button
-        type="button"
-        className="shrink-0 rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-sm font-semibold"
-        onClick={async () => {
-          try { await navigator.clipboard.writeText(value); setCopied(true); } catch { setCopied(false); }
-        }}
-      >
-        {copied ? t.payCopied : t.payCopy}
-      </button>
+      <CopyButton value={value} t={t} />
     </div>
   );
 }
@@ -65,6 +71,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const [open, setOpen] = useState<{ id: string; step: Step } | null>(null);
   // Virement groupé : plusieurs articles réservés payés en une fois, avec une seule référence.
   const [batch, setBatch] = useState<{ step: "pay" | "thanks"; reference: string } | null>(null);
+  const [batchTab, setBatchTab] = useState<"items" | "bank" | "receipt">("items");
+  const [receiptFile, setReceiptFile] = useState<{ file: File; url: string } | null>(null);
+  const pickReceipt = (file: File | undefined) => {
+    setError(null);
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return setError(t.payBadFile);
+    setReceiptFile((old) => { if (old) URL.revokeObjectURL(old.url); return { file, url: URL.createObjectURL(file) }; });
+  };
   const [error, setError] = useState<string | null>(null);
   // Petit mot facultatif écrit avant « Je l'offre ».
   const [note, setNote] = useState("");
@@ -178,12 +192,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     start(async () => {
       const res = await batchAction({ code: view.code });
       // Pas de rechargement ici : la page se recharge entièrement et fermerait la fenêtre.
-      if (res.ok) setBatch({ step: "pay", reference: res.reference });
+      if (res.ok) { setBatchTab("items"); setReceiptFile(null); setBatch({ step: "pay", reference: res.reference }); }
       else setError(t.errorGeneric);
     });
   }
 
-  function uploadAll(file: File | undefined) {
+  function uploadAll(file: File | undefined = receiptFile?.file) {
     setError(null);
     if (!batch) return;
     if (!file || !file.type.startsWith("image/")) return setError(t.payBadFile);
@@ -576,52 +590,87 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             </div>
             {batch.step === "thanks" ? thanks(closeBatch) : (
               <div className="p-5">
-                <div className="flex items-center gap-3">
-                  <div className="flex shrink-0 -space-x-3 rtl:space-x-reverse">
-                    {toTransfer.slice(0, 3).map((i) => <Picture key={i.id} item={i} className="size-14 rounded-xl border-2 border-surface bg-sand !text-2xl" />)}
+                {/* Total toujours visible en haut, puis le détail rangé en trois onglets. */}
+                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3">
+                  <div>
+                    <p className="text-xs font-semibold text-brand">{fill(t.payAllCount, { n: toTransfer.length })}</p>
+                    <p className="text-2xl font-bold tabular-nums">{formatMad(transferTotal, locale)}</p>
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold">{fill(t.payAllCount, { n: toTransfer.length })}</p>
-                    <p className="text-sm text-ink-soft">{t.payTitle}</p>
-                  </div>
+                  {bankReady && <CopyButton value={formatMad(transferTotal, locale)} t={t} />}
                 </div>
-                {bankReady ? (
-                  <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
-                    <div className="border-b border-line">
-                      <CopyRow label={t.payTotal} value={formatMad(transferTotal, locale)} t={t} />
-                      {/* Détail du total : article 1 + article 2 = total. */}
-                      <ul className="-mt-1 pb-3 text-sm text-ink-soft">
-                        {toTransfer.map((i, n) => (
-                          <li key={i.id} className="flex items-baseline justify-between gap-3 py-0.5">
-                            <span className="min-w-0 truncate"><span aria-hidden="true" className="inline-block w-4 text-muted">{n ? "+" : ""}</span>{i.name[locale]}{i.qty > 1 ? ` × ${i.qty}` : ""}</span>
-                            <span className="shrink-0 tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</span>
-                          </li>
-                        ))}
-                        <li className="mt-1 flex items-baseline justify-between gap-3 border-t border-dashed border-line pt-1.5 font-semibold text-ink">
-                          <span><span aria-hidden="true" className="inline-block w-4 text-muted">=</span>{t.payTotalLine}</span>
-                          <span className="shrink-0 tabular-nums">{formatMad(transferTotal, locale)}</span>
-                        </li>
-                      </ul>
-                    </div>
+                <div role="tablist" className="mt-4 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+                  {(["items", "bank", "receipt"] as const).map((id, n) => (
+                    <button key={id} type="button" role="tab" aria-selected={batchTab === id} onClick={() => setBatchTab(id)} className={`flex items-center justify-center gap-1.5 rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold transition ${batchTab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                      <span className={`flex size-5 items-center justify-center rounded-full text-xs ${batchTab === id ? "bg-brand text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
+                      {id === "items" ? t.payTabItems : id === "bank" ? t.payTabBank : t.payTabReceipt}
+                    </button>
+                  ))}
+                </div>
+                {batchTab === "items" && (
+                  <>
+                  {/* Au-delà de 5 articles, seule la liste défile (la fenêtre garde sa taille). */}
+                  <ul className={`mt-3 divide-y divide-line rounded-[var(--radius-control)] border border-line ${toTransfer.length > 5 ? "max-h-[22.5rem] overflow-y-auto overscroll-contain" : "overflow-hidden"}`}>
+                    {toTransfer.map((i) => (
+                      <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
+                        <Picture item={i} className="size-11 shrink-0 rounded-lg bg-sand !text-xl" />
+                        <p className="min-w-0 flex-1 text-sm leading-snug">
+                          <span className="line-clamp-2">{i.name[locale]}</span>
+                          {i.qty > 1 && <span className="text-xs text-muted">× {i.qty}</span>}
+                        </p>
+                        <p className="shrink-0 font-semibold tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</p>
+                      </li>
+                    ))}
+                  </ul>
+                  <button type="button" onClick={() => setBatchTab("bank")} className="btn btn-primary mt-4 w-full">{t.payNext}</button>
+                  </>
+                )}
+                {batchTab !== "items" && !bankReady && (
+                  <p className="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm">{t.payBankMissing}</p>
+                )}
+                {batchTab === "bank" && bankReady && (
+                  <>
+                  <div className="mt-3 rounded-[var(--radius-control)] border border-line px-4">
                     <CopyRow label={t.payHolder} value={bank.holder} t={t} />
                     {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
                     <CopyRow label={t.payRib} value={bank.rib} t={t} />
                     <CopyRow label={t.payAllRef} value={batch.reference} t={t} />
                   </div>
-                ) : (
-                  <p className="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm">{t.payBankMissing}</p>
+                  {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
+                  <button type="button" onClick={() => setBatchTab("receipt")} className="btn btn-primary mt-4 w-full">{t.payNext}</button>
+                  </>
                 )}
-                {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
-                {bankReady && toTransfer.length > 0 && (
+                {batchTab === "receipt" && bankReady && toTransfer.length > 0 && (
                   <>
-                  <label className="mt-5 block text-sm font-semibold">
+                  <label className="mt-4 block text-sm font-semibold">
                     {t.giftNote}
                     <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} dir="auto" placeholder={t.giftNoteHint} className={field} />
                   </label>
-                  <label className="btn btn-primary mt-4 w-full cursor-pointer">
-                    <Icon name="clip" className="me-1.5" />{pending ? t.payUploading : t.payUpload}
-                    <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => uploadAll(e.target.files?.[0])} />
-                  </label>
+                  {/* Zone d'envoi : on choisit (ou glisse) la capture, on la voit, puis on l'envoie. */}
+                  <p className="mt-4 text-sm font-semibold">{t.receiptLabel}</p>
+                  {receiptFile ? (
+                    <div className="mt-1.5 flex items-center gap-3 rounded-[var(--radius-control)] border border-line p-2.5">
+                      <img src={receiptFile.url} alt="" className="size-16 shrink-0 rounded-lg bg-sand object-cover" />
+                      <p className="min-w-0 flex-1 truncate text-sm">{receiptFile.file.name}</p>
+                      <label className="shrink-0 cursor-pointer rounded-[var(--radius-control)] border border-line px-3 py-1.5 text-sm font-semibold hover:bg-sand">
+                        {t.receiptChange}
+                        <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => { pickReceipt(e.target.files?.[0]); e.target.value = ""; }} />
+                      </label>
+                    </div>
+                  ) : (
+                    <label
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => { e.preventDefault(); pickReceipt(e.dataTransfer.files?.[0]); }}
+                      className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-brand hover:bg-brand-soft"
+                    >
+                      <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="clip" /></span>
+                      <span className="text-sm font-semibold">{t.receiptPick}</span>
+                      <span className="text-xs text-muted">{t.receiptHint}</span>
+                      <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => { pickReceipt(e.target.files?.[0]); e.target.value = ""; }} />
+                    </label>
+                  )}
+                  <button type="button" disabled={!receiptFile || pending} onClick={() => uploadAll()} className="btn btn-primary mt-4 w-full disabled:opacity-50">
+                    {pending ? t.payUploading : t.receiptSend}
+                  </button>
                   </>
                 )}
                 {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
