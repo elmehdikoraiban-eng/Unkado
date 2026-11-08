@@ -7,6 +7,7 @@ import { CATEGORIES } from "@/lib/catalog";
 import { DOSSIER_STATUSES } from "@/lib/dossier";
 import {
   adminConfirmClaim,
+  adminDeleteUser,
   adminRejectClaim,
   adminReleaseClaim,
   adminSetDossierStatus,
@@ -17,7 +18,7 @@ import {
   setProductPhoto,
   SETTING_KEYS,
 } from "@/lib/server/dossiers";
-import { isAdmin } from "@/lib/server/session";
+import { currentUser, isAdmin } from "@/lib/server/session";
 
 const ADMIN = "/fr/admin";
 
@@ -112,4 +113,17 @@ export async function productPhotoAction(input: { id: string; photo: string | nu
   const url = await setProductPhoto(id.data, input.photo);
   revalidatePath("/", "layout");
   return { ok: true, url };
+}
+
+const USERS = "/fr/admin?onglet=utilisateurs";
+
+export async function deleteUserAction(fd: FormData) {
+  await guard();
+  const id = z.string().uuid().parse(str(fd, "id"));
+  // On ne supprime pas son propre compte admin par erreur.
+  if ((await currentUser())?.id === id) redirect(`${USERS}&id=${id}&msg=self`);
+  const res = await adminDeleteUser(id);
+  if (!res.ok) redirect(`${USERS}&id=${id}&msg=${res.reason}`);
+  revalidatePath("/", "layout");
+  redirect(`${USERS}&msg=deleted`);
 }

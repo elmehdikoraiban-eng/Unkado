@@ -6,13 +6,14 @@ import {
   productAction,
   rejectClaimAction,
   releaseClaimAction,
+  deleteUserAction,
   settingsAction,
 } from "@/app/admin-actions";
 import { AdminPhoto } from "@/components/AdminPhoto";
 import { CATEGORIES } from "@/lib/catalog";
 import { roleLabel } from "@/lib/dossier";
 import { formatMad } from "@/lib/i18n/locales";
-import { adminClaims, adminDashboard, adminDossiers, adminStats, adminUsers, getSettings, listProducts } from "@/lib/server/dossiers";
+import { adminClaims, adminDashboard, adminDossiers, adminStats, adminUserDetail, adminUsers, getSettings, listProducts } from "@/lib/server/dossiers";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
 import { Logo } from "@/components/Logo";
 import { QUESTIONS } from "@/lib/quiz";
@@ -39,8 +40,9 @@ const when = (d: string | null) => (d ? new Intl.DateTimeFormat("fr-FR", { dateS
 const CLAIM_LABEL = { reserved: "🟡 Réservé, sans reçu", review: "🔵 Reçu à vérifier", paid: "🟢 Payé" } as const;
 const DOSSIER_LABEL = { open: "Ouvert", preparing: "En préparation", shipped: "Envoyé", delivered: "Livré" } as const;
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ onglet?: string; periode?: string }> }) {
-  const { onglet, periode } = await searchParams;
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ onglet?: string; periode?: string; q?: string; role?: string; id?: string; msg?: string }> }) {
+  const sp = await searchParams;
+  const { onglet, periode } = sp;
 
   // Admin : seulement le compte d'El Mehdi. Pas connecté : on passe par la connexion ; autre compte : la page n'existe pas.
   if (!(await currentUser().catch(() => null))) redirect("/fr/connexion?retour=/fr/admin");
@@ -82,7 +84,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </aside>
         <main className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{TABS.find((t) => t.id === tab)!.label}</h1>
-          <div className="mt-5">{await safe(tab, days)}</div>
+          <div className="mt-5">{await safe(tab, days, sp)}</div>
         </main>
       </div>
     </div>
@@ -183,7 +185,7 @@ async function Dashboard({ days }: { days: number }) {
             <ul className="divide-y divide-line">
               {d.latestUsers.map((u) => (
                 <li key={u.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0 truncate font-medium">{u.name} <span className="font-normal text-muted">· {roleLabel(u.role)?.fr ?? u.role}</span></span>
+                  <span className="min-w-0 truncate font-medium">{u.name} <span className="font-normal text-muted">· {roleName(u.role)}</span></span>
                   <span className="shrink-0 text-muted">{new Date(u.created_at).toLocaleDateString("fr-FR")}</span>
                 </li>
               ))}
@@ -208,39 +210,160 @@ async function Dashboard({ days }: { days: number }) {
   );
 }
 
-async function Users() {
-  const users = await adminUsers();
-  if (!users.length) return <p className="text-ink-soft">Aucun compte pour le moment.</p>;
+type UsersParams = { q?: string; role?: string; id?: string; msg?: string };
+
+/** « homme » / « femme » : comptes créés à l'inscription, avant de choisir un rôle dans une liste. */
+const roleName = (r: string) => roleLabel(r)?.fr ?? ({ homme: "Homme", femme: "Femme" } as Record<string, string>)[r] ?? r;
+/** Numéro marocain 06… → lien WhatsApp 2126… */
+const waLink = (phone: string) => {
+  const d = phone.replace(/\D/g, "");
+  return `https://wa.me/${d.startsWith("0") ? `212${d.slice(1)}` : d}`;
+};
+const iconBtn = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold text-ink-soft hover:bg-sand hover:text-ink";
+const MSG: Record<string, [string, string]> = {
+  deleted: ["Compte supprimé, avec ses listes et ses réservations.", "bg-brand-soft"],
+  money: ["Suppression refusée : ce compte a des cadeaux payés ou des reçus à vérifier (par lui ou sur ses listes).", "bg-sun-soft"],
+  self: ["Tu ne peux pas supprimer ton propre compte admin.", "bg-sun-soft"],
+  missing: ["Ce compte n'existe plus.", "bg-sun-soft"],
+};
+const Flash = ({ msg }: { msg?: string }) => (msg && MSG[msg] ? <p role="status" className={`mb-4 rounded-[var(--radius-card)] px-4 py-3 text-sm font-medium ${MSG[msg][1]}`}>{MSG[msg][0]}</p> : null);
+
+async function Users({ q = "", role = "", msg }: UsersParams) {
+  const all = await adminUsers();
+  const needle = q.trim().toLowerCase();
+  const users = all.filter((u) =>
+    (!role || (role === "listes" ? u.dossiers > 0 : role === "payeurs" ? u.paid_amount > 0 : u.role === role)) &&
+    (!needle || [u.name, u.email ?? "", u.phone ?? ""].some((v) => v.toLowerCase().includes(needle))));
+  const roles = [...new Set(all.map((u) => u.role))];
   return (
-    <div className={`${card} overflow-x-auto`}>
-      <table className="w-full text-sm">
-        <thead className="text-start text-xs text-muted">
-          <tr>{["Nom", "Rôle", "E-mail", "Téléphone", "Listes", "Cadeaux", "Payé", "Inscrit le"].map((h) => <th key={h} className="px-3 py-2.5 text-start font-medium">{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id} className="border-t border-line">
-              <td className="px-3 py-2 font-medium">{u.name}</td>
-              <td className="px-3 py-2 text-ink-soft">{roleLabel(u.role)?.fr ?? u.role}</td>
-              <td className="px-3 py-2 text-ink-soft">{u.email ?? "—"}</td>
-              <td className="px-3 py-2 text-ink-soft" dir="ltr">{u.phone ?? "—"}</td>
-              <td className="px-3 py-2 tabular-nums">{u.dossiers}</td>
-              <td className="px-3 py-2 tabular-nums">{u.claims}</td>
-              <td className="px-3 py-2 tabular-nums">{formatMad(u.paid_amount, "fr")}</td>
-              <td className="px-3 py-2 text-muted">{new Date(u.created_at).toLocaleDateString("fr-FR")}</td>
-            </tr>
+    <>
+      <Flash msg={msg} />
+      <form method="get" className={`${card} mb-4 flex flex-wrap items-end gap-3 p-3`}>
+        <input type="hidden" name="onglet" value="utilisateurs" />
+        <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted">
+          Rechercher
+          <input name="q" defaultValue={q} placeholder="Nom, e-mail ou téléphone" className={`${input} h-10`} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          Afficher
+          <select name="role" defaultValue={role} className={`${input} h-10`}>
+            <option value="">Tous les comptes</option>
+            <option value="listes">Avec au moins une liste</option>
+            <option value="payeurs">Qui ont payé un cadeau</option>
+            {roles.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}
+          </select>
+        </label>
+        <button className={`${btn} h-10`}>Filtrer</button>
+        {(q || role) && <Link href="/fr/admin?onglet=utilisateurs" className="flex h-10 items-center text-sm font-semibold text-ink-soft underline">Effacer</Link>}
+      </form>
+      <p className="mb-2 text-sm text-muted">{users.length} compte{users.length > 1 ? "s" : ""}{users.length !== all.length ? ` sur ${all.length}` : ""}</p>
+      {users.length === 0 ? <p className="text-ink-soft">Aucun compte ne correspond.</p> : (
+        <div className={`${card} overflow-x-auto`}>
+          <table className="w-full text-sm">
+            <thead className="text-xs text-muted">
+              <tr>{["Compte", "Rôle", "Listes", "Cadeaux", "Payé", "Inscrit le", ""].map((h, i) => <th key={i} className={`px-3 py-2.5 font-medium ${i >= 2 && i <= 4 ? "text-end" : "text-start"}`}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id} className="border-t border-line hover:bg-canvas/60">
+                  <td className="px-3 py-2">
+                    <Link href={`/fr/admin?onglet=utilisateurs&id=${u.id}`} className="font-semibold hover:text-brand">{u.name}</Link>
+                    <span className="block text-xs text-muted">{[u.email, u.phone].filter(Boolean).join(" · ") || "Sans contact"}</span>
+                  </td>
+                  <td className="px-3 py-2 text-ink-soft">{roleName(u.role)}</td>
+                  <td className="px-3 py-2 text-end tabular-nums">{u.dossiers}</td>
+                  <td className="px-3 py-2 text-end tabular-nums">{u.claims}</td>
+                  <td className="px-3 py-2 text-end tabular-nums">{u.paid_amount ? formatMad(u.paid_amount, "fr") : "—"}</td>
+                  <td className="px-3 py-2 text-muted">{new Date(u.created_at).toLocaleDateString("fr-FR")}</td>
+                  <td className="px-3 py-2">
+                    <div className="flex justify-end gap-1.5">
+                      {u.phone && <a href={waLink(u.phone)} target="_blank" rel="noopener noreferrer" className={iconBtn}>WhatsApp</a>}
+                      {u.email && <a href={`mailto:${u.email}`} className={iconBtn}>E-mail</a>}
+                      <Link href={`/fr/admin?onglet=utilisateurs&id=${u.id}`} className={iconBtn}>Voir</Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+async function UserDetail({ id, msg }: { id: string; msg?: string }) {
+  const u = /^[0-9a-f-]{36}$/.test(id) ? await adminUserDetail(id) : null;
+  if (!u) return <><Flash msg="missing" /><Link href="/fr/admin?onglet=utilisateurs" className={btnGhost}>← Tous les comptes</Link></>;
+  return (
+    <>
+      <Link href="/fr/admin?onglet=utilisateurs" className="text-sm font-semibold text-ink-soft hover:text-ink">← Tous les comptes</Link>
+      <div className="mt-3"><Flash msg={msg} /></div>
+      <section className={`${card} p-4`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold">{u.name}</h2>
+            <p className="text-sm text-ink-soft">{roleName(u.role)} · inscrit le {when(u.created_at)}</p>
+            <p className="mt-1 text-sm text-ink-soft">{u.email ?? "Pas d'e-mail"} · <span dir="ltr">{u.phone ?? "pas de téléphone"}</span></p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {u.phone && <a href={waLink(u.phone)} target="_blank" rel="noopener noreferrer" className={iconBtn}>WhatsApp</a>}
+            {u.phone && <a href={`tel:${u.phone}`} className={iconBtn}>Appeler</a>}
+            {u.email && <a href={`mailto:${u.email}`} className={iconBtn}>E-mail</a>}
+          </div>
+        </div>
+        <dl className="mt-4 grid grid-cols-3 gap-3">
+          {[["Listes", String(u.dossiers)], ["Cadeaux réservés", String(u.claims)], ["Payé", formatMad(u.paid_amount, "fr")]].map(([k, v]) => (
+            <div key={k} className="rounded-[var(--radius-control)] border border-line p-3"><dt className="text-xs text-muted">{k}</dt><dd className="mt-0.5 text-lg font-bold tabular-nums">{v}</dd></div>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </dl>
+      </section>
+
+      <section className={`${card} mt-4 p-4`}>
+        <h2 className="mb-2 font-semibold">Ses listes</h2>
+        {u.lists.length ? (
+          <ul className="divide-y divide-line text-sm">
+            {u.lists.map((l) => (
+              <li key={l.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <Link href={`/fr/d/${l.code}`} className="font-medium hover:text-brand">Liste de {l.baby_name} <span className="font-normal text-muted">· {l.code}{l.shared ? "" : " · privée"}</span></Link>
+                <span className="text-muted">{l.paid}/{l.items} payés · {DOSSIER_LABEL[l.status]} · {new Date(l.created_at).toLocaleDateString("fr-FR")}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted">Aucune liste.</p>}
+      </section>
+
+      <section className={`${card} mt-4 p-4`}>
+        <h2 className="mb-2 font-semibold">Ses cadeaux offerts</h2>
+        {u.gifts.length ? (
+          <ul className="divide-y divide-line text-sm">
+            {u.gifts.map((g) => (
+              <li key={g.reference} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span><span className="font-medium">{g.product.fr}</span> <span className="text-muted">· pour <Link className="underline" href={`/fr/d/${g.code}`}>{g.baby_name}</Link> · <span dir="ltr" className="font-mono">{g.reference}</span></span></span>
+                <span className="text-muted">{CLAIM_LABEL[g.status]} · {formatMad(g.amount, "fr")}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted">Aucun cadeau réservé.</p>}
+      </section>
+
+      <details className="mt-4 rounded-[var(--radius-card)] border border-danger-line bg-danger-soft p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-danger">Supprimer ce compte…</summary>
+        <p className="mt-2 text-sm text-ink-soft">Le compte, ses {u.dossiers} liste(s) et ses réservations seront effacés pour de bon. C&apos;est refusé s&apos;il y a des cadeaux payés ou des reçus à vérifier.</p>
+        <form action={deleteUserAction} className="mt-3">
+          <input type="hidden" name="id" value={u.id} />
+          <button className="rounded-[var(--radius-control)] bg-danger px-4 py-2 text-sm font-bold text-white hover:brightness-95">Oui, supprimer {u.name}</button>
+        </form>
+      </details>
+    </>
   );
 }
 
 /** Si la base ne répond pas, l'admin affiche la raison au lieu d'une page d'erreur. */
-async function safe(tab: string, days: number) {
+async function safe(tab: string, days: number, sp: UsersParams) {
   try {
     if (tab === "tableau") return await Dashboard({ days });
-    if (tab === "utilisateurs") return await Users();
+    if (tab === "utilisateurs") return sp.id ? await UserDetail({ id: sp.id, msg: sp.msg }) : await Users(sp);
     if (tab === "virements") return await Claims();
     if (tab === "dossiers") return await Dossiers();
     if (tab === "produits") return await Products();

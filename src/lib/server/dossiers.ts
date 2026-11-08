@@ -602,3 +602,41 @@ export async function adminUsers(): Promise<AdminUser[]> {
       (select coalesce(sum(amount), 0)::int from mn_claims c where c.user_id = u.id and c.status = 'paid') as paid_amount
     from mn_users u order by u.created_at desc limit 500`) as AdminUser[];
 }
+
+export type AdminUserDetail = AdminUser & {
+  lists: { code: string; baby_name: string; shared: boolean; status: DossierStatus; items: number; paid: number; created_at: string }[];
+  gifts: { reference: string; status: ClaimStatus; amount: number; product: Text; code: string; baby_name: string; created_at: string }[];
+};
+
+export async function adminUserDetail(id: string): Promise<AdminUserDetail | null> {
+  const sql = await sqlOrThrow();
+  const [u] = (await sql`select u.id, u.name, u.role, u.email, u.phone, u.created_at,
+      (select count(*)::int from mn_dossiers d where d.owner_id = u.id) as dossiers,
+      (select count(*)::int from mn_claims c where c.user_id = u.id) as claims,
+      (select coalesce(sum(amount), 0)::int from mn_claims c where c.user_id = u.id and c.status = 'paid') as paid_amount
+    from mn_users u where u.id = ${id}`) as AdminUser[];
+  if (!u) return null;
+  const lists = (await sql`select d.code, d.baby_name, d.shared, d.status, d.created_at,
+      (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as items,
+      (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') as paid
+    from mn_dossiers d where d.owner_id = ${id} order by d.created_at desc`) as AdminUserDetail["lists"];
+  const gifts = (await sql`select c.reference, c.status, c.amount, p.name as product, d.code, d.baby_name, c.created_at
+    from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
+    where c.user_id = ${id} order by c.created_at desc`) as AdminUserDetail["gifts"];
+  return { ...u, lists, gifts };
+}
+
+/**
+ * Supprime un compte, ses listes et ses réservations. Refusé s'il y a de l'argent en jeu
+ * (cadeau payé ou reçu envoyé, par lui ou sur ses listes) : on garderait sinon une trace incomplète des virements.
+ */
+export async function adminDeleteUser(id: string): Promise<{ ok: true } | { ok: false; reason: "missing" | "money" }> {
+  const sql = await sqlOrThrow();
+  const [r] = (await sql`select exists(select 1 from mn_users where id = ${id}) as found,
+      exists(select 1 from mn_claims c where c.status in ('paid', 'review') and (c.user_id = ${id}
+        or c.item_id in (select i.id from mn_dossier_items i join mn_dossiers d on d.id = i.dossier_id where d.owner_id = ${id}))) as money`) as Array<{ found: boolean; money: boolean }>;
+  if (!r.found) return { ok: false, reason: "missing" };
+  if (r.money) return { ok: false, reason: "money" };
+  await sql`delete from mn_users where id = ${id}`;
+  return { ok: true };
+}
