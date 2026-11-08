@@ -7,6 +7,7 @@ import { logoutAction, pinDossierAction } from "@/lib/actions";
 import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
+import { SOCIAL_LINKS } from "@/lib/site";
 import { CATEGORIES } from "@mamanona/shared";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import type { DossierSummary } from "@mamanona/shared";
@@ -369,6 +370,13 @@ function MiniFooter({ locale }: { locale: Locale }) {
         <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
       </p>
       <LangButton locale={locale} rest={rest} />
+      <p className="mt-2 flex items-center gap-3">
+        {SOCIAL_LINKS.map((s) => (
+          <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="transition-colors hover:text-ink">
+            <UiIcon name={s.name} className="size-[1.05rem]" />
+          </a>
+        ))}
+      </p>
       <p className="mt-1.5">© {new Date().getFullYear()} Mamanona</p>
     </div>
   );
