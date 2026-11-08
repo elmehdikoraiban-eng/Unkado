@@ -357,6 +357,11 @@ function MoroccoClock({ locale }: { locale: Locale }) {
   return (
     <span title={L.moroccoTime[locale]} className="flex items-center gap-1.5 text-[0.95rem] tabular-nums text-muted" dir="ltr">
       <UiIcon name="clock" className="size-4" />{now}
+      {/* Petit drapeau du Maroc : l'heure affichée est celle de Casablanca. */}
+      <svg aria-hidden="true" viewBox="0 0 30 20" className="ms-0.5 h-3 w-[1.125rem] shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.08)]">
+        <rect width="30" height="20" fill="#c1272d" />
+        <path d="M15.00 5.20 L18.06 14.61 L10.05 8.79 L19.95 8.79 L11.94 14.61Z" fill="none" stroke="#006233" strokeWidth="1.1" strokeLinejoin="round" />
+      </svg>
     </span>
   );
 }
