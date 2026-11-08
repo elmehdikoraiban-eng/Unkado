@@ -59,8 +59,8 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
   const step = steps[Math.min(index, steps.length - 1)];
   const parent = role ? isParent(role) : true;
   // La barre commence en vert, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
-  const PINK = "#e3b3aa", BLUE = "#a9cbe3";
-  const barColor = ({ girl: PINK, girls: PINK, boy: BLUE, boys: BLUE, mixed: `linear-gradient(90deg, ${PINK}, ${BLUE})` } as Record<string, string>)[answers.sex ?? ""] ?? "var(--color-pistache)";
+  const PINK = "#f59ab5", BLUE = "#5fb0ea";
+  const barColor = ({ girl: PINK, girls: PINK, boy: BLUE, boys: BLUE, mixed: `linear-gradient(90deg, ${PINK}, ${BLUE})` } as Record<string, string>)[answers.sex ?? ""] ?? "var(--color-brand)";
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const go = () => setIndex((i) => Math.min(i + 1, steps.length - 1));
   const productsKey = JSON.stringify([topics, answers]);

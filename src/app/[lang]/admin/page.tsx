@@ -148,13 +148,13 @@ async function Dashboard({ days }: { days: number }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Qui crée les listes</h2><Bars data={named(d.roles, (k) => roleLabel(k)?.fr ?? k)} /></section>
-        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Sujets choisis</h2><Bars data={named(d.topics, (k) => CATEGORIES.find((c) => c.id === k)?.name.fr ?? k)} color="#5d6d45" /></section>
-        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Fille ou garçon</h2><Bars data={named(d.sex, (k) => optionLabel("sex", k))} color="#7aa3c4" /></section>
-        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Où en est la grossesse</h2><Bars data={named(d.stage, (k) => optionLabel("stage", k))} color="#c9a227" /></section>
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Sujets choisis</h2><Bars data={named(d.topics, (k) => CATEGORIES.find((c) => c.id === k)?.name.fr ?? k)} color="#2e9e5b" /></section>
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Fille ou garçon</h2><Bars data={named(d.sex, (k) => optionLabel("sex", k))} color="#3b8fd9" /></section>
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Où en est la grossesse</h2><Bars data={named(d.stage, (k) => optionLabel("stage", k))} color="#ffc21a" /></section>
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Cadeaux les plus réservés</h2><Bars data={d.topProducts.map((p) => ({ name: p.name.fr, count: p.count }))} /></section>
         <section className={`${card} p-4`}>
           <h2 className="mb-3 font-semibold">Langue et jumeaux</h2>
-          <Bars data={[...named(d.langs, (k) => ({ fr: "Français", ar: "Darija", en: "Anglais" })[k] ?? k), ...named(d.babies, (k) => optionLabel("babies", k))]} color="#5d6d45" />
+          <Bars data={[...named(d.langs, (k) => ({ fr: "Français", ar: "Darija", en: "Anglais" })[k] ?? k), ...named(d.babies, (k) => optionLabel("babies", k))]} color="#2e9e5b" />
         </section>
       </div>
 

@@ -1,10 +1,10 @@
 /** Graphiques de l'admin, dessinés côté serveur (SVG et barres en CSS) : pas de librairie, rien à charger. */
 
 export const SERIES = [
-  { key: "signups", label: "Inscriptions", color: "#5d6d45" },
-  { key: "dossiers", label: "Listes créées", color: "#c98a7d" },
-  { key: "claims", label: "Cadeaux réservés", color: "#7aa3c4" },
-  { key: "paid", label: "Cadeaux payés", color: "#c9a227" },
+  { key: "signups", label: "Inscriptions", color: "#2e9e5b" },
+  { key: "dossiers", label: "Listes créées", color: "#ffa53c" },
+  { key: "claims", label: "Cadeaux réservés", color: "#3b8fd9" },
+  { key: "paid", label: "Cadeaux payés", color: "#ffc21a" },
 ] as const;
 
 type Point = { day: string } & Record<(typeof SERIES)[number]["key"], number>;
@@ -43,7 +43,7 @@ export function TimeChart({ data }: { data: Point[] }) {
   );
 }
 
-export function Bars({ data, color = "#c98a7d" }: { data: { name: string; count: number }[]; color?: string }) {
+export function Bars({ data, color = "#ffa53c" }: { data: { name: string; count: number }[]; color?: string }) {
   if (!data.length) return <p className="py-6 text-center text-sm text-muted">Aucune donnée sur la période.</p>;
   const max = Math.max(...data.map((d) => d.count));
   return (

@@ -8,39 +8,39 @@
 @font-face { font-family: "Almarai"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/almarai-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: "Almarai"; font-style: normal; font-weight: 800; font-display: swap; src: url("/fonts/almarai-800.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 
-/* Style doux et éditorial : fond crème chaud, texte brun au lieu du noir, accent sauge, coins arrondis avec mesure. */
+/* Charte « Jardin joyeux » : fond crème clair, vert feuille, mandarine, tournesol et bleu ciel. */
 @theme {
-  --color-ink: #4a3c36;
-  --color-ink-soft: #65554e;
-  --color-muted: #85766f;
-  --color-line: #e7ddd5;
-  --color-line-strong: #d6c8be;
-  --color-canvas: #f4efe7;
-  --color-surface: #fffdfb;
-  --color-sand: #efe8e2;
-  --color-blush: #e3b3aa;
-  --color-blush-soft: #f6e9e4;
-  --color-brand: #5d6d45;
-  --color-brand-strong: #4a5836;
-  --color-brand-soft: #e9eddf;
-  --color-sage: #5d6d45;
-  --color-sage-soft: #e9eddf;
+  --color-ink: #2b3a2c;
+  --color-ink-soft: #4a5a4a;
+  --color-muted: #7c8a7b;
+  --color-line: #e9ecdc;
+  --color-line-strong: #d6dcc2;
+  --color-canvas: #fafbf4;
+  --color-surface: #ffffff;
+  --color-sand: #f2f4e6;
+  --color-blush: #ffa53c;
+  --color-blush-soft: #fff0dc;
+  --color-brand: #2e9e5b;
+  --color-brand-strong: #237d47;
+  --color-brand-soft: #e2f4e8;
+  --color-sage: #2e9e5b;
+  --color-sage-soft: #e2f4e8;
   --color-sun: #8a5a00;
   --color-sun-soft: #fbf1dc;
-  --color-lilac: #7a5d6e;
-  --color-lilac-soft: #f1e7ec;
-  --color-pistache: #b8c4a0;
+  --color-lilac: #3b8fd9;
+  --color-lilac-soft: #e3f0fb;
+  --color-pistache: #ffa53c;
   --color-taupe: #7a706c;
-  --color-footer: #ede5e0;
+  --color-footer: #eef1e2;
   /* Couleurs par rôle : on n'écrit plus de code couleur directement dans les pages. */
   --color-danger: #a63d2f;
   --color-danger-soft: #fbf1ee;
   --color-danger-line: #e8c4bd;
   --color-whatsapp: #1f8f4e;
-  --color-star: #e0b232;
-  --color-star-soft: #fbf1d6;
+  --color-star: #ffc21a;
+  --color-star-soft: #fff5d1;
   --color-star-ink: #8a6a12;
-  --color-on-pistache: #2f3523;
+  --color-on-pistache: #2b2a1c;
   /* Trois arrondis seulement : 8 (petits éléments), 12 (champs et boutons), 16 (cartes). Le rond complet reste pour les avatars et les pastilles. */
   --radius-small: 8px;
   --radius-card: 16px;
