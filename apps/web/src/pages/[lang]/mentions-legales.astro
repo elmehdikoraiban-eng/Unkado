@@ -1,0 +1,140 @@
+---
+import TextPage, { type TextBlock } from "@/components/TextPage.astro";
+import { LOCALES, type Locale } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+
+/** Page préparée au déploiement pour chaque langue, servie depuis le cache. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+/** Mentions légales. Les champs [à compléter] attendent les informations d'El Mehdi (nom ou société, adresse, ICE/RC). */
+const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }> = {
+  "fr": {
+    "intro": "Qui édite et héberge le site Mamanona.",
+    "blocks": [
+      {
+        "h": "Éditeur du site",
+        "p": [
+          "Nom ou raison sociale : [à compléter]",
+          "Adresse : [à compléter]",
+          "ICE / RC : [à compléter]",
+          "Contact : depuis la page Contact."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "Nous contacter"
+        }
+      },
+      {
+        "h": "Hébergement",
+        "p": [
+          "Le site est hébergé par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com). Les données sont stockées par Neon, en Europe (Francfort)."
+        ]
+      },
+      {
+        "h": "Propriété",
+        "p": [
+          "Les textes, illustrations, logos et le nom Mamanona appartiennent à Mamanona. Toute reproduction sans accord est interdite."
+        ]
+      },
+      {
+        "h": "Données personnelles et conditions",
+        "p": [
+          "Ce que nous enregistrons est expliqué sur la page Confidentialité, et les règles d'utilisation dans les CGU."
+        ],
+        "link": {
+          "to": "cgu",
+          "label": "Lire les CGU"
+        }
+      }
+    ]
+  },
+  "en": {
+    "intro": "Who publishes and hosts the Mamanona site.",
+    "blocks": [
+      {
+        "h": "Publisher",
+        "p": [
+          "Name or company: [to be completed]",
+          "Address: [to be completed]",
+          "ICE / RC: [to be completed]",
+          "Contact: from the Contact page."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "Contact us"
+        }
+      },
+      {
+        "h": "Hosting",
+        "p": [
+          "The site is hosted by Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA (vercel.com). Data is stored by Neon, in Europe (Frankfurt)."
+        ]
+      },
+      {
+        "h": "Ownership",
+        "p": [
+          "The texts, illustrations, logos and the Mamanona name belong to Mamanona. Any reproduction without permission is forbidden."
+        ]
+      },
+      {
+        "h": "Personal data and terms",
+        "p": [
+          "What we store is explained on the Privacy page, and the rules of use in the Terms."
+        ],
+        "link": {
+          "to": "cgu",
+          "label": "Read the Terms"
+        }
+      }
+    ]
+  },
+  "ar": {
+    "intro": "شكون كينشر الموقع ديال Mamanona وفين مستضاف.",
+    "blocks": [
+      {
+        "h": "الناشر",
+        "p": [
+          "السمية ولا الشركة: [غادي يتكمل]",
+          "العنوان: [غادي يتكمل]",
+          "ICE / RC: [غادي يتكمل]",
+          "التواصل: من صفحة التواصل."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "تواصلي معانا"
+        }
+      },
+      {
+        "h": "الاستضافة",
+        "p": [
+          "الموقع مستضاف عند Vercel Inc.، 440 N Barranca Ave #4133, Covina, CA 91723، الولايات المتحدة (vercel.com). المعطيات مخزنة عند Neon، فأوروبا (فرانكفورت)."
+        ]
+      },
+      {
+        "h": "الملكية",
+        "p": [
+          "النصوص، الرسومات، اللوغو والسمية Mamanona ديال Mamanona. ممنوع تنقليهم بلا إذن."
+        ]
+      },
+      {
+        "h": "المعطيات الشخصية والشروط",
+        "p": [
+          "شنو كنسجلو مشروح فصفحة الخصوصية، والقواعد ديال الاستعمال فالشروط."
+        ],
+        "link": {
+          "to": "cgu",
+          "label": "قراي الشروط"
+        }
+      }
+    ]
+  }
+};
+
+const lang = Astro.params.lang as Locale;
+const page = TEXT[lang];
+---
+
+<TextPage lang={lang} slug="mentions-legales" title={messages(lang).legal} intro={page.intro} note={page.note} blocks={page.blocks} />

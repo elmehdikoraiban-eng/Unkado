@@ -1,0 +1,131 @@
+---
+import TextPage, { type TextBlock } from "@/components/TextPage.astro";
+import { LOCALES, type Locale } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+
+/** Page préparée au déploiement pour chaque langue, servie depuis le cache. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+/** Comment ça marche : les étapes, de la liste au cadeau livré. */
+const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }> = {
+  "fr": {
+    "intro": "De la première question au cadeau livré, en quatre étapes.",
+    "blocks": [
+      {
+        "h": "1. Réponds au questionnaire",
+        "p": [
+          "Quelques questions sur ta grossesse, ton logement, ce que tu as déjà et ton budget. Ça prend environ 3 minutes."
+        ],
+        "link": {
+          "to": "quiz",
+          "label": "Commencer"
+        }
+      },
+      {
+        "h": "2. Reçois ta liste",
+        "p": [
+          "Mamanona te propose les articles utiles, avec leurs prix en dirhams et trois niveaux : Essentiel, Confort et Premium. Tu ajoutes ou retires ce que tu veux."
+        ]
+      },
+      {
+        "h": "3. Partage-la",
+        "p": [
+          "Envoie le lien sur WhatsApp à ta famille et à tes amis. Chacun réserve le cadeau qu'il offre, les autres voient qu'il est pris : pas de doublons."
+        ]
+      },
+      {
+        "h": "4. Reçois les cadeaux",
+        "p": [
+          "Tes proches paient par virement, l'équipe vérifie, puis les cadeaux sont livrés chez toi. Tu vois sur ta liste qui a réservé et qui a payé."
+        ],
+        "link": {
+          "to": "livraison-paiement",
+          "label": "Livraison et paiement"
+        }
+      }
+    ]
+  },
+  "en": {
+    "intro": "From the first question to the delivered gift, in four steps.",
+    "blocks": [
+      {
+        "h": "1. Answer the questionnaire",
+        "p": [
+          "A few questions about your pregnancy, your home, what you already have and your budget. It takes about 3 minutes."
+        ],
+        "link": {
+          "to": "quiz",
+          "label": "Start"
+        }
+      },
+      {
+        "h": "2. Get your list",
+        "p": [
+          "Mamanona suggests the useful items, with prices in dirhams and three levels: Essential, Comfort and Premium. Add or remove what you like."
+        ]
+      },
+      {
+        "h": "3. Share it",
+        "p": [
+          "Send the link on WhatsApp to family and friends. Each one reserves the gift they give, and others see it's taken: no duplicates."
+        ]
+      },
+      {
+        "h": "4. Receive the gifts",
+        "p": [
+          "Your loved ones pay by bank transfer, the team checks, then the gifts are delivered to you. Your list shows who reserved and who paid."
+        ],
+        "link": {
+          "to": "livraison-paiement",
+          "label": "Delivery and payment"
+        }
+      }
+    ]
+  },
+  "ar": {
+    "intro": "من أول سؤال حتى توصل الهدية، فـ 4 ديال الخطوات.",
+    "blocks": [
+      {
+        "h": "1. جاوبي على الأسئلة",
+        "p": [
+          "شي أسئلة على الحمل، الدار، شنو عندك ديجا والميزانية. كتاخد تقريبا 3 دقايق."
+        ],
+        "link": {
+          "to": "quiz",
+          "label": "بداي"
+        }
+      },
+      {
+        "h": "2. خودي الليستة ديالك",
+        "p": [
+          "Mamanona كيقترح عليك الحوايج اللي محتاجاها، بالأثمنة بالدرهم وبتلاتة ديال المستويات: الأساسي، الراحة وبريميوم. زيدي ولا حيدي اللي بغيتي."
+        ]
+      },
+      {
+        "h": "3. بارطاجيها",
+        "p": [
+          "صيفطي الرابط فالواتساب للعائلة والصحاب. كل واحد كيحجز الهدية اللي غادي يهدي، والآخرين كيشوفو بلي تحجزات: ما كاينش التكرار."
+        ]
+      },
+      {
+        "h": "4. توصلي بالهدايا",
+        "p": [
+          "العائلة كتخلص بالفيرمة، الفريق كيتأكد، ومن بعد الهدايا كتوصلك للدار. فالليستة ديالك كتشوفي شكون حجز وشكون خلص."
+        ],
+        "link": {
+          "to": "livraison-paiement",
+          "label": "التوصيل والخلاص"
+        }
+      }
+    ]
+  }
+};
+
+const lang = Astro.params.lang as Locale;
+const page = TEXT[lang];
+---
+
+<TextPage lang={lang} slug="comment-ca-marche" title={messages(lang).howItWorks} intro={page.intro} note={page.note} blocks={page.blocks} />

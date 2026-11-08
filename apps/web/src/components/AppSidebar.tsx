@@ -8,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { SOCIAL_LINKS } from "@/lib/site";
+import { SocialIcon } from "@/components/SocialIcon";
 import { CATEGORIES } from "@mamanona/shared";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import type { DossierSummary } from "@mamanona/shared";
@@ -33,6 +34,11 @@ const L = {
   moroccoTime: { fr: "Heure du Maroc", en: "Morocco time", ar: "الساعة ديال المغرب" },
   privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
   terms: { fr: "CGU", en: "Terms", ar: "الشروط" },
+  about: { fr: "À propos", en: "About", ar: "علينا" },
+  faq: { fr: "FAQ", en: "FAQ", ar: "الأسئلة" },
+  legal: { fr: "Mentions légales", en: "Legal notice", ar: "المعلومات القانونية" },
+  shipping: { fr: "Livraison", en: "Delivery", ar: "التوصيل" },
+  howItWorks: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" },
   contact: { fr: "Contact", en: "Contact", ar: "تواصلي معانا" },
   share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
   shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
@@ -60,7 +66,7 @@ const ICONS = {
 
 /** Nombre de listes récentes et de guides montrés dans la barre ; le reste est derrière « Afficher tout ». */
 const SHOWN = 3;
-function Icon({ name, className = "size-[1.15rem]" }: { name: keyof typeof ICONS; className?: string }) {
+function Icon({ name, className = "size-[1.05rem]" }: { name: keyof typeof ICONS; className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
       <path d={ICONS[name]} />
@@ -217,7 +223,7 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
             {adminNav.map((a) => (
               <Link key={a.href} href={a.href} title={collapsed ? a.label : undefined} aria-label={collapsed ? a.label : undefined} aria-current={a.on ? "page" : undefined}
                 className={`relative mb-0.5 flex items-center rounded-xl transition ${a.on ? "bg-sand" : "hover:bg-sand/70"} ${collapsed ? "mx-auto size-10 justify-center" : "gap-3 px-3 py-2"}`}>
-                <UiIcon name={a.icon} className={`size-[1.15rem] shrink-0 ${a.on ? "text-ink" : "text-muted"}`} />
+                <UiIcon name={a.icon} className={`size-[1.05rem] shrink-0 ${a.on ? "text-ink" : "text-muted"}`} />
                 {!collapsed && <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${a.on ? "font-semibold text-ink" : "text-ink-soft"}`}>{a.label}</span>}
                 {!!a.count && (
                   <span className={`inline-flex min-w-5 items-center justify-center rounded-full bg-blush px-1.5 text-[0.7rem] font-bold leading-5 text-white ${collapsed ? "absolute -end-1 -top-1" : ""}`}>{a.count}</span>
@@ -363,26 +369,40 @@ function MiniFooter({ locale }: { locale: Locale }) {
   useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
   return (
     <div className="px-5 pb-4 pt-2 text-xs text-muted">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Link href={`/${locale}/confidentialite`} className="hover:text-ink hover:underline">{L.privacy[locale]}</Link>
-        <span aria-hidden="true">·</span>
-        <Link href={`/${locale}/cgu`} className="hover:text-ink hover:underline">{L.terms[locale]}</Link>
-        <span aria-hidden="true">·</span>
-        <a href={share} target="_blank" rel="noopener noreferrer" className="hover:text-ink hover:underline">{L.share[locale]}</a>
-      </p>
-      <div className="mt-1.5 flex items-center gap-1.5">
-        <LangButton locale={locale} rest={rest} />
-        <span aria-hidden="true">·</span>
-        <Link href={`/${locale}/contact`} className="hover:text-ink hover:underline">{L.contact[locale]}</Link>
-      </div>
-      <p className="mt-2 flex items-center gap-3">
+      <p className="-ms-0.5 mb-6 flex items-center gap-3">
         {SOCIAL_LINKS.map((s) => (
           <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="transition-colors hover:text-ink">
-            <UiIcon name={s.name} className="size-[1.05rem]" />
+            <SocialIcon name={s.name} className="size-5" />
           </a>
         ))}
       </p>
-      <p className="mt-1.5">© {new Date().getFullYear()} Mamanona</p>
+      {/* Trois lignes par thème : aide, Mamanona, légal. */}
+      <LinkRow locale={locale} links={[["comment-ca-marche", L.howItWorks], ["livraison-paiement", L.shipping], ["faq", L.faq]]} />
+      <LinkRow locale={locale} links={[["a-propos", L.about], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} />
+      <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
+      <div className="mt-1.5 flex items-center gap-1.5">
+        <span>© {new Date().getFullYear()} Mamanona</span>
+        <span aria-hidden="true">·</span>
+        <LangButton locale={locale} rest={rest} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Une ligne de liens séparés par « · ». Chaque lien porte son point devant, et celui qui tombe
+ * en début de ligne est masqué : la ligne peut se couper proprement.
+ */
+function LinkRow({ locale, links, share }: { locale: Locale; links: (readonly [string, Record<Locale, string>])[]; share?: { href: string; label: string } }) {
+  const cls = "before:inline-block before:w-[1.05rem] before:text-center before:content-['·'] hover:text-ink hover:underline";
+  return (
+    <div className="mt-1.5 overflow-hidden first-of-type:mt-0">
+      <p className="-ms-[1.05rem] flex flex-wrap items-center gap-y-1">
+        {links.map(([slug, label]) => (
+          <Link key={slug} href={`/${locale}/${slug}`} className={cls}>{label[locale]}</Link>
+        ))}
+        {share && <a href={share.href} target="_blank" rel="noopener noreferrer" className={cls}>{share.label}</a>}
+      </p>
     </div>
   );
 }

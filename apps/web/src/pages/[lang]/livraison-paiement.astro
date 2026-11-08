@@ -1,0 +1,137 @@
+---
+import TextPage, { type TextBlock } from "@/components/TextPage.astro";
+import { LOCALES, type Locale } from "@mamanona/shared";
+import { messages } from "@/lib/i18n/messages";
+
+/** Page préparée au déploiement pour chaque langue, servie depuis le cache. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+/** Livraison et paiement : étapes réelles du virement et de la livraison. */
+const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }> = {
+  "fr": {
+    "intro": "Comment payer un cadeau par virement, et comment il arrive chez la maman.",
+    "blocks": [
+      {
+        "h": "1. Réserver",
+        "p": [
+          "Sur la liste, choisis un cadeau et réserve-le. Il est bloqué pour toi pendant le délai affiché (48 heures en général)."
+        ]
+      },
+      {
+        "h": "2. Faire le virement",
+        "p": [
+          "Le site t'affiche le RIB de Mamanona et une référence. Fais le virement depuis ta banque ou ton application, en mettant bien la référence dans le motif : c'est elle qui relie ton paiement à ton cadeau."
+        ]
+      },
+      {
+        "h": "3. Envoyer le reçu",
+        "p": [
+          "Sur la liste, clique sur « J'ai payé » et envoie la capture ou la photo du reçu. L'équipe vérifie le virement, généralement sous 24 h. Ensuite, ton nom s'affiche « Payé ✓ »."
+        ]
+      },
+      {
+        "h": "Livraison",
+        "p": [
+          "Les cadeaux payés sont livrés au Maroc, à l'adresse que la maman a indiquée dans sa liste. La ville et le délai de livraison sont affichés au moment de la réservation."
+        ]
+      },
+      {
+        "h": "Un souci ?",
+        "p": [
+          "Virement fait sans la référence, reçu refusé, adresse à changer : écris-nous, on règle ça avec toi."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "Nous contacter"
+        }
+      }
+    ]
+  },
+  "en": {
+    "intro": "How to pay for a gift by bank transfer, and how it reaches the mum.",
+    "blocks": [
+      {
+        "h": "1. Reserve",
+        "p": [
+          "On the list, pick a gift and reserve it. It is held for you for the time shown (usually 48 hours)."
+        ]
+      },
+      {
+        "h": "2. Make the transfer",
+        "p": [
+          "The site shows Mamanona's bank details (RIB) and a reference. Make the transfer from your bank or app, and put the reference in the transfer note: it links your payment to your gift."
+        ]
+      },
+      {
+        "h": "3. Send the receipt",
+        "p": [
+          "On the list, click « I've paid » and upload a screenshot or photo of the receipt. The team checks the transfer, usually within 24 hours. Then your name shows « Paid ✓ »."
+        ]
+      },
+      {
+        "h": "Delivery",
+        "p": [
+          "Paid gifts are delivered in Morocco, to the address the mum gave in her list. The city and delivery time are shown when you reserve."
+        ]
+      },
+      {
+        "h": "A problem?",
+        "p": [
+          "Transfer made without the reference, receipt refused, address to change: write to us and we'll sort it out."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "Contact us"
+        }
+      }
+    ]
+  },
+  "ar": {
+    "intro": "كيفاش تخلصي هدية بالفيرمة، وكيفاش كتوصل للماما.",
+    "blocks": [
+      {
+        "h": "1. الحجز",
+        "p": [
+          "فالليستة، ختاري هدية واحجزيها. كتبقى ليك خلال المدة اللي كتبان (عادة 48 ساعة)."
+        ]
+      },
+      {
+        "h": "2. الفيرمة",
+        "p": [
+          "الموقع كيبين ليك الـRIB ديال Mamanona ورقم مرجعي. ديري الفيرمة من البنكة ولا التطبيق ديالك، وكتبي الرقم المرجعي فالموتيف: هو اللي كيربط الخلاص ديالك بالهدية."
+        ]
+      },
+      {
+        "h": "3. صيفطي الوصل",
+        "p": [
+          "فالليستة، كليكي على « خلّصت » وصيفطي تصويرة الوصل. الفريق كيتأكد من الفيرمة، عادة فـ 24 ساعة. من بعد كتبان سميتك « تخلّص ✓ »."
+        ]
+      },
+      {
+        "h": "التوصيل",
+        "p": [
+          "الهدايا المخلصة كتوصل فالمغرب، للعنوان اللي كتبات الماما فالليستة ديالها. المدينة ومدة التوصيل كيبانو ملي كتحجزي."
+        ]
+      },
+      {
+        "h": "شي مشكل؟",
+        "p": [
+          "درتي الفيرمة بلا الرقم المرجعي، الوصل ترفض، العنوان خاصو يتبدل: كتبي لينا ونحلوها معاك."
+        ],
+        "link": {
+          "to": "contact",
+          "label": "تواصلي معانا"
+        }
+      }
+    ]
+  }
+};
+
+const lang = Astro.params.lang as Locale;
+const page = TEXT[lang];
+---
+
+<TextPage lang={lang} slug="livraison-paiement" title={messages(lang).shipping} intro={page.intro} note={page.note} blocks={page.blocks} />
