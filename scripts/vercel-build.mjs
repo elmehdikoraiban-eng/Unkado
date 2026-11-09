@@ -29,6 +29,11 @@ const security = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    // HTTPS obligatoire pendant 2 ans, même si quelqu'un tape « http:// ».
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+    // Politique de contenu minimale, sans toucher aux scripts du site : pas d'intégration dans un autre site,
+    // pas de <base> ni de plugin, et les formulaires ne repartent que vers le site lui-même.
+    "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
   },
   continue: true,
 };

@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query, Res, UseGuards } from "@nestjs/common";
+import type { Response } from "express";
 import {
   Code,
   DossierStatusInput,
@@ -15,7 +16,7 @@ import {
 } from "@mamanona/shared";
 import type { z } from "zod";
 import { AdminOnly, CurrentUser, OwnerOnly } from "../../common/guards";
-import { Zod } from "../../common/http";
+import { sendDataImage, Zod } from "../../common/http";
 import { AdminService } from "./admin.service";
 
 const Id = new Zod(Uuid);
@@ -35,6 +36,15 @@ export class AdminController {
   @Get("claims")
   claims(): Promise<AdminClaim[]> {
     return this.admin.claims();
+  }
+
+  /**
+   * Capture d'un virement. Servie à part (et jamais gardée en cache) pour que la liste des virements
+   * reste légère : avant, chaque capture était recopiée en entier dans la page.
+   */
+  @Get("receipts/:id")
+  async receipt(@Param("id", Id) id: string, @Res() res: Response) {
+    return sendDataImage(res, await this.admin.receipt(id), "private, no-store");
   }
 
   @Get("dossiers")

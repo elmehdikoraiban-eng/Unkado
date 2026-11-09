@@ -50,9 +50,10 @@ export class FournisseurService {
     return id;
   }
 
-  /** La boutique ne touche qu'à ses propres produits. */
+  /** La boutique ne touche qu'à ses propres produits, et seulement tant qu'elle est validée (pas en attente ni refusée). */
   async owns(userId: string, productId: string): Promise<boolean> {
-    return (await this.sql`select 1 from mn_products where id = ${productId} and supplier_id = ${userId}`).length > 0;
+    return (await this.sql`select 1 from mn_products p join mn_suppliers s on s.user_id = p.supplier_id
+      where p.id = ${productId} and p.supplier_id = ${userId} and s.status = 'active'`).length > 0;
   }
 
   async setStock(userId: string, productId: string, stock: number) {
@@ -62,8 +63,10 @@ export class FournisseurService {
   /** Produits validés des boutiques, à proposer en plus dans le quiz pour ces sujets. */
   async forTopics(topics: CategoryId[]) {
     return this.sql<{ id: string; category: CategoryId; emoji: string; name: { fr: string; en: string; ar: string }; price: number; image_url: string | null }>`
-      select id, category, emoji, name, price, image_url from mn_products
-      where supplier_id is not null and active and category = any(${topics}) order by sort, updated_at desc limit 40`;
+      select p.id, p.category, p.emoji, p.name, p.price, p.image_url from mn_products p
+      where p.supplier_id is not null and p.active and p.category = any(${topics})
+        and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')
+      order by p.sort, p.updated_at desc limit 40`;
   }
 
   // ——— Admin ———

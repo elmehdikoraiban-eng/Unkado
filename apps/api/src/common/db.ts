@@ -30,9 +30,19 @@ async function pgClient(url: string): Promise<Sql> {
   return Object.assign(tagged, { query }) as Sql;
 }
 
+/**
+ * Base à utiliser. Un aperçu Vercel (VERCEL_ENV = « preview ») ne touche jamais la vraie base, même si
+ * l'intégration Neon lui donne les mêmes variables que la production : il lui faut sa propre PREVIEW_DATABASE_URL.
+ */
+export function databaseUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  if (env.VERCEL_ENV === "preview") return env.PREVIEW_DATABASE_URL || undefined;
+  return connectionString(env);
+}
+
 export async function createSql(env: NodeJS.ProcessEnv = process.env): Promise<Sql> {
   if (env.LOCAL_DATABASE_URL) return pgClient(env.LOCAL_DATABASE_URL);
-  const url = connectionString(env);
+  if (env.VERCEL_ENV === "preview" && !env.PREVIEW_DATABASE_URL) throw new Error("Aperçu : pas de base (PREVIEW_DATABASE_URL manquante), la vraie base est réservée à la production");
+  const url = databaseUrl(env);
   if (!url) throw new Error("DATABASE_URL manquante");
   return neon(url) as unknown as Sql;
 }
