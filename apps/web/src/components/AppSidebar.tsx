@@ -141,7 +141,8 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
         <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
           <Icon name="menu" className="size-6" />
         </button>
-        <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Brand user={user} greeting={greeting} />}</Link>
+        {/* Connecté : ni cœur ni « Bonjour » sur mobile (choix d'El Mehdi), juste le menu et l'avatar. Visiteur : le logo. */}
+        {!loading && !user && <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>}
         {loading ? <Skel className="size-9 rounded-full" /> : user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
