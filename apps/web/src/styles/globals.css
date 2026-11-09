@@ -112,6 +112,8 @@ details[open] .faq-plus { transform: rotate(45deg); }
 @keyframes mn-sway { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 60% { transform: rotate(4deg); } 85% { transform: rotate(-1.5deg); } }
 .anim-sway { transform-origin: 50% 10%; }
 .group:hover .anim-sway, .group:focus-visible .anim-sway { animation: mn-sway 1.2s ease-in-out; }
+/* Téléphone (pas de survol) : chaque icône se balance une fois à l'ouverture, l'une après l'autre, comme une vague. */
+@media (hover: none) { .anim-sway:not(.anim-breathe) { animation: mn-sway 1.2s ease-in-out backwards; animation-delay: calc(.5s + var(--i, 0) * 120ms); } }
 /* 5. L'icône Sommeil respire très lentement, comme un bébé qui dort. */
 @keyframes mn-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.035); } }
 .anim-breathe { animation: mn-breathe 4.5s ease-in-out infinite; transform-origin: 50% 80%; }
