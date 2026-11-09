@@ -395,7 +395,7 @@ export function Claims({ claims }: { claims: AdminClaim[] }) {
         return (
           <li key={key} className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 md:grid-cols-[1fr_auto]">
             <div className="min-w-0">
-              <p className="text-sm font-semibold">{statuses.map((st) => CLAIM_LABEL[st]).join(" · ")}{batch ? ` · virement groupé (${list.length} articles)` : ""}</p>
+              <p className="text-sm font-semibold">{statuses.map((st) => CLAIM_LABEL[st]).join(" · ")}{batch && list.length > 1 ? ` · virement groupé (${list.length} articles)` : ""}</p>
               <p className="mt-1 text-lg font-semibold">{formatMad(total, "fr")} · <span dir="ltr" className="font-mono">{batch ?? c.reference}</span></p>
               {batch ? (
                 <>
