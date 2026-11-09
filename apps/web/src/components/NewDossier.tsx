@@ -138,7 +138,7 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
     if (index === 0) router.push(`/${locale}/${occInfo.slug}`);
     else setIndex(index - 1);
   }
-  // Sur ordinateur, « ← Retour » est dans la barre du haut : elle demande l'état et envoie le clic par des évènements.
+  // « ← Retour » est dans la barre du haut (mobile et ordinateur) : elle demande l'état et envoie le clic par des évènements.
   const backRef = useRef(goBack);
   backRef.current = goBack;
   useEffect(() => {
@@ -151,11 +151,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
   }, [canBack]);
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:py-8 lg:min-h-[calc(100dvh-4rem)]">
+    <div className="mx-auto flex max-w-xl flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:pb-[18vh] sm:pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[20vh]">
       <div className="flex items-center justify-between text-sm text-muted">
-        <button type="button" onClick={goBack} disabled={!canBack} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible lg:hidden">
-          <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t.back}
-        </button>
         <span aria-live="polite" className="ms-auto">{fill(t.stepOf, { n: index + 1, total: steps.length })}</span>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>

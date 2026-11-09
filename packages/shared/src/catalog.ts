@@ -30,7 +30,9 @@ export type CategoryId =
   | "voyage"
   | "perso"
   | "aid"
-  | "etudes";
+  | "etudes"
+  | "electromenager"
+  | "bricolage";
 
 export type Category = { id: CategoryId; emoji: string; name: Text; intro: Text };
 
@@ -58,6 +60,8 @@ export const CATEGORIES: Category[] = [
   { id: "perso", emoji: "🎁", name: { fr: "Cadeaux perso", en: "Personal gifts", ar: "هدايا شخصية" }, intro: { fr: "Parfum, montre, bijou ou moment de détente.", en: "Perfume, watch, jewellery or a relaxing treat.", ar: "عطر، مكانة، بيجو ولا لحظة ديال الراحة." } },
   { id: "aid", emoji: "🌙", name: { fr: "Fête de l'Aïd", en: "Eid", ar: "العيد" }, intro: { fr: "Gâteaux, tenues et jouets pour les enfants.", en: "Pastries, outfits and toys for the children.", ar: "الحلويات، اللبسة واللعب للدراري." } },
   { id: "etudes", emoji: "🎓", name: { fr: "Études et travail", en: "Study and work", ar: "القراية والخدمة" }, intro: { fr: "Pour bien démarrer après le diplôme.", en: "To get off to a good start after graduating.", ar: "باش تبدا مزيان من بعد الديبلوم." } },
+  { id: "electromenager", emoji: "🔌", name: { fr: "Électroménager", en: "Appliances", ar: "الأجهزة الكهربائية" }, intro: { fr: "Les appareils qui simplifient la vie dans la nouvelle maison.", en: "The appliances that make life easier in the new home.", ar: "الأجهزة اللي كتسهّل الحياة فالدار الجديدة." } },
+  { id: "bricolage", emoji: "🧰", name: { fr: "Bricolage et jardin", en: "DIY and garden", ar: "البريكولاج والجردة" }, intro: { fr: "Pour bricoler, s’installer et profiter du jardin ou de la terrasse.", en: "To fix things, settle in and enjoy the garden or terrace.", ar: "باش تبريكولي، تستقري، وتستمتعي بالجردة ولا السطح." } },
 ];
 
 export type Item = {

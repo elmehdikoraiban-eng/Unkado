@@ -30,11 +30,13 @@ export type Occasion = {
   seo: Text;
 };
 
-const GIFT_TOPICS: CategoryId[] = ["cuisine", "table", "linge", "salon", "voyage", "perso", "etudes", "aid"];
+const GIFT_TOPICS: CategoryId[] = ["cuisine", "table", "linge", "salon", "electromenager", "bricolage", "voyage", "perso", "etudes", "aid"];
 
 export const OCCASIONS: Occasion[] = [
   {
-    id: "naissance", icon: "/illus/eveil.webp", slug: "liste-de-naissance", topics: BABY_TOPICS,
+    id: "naissance", icon: "/illus/eveil.webp", slug: "liste-de-naissance",
+    // « Anniversaire » a sa propre occasion : on ne le montre plus aussi dans la naissance (doublon).
+    topics: BABY_TOPICS.filter((t) => t !== "anniversaire"),
     seo: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "ليستة الزيادة فالمغرب" },
     title: { fr: "Bienvenue, bébé !", en: "Welcome, baby!", ar: "مرحبا بالبيبي!" },
     intro: { fr: "Choisis un sujet, ta famille s’occupe du reste.", en: "Pick a topic, your family does the rest.", ar: "ختاري موضوع، والعائلة تتكلف بالباقي." },
@@ -74,7 +76,7 @@ export const OCCASIONS: Occasion[] = [
     namePlaceholder: { fr: "Ex. : Nadia", en: "E.g. Nadia", ar: "مثلا: نادية" },
   },
   {
-    id: "maison", icon: "/occasions/maison.webp", slug: "liste-cremaillere", topics: ["cuisine", "table", "linge", "salon"],
+    id: "maison", icon: "/occasions/maison.webp", slug: "liste-cremaillere", topics: ["cuisine", "table", "linge", "salon", "electromenager", "bricolage"],
     seo: { fr: "Liste de crémaillère", en: "Housewarming gift list", ar: "ليستة الدار الجديدة" },
     title: { fr: "Ta liste de crémaillère", en: "Your housewarming list", ar: "الليستة ديال الدار الجديدة" },
     intro: { fr: "Nouvelle maison ? Cuisine, linge, déco : tes proches t’aident à t’installer.", en: "New home? Kitchen, linen, decor: your loved ones help you settle in.", ar: "دار جديدة؟ الكوزينة، الفراش، الديكور: الحباب كيعاونوك تستقري." },
