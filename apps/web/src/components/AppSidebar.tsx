@@ -318,8 +318,16 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
 export function TopBar({ locale, user, loading = false, active, title, greeting }: { locale: Locale; user: User | null; loading?: boolean; active: Props["active"]; title?: string; greeting: string }) {
+  // Fond comme sur mobile, seulement quand la page défile sous la barre ; transparente sinon.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const check = () => setScrolled(window.scrollY > 0);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, []);
   return (
-    <div className="sticky top-0 z-30 hidden h-16 items-center gap-1 px-6 pointer-events-none [&>*]:pointer-events-auto lg:flex">
+    <div className={`sticky top-0 z-30 hidden h-16 items-center gap-1 px-6 transition-colors pointer-events-none [&>*]:pointer-events-auto lg:flex ${scrolled ? "bg-canvas/90 backdrop-blur" : ""}`}>
       <div className="me-auto flex min-w-0 items-center gap-4 truncate">
         <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block">{loading ? <Skel className="h-5 w-36" /> : <Brand user={user} greeting={greeting} />}</Link>
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
