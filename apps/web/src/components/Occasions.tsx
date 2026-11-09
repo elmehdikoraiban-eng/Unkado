@@ -14,8 +14,8 @@ const TEXT = {
 /** Accueil : on choisit d'abord l'occasion. Chaque carte ouvre la page de l'occasion, avec ses sujets. */
 export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" }) {
   return (
-    // Centré dans la hauteur de l'écran (moins la barre du haut), comme les sujets.
-    <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center py-6 lg:min-h-[calc(100dvh-4rem)]">
+    // Un peu au-dessus du centre de l'écran (centre optique), comme les sujets : moins de vide en haut.
+    <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center pb-[18vh] pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[12vh]">
       <div className="mx-auto max-w-3xl text-center">
         <H className="display text-3xl sm:text-5xl">{TEXT.title[lang]}</H>
         <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{TEXT.subtitle[lang]}</p>
