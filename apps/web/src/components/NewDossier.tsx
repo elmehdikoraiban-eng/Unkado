@@ -223,8 +223,9 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
               {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
               <div className="mt-6 grid gap-3">
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
-                {/* Pour un anniversaire, l'enfant est né : « On ne sait pas encore » n'a pas de sens. */}
-                {q.options.filter((o) => (!o.for || o.for === (answers.babies ?? "one")) && !(q.id === "sex" && o.value === "unknown" && isBirthdayOnly(topics))).map((o) => (
+                {/* Anniversaire : l'enfant est né, « On ne sait pas encore » n'a pas de sens.
+                    « Où en êtes-vous ? » n'est posée que pour la valise, utile seulement avant la naissance. */}
+                {q.options.filter((o) => (!o.for || o.for === (answers.babies ?? "one")) && !(q.id === "sex" && o.value === "unknown" && isBirthdayOnly(topics)) && !(q.id === "stage" && o.value === "born")).map((o) => (
                   <button key={o.value} type="button" aria-pressed={answers[q.id] === o.value} className={choice(answers[q.id] === o.value)} onClick={() => {
                     const next = { ...answers, [q.id]: o.value };
                     // Passer de jumeaux à un bébé (ou l'inverse) annule le sexe déjà choisi.
