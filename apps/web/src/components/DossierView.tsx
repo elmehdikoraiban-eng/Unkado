@@ -397,13 +397,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                             <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
                           {cl?.mine && cl.status === "reserved" && (
-                            <>
-                              <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
-                              {/* Tant que le reçu n'est pas envoyé, on peut rendre l'article. */}
-                              {!cl.hasReceipt && (
-                                <button type="button" disabled={pending} onClick={() => run(() => cancelClaimAction({ code: view.code, itemId: item.id }))} className="mt-2 block w-full text-center text-xs font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">{t.payCancel}</button>
-                              )}
-                            </>
+                            /* Réservé : on paie avec « Payer » en bas ; sur la carte, seulement l'annulation tant que le reçu n'est pas envoyé. */
+                            !cl.hasReceipt && (
+                              <button type="button" disabled={pending} onClick={() => run(() => cancelClaimAction({ code: view.code, itemId: item.id }))} className="w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm font-bold text-ink-soft hover:bg-sand disabled:opacity-60">{t.cancel}</button>
+                            )
                           )}
                           {/* Reçu envoyé : plus rien à payer, Mamanona vérifie le virement. */}
                           {cl?.mine && cl.status === "review" && (
