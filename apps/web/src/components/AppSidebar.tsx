@@ -90,6 +90,13 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(startCollapsed);
   const [drawer, setDrawer] = useState(false);
+  // Fermeture animée : le menu glisse vers le bord, puis disparaît.
+  const [closing, setClosing] = useState(false);
+  const closeDrawer = () => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return setDrawer(false);
+    setClosing(true);
+    window.setTimeout(() => { setDrawer(false); setClosing(false); }, 200);
+  };
 
   useEffect(() => setDrawer(false), [pathname]);
   useEffect(() => {
@@ -101,7 +108,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
   }, [collapsed]);
   useEffect(() => {
     if (!drawer) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawer(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") closeDrawer(); };
     document.addEventListener("keydown", esc);
     document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
@@ -132,10 +139,10 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
         {loading ? <Skel className="size-9 rounded-full" /> : user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
-          <button type="button" aria-label={L.close[locale]} onClick={() => setDrawer(false)} className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
-          <div className="absolute inset-y-0 start-0 w-[86%] max-w-[19rem] bg-surface shadow-2xl">
-            <Panel locale={locale} user={user} loading={loading} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={false} onClose={() => setDrawer(false)} touch />
+        <div className={`fixed inset-0 z-50 lg:hidden ${closing ? "drawer-closing" : ""}`} role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
+          <button type="button" aria-label={L.close[locale]} onClick={closeDrawer} className="drawer-backdrop absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
+          <div className="drawer-panel absolute inset-y-0 start-0 w-[86%] max-w-[19rem] bg-surface shadow-2xl">
+            <Panel locale={locale} user={user} loading={loading} lists={lists} active={active} current={current} greeting={greeting} guides={guides} adminNav={adminNav} collapsed={false} onClose={closeDrawer} touch />
           </div>
         </div>
       )}
