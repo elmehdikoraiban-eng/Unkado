@@ -9,11 +9,6 @@ const TEXT = {
     en: "Make your gift list, share it in a story or on WhatsApp: your loved ones give you what you really want.",
     ar: "ديري الليستة ديال الهدايا، بارطاجيها فالستوري ولا فالواتساب: الحباب يهديو ليك اللي بغيتي بصح.",
   },
-  steps: [
-    { color: "bg-blush-soft text-blush", label: { fr: "Choisis tes cadeaux", en: "Pick your gifts", ar: "ختاري الهدايا" } },
-    { color: "bg-lilac-soft text-lilac", label: { fr: "Partage ta liste", en: "Share your list", ar: "بارطاجي الليستة" } },
-    { color: "bg-brand-soft text-brand", label: { fr: "Tes proches offrent", en: "Loved ones give", ar: "الحباب كيهديو" } },
-  ],
 } as const;
 
 /** Accueil : on choisit d'abord l'occasion. Chaque carte ouvre la page de l'occasion, avec ses sujets. */
@@ -39,14 +34,6 @@ export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h
           </li>
         ))}
       </ul>
-      <ol className="mx-auto mt-8 flex flex-wrap justify-center gap-2 sm:mt-10 sm:gap-3">
-        {TEXT.steps.map((s, i) => (
-          <li key={i} className="flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pe-3.5 ps-1.5 text-sm font-semibold text-ink-soft">
-            <span className={`flex size-6 items-center justify-center rounded-full text-xs font-bold ${s.color}`}>{i + 1}</span>
-            {s.label[lang]}
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }
