@@ -56,6 +56,8 @@ export const AccountInput = z.object({
   email: Email,
   phone: Phone,
   password: z.union([z.literal(""), Password]),
+  /** Mot de passe actuel : exigé pour changer le mot de passe ou l'e-mail d'un compte qui en a déjà un. */
+  currentPassword: z.string().max(100).default(""),
 });
 
 export const AvatarInput = z.object({ photo: z.union([z.null(), z.string().max(200_000).regex(IMAGE_DATA_RE)]) });

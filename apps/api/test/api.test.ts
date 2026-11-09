@@ -147,7 +147,13 @@ run("API Mamanona", () => {
     expect((await aunt.get("/api/admin/claims")).status).toBe(403);
     const claims = await owner.get("/api/admin/claims");
     const claim = claims.body.find((c: { code: string }) => c.code === code);
-    expect(claim).toMatchObject({ status: "review", payer: "Nadia", receipt });
+    // La liste ne recopie plus la capture : elle donne son adresse, lisible seulement par l'admin.
+    expect(claim).toMatchObject({ status: "review", payer: "Nadia", receipt: `/api/admin/receipts/${claim.id}` });
+    const img = await owner.get(claim.receipt);
+    expect(img.status).toBe(200);
+    expect(img.headers["content-type"]).toBe("image/jpeg");
+    expect(img.headers["cache-control"]).toBe("private, no-store");
+    expect((await aunt.get(claim.receipt)).status).toBe(403);
 
     expect((await owner.post(`/api/paiements/admin/${claim.id}/confirm`)).body).toEqual({ ok: true });
     const view = await mom.get(`/api/dossiers/${code}`);
@@ -227,7 +233,7 @@ run("API Mamanona", () => {
     expect(img.headers["content-type"]).toBe("image/png");
 
     expect((await mom.put("/api/auth/account").send({ name: "Salma B", email: MOM.email, phone: "0600000002", password: "" })).body).toEqual({ ok: true });
-    expect((await mom.put("/api/auth/account").send({ name: "Salma B", email: AUNT.email, phone: "0600000002", password: "" })).body).toEqual({ ok: false, reason: "emailTaken" });
+    expect((await mom.put("/api/auth/account").send({ name: "Salma B", email: AUNT.email, phone: "0600000002", password: "", currentPassword: MOM.password })).body).toEqual({ ok: false, reason: "emailTaken" });
   });
 
   it("reçoit les messages de la page Contact et les montre à l'admin", async () => {

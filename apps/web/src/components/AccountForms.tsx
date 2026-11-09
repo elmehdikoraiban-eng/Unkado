@@ -24,6 +24,7 @@ function errorText(t: T, reason: string): string {
     case "wrong": return t.authWrong;
     case "locked": return t.loginLocked;
     case "passwordRequired": return t.authPasswordRequired;
+    case "currentWrong": return t.authCurrentWrong;
     case "unavailable":
     case "error": return t.errorDb;
     default: return t.errorGeneric;
@@ -186,8 +187,11 @@ export function AccountForm({ locale, user }: { locale: Locale; user: { id: stri
   const [phone, setPhone] = useState(user.phone ?? "");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
+  const [current, setCurrent] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  // Changer le mot de passe ou l'e-mail d'un compte protégé demande le mot de passe actuel (vérifié par l'API).
+  const needCurrent = user.hasPassword && (!!password || email.trim().toLowerCase() !== (user.email ?? "").trim().toLowerCase());
   return (
     <section className="mt-6 rounded-[var(--radius-card)] bg-surface p-5">
       {!user.hasPassword && <p className="mb-4 text-sm font-semibold text-sun">{t.authComplete}</p>}
@@ -203,10 +207,11 @@ export function AccountForm({ locale, user }: { locale: Locale; user: { id: stri
           if (password && password.length < MIN) return setMsg({ ok: false, text: t.authShort });
           if (password !== password2) return setMsg({ ok: false, text: t.authMismatch });
           start(async () => {
-            const res = await updateAccountAction({ name, email, phone, password });
+            const res = await updateAccountAction({ name, email, phone, password, currentPassword: needCurrent ? current : "" });
             if (res.ok) {
               setPassword("");
               setPassword2("");
+              setCurrent("");
               setMsg({ ok: true, text: t.accountSaved });
               router.refresh();
             } else setMsg({ ok: false, text: errorText(t, res.reason) });
@@ -222,6 +227,9 @@ export function AccountForm({ locale, user }: { locale: Locale; user: { id: stri
         </label>
         {(password || !user.hasPassword) && (
           <label className={label}>{t.authPassword2}<input type="password" required minLength={MIN} maxLength={100} autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} className={field} /></label>
+        )}
+        {needCurrent && (
+          <label className={label}>{t.authCurrentPassword}<input type="password" required maxLength={100} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={field} /></label>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={pending} className="btn btn-primary">{t.accountSave}</button>
