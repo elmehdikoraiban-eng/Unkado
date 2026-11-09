@@ -21,7 +21,7 @@ import { avatarUrl } from "../../common/session";
 
 type ItemRow = {
   id: string; product_id: string; qty: number; category: CategoryId; emoji: string; name: Text; why: Partial<Text>;
-  image_url: string | null; price: number; stock: number | null; active: boolean;
+  image_url: string | null; gallery: string[] | null; price: number; stock: number | null; active: boolean;
   claim_status: ClaimStatus | null; claim_user: string | null; reference: string | null; batch_ref: string | null; gift_note: string | null; amount: number | null;
   has_receipt: boolean | null; expires_at: string | null; admin_note: string | null; by_name: string | null; by_role: string | null; by_avatar_v: string | null;
 };
@@ -102,7 +102,7 @@ export class DossiersService {
     if (!d.shared && !isOwner) return "private";
     if (isOwner) await this.refillIfEmpty(d);
 
-    const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, i.qty, p.category, p.emoji, p.name, p.why, p.image_url, p.price, p.stock, p.active,
+    const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, i.qty, p.category, p.emoji, p.name, p.why, p.image_url, p.gallery, p.price, p.stock, p.active,
         c.status as claim_status, c.user_id as claim_user, c.reference, c.batch_ref, c.gift_note, c.amount, (c.receipt is not null) as has_receipt,
         c.expires_at, c.admin_note, cu.name as by_name, cu.role as by_role, cu.avatar_v as by_avatar_v
       from mn_dossier_items i
@@ -282,6 +282,7 @@ function toItem(r: ItemRow, viewerId: string | null): ViewItem {
     name: r.name,
     why: r.why,
     imageUrl: r.image_url,
+    gallery: r.gallery ?? [],
     qty: r.qty,
     unitPrice: r.price,
     available: r.stock !== null && r.stock >= r.qty,

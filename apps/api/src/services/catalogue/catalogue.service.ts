@@ -105,6 +105,26 @@ export class CatalogueService {
     return url;
   }
 
+  /** Photo en plus (carrousel), pos 1 à 3. Les adresses sont recopiées dans mn_products.gallery, dans l'ordre. */
+  async setGalleryPhoto(id: string, pos: number, data: string | null): Promise<string | null> {
+    if (data) {
+      await this.sql`insert into mn_product_gallery (product_id, pos, data) values (${id}, ${pos}, ${data})
+        on conflict (product_id, pos) do update set data = excluded.data, updated_at = now()`;
+    } else {
+      await this.sql`delete from mn_product_gallery where product_id = ${id} and pos = ${pos}`;
+    }
+    const rows = await this.sql<{ pos: number; v: string }>`
+      select pos, extract(epoch from updated_at)::bigint::text as v from mn_product_gallery where product_id = ${id} order by pos`;
+    const urls = rows.map((r) => `/api/catalogue/photo/${id}/${r.pos}?v=${Number(r.v).toString(36)}`);
+    await this.sql`update mn_products set gallery = ${urls}, updated_at = now() where id = ${id}`;
+    return data ? (urls.find((u) => u.includes(`/${pos}?`)) ?? null) : null;
+  }
+
+  async galleryPhoto(id: string, pos: number): Promise<string | null> {
+    const rows = await this.sql<{ data: string }>`select data from mn_product_gallery where product_id = ${id} and pos = ${pos}`;
+    return rows[0]?.data ?? null;
+  }
+
   async photo(id: string): Promise<string | null> {
     const rows = await this.sql<{ data: string }>`select data from mn_product_photos where product_id = ${id}`;
     return rows[0]?.data ?? null;
