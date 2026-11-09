@@ -2,7 +2,7 @@
 import Link from "@/components/Link";
 import { useRouter } from "@/lib/router";
 import { useEffect, useState, useTransition } from "react";
-import { batchAction, batchReceiptAction, cancelClaimAction, claimAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/lib/actions";
+import { batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
 import { SocialIcon } from "@/components/SocialIcon";
@@ -13,7 +13,7 @@ import { roleLabel } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
-import type { DossierView as View, ViewItem } from "@mamanona/shared";
+import { POT_MIN, type DossierView as View, type PotContribution, type ViewItem } from "@mamanona/shared";
 import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 
 type Bank = { holder: string; name: string; rib: string };
@@ -129,9 +129,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     };
   }, [modal]);
 
-  const pct = view.progress.total ? Math.round((view.progress.paid / view.progress.total) * 100) : 0;
+  const pot = view.pot;
+  const pct = view.progress.total ? Math.min(100, Math.round((view.progress.paid / view.progress.total) * 100)) : 0;
   const bankReady = !!(bank.rib && bank.holder);
-  const canClaim = view.shared || view.isOwner;
+  const canClaim = (view.shared || view.isOwner) && !pot;
   const topicList = CATEGORIES.filter((c) => view.topics.includes(c.id));
   const topicNames = topicList.map((c) => c.name[locale]).join(", ");
   const toPay = view.items.filter((i) => i.claim?.mine && i.claim.status !== "paid");
@@ -213,14 +214,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     });
   }
 
-  const thanks = (onClose: () => void) => (
+  const thanks = (onClose: () => void, isPot = false) => (
     <div className="p-8 text-center">
       <p className="text-5xl" aria-hidden="true">🎁</p>
       <h2 className="display mt-4 text-3xl">{t.thanksTitle}</h2>
-      <p className="mt-3 text-ink-soft">{t.thanksText}</p>
+      <p className="mt-3 text-ink-soft">{isPot ? t.potThanks : t.thanksText}</p>
       {(!me?.avatarUrl || avatarSet) && (
         <div className="mt-6 rounded-[var(--radius-control)] bg-sand p-4 text-start">
-          <p className="mb-3 text-sm text-ink-soft">{t.thanksAvatar}</p>
+          <p className="mb-3 text-sm text-ink-soft">{isPot ? t.potThanksAvatar : t.thanksAvatar}</p>
           <AvatarPicker name={me?.name ?? ""} url={me?.avatarUrl ?? null} role={me?.role} seed={me?.id} label={me?.avatarUrl ? t.avatarChange : t.avatarAdd} removeLabel={t.avatarRemove} onChange={() => { setAvatarSet(true); router.refresh(); }} />
         </div>
       )}
@@ -262,7 +263,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-line bg-surface px-4 py-3">
         <div className="min-w-[10rem] flex-1">
-          <p className="text-sm font-semibold">{fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
+          <p className="text-sm font-semibold">{pot ? fill(t.potProgress, { paid: formatMad(pot.paid, locale), total: formatMad(pot.total, locale) }) : fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="anim-fill h-full rounded-sm bg-pistache" style={{ width: `${pct}%` }} />
           </div>
@@ -282,9 +283,9 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       </div>
 
       {!view.isOwner && view.shared && view.status === "open" && (
-        <p className="mt-3 text-sm text-ink-soft">{fill(t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
+        <p className="mt-3 text-sm text-ink-soft">{fill(pot ? t.potWelcome : t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
       )}
-      {view.status === "open" && view.progress.total > 0 && view.progress.paid === view.progress.total && (
+      {view.status === "open" && view.progress.total > 0 && view.progress.paid >= view.progress.total && (
         <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand"><Icon name="gift" className="me-1.5 size-4" />{t.allOffered}</p>
       )}
       {view.status !== "open" && (
@@ -345,10 +346,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               {deliverySaved && <span role="status" className="text-sm font-semibold text-brand">{t.deliverySaved}</span>}
             </div>
           </form>
-          <DeleteZone locale={locale} code={view.code} locked={view.items.some((i) => !!i.claim && (i.claim.status === "paid" || i.claim.status === "review" || i.claim.hasReceipt))} />
+          <DeleteZone locale={locale} code={view.code} locked={view.items.some((i) => !!i.claim && (i.claim.status === "paid" || i.claim.status === "review" || i.claim.hasReceipt)) || !!pot?.givers.some((g) => g.paid)} />
         </section>
       ) : (
         <>
+          {pot && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
           {groups.map((g) => (
@@ -362,7 +364,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   return (
                     <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status === "reserved" ? "border-brand" : "border-line"}`}>
                       <button type="button" onClick={() => openItem(item)} className="group relative block text-start" aria-label={item.name[locale]}>
-                        <span className={`block bg-sand ${soldOut ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
+                        <span className={`block bg-sand ${soldOut && !pot ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && (
@@ -375,7 +377,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                             <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} seed={cl.byId} star={cl.byId === view.owner.id} starLabel={t.ownerStar} className={`size-20 text-xl shadow-md sm:size-24 ${freshPaid.has(item.id) ? "anim-hop" : ""}`} />
                           </span>
                         )}
-                        {soldOut && <span className="absolute start-2 top-2 whitespace-nowrap rounded-full bg-surface/90 px-2 py-1 text-[0.7rem] font-bold text-muted sm:px-2.5 sm:text-xs">⏳ {t.soon}</span>}
+                        {soldOut && !pot && <span className="absolute start-2 top-2 whitespace-nowrap rounded-full bg-surface/90 px-2 py-1 text-[0.7rem] font-bold text-muted sm:px-2.5 sm:text-xs">⏳ {t.soon}</span>}
                       </button>
                       <div className="flex flex-1 flex-col p-3">
                         <button type="button" onClick={() => openItem(item)} className="text-start">
@@ -494,7 +496,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         </button>
                       </>
                     )
-                  ) : (
+                  ) : pot ? null : (
                     <p className="mt-5 rounded-[var(--radius-control)] bg-sand px-4 py-3 text-sm"><span className="font-semibold">⏳ {t.soon}</span> · {t.soonHint}</p>
                   )}
                   {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
@@ -681,6 +683,211 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       )}
     </div>
     </div>
+  );
+}
+
+/**
+ * Cagnotte : chaque proche choisit son montant (au moins POT_MIN), puis fait un virement avec sa référence
+ * et envoie le reçu. On montre qui a participé, jamais combien.
+ */
+function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
+  locale: Locale; view: View; bank: Bank; signedIn: boolean; onAuthed: () => void;
+  thanks: (onClose: () => void, isPot?: boolean) => React.ReactNode; dateFmt: (iso: string) => string;
+}) {
+  const t = v2(locale);
+  const router = useRouter();
+  const pot = view.pot!;
+  const [pending, start] = useTransition();
+  const [step, setStep] = useState<null | { kind: "amount" | "auth" } | { kind: "pay"; id: string } | { kind: "thanks" }>(null);
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const bankReady = !!(bank.rib && bank.holder);
+  const canGive = (view.shared || view.isOwner) && view.status === "open" && pot.open >= Math.min(POT_MIN, pot.open) && pot.open > 0;
+  const mad = (n: number) => formatMad(n, locale);
+  // Proposés en un clic : quelques montants ronds qui tiennent dans ce qui reste, et « tout le reste ».
+  const quick = [100, 200, 500, 1000].filter((n) => n < pot.open);
+  const value = Number.parseInt(amount, 10) || 0;
+  const min = Math.min(POT_MIN, pot.open);
+  // Participation qu'on vient de créer : gardée ici, car recharger la page fermerait la fenêtre.
+  const [fresh, setFresh] = useState<PotContribution | null>(null);
+  const current: PotContribution | undefined = step?.kind === "pay" ? (pot.mine.find((c) => c.id === step.id) ?? (fresh?.id === step.id ? fresh : undefined)) : undefined;
+  const close = () => { if (step?.kind === "thanks" || fresh) router.refresh(); setFresh(null); setStep(null); };
+
+  useEffect(() => {
+    if (!step) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  });
+
+  function open() {
+    setError(null);
+    setAmount("");
+    setNote("");
+    setStep({ kind: signedIn ? "amount" : "auth" });
+  }
+
+  function give() {
+    setError(null);
+    if (value < min) return setError(fill(t.potMin, { min: mad(min) }));
+    if (value > pot.open) return setError(fill(t.potTooMuch, { open: mad(pot.open) }));
+    start(async () => {
+      const res = await contributeAction({ code: view.code, amount: value });
+      if (res.ok) { const { ok: _ok, ...c } = res; setFresh(c); setStep({ kind: "pay", id: c.id }); }
+      else setError(res.reason === "toomuch" ? fill(t.potTooMuch, { open: mad(pot.open) }) : res.reason === "full" ? t.potFull : res.reason === "locked" ? t.lockedText : t.errorGeneric);
+    });
+  }
+
+  function upload(id: string, file: File | undefined) {
+    setError(null);
+    if (!file || !file.type.startsWith("image/")) return setError(t.payBadFile);
+    start(async () => {
+      try {
+        const receipt = await compressImage(file);
+        const res = await contributionReceiptAction({ id, receipt, note: note.trim() || undefined });
+        if (res.ok) setStep({ kind: "thanks" });
+        else setError(t.errorGeneric);
+      } catch {
+        setError(t.payBadFile);
+      }
+    });
+  }
+
+  return (
+    <section className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 max-w-xl">
+          <h2 className="text-lg font-semibold"><Icon name="gift" className="me-1.5 text-muted" />{t.potTitle}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{t.potText}</p>
+          {pot.open > 0 && <p className="mt-2 text-sm font-semibold">{fill(t.potOpen, { open: mad(pot.open) })}</p>}
+        </div>
+        {canGive && (
+          <button type="button" onClick={open} className="btn btn-primary shrink-0">{t.potGive}</button>
+        )}
+      </div>
+
+      {pot.mine.length > 0 && (
+        <ul className="mt-4 grid gap-2">
+          {pot.mine.map((c) => (
+            <li key={c.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] px-4 py-3 text-sm font-semibold ${c.status === "paid" ? "bg-brand-soft text-brand" : c.status === "review" ? "bg-brand-soft text-brand" : "border border-brand"}`}>
+              <span>{fill(c.status === "paid" ? t.potPaid : c.status === "review" ? t.potReview : t.potToPay, { amount: mad(c.amount) })}</span>
+              {c.status === "reserved" && (
+                <button type="button" onClick={() => { setError(null); setNote(""); setStep({ kind: "pay", id: c.id }); }} className="rounded-[var(--radius-control)] bg-brand px-4 py-2 font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-5 border-t border-line pt-4">
+        <p className="text-sm font-semibold text-muted">{t.potGivers}</p>
+        {pot.givers.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-soft">{t.potNobody}</p>
+        ) : (
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+            {pot.givers.map((g) => (
+              <li key={g.id} className="flex max-w-xs items-start gap-2.5">
+                <Avatar name={g.name} url={g.avatar} role={g.role} seed={g.id} className={`size-9 shrink-0 text-xs ${g.paid ? "" : "opacity-50"}`} star={g.id === view.owner.id} starLabel={t.ownerStar} />
+                <span className="min-w-0 text-sm">
+                  <span className="block font-semibold">{g.name}{g.paid ? " ✓" : ""}</span>
+                  {g.note && <span className="line-clamp-2 italic text-ink-soft" dir="auto">« {g.note} »</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {step && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={close}>
+          <div role="dialog" aria-modal="true" aria-label={t.potTitle} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
+              <span className="text-sm font-semibold">{step.kind === "pay" ? t.potMine : t.potTitle}</span>
+              <button type="button" onClick={close} aria-label={t.close} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg">×</button>
+            </div>
+
+            {step.kind === "auth" && (
+              <div className="p-5">
+                <p className="mb-4 font-semibold">{t.joinTitle}</p>
+                <AuthPanel locale={locale} onDone={() => { onAuthed(); setStep({ kind: "amount" }); router.refresh(); }} />
+              </div>
+            )}
+
+            {step.kind === "amount" && (
+              <form className="p-5" onSubmit={(e) => { e.preventDefault(); give(); }}>
+                <label className="block text-lg font-semibold" htmlFor="pot-amount">{t.potAmount}</label>
+                <p className="mt-1 text-sm text-ink-soft">{fill(t.potAmountHint, { min: mad(min) })} {fill(t.potOpen, { open: mad(pot.open) })}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {quick.map((n) => (
+                    <button key={n} type="button" onClick={() => setAmount(String(n))} className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold tabular-nums ${value === n ? "border-brand bg-brand-soft text-brand" : "border-line-strong"}`}>{mad(n)}</button>
+                  ))}
+                  <button type="button" onClick={() => setAmount(String(pot.open))} className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold ${value === pot.open ? "border-brand bg-brand-soft text-brand" : "border-line-strong"}`}>{t.potRest} · {mad(pot.open)}</button>
+                </div>
+                <div className="relative mt-4">
+                  <input id="pot-amount" inputMode="numeric" pattern="[0-9]*" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder={String(Math.min(200, pot.open))} className={`${field} !pe-14 text-2xl font-semibold tabular-nums`} dir="ltr" />
+                  <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-muted" dir="ltr">DH</span>
+                </div>
+                <p className="mt-4 text-sm text-muted">{t.potNote}</p>
+                {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
+                <button type="submit" disabled={pending || !value} className="btn btn-primary mt-4 w-full disabled:opacity-50">{pending ? "…" : value ? fill(t.potGo, { amount: mad(value) }) : t.potGive}</button>
+              </form>
+            )}
+
+            {step.kind === "pay" && current && (
+              <div className="p-5">
+                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3">
+                  <div>
+                    <p className="text-xs font-semibold text-brand">{t.potMine}</p>
+                    <p className="text-2xl font-bold tabular-nums">{mad(current.amount)}</p>
+                  </div>
+                  {bankReady && <CopyButton value={mad(current.amount)} t={t} />}
+                </div>
+                {current.status === "review" ? (
+                  <p className="mt-5 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3 font-semibold text-brand">{t.payReview}</p>
+                ) : (
+                  <>
+                    {current.adminNote && <p className="mt-4 text-sm font-semibold text-danger">{fill(t.payRejected, { note: current.adminNote })}</p>}
+                    {bankReady ? (
+                      <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
+                        <CopyRow label={t.payHolder} value={bank.holder} t={t} />
+                        {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
+                        <CopyRow label={t.payRib} value={bank.rib} t={t} />
+                        <CopyRow label={t.payRef} value={current.reference} t={t} />
+                      </div>
+                    ) : (
+                      <p className="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm">{t.payBankMissing}</p>
+                    )}
+                    {current.expiresAt && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.potDeadline, { date: dateFmt(current.expiresAt) })}</p>}
+                    {bankReady && (
+                      <>
+                        <label className="mt-5 block text-sm font-semibold">
+                          {t.giftNote}
+                          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} dir="auto" placeholder={t.giftNoteHint} className={field} />
+                        </label>
+                        <label className="btn btn-primary mt-4 w-full cursor-pointer">
+                          <Icon name="clip" className="me-1.5" />{pending ? t.payUploading : t.payUpload}
+                          <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => upload(current.id, e.target.files?.[0])} />
+                        </label>
+                      </>
+                    )}
+                  </>
+                )}
+                {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
+                {current.status === "reserved" && (
+                  <button type="button" disabled={pending} onClick={() => start(async () => { await cancelContributionAction({ id: current.id }); setStep(null); router.refresh(); })} className="mt-5 block text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
+                    {t.potCancel}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {step.kind === "thanks" && thanks(close, true)}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

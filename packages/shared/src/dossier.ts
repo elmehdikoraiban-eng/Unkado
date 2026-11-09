@@ -84,3 +84,8 @@ export const CLAIM_STATUSES = ["reserved", "review", "paid"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 export const DOSSIER_STATUSES = ["open", "preparing", "shipped", "delivered"] as const;
 export type DossierStatus = (typeof DOSSIER_STATUSES)[number];
+/** Comment la famille participe : un article chacun, ou une cagnotte (montant libre sur le total). */
+export const DOSSIER_MODES = ["items", "pot"] as const;
+export type DossierMode = (typeof DOSSIER_MODES)[number];
+/** Plus petite participation à la cagnotte, en dirhams. */
+export const POT_MIN = 50;

@@ -9,8 +9,8 @@ import { LOCALES, type Locale } from "@mamanona/shared";
 const LANG: Record<Locale, string> = { fr: "FR", ar: "عربي", en: "EN" };
 
 const L = {
-  signIn: { fr: "Connexion", en: "Sign in", ar: "دخول" },
-  dossiers: { fr: "Mes listes", en: "My lists", ar: "ليستة ديالي" },
+  signIn: { fr: "Se connecter", en: "Sign in", ar: "دخل للحساب" },
+  dossiers: { fr: "Mes listes", en: "My lists", ar: "الليستات ديالي" },
   account: { fr: "Mon compte", en: "My account", ar: "حسابي" },
   language: { fr: "Langue", en: "Language", ar: "اللغة" },
   logout: { fr: "Se déconnecter", en: "Sign out", ar: "خروج" },

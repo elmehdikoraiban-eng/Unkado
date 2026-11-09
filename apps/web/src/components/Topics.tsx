@@ -12,11 +12,11 @@ function fromPrice(categoryId: string): number {
 
 /** Les sujets, comme sur l'accueil du site : un clic lance une nouvelle liste avec ce sujet déjà choisi. */
 export function Topics({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" }) {
-  const title = { fr: "Qu’est-ce qu’on prépare\npour bébé ?", en: "What are we getting\nready for baby?", ar: "شنو غادي نوجدو\nللبيبي؟" }[lang];
+  const title = { fr: "Qu’est-ce qu’on prépare\npour bébé ?", en: "What are we getting\nready for baby?", ar: "شنو غادي نوجدو\nللبيبي؟" }[lang];
   const subtitle = {
-    fr: "Choisis un sujet : on te propose les bons produits, et la famille offre le reste.",
-    en: "Pick a topic: we suggest the right products, and the family gifts the rest.",
-    ar: "ختاري موضوع: كنقترحو عليك الحوايج المزيانين، والعائلة تهدي الباقي.",
+    fr: "Choisis un sujet : on te propose les bons produits, et ta famille te les offre.",
+    en: "Pick a topic: we suggest the right products, and your family gives them to you.",
+    ar: "ختاري موضوع: كنقترحو عليك الحوايج المزيانين، والعائلة كتهديهم ليك.",
   }[lang];
   return (
     // Centré dans la hauteur de l'écran (moins la barre du haut), tailles fixes.

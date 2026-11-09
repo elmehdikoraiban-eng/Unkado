@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, HttpCode, Inject, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
-import { BatchInput, BatchReceiptInput, ClaimInput, ReceiptInput, RejectInput, Uuid, type Result, type User } from "@mamanona/shared";
+import { BatchInput, BatchReceiptInput, ClaimInput, ContributeInput, ReceiptInput, RejectInput, Uuid, type PotContribution, type Result, type User } from "@mamanona/shared";
 import type { z } from "zod";
 import { Domain } from "../../common/domain";
 import { AdminOnly, CurrentUser, SignedIn } from "../../common/guards";
@@ -47,6 +47,29 @@ export class PaiementsController {
   @UseGuards(SignedIn)
   async cancel(@Param("itemId", Id) itemId: string, @CurrentUser() user: User): Promise<Result> {
     await this.paiements.cancel(itemId, user.id);
+    return { ok: true };
+  }
+
+  // ——— Cagnotte ———
+
+  @Post("contributions")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async contribute(@CurrentUser() user: User, @Body(new Zod(ContributeInput)) v: z.infer<typeof ContributeInput>, @Req() req: Request): Promise<Result<PotContribution>> {
+    if ((await this.domain.accessState(req, v.code, user.id)) !== "open") return { ok: false, reason: "locked" };
+    return this.paiements.contribute(v.code, user.id, v.amount);
+  }
+
+  @Put("contributions/:id/receipt")
+  @UseGuards(SignedIn)
+  async contributionReceipt(@Param("id", Id) id: string, @CurrentUser() user: User, @Body(new Zod(ReceiptInput)) v: z.infer<typeof ReceiptInput>): Promise<Result> {
+    return (await this.paiements.contributionReceipt(id, user.id, v.receipt, v.note)) ? { ok: true } : { ok: false, reason: "error" };
+  }
+
+  @Delete("contributions/:id")
+  @UseGuards(SignedIn)
+  async cancelContribution(@Param("id", Id) id: string, @CurrentUser() user: User): Promise<Result> {
+    await this.paiements.cancelContribution(id, user.id);
     return { ok: true };
   }
 

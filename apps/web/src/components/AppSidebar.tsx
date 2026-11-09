@@ -39,13 +39,13 @@ const L = {
   legal: { fr: "Mentions légales", en: "Legal notice", ar: "المعلومات القانونية" },
   shipping: { fr: "Livraison", en: "Delivery", ar: "التوصيل" },
   howItWorks: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" },
-  contact: { fr: "Contact", en: "Contact", ar: "تواصلي معانا" },
-  share: { fr: "Partager", en: "Share", ar: "بارطاجي" },
-  shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
-  login: { fr: "Se connecter", en: "Sign in", ar: "دخول" },
-  signup: { fr: "S’inscrire", en: "Sign up", ar: "تسجّلي" },
-  showAll: { fr: "Afficher tout", en: "Show all", ar: "شوفي كلشي" },
-  guestNote: { fr: "Connecte-toi pour retrouver tes listes ici.", en: "Sign in to find your lists here.", ar: "دخلي باش تلقاي الليستات ديالك هنا." },
+  contact: { fr: "Contact", en: "Contact", ar: "تواصل معانا" },
+  share: { fr: "Partager", en: "Share", ar: "بارطاج" },
+  shareMsg: { fr: "Regarde Mamanona : tu prépares ta liste de naissance en 3 minutes et la famille offre les cadeaux.", en: "Look at Mamanona: you make your baby registry in 3 minutes and the family gives the gifts.", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
+  login: { fr: "Se connecter", en: "Sign in", ar: "دخل للحساب" },
+  signup: { fr: "S’inscrire", en: "Sign up", ar: "تسجّل" },
+  showAll: { fr: "Afficher tout", en: "Show all", ar: "شوف كلشي" },
+  guestNote: { fr: "Connecte-toi pour retrouver tes listes ici.", en: "Sign in to find your lists here.", ar: "دخل باش تلقى الليستات ديالك هنا." },
 } as const;
 
 /** Icônes au trait, même épaisseur que le reste du site. */
@@ -282,7 +282,7 @@ function Section({ title, collapsed, spaced = false }: { title: string; collapse
 function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSummary; locale: Locale; on: boolean; pinned: boolean; collapsed: boolean; touch: boolean; onPin: () => void }) {
   const cat = CATEGORIES.find((c) => d.topics.includes(c.id));
   const name = d.babyName.charAt(0).toLocaleUpperCase(locale) + d.babyName.slice(1);
-  const done = d.status !== "open" || (d.total > 0 && d.paid === d.total);
+  const done = d.status !== "open" || (d.total > 0 && d.paid >= d.total);
   const icon = cat ? (
     <img src={`/illus/${cat.id}.webp`} alt="" width={28} height={28} className="size-7 shrink-0" />
   ) : <span aria-hidden="true" className="w-7 shrink-0 text-center">🍼</span>;
@@ -301,7 +301,7 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
         <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>
           {d.owner && <span aria-hidden="true" className="me-1 text-[0.8rem] text-star">★</span>}{name}
         </span>
-        <span className="shrink-0 text-[0.7rem] font-semibold text-muted" dir="ltr">{done ? <IconCheck /> : `${d.paid}/${d.total}`}</span>
+        <span className="shrink-0 text-[0.7rem] font-semibold text-muted" dir="ltr">{done ? <IconCheck /> : d.pot ? `${d.total ? Math.floor((d.paid / d.total) * 100) : 0} %` : `${d.paid}/${d.total}`}</span>
       </Link>
       <button
         type="button"

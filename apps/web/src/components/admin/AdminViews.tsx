@@ -442,7 +442,8 @@ export function Dossiers({ list }: { list: AdminDossier[] }) {
   return (
     <ul className="grid gap-3">
       {list.map((d) => {
-        const complete = d.total > 0 && d.paid === d.total;
+        const pot = d.mode === "pot";
+        const complete = pot ? d.pot_total > 0 && d.paid_amount >= d.pot_total : d.total > 0 && d.paid === d.total;
         return (
           <li key={d.code} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -456,7 +457,9 @@ export function Dossiers({ list }: { list: AdminDossier[] }) {
                   {d.owner} ({roleLabel(d.owner_role)?.fr}){d.owner_phone ? ` · ${d.owner_phone}` : ""} · créé le {when(d.created_at)}
                 </p>
                 <p className="mt-1 text-sm">
-                  {d.paid}/{d.total} payés · {d.review} à vérifier · {d.reserved} réservés · encaissé {formatMad(d.paid_amount, "fr")}
+                  {pot
+                    ? <>Cagnotte · {formatMad(d.paid_amount, "fr")} sur {formatMad(d.pot_total, "fr")} · {formatMad(d.pot_review, "fr")} à vérifier</>
+                    : <>{d.paid}/{d.total} payés · {d.review} à vérifier · {d.reserved} réservés · encaissé {formatMad(d.paid_amount, "fr")}</>}
                 </p>
                 <p className="mt-1 text-sm text-ink-soft">
                   Livraison : {[d.delivery_city, d.delivery_address, d.delivery_phone].filter(Boolean).join(" · ") || "adresse pas encore donnée"}

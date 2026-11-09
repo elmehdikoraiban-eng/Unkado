@@ -35,7 +35,7 @@ export class DossiersController {
   @UseGuards(SignedIn)
   async create(@CurrentUser() user: User, @Body(new Zod(CreateDossierInput)) v: z.infer<typeof CreateDossierInput>): Promise<Result<{ code: string }>> {
     const code = await this.dossiers.create({
-      ownerId: user.id, ownerRole: v.role, babyName: v.babyName, shared: v.shared, lang: v.lang,
+      ownerId: user.id, ownerRole: v.role, babyName: v.babyName, shared: v.shared, mode: v.mode, lang: v.lang,
       topics: v.topics as CategoryId[], answers: v.answers, products: v.products,
     });
     return code ? { ok: true, code } : { ok: false, reason: "noproducts" };

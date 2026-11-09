@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES, type CategoryId } from "@mamanona/shared";
-import { FEMALE_ROLES, genderOf, isParent, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
+import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
 import type { PreviewProduct } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
@@ -31,7 +31,9 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
   // Connecté : le genre vient du compte, on ne montre que les rôles qui vont avec.
   const [role, setRole] = useState<string | null>(null);
   const [gender, setGender] = useState<"f" | "m">(user ? genderOf(user.role) : "f");
-  const [shared, setShared] = useState<boolean | null>(null);
+  // Comment la famille participe : un article chacun, ou une cagnotte. La liste est créée partagée,
+  // mais personne ne peut l'ouvrir sans le lien et le code tant que la maman n'invite personne.
+  const [mode, setMode] = useState<"items" | "pot" | null>(null);
   const [baby, setBaby] = useState("");
   const [babyUnknown, setBabyUnknown] = useState(false);
   // Venu d'un sujet de l'accueil : il est déjà choisi, et l'étape des sujets est sautée.
@@ -59,7 +61,6 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
     [topics, topic, user],
   );
   const step = steps[Math.min(index, steps.length - 1)];
-  const parent = role ? isParent(role) : true;
   // La barre commence en vert, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
   const PINK = "#f59ab5", BLUE = "#5fb0ea";
   const barColor = ({ girl: PINK, girls: PINK, boy: BLUE, boys: BLUE, mixed: `linear-gradient(90deg, ${PINK}, ${BLUE})` } as Record<string, string>)[answers.sex ?? ""] ?? "var(--color-brand)";
@@ -93,7 +94,8 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
       const res = await createDossierAction({
         lang: locale,
         role,
-        shared,
+        shared: true,
+        mode: mode ?? "items",
         babyName: (babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
@@ -151,18 +153,18 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
 
         {step.kind === "mode" && (
           <fieldset>
-            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{parent ? t.modeTitleParent : t.modeTitleRelative}</legend>
+            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.modeTitle}</legend>
             <div className="mt-6 grid gap-3">
-              <button type="button" aria-pressed={shared === false} className={choice(shared === false)} onClick={() => { setShared(false); go(); }}>
-                <img src="/quiz/mode-private.webp" alt="" width={48} height={48} className="size-12 shrink-0" />
-                <span><span className="block font-semibold">{t.modePrivate}</span><span className="block text-sm text-muted">{parent ? t.modePrivateHint : t.modePrivateHintRelative}</span></span>
+              <button type="button" aria-pressed={mode === "items"} className={choice(mode === "items")} onClick={() => { setMode("items"); go(); }}>
+                <img src="/quiz/mode-items.webp" alt="" width={48} height={48} className="size-12 shrink-0" />
+                <span><span className="block font-semibold">{t.modeItems}</span><span className="block text-sm text-muted">{t.modeItemsHint}</span></span>
               </button>
-              <button type="button" aria-pressed={shared === true} className={choice(shared === true)} onClick={() => { setShared(true); go(); }}>
+              <button type="button" aria-pressed={mode === "pot"} className={choice(mode === "pot")} onClick={() => { setMode("pot"); go(); }}>
                 <img src="/quiz/mode-family.webp" alt="" width={48} height={48} className="size-12 shrink-0" />
-                <span><span className="block font-semibold">{t.modeFamily}</span><span className="block text-sm text-muted">{parent ? t.modeFamilyHint : t.modeFamilyHintRelative}</span></span>
+                <span><span className="block font-semibold">{t.modePot}</span><span className="block text-sm text-muted">{t.modePotHint}</span></span>
               </button>
             </div>
-            <p className="mt-4 text-sm text-muted">{t.modeChange}</p>
+            <p className="mt-4 text-sm text-muted">{t.modeNote}</p>
           </fieldset>
         )}
 
