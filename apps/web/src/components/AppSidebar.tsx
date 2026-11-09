@@ -141,8 +141,8 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
         <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
           <Icon name="menu" className="size-6" />
         </button>
-        {/* Connecté : ni cœur ni « Bonjour » sur mobile (choix d'El Mehdi), juste le menu et l'avatar. Visiteur : le logo. */}
-        {!loading && !user && <Link href={homeOf(locale, user)} className="min-w-0"><Brand user={user} greeting={greeting} /></Link>}
+        {/* Mobile : « Bonjour, prénom » sans le cœur (choix d'El Mehdi) ; visiteur : le logo. */}
+        <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Brand user={user} greeting={greeting} heart={false} />}</Link>
         {loading ? <Skel className="size-9 rounded-full" /> : user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
@@ -158,10 +158,10 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
 }
 
 /** « ♥ Bonsoir, Mehdi » : remplace le logo quand on est connecté. */
-function Greeting({ text }: { text: string }) {
+function Greeting({ text, heart = true }: { text: string; heart?: boolean }) {
   return (
     <span className="flex items-center gap-2 truncate text-lg font-semibold text-ink">
-      <span aria-hidden="true" className="anim-beat text-lilac">♥</span>
+      {heart && <span aria-hidden="true" className="anim-beat text-lilac">♥</span>}
       <span className="truncate">{text}</span>
     </span>
   );
@@ -184,8 +184,8 @@ function SkelRows({ collapsed }: { collapsed: boolean }) {
 }
 
 /** Connecté : la salutation ; visiteur : le logo. */
-function Brand({ user, greeting }: { user: User | null; greeting: string }) {
-  return user ? <Greeting text={greeting} /> : <Logo className="text-[1.45rem]" />;
+function Brand({ user, greeting, heart = true }: { user: User | null; greeting: string; heart?: boolean }) {
+  return user ? <Greeting text={greeting} heart={heart} /> : <Logo className="text-[1.45rem]" />;
 }
 
 function Panel({ locale, user, loading = false, lists, active, current, greeting, guides, adminNav, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
