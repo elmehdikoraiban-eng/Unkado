@@ -46,6 +46,8 @@ const rest = canonical?.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
     <meta property="og:locale" content={lang === "ar" ? "ar_MA" : lang === "en" ? "en_US" : "fr_MA"} />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <slot name="head" />
+    {/* Lien d'affilié (?ref=code) : gardé 30 jours, puis lu par l'API à la création d'une liste. */}
+    <script is:inline>try{var r=new URLSearchParams(location.search).get("ref");if(r&&/^[a-z0-9-]{3,20}$/i.test(r))document.cookie="mn_ref="+r.toLowerCase()+";path=/;max-age=2592000;samesite=lax"}catch(e){}</script>
   </head>
   <body class="min-h-dvh antialiased">
     <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand focus:px-4 focus:py-2 focus:text-white">{t.skip}</a>

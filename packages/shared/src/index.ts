@@ -9,3 +9,4 @@ export * from "./lines";
 export * from "./occasions";
 export * from "./gifts";
 export * from "./brand";
+export * from "./partners";

@@ -3,6 +3,8 @@ import type { Request, Response } from "express";
 import {
   Code,
   CreateDossierInput,
+  REF_CODE_RE,
+  REF_COOKIE,
   DeliveryInput,
   PinInput,
   SharedInput,
@@ -17,7 +19,8 @@ import {
 import type { z } from "zod";
 import { accessCookie, Domain } from "../../common/domain";
 import { CurrentUser, SignedIn, Viewer } from "../../common/guards";
-import { setCookie, Zod } from "../../common/http";
+import { readCookie, setCookie, Zod } from "../../common/http";
+import { AffiliationService } from "./affiliation.service";
 import { DossiersService } from "./dossiers.service";
 
 const CodeParam = new Zod(Code);
@@ -28,13 +31,17 @@ export class DossiersController {
   constructor(
     @Inject(DossiersService) private readonly dossiers: DossiersService,
     @Inject(Domain) private readonly domain: Domain,
+    @Inject(AffiliationService) private readonly affiliation: AffiliationService,
   ) {}
 
   @Post()
   @HttpCode(200)
   @UseGuards(SignedIn)
-  async create(@CurrentUser() user: User, @Body(new Zod(CreateDossierInput)) v: z.infer<typeof CreateDossierInput>): Promise<Result<{ code: string }>> {
-    const code = await this.dossiers.create({
+  async create(@CurrentUser() user: User, @Req() req: Request, @Body(new Zod(CreateDossierInput)) v: z.infer<typeof CreateDossierInput>): Promise<Result<{ code: string }>> {
+    // Venue par le lien d'un affilié (cookie posé par le site) : la liste garde son code.
+    const ref = readCookie(req, REF_COOKIE);
+    const refCode = await this.affiliation.validRef(ref && REF_CODE_RE.test(ref) ? ref : null, user.id);
+    const code = await this.dossiers.create({ refCode,
       ownerId: user.id, ownerRole: v.role, babyName: v.babyName, shared: v.shared, mode: v.mode, lang: v.lang, occasion: v.occasion,
       topics: v.topics as CategoryId[], answers: v.answers, products: v.products,
     });

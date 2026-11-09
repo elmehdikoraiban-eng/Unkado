@@ -10,7 +10,6 @@ import {
   type OccasionId,
   type DossierSummary,
   type DossierView,
-  type Line,
   type Text,
   type ViewItem,
 } from "@mamanona/shared";
@@ -42,18 +41,24 @@ export class DossiersService {
   ) {}
 
   async create(input: {
-    ownerId: string; ownerRole: string; babyName: string; occasion: OccasionId; shared: boolean; mode: DossierMode; lang: string;
+    ownerId: string; ownerRole: string; babyName: string; occasion: OccasionId; refCode?: string | null; shared: boolean; mode: DossierMode; lang: string;
     topics: CategoryId[]; answers: Partial<Answers>; products?: string[];
   }): Promise<string | null> {
     const answers = completeAnswers(input.answers, input.topics);
     // La maman a choisi ses produits : on ne garde que ceux-là, toujours parmi les produits proposés.
     const chosen = input.products ? new Set(input.products) : null;
-    const lines = linesFor(input.topics, answers).filter((l) => !chosen || chosen.has(l.productId));
+    const lines: { productId: string; qty: number }[] = linesFor(input.topics, answers).filter((l) => !chosen || chosen.has(l.productId));
+    // Produits de boutiques partenaires choisis dans le quiz : seulement s'ils sont validés et dans les sujets de la liste.
+    const extra = [...(chosen ?? [])].filter((id) => !lines.some((l) => l.productId === id));
+    if (extra.length) {
+      const shop = await this.sql<{ id: string }>`select id from mn_products where id = any(${extra}) and supplier_id is not null and active and category = any(${input.topics})`;
+      lines.push(...shop.map((p) => ({ productId: p.id, qty: 1 })));
+    }
     if (!lines.length) return null;
     for (let attempt = 0; attempt < 4; attempt++) {
       const code = newCode();
-      const rows = await this.sql<{ id: string }>`insert into mn_dossiers (code, owner_id, owner_role, baby_name, occasion, shared, mode, lang, topics, answers, access_code)
-        values (${code}, ${input.ownerId}, ${input.ownerRole}, ${input.babyName}, ${input.occasion}, ${input.shared}, ${input.mode}, ${input.lang}, ${input.topics},
+      const rows = await this.sql<{ id: string }>`insert into mn_dossiers (code, owner_id, owner_role, baby_name, occasion, ref_code, shared, mode, lang, topics, answers, access_code)
+        values (${code}, ${input.ownerId}, ${input.ownerRole}, ${input.babyName}, ${input.occasion}, ${input.refCode ?? null}, ${input.shared}, ${input.mode}, ${input.lang}, ${input.topics},
                 ${JSON.stringify(answers)}::jsonb, ${newAccessCode()})
         on conflict (code) do nothing returning id`;
       if (!rows[0]) continue;
@@ -64,7 +69,7 @@ export class DossiersService {
   }
 
   /** Ajoute les articles en une seule requête, seulement ceux encore en vente. */
-  private async addLines(dossierId: string, lines: Line[]): Promise<number> {
+  private async addLines(dossierId: string, lines: { productId: string; qty: number }[]): Promise<number> {
     if (!lines.length) return 0;
     const rows = await this.sql.query(
       `insert into mn_dossier_items (dossier_id, product_id, qty)
