@@ -1,5 +1,5 @@
 import type { CategoryId } from "./catalog";
-import type { ClaimStatus, DossierStatus } from "./dossier";
+import type { ClaimStatus, DossierMode, DossierStatus } from "./dossier";
 import type { Text } from "./locales";
 
 /** Formes des réponses de l'API, lues telles quelles par le site. */
@@ -66,8 +66,32 @@ export type ViewItem = {
   };
 };
 
+/** Participation à la cagnotte. Le montant, la référence et le reçu ne sont donnés qu'à la personne qui participe. */
+export type PotContribution = {
+  id: string;
+  status: ClaimStatus;
+  amount: number;
+  reference: string;
+  expiresAt: string | null;
+  adminNote: string | null;
+  hasReceipt: boolean;
+};
+
 export type DossierView = {
   code: string;
+  mode: DossierMode;
+  /**
+   * Cagnotte : total de la liste, montant déjà payé et montant encore libre
+   * (le total moins tout ce qui est payé, en vérification ou en attente de virement).
+   * Les participants sont montrés sans leur montant.
+   */
+  pot: null | {
+    total: number;
+    paid: number;
+    open: number;
+    mine: PotContribution[];
+    givers: Array<{ id: string; name: string; role: string; avatar: string | null; note: string | null; paid: boolean }>;
+  };
   babyName: string;
   shared: boolean;
   status: DossierStatus;
@@ -85,19 +109,24 @@ export type DossierView = {
 /** « locked » : il faut le mot de passe du dossier. « private » : la maman ne le partage pas. */
 export type DossierPage = { state: "open"; dossier: DossierView } | { state: "locked" | "private" | "missing" };
 
-export type DossierSummary = { code: string; babyName: string; owner: boolean; paid: number; total: number; topics: string[]; createdAt: string; status: DossierStatus; pinned: boolean };
+/** paid / total : nombre d'articles payés, ou en dirhams pour une cagnotte (pot). */
+export type DossierSummary = { code: string; babyName: string; owner: boolean; pot: boolean; paid: number; total: number; topics: string[]; createdAt: string; status: DossierStatus; pinned: boolean };
 
+/** kind « pot » : une participation à la cagnotte (product contient alors « Cagnotte »). */
 export type AdminClaim = {
+  kind: "item" | "pot";
   id: string; status: ClaimStatus; reference: string; batch_ref: string | null; gift_note: string | null; amount: number; qty: number; receipt: string | null; admin_note: string | null;
   created_at: string; expires_at: string | null; payer: string; payer_role: string; payer_phone: string | null;
   product: Text; code: string; baby_name: string;
 };
 
 export type AdminDossier = {
-  code: string; baby_name: string; shared: boolean; status: DossierStatus; created_at: string;
+  code: string; baby_name: string; shared: boolean; mode: DossierMode; status: DossierStatus; created_at: string;
   owner: string; owner_role: string; owner_phone: string | null;
   delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null;
   paid: number; review: number; reserved: number; total: number; paid_amount: number;
+  /** Cagnotte : montant en vérification et total de la liste, en dirhams. */
+  pot_review: number; pot_total: number;
 };
 
 export type Dist = { key: string; count: number }[];

@@ -63,6 +63,7 @@ export class Domain {
       where c.item_id = i.id and c.status = 'reserved' and c.expires_at < now()
       returning i.product_id, c.qty`;
     await this.restock(freed);
+    await this.sql`delete from mn_contributions where status = 'reserved' and expires_at < now()`;
   }
 
   async restock(rows: Array<{ product_id: string; qty: number }>) {
@@ -94,7 +95,8 @@ export class Domain {
     if (viewerId === d.owner_id || !d.shared || !d.access_code) return "open";
     if (viewerId) {
       const mine = await this.sql`select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id
-        where i.dossier_id = ${d.id} and c.user_id = ${viewerId} limit 1`;
+        where i.dossier_id = ${d.id} and c.user_id = ${viewerId}
+        union all select 1 from mn_contributions c where c.dossier_id = ${d.id} and c.user_id = ${viewerId} limit 1`;
       if (mine.length) return "open";
     }
     const got = readCookie(req, accessCookie(code)) ?? "";

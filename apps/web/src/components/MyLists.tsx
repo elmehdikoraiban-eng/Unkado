@@ -1,9 +1,9 @@
 import { Icon } from "@/components/Icon";
-import { CATEGORIES, type DossierSummary, type Locale } from "@mamanona/shared";
+import { CATEGORIES, formatMad, type DossierSummary, type Locale } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 
-const done = (d: DossierSummary) => d.status !== "open" || (d.total > 0 && d.paid === d.total);
+const done = (d: DossierSummary) => d.status !== "open" || (d.total > 0 && d.paid >= d.total);
 
 /** Cartes « Mes listes » : celles en cours d'abord, celles qui sont terminées ensuite. Rendu côté serveur seulement. */
 export function MyLists({ lang, lists }: { lang: Locale; lists: DossierSummary[] }) {
@@ -17,7 +17,7 @@ export function MyLists({ lang, lists }: { lang: Locale; lists: DossierSummary[]
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sorted.map((d) => {
           const cats = CATEGORIES.filter((c) => d.topics.includes(c.id));
-          const pct = d.total ? Math.round((d.paid / d.total) * 100) : 0;
+          const pct = d.total ? Math.min(100, Math.round((d.paid / d.total) * 100)) : 0;
           return (
             <li key={d.code}>
               <a href={`/${lang}/d/${d.code}`} className={`flex h-full flex-col ${done(d) ? "opacity-80" : ""} rounded-[var(--radius-card)] border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-md`}>
@@ -39,7 +39,7 @@ export function MyLists({ lang, lists }: { lang: Locale; lists: DossierSummary[]
                 <p className="truncate text-sm text-muted">{cats.map((c) => c.name[lang]).join(", ")}</p>
                 <div className="mt-auto pt-4">
                   <div className="flex items-baseline justify-between text-sm">
-                    <span className="font-semibold">{fill(t.progress, { paid: d.paid, total: d.total })}</span>
+                    <span className="font-semibold">{d.pot ? fill(t.potProgress, { paid: formatMad(d.paid, lang), total: formatMad(d.total, lang) }) : fill(t.progress, { paid: d.paid, total: d.total })}</span>
                   </div>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-sand"><div className="anim-fill h-full rounded-full bg-pistache" style={{ width: `${pct}%` }} /></div>
                 </div>

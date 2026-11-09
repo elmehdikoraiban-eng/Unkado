@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { SQL, type Sql } from "../../common/db";
+import type { PotContribution } from "@mamanona/shared";
 import { Domain, reservationHours } from "../../common/domain";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
@@ -99,16 +100,63 @@ export class PaiementsService {
     return rows.length > 0;
   }
 
+  // ——— Cagnotte : chaque proche donne le montant qu'il veut ———
+
+  /**
+   * « Je participe » : garde le montant choisi pour la personne, avec une référence de virement.
+   * Le montant ne peut pas dépasser ce qui reste à financer (total moins les autres participations).
+   */
+  async contribute(code: string, userId: string, amount: number): Promise<({ ok: true } & PotContribution) | { ok: false; reason: "notfound" | "private" | "toomuch" | "full" }> {
+    await this.domain.releaseExpired();
+    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; status: string }>`
+      select id, owner_id, shared, mode, status from mn_dossiers where code = ${code}`)[0];
+    if (!d || d.mode !== "pot" || d.status !== "open") return { ok: false, reason: "notfound" };
+    if (!d.shared && d.owner_id !== userId) return { ok: false, reason: "private" };
+    const hours = reservationHours(await this.domain.settings());
+    // Une seule requête : le montant n'est gardé que s'il tient encore dans ce qui reste, même si deux proches participent en même temps.
+    const rows = await this.sql<{ id: string; reference: string; expires_at: string }>`insert into mn_contributions (dossier_id, user_id, status, reference, amount, expires_at)
+      select ${d.id}, ${userId}, 'reserved', ${newReference(code)}, ${amount}, now() + ${hours}::int * interval '1 hour'
+      where ${amount} <= (select coalesce(sum(i.qty * p.price), 0) from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = ${d.id} and p.active)
+                      - (select coalesce(sum(c.amount), 0) from mn_contributions c where c.dossier_id = ${d.id})
+      returning id, reference, expires_at`;
+    const r = rows[0];
+    if (r) return { ok: true, id: r.id, status: "reserved", amount, reference: r.reference, expiresAt: new Date(r.expires_at).toISOString(), adminNote: null, hasReceipt: false };
+    const open = await this.potOpen(d.id);
+    return { ok: false, reason: open > 0 ? "toomuch" : "full" };
+  }
+
+  private async potOpen(dossierId: string): Promise<number> {
+    const r = await this.sql<{ open: number }>`select (
+        (select coalesce(sum(i.qty * p.price), 0) from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = ${dossierId} and p.active)
+      - (select coalesce(sum(c.amount), 0) from mn_contributions c where c.dossier_id = ${dossierId}))::int as open`;
+    return Math.max(0, r[0]?.open ?? 0);
+  }
+
+  async contributionReceipt(id: string, userId: string, receipt: string, note?: string): Promise<boolean> {
+    const rows = await this.sql`update mn_contributions set receipt = ${receipt}, gift_note = ${note || null}, status = 'review', expires_at = null, admin_note = null
+      where id = ${id} and user_id = ${userId} and status in ('reserved', 'review') returning id`;
+    return rows.length > 0;
+  }
+
+  async cancelContribution(id: string, userId: string): Promise<boolean> {
+    const rows = await this.sql`delete from mn_contributions where id = ${id} and user_id = ${userId} and status <> 'paid' returning id`;
+    return rows.length > 0;
+  }
+
   // ——— Admin : vérification des virements ———
+  // Les mêmes boutons servent aux cadeaux et aux participations à la cagnotte : un identifiant n'existe que dans une des deux tables.
 
   async confirm(claimId: string) {
     await this.sql`update mn_claims set status = 'paid', paid_at = now(), expires_at = null where id = ${claimId}`;
+    await this.sql`update mn_contributions set status = 'paid', paid_at = now(), expires_at = null where id = ${claimId}`;
   }
 
   /** Virement introuvable : la réservation repart en attente, avec un nouveau délai et un mot pour la personne. */
   async reject(claimId: string, note: string) {
     const hours = reservationHours(await this.domain.settings());
     await this.sql`update mn_claims set status = 'reserved', receipt = null, admin_note = ${note || null},
+      expires_at = now() + ${hours}::int * interval '1 hour' where id = ${claimId} and status <> 'paid'`;
+    await this.sql`update mn_contributions set status = 'reserved', receipt = null, admin_note = ${note || null},
       expires_at = now() + ${hours}::int * interval '1 hour' where id = ${claimId} and status <> 'paid'`;
   }
 
@@ -127,5 +175,6 @@ export class PaiementsService {
     const rows = await this.sql<{ product_id: string; qty: number }>`delete from mn_claims c using mn_dossier_items i
       where c.item_id = i.id and c.id = ${claimId} returning i.product_id, c.qty`;
     await this.domain.restock(rows);
+    await this.sql`delete from mn_contributions where id = ${claimId}`;
   }
 }

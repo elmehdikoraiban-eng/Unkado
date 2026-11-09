@@ -24,22 +24,33 @@ export class AdminService {
   /** Virements à vérifier, réservations en cours et paiements des 7 derniers jours. */
   async claims(): Promise<AdminClaim[]> {
     await this.domain.releaseExpired();
-    return this.sql<AdminClaim>`select c.id, c.status, c.reference, c.batch_ref, c.gift_note, c.amount, c.qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
+    // Les participations à la cagnotte arrivent dans la même liste, avec « Cagnotte » à la place du produit.
+    return this.sql<AdminClaim>`select * from (
+      select 'item' as kind, c.id, c.status, c.reference, c.batch_ref, c.gift_note, c.amount, c.qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name
       from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
       where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
-      order by (c.status = 'review') desc, c.batch_ref nulls last, c.created_at desc limit 300`;
+      union all
+      select 'pot' as kind, c.id, c.status, c.reference, null as batch_ref, c.gift_note, c.amount, 1 as qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
+        u.name as payer, u.role as payer_role, u.phone as payer_phone,
+        '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name
+      from mn_contributions c join mn_users u on u.id = c.user_id join mn_dossiers d on d.id = c.dossier_id
+      where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
+    ) x order by (status = 'review') desc, batch_ref nulls last, created_at desc limit 300`;
   }
 
   dossiers(): Promise<AdminDossier[]> {
-    return this.sql<AdminDossier>`select d.code, d.baby_name, d.shared, d.status, d.created_at, u.name as owner,
+    return this.sql<AdminDossier>`select d.code, d.baby_name, d.shared, d.mode, d.status, d.created_at, u.name as owner,
         coalesce(d.owner_role, u.role) as owner_role, u.phone as owner_phone, d.delivery_city, d.delivery_address, d.delivery_phone,
         count(c.id) filter (where c.status = 'paid')::int as paid,
         count(c.id) filter (where c.status = 'review')::int as review,
         count(c.id) filter (where c.status = 'reserved')::int as reserved,
         count(i.id)::int as total,
-        coalesce(sum(c.amount) filter (where c.status = 'paid'), 0)::int as paid_amount
+        (coalesce(sum(c.amount) filter (where c.status = 'paid'), 0)
+          + (select coalesce(sum(k.amount), 0) from mn_contributions k where k.dossier_id = d.id and k.status = 'paid'))::int as paid_amount,
+        (select coalesce(sum(k.amount), 0) from mn_contributions k where k.dossier_id = d.id and k.status = 'review')::int as pot_review,
+        (select coalesce(sum(i2.qty * p2.price), 0) from mn_dossier_items i2 join mn_products p2 on p2.id = i2.product_id where i2.dossier_id = d.id)::int as pot_total
       from mn_dossiers d join mn_users u on u.id = d.owner_id
       left join mn_dossier_items i on i.dossier_id = d.id left join mn_claims c on c.item_id = i.id
       group by d.id, u.id order by d.created_at desc limit 300`;

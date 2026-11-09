@@ -5,6 +5,7 @@ import {
   type Answers,
   type CategoryId,
   type ClaimStatus,
+  type DossierMode,
   type DossierStatus,
   type DossierSummary,
   type DossierView,
@@ -26,7 +27,7 @@ type ItemRow = {
 };
 
 type DossierRow = {
-  id: string; code: string; baby_name: string; shared: boolean; status: DossierStatus; topics: CategoryId[]; owner_id: string; access_code: string | null;
+  id: string; code: string; baby_name: string; shared: boolean; mode: DossierMode; status: DossierStatus; topics: CategoryId[]; owner_id: string; access_code: string | null;
   delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null; owner_name: string; owner_role: string; owner_avatar_v: string | null;
 };
 
@@ -40,7 +41,7 @@ export class DossiersService {
   ) {}
 
   async create(input: {
-    ownerId: string; ownerRole: string; babyName: string; shared: boolean; lang: string;
+    ownerId: string; ownerRole: string; babyName: string; shared: boolean; mode: DossierMode; lang: string;
     topics: CategoryId[]; answers: Partial<Answers>; products?: string[];
   }): Promise<string | null> {
     const answers = completeAnswers(input.answers, input.topics);
@@ -50,8 +51,8 @@ export class DossiersService {
     if (!lines.length) return null;
     for (let attempt = 0; attempt < 4; attempt++) {
       const code = newCode();
-      const rows = await this.sql<{ id: string }>`insert into mn_dossiers (code, owner_id, owner_role, baby_name, shared, lang, topics, answers, access_code)
-        values (${code}, ${input.ownerId}, ${input.ownerRole}, ${input.babyName}, ${input.shared}, ${input.lang}, ${input.topics},
+      const rows = await this.sql<{ id: string }>`insert into mn_dossiers (code, owner_id, owner_role, baby_name, shared, mode, lang, topics, answers, access_code)
+        values (${code}, ${input.ownerId}, ${input.ownerRole}, ${input.babyName}, ${input.shared}, ${input.mode}, ${input.lang}, ${input.topics},
                 ${JSON.stringify(answers)}::jsonb, ${newAccessCode()})
         on conflict (code) do nothing returning id`;
       if (!rows[0]) continue;
@@ -85,7 +86,7 @@ export class DossiersService {
 
   async view(code: string, viewerId: string | null): Promise<DossierView | "private" | null> {
     await this.domain.releaseExpired();
-    const rows = await this.sql<DossierRow>`select d.id, d.code, d.baby_name, d.shared, d.status, d.topics, d.owner_id, d.access_code,
+    const rows = await this.sql<DossierRow>`select d.id, d.code, d.baby_name, d.shared, d.mode, d.status, d.topics, d.owner_id, d.access_code,
         d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name,
         coalesce(d.owner_role, u.role) as owner_role, u.avatar_v as owner_avatar_v
       from mn_dossiers d join mn_users u on u.id = d.owner_id where d.code = ${code}`;
@@ -118,8 +119,12 @@ export class DossiersService {
       members.set(key, m);
     }
 
+    const pot = d.mode === "pot" ? await this.pot(d.id, d.owner_id, viewerId, items, members) : null;
+
     return {
       code: d.code,
+      mode: d.mode,
+      pot,
       babyName: d.baby_name,
       shared: d.shared,
       status: d.status,
@@ -128,9 +133,46 @@ export class DossiersService {
       owner: { id: d.owner_id, name: d.owner_name, role: d.owner_role },
       items,
       members: [...members.values()],
-      progress: { paid: items.filter((i) => i.claim?.status === "paid").length, total: items.length },
+      progress: pot ? { paid: pot.paid, total: pot.total } : { paid: items.filter((i) => i.claim?.status === "paid").length, total: items.length },
       delivery: isOwner ? { city: d.delivery_city, address: d.delivery_address, phone: d.delivery_phone } : null,
       accessCode: isOwner ? (d.access_code ?? (await this.ensureAccessCode(d.id))) : null,
+    };
+  }
+
+  /**
+   * Cagnotte : le total de la liste, ce qui est payé, ce qui reste libre, les participations de la personne
+   * et la liste des participants (sans montant). Les participants rejoignent aussi les avatars de la liste.
+   */
+  private async pot(dossierId: string, ownerId: string, viewerId: string | null, items: ViewItem[], members: Map<string, DossierView["members"][number]>): Promise<NonNullable<DossierView["pot"]>> {
+    const rows = await this.sql<{ id: string; user_id: string; status: ClaimStatus; amount: number; reference: string; expires_at: string | null; admin_note: string | null;
+      has_receipt: boolean; gift_note: string | null; name: string; role: string; avatar_v: string | null }>`
+      select c.id, c.user_id, c.status, c.amount, c.reference, c.expires_at, c.admin_note, (c.receipt is not null) as has_receipt, c.gift_note,
+        u.name, u.role, u.avatar_v
+      from mn_contributions c join mn_users u on u.id = c.user_id where c.dossier_id = ${dossierId} order by c.created_at`;
+    const total = items.reduce((sum, i) => sum + i.qty * i.unitPrice, 0);
+    const paid = rows.filter((r) => r.status === "paid").reduce((sum, r) => sum + r.amount, 0);
+    const taken = rows.reduce((sum, r) => sum + r.amount, 0);
+    const givers = new Map<string, NonNullable<DossierView["pot"]>["givers"][number]>();
+    for (const r of rows) {
+      const g = givers.get(r.user_id) ?? { id: r.user_id, name: r.name, role: r.role, avatar: avatarUrl(r.user_id, r.avatar_v), note: null, paid: false };
+      if (r.status === "paid") g.paid = true;
+      if (r.gift_note && r.status !== "reserved") g.note = r.gift_note;
+      givers.set(r.user_id, g);
+      const key = r.user_id === ownerId ? "owner" : r.user_id;
+      const m = members.get(key) ?? { id: r.user_id, name: r.name, role: r.role, allPaid: true, count: 0, avatar: avatarUrl(r.user_id, r.avatar_v) };
+      m.count += 1;
+      if (r.status !== "paid") m.allPaid = false;
+      members.set(key, m);
+    }
+    return {
+      total,
+      paid,
+      open: Math.max(0, total - taken),
+      mine: rows.filter((r) => viewerId && r.user_id === viewerId).map((r) => ({
+        id: r.id, status: r.status, amount: r.amount, reference: r.reference, adminNote: r.admin_note, hasReceipt: r.has_receipt,
+        expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
+      })),
+      givers: [...givers.values()],
     };
   }
 
@@ -178,7 +220,8 @@ export class DossiersService {
   async remove(code: string, ownerId: string): Promise<"ok" | "locked" | "missing"> {
     const rows = await this.sql<{ id: string; locked: boolean }>`select d.id,
         exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id
-                where i.dossier_id = d.id and (c.status in ('review', 'paid') or c.receipt is not null)) as locked
+                where i.dossier_id = d.id and (c.status in ('review', 'paid') or c.receipt is not null))
+        or exists (select 1 from mn_contributions c where c.dossier_id = d.id and (c.status in ('review', 'paid') or c.receipt is not null)) as locked
       from mn_dossiers d where d.code = ${code} and d.owner_id = ${ownerId}`;
     if (!rows[0]) return "missing";
     if (rows[0].locked) return "locked";
@@ -190,19 +233,26 @@ export class DossiersService {
   async removeItem(code: string, ownerId: string, itemId: string) {
     await this.sql`delete from mn_dossier_items i using mn_dossiers d
       where i.dossier_id = d.id and d.code = ${code} and d.owner_id = ${ownerId} and i.id = ${itemId}
-        and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
+        and not exists (select 1 from mn_claims c where c.item_id = i.id)
+        and not exists (select 1 from mn_contributions c where c.dossier_id = d.id)`;
   }
 
   /** Listes créées par la personne ou où elle a offert un cadeau. */
   async of(userId: string): Promise<DossierSummary[]> {
+    // Cagnotte : « paid » et « total » sont en dirhams au lieu d'un nombre d'articles.
     return this.sql<DossierSummary>`select d.code, d.baby_name as "babyName", (d.owner_id = ${userId}) as owner, d.topics,
-        d.created_at as "createdAt", d.status,
+        d.created_at as "createdAt", d.status, (d.mode = 'pot') as pot,
         exists (select 1 from mn_pins p where p.dossier_id = d.id and p.user_id = ${userId}) as pinned,
-        (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') as paid,
-        (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as total
+        case when d.mode = 'pot'
+          then (select coalesce(sum(c.amount), 0)::int from mn_contributions c where c.dossier_id = d.id and c.status = 'paid')
+          else (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') end as paid,
+        case when d.mode = 'pot'
+          then (select coalesce(sum(i.qty * p.price), 0)::int from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = d.id and p.active)
+          else (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) end as total
       from mn_dossiers d
       where d.owner_id = ${userId}
          or exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.user_id = ${userId})
+         or exists (select 1 from mn_contributions c where c.dossier_id = d.id and c.user_id = ${userId})
       order by d.created_at desc`;
   }
 

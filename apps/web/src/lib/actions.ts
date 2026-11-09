@@ -1,4 +1,4 @@
-import type { PreviewProduct, Result } from "@mamanona/shared";
+import type { PotContribution, PreviewProduct, Result } from "@mamanona/shared";
 
 /**
  * Appels à l'API depuis le navigateur. Le site et l'API sont servis à la même adresse sur Vercel, donc le cookie de session part tout seul avec chaque appel.
@@ -63,6 +63,9 @@ export const claimAction = (input: { code: string; itemId: string }) => call("PO
 export const receiptAction = ({ itemId, receipt, note }: { code: string; itemId: string; receipt: string; note?: string }) => call("PUT", `paiements/claims/${enc(itemId)}/receipt`, { receipt, note });
 export const batchAction = (input: { code: string }) => call<{ reference: string }>("POST", "paiements/batch", input);
 export const batchReceiptAction = (input: { code: string; reference: string; receipt: string; note?: string }) => call("PUT", "paiements/batch/receipt", input);
+export const contributeAction = (input: { code: string; amount: number }) => call<PotContribution>("POST", "paiements/contributions", input);
+export const contributionReceiptAction = ({ id, receipt, note }: { id: string; receipt: string; note?: string }) => call("PUT", `paiements/contributions/${enc(id)}/receipt`, { receipt, note });
+export const cancelContributionAction = ({ id }: { id: string }) => call("DELETE", `paiements/contributions/${enc(id)}`);
 export const cancelClaimAction = ({ itemId }: { code: string; itemId: string }) => call("DELETE", `paiements/claims/${enc(itemId)}`);
 
 // ——— Admin ———

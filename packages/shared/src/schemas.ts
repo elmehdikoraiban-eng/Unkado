@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACCOUNT_KINDS, DOSSIER_STATUSES, ROLE_IDS, TOPIC_IDS } from "./dossier";
+import { ACCOUNT_KINDS, DOSSIER_MODES, DOSSIER_STATUSES, POT_MIN, ROLE_IDS, TOPIC_IDS } from "./dossier";
 import { CATEGORIES } from "./catalog";
 import { LOCALES } from "./locales";
 import { QUESTIONS } from "./quiz";
@@ -82,6 +82,7 @@ export const CreateDossierInput = z.object({
   topics: Topics,
   answers: QuizAnswers,
   products: z.array(ProductId).min(1).max(200).optional(),
+  mode: z.enum(DOSSIER_MODES).default("items"),
 });
 
 export const SharedInput = z.object({ shared: z.boolean() });
@@ -101,6 +102,8 @@ export const ClaimInput = z.object({ code: Code, itemId: Uuid });
 export const ReceiptInput = z.object({ receipt: z.string().max(1_400_000).regex(IMAGE_DATA_RE), note: z.string().trim().max(200).optional() });
 /** Virement groupé : tous les articles réservés (pas encore payés) par la personne dans ce dossier. */
 export const BatchInput = z.object({ code: Code });
+/** Cagnotte : le proche choisit son montant (au moins POT_MIN dirhams). */
+export const ContributeInput = z.object({ code: Code, amount: z.number().int().min(POT_MIN).max(100000) });
 export const BatchReceiptInput = ReceiptInput.extend({ code: Code, reference: z.string().min(4).max(40) });
 
 // ——— Admin ———

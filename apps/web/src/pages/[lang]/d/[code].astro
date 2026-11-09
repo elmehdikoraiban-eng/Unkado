@@ -11,8 +11,9 @@ if (!isLocale(lang)) return Astro.rewrite("/404");
 const t = v2(lang);
 const [me, page] = await Promise.all([Astro.locals.api.me(), Astro.locals.api.dossier(code)]);
 const view = page.state === "open" ? page.dossier : null;
-// Coordonnées du virement : seulement pour qui a un cadeau à payer.
-const toPay = !!view?.items.some((i) => i.claim?.mine && i.claim.status !== "paid");
+// Coordonnées du virement : seulement pour qui a un cadeau à payer, ou sur une cagnotte
+// (on peut participer et payer sans recharger la page).
+const toPay = !!view?.items.some((i) => i.claim?.mine && i.claim.status !== "paid") || (view?.mode === "pot" && view.status === "open");
 const s = toPay ? await Astro.locals.api.settings() : null;
 const bank = { holder: s?.bank_holder ?? "", name: s?.bank_name ?? "", rib: s?.bank_rib ?? "" };
 const viewer = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl } : null;

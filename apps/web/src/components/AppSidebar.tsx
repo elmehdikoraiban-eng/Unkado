@@ -282,7 +282,7 @@ function Section({ title, collapsed, spaced = false }: { title: string; collapse
 function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSummary; locale: Locale; on: boolean; pinned: boolean; collapsed: boolean; touch: boolean; onPin: () => void }) {
   const cat = CATEGORIES.find((c) => d.topics.includes(c.id));
   const name = d.babyName.charAt(0).toLocaleUpperCase(locale) + d.babyName.slice(1);
-  const done = d.status !== "open" || (d.total > 0 && d.paid === d.total);
+  const done = d.status !== "open" || (d.total > 0 && d.paid >= d.total);
   const icon = cat ? (
     <img src={`/illus/${cat.id}.webp`} alt="" width={28} height={28} className="size-7 shrink-0" />
   ) : <span aria-hidden="true" className="w-7 shrink-0 text-center">🍼</span>;
@@ -301,7 +301,7 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
         <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>
           {d.owner && <span aria-hidden="true" className="me-1 text-[0.8rem] text-star">★</span>}{name}
         </span>
-        <span className="shrink-0 text-[0.7rem] font-semibold text-muted" dir="ltr">{done ? <IconCheck /> : `${d.paid}/${d.total}`}</span>
+        <span className="shrink-0 text-[0.7rem] font-semibold text-muted" dir="ltr">{done ? <IconCheck /> : d.pot ? `${d.total ? Math.floor((d.paid / d.total) * 100) : 0} %` : `${d.paid}/${d.total}`}</span>
       </Link>
       <button
         type="button"
