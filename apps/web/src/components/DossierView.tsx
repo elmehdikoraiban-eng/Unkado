@@ -80,7 +80,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     setReceiptFile((old) => { if (old) URL.revokeObjectURL(old.url); return { file, url: URL.createObjectURL(file) }; });
   };
   const [error, setError] = useState<string | null>(null);
-  // Petit mot facultatif écrit avant « Je l'offre ».
+  // Petit mot facultatif écrit avant « Réserver ».
   const [note, setNote] = useState("");
   const [authed, setAuthed] = useState(false);
   const [copied, setCopied] = useState(false);
