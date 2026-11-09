@@ -70,8 +70,8 @@ const ICONS = {
   more: "M4.8 12a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0zM10.8 12a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0zM16.8 12a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0z",
 } as const;
 
-/** Nombre de listes récentes et de guides montrés dans la barre ; le reste est derrière « Afficher tout ». */
-const SHOWN = 3;
+/** Nombre de listes récentes montrées dans la barre ; le reste est derrière « Afficher tout ». */
+const SHOWN = 6;
 function Icon({ name, className = "size-[1.05rem]" }: { name: keyof typeof ICONS; className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
