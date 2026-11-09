@@ -397,7 +397,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                             <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
                           {cl?.mine && cl.status === "reserved" && (
-                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
+                            <>
+                              <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
+                              {/* Tant que le reçu n'est pas envoyé, on peut rendre l'article. */}
+                              {!cl.hasReceipt && (
+                                <button type="button" disabled={pending} onClick={() => run(() => cancelClaimAction({ code: view.code, itemId: item.id }))} className="mt-2 block w-full text-center text-xs font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">{t.payCancel}</button>
+                              )}
+                            </>
                           )}
                           {/* Reçu envoyé : plus rien à payer, Mamanona vérifie le virement. */}
                           {cl?.mine && cl.status === "review" && (
@@ -626,7 +632,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                           <span className="line-clamp-2">{i.name[locale]}</span>
                           {i.qty > 1 && <span className="text-xs text-muted">× {i.qty}</span>}
                         </p>
-                        <p className="shrink-0 font-semibold tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</p>
+                        <div className="shrink-0 text-end">
+                          <p className="font-semibold tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</p>
+                          <button type="button" disabled={pending} onClick={() => { closeBatch(); run(() => cancelClaimAction({ code: view.code, itemId: i.id })); }} className="text-xs font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">{t.cancel}</button>
+                        </div>
                       </li>
                     ))}
                   </ul>
