@@ -151,7 +151,7 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
   }, [canBack]);
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:py-8 lg:min-h-[calc(100dvh-4rem)]">
+    <div className="mx-auto flex max-w-xl flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:pb-[18vh] sm:pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[20vh]">
       <div className="flex items-center justify-between text-sm text-muted">
         <button type="button" onClick={goBack} disabled={!canBack} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible lg:hidden">
           <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t.back}
