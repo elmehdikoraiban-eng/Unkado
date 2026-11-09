@@ -1,4 +1,5 @@
 ---
+import { BRAND } from "@mamanona/shared";
 import TextPage, { type TextBlock } from "@/components/TextPage.astro";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import { messages } from "@/lib/i18n/messages";
@@ -15,7 +16,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
     "intro": "Les réponses aux questions qu'on nous pose le plus, pour les mamans comme pour les proches.",
     "blocks": [
       {
-        "h": "Mamanona, c'est gratuit ?",
+        "h": `${BRAND}, c'est gratuit ?`,
         "p": [
           "Oui. Créer un compte, faire le questionnaire et partager ta liste ne coûte rien. Tes proches paient seulement les cadeaux qu'ils offrent."
         ]
@@ -76,7 +77,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
     "intro": "Answers to the questions we hear most, for mums and for their loved ones.",
     "blocks": [
       {
-        "h": "Is Mamanona free?",
+        "h": `Is ${BRAND} free?`,
         "p": [
           "Yes. Creating an account, taking the questionnaire and sharing your list cost nothing. Your loved ones only pay for the gifts they give."
         ]
@@ -137,7 +138,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
     "intro": "الأجوبة على الأسئلة اللي كيتسولونا بزاف، للماماوات وللعائلة.",
     "blocks": [
       {
-        "h": "Mamanona فابور؟",
+        "h": `${BRAND} فابور؟`,
         "p": [
           "إيه. الحساب، الأسئلة والبارطاج ديال الليستة كلشي فابور. العائلة كتخلص غير الهدايا اللي كتهدي."
         ]

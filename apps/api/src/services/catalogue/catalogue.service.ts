@@ -18,12 +18,12 @@ import { SQL, type Sql } from "../../common/db";
 /** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux modifiés dans l'admin. */
 export async function seedProducts(sql: Sql) {
   const rows = ITEMS.filter((i) => i.price[1] > 0).map((it, i) => ({
-    id: it.id, category: it.category, emoji: it.emoji, name: it.name, why: it.why, price: it.price[1], sort: i,
+    id: it.id, category: it.category, emoji: it.emoji, name: it.name, why: it.why, price: it.price[1], sort: i, image_url: it.image ?? null,
   }));
   await sql.query(
-    `insert into mn_products (id, category, emoji, name, why, price, sort)
-     select id, category, emoji, name, why, price, sort
-     from jsonb_to_recordset($1::jsonb) as x(id text, category text, emoji text, name jsonb, why jsonb, price int, sort int)
+    `insert into mn_products (id, category, emoji, name, why, price, sort, image_url)
+     select id, category, emoji, name, why, price, sort, image_url
+     from jsonb_to_recordset($1::jsonb) as x(id text, category text, emoji text, name jsonb, why jsonb, price int, sort int, image_url text)
      on conflict (id) do nothing`,
     [JSON.stringify(rows)],
   );

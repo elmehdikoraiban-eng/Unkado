@@ -1,4 +1,5 @@
 ---
+import { BRAND } from "@mamanona/shared";
 import TextPage, { type TextBlock } from "@/components/TextPage.astro";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import { messages } from "@/lib/i18n/messages";
@@ -27,7 +28,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "2. Reçois ta liste",
         "p": [
-          "Mamanona te propose les articles utiles, avec leurs prix en dirhams et trois niveaux : Essentiel, Confort et Premium. Tu ajoutes ou retires ce que tu veux."
+          `${BRAND} te propose les articles utiles, avec leurs prix en dirhams et trois niveaux : Essentiel, Confort et Premium. Tu ajoutes ou retires ce que tu veux.`
         ]
       },
       {
@@ -64,7 +65,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "2. Get your list",
         "p": [
-          "Mamanona suggests the useful items, with prices in dirhams and three levels: Essential, Comfort and Premium. Add or remove what you like."
+          `${BRAND} suggests the useful items, with prices in dirhams and three levels: Essential, Comfort and Premium. Add or remove what you like.`
         ]
       },
       {
@@ -101,7 +102,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "2. خودي الليستة ديالك",
         "p": [
-          "Mamanona كيقترح عليك الحوايج اللي محتاجاها، بالأثمنة بالدرهم وبتلاتة ديال المستويات: الأساسي، الراحة وبريميوم. زيدي ولا حيدي اللي بغيتي."
+          `${BRAND} كيقترح عليك الحوايج اللي محتاجاها، بالأثمنة بالدرهم وبتلاتة ديال المستويات: الأساسي، الراحة وبريميوم. زيدي ولا حيدي اللي بغيتي.`
         ]
       },
       {

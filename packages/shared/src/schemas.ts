@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ACCOUNT_KINDS, DOSSIER_MODES, DOSSIER_STATUSES, POT_MIN, ROLE_IDS, TOPIC_IDS } from "./dossier";
 import { CATEGORIES } from "./catalog";
 import { LOCALES } from "./locales";
+import { OCCASION_IDS } from "./occasions";
 import { QUESTIONS } from "./quiz";
 
 /**
@@ -83,6 +84,7 @@ export const CreateDossierInput = z.object({
   answers: QuizAnswers,
   products: z.array(ProductId).min(1).max(200).optional(),
   mode: z.enum(DOSSIER_MODES).default("items"),
+  occasion: z.enum(OCCASION_IDS).default("naissance"),
 });
 
 export const SharedInput = z.object({ shared: z.boolean() });

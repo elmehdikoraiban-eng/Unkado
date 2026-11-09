@@ -1,4 +1,5 @@
 ---
+import { BRAND } from "@mamanona/shared";
 import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, type Locale, type Me } from "@mamanona/shared";
@@ -15,14 +16,14 @@ type Block = { h: string; p: string[]; link?: { to: "quiz" | "contact"; label: s
 /** Page « À propos » : ce qu'est Mamanona et comment ça marche. */
 const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
   fr: {
-    intro: "Mamanona aide les futures mamans au Maroc à préparer l'arrivée de bébé, sans dépenser plus que nécessaire.",
+    intro: `${BRAND} aide les futures mamans au Maroc à préparer l'arrivée de bébé, sans dépenser plus que nécessaire.`,
     blocks: [
-      { h: "Pourquoi Mamanona", p: [
+      { h: `Pourquoi ${BRAND}`, p: [
         "Au Maroc, la famille et les amis aiment offrir à la naissance. Mais sans liste, on reçoit souvent trois baignoires et aucun siège auto, et il est difficile de savoir quoi acheter, à quel prix.",
-        "Mamanona est né pour ça : une liste de naissance pensée pour le Maroc, avec les vrais besoins, les prix en dirhams et les traditions comme le Sbou3.",
+        `${BRAND} est né pour ça : une liste de naissance pensée pour le Maroc, avec les vrais besoins, les prix en dirhams et les traditions comme le Sbou3.`,
       ] },
       { h: "Comment ça marche", p: [
-        "Tu réponds à quelques questions sur ta grossesse, ton logement et ton budget. Mamanona te propose une liste adaptée, avec trois niveaux : Essentiel, Confort et Premium.",
+        `Tu réponds à quelques questions sur ta grossesse, ton logement et ton budget. ${BRAND} te propose une liste adaptée, avec trois niveaux : Essentiel, Confort et Premium.`,
         "Tu partages ta liste sur WhatsApp. Chaque proche réserve le cadeau qu'il offre, les autres voient qu'il est pris : pas de doublons. Les cadeaux payés sont livrés chez toi.",
       ], link: { to: "quiz", label: "Créer ma liste" } },
       { h: "Ce qui compte pour nous", p: [
@@ -36,14 +37,14 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
     ],
   },
   en: {
-    intro: "Mamanona helps mums-to-be in Morocco get ready for baby without spending more than needed.",
+    intro: `${BRAND} helps mums-to-be in Morocco get ready for baby without spending more than needed.`,
     blocks: [
-      { h: "Why Mamanona", p: [
+      { h: `Why ${BRAND}`, p: [
         "In Morocco, family and friends love giving gifts when a baby is born. But without a list, you often get three bathtubs and no car seat, and it's hard to know what to buy and at what price.",
-        "That's why Mamanona exists: a baby registry made for Morocco, with real needs, prices in dirhams and traditions like the Sbou3.",
+        `That's why ${BRAND} exists: a baby registry made for Morocco, with real needs, prices in dirhams and traditions like the Sbou3.`,
       ] },
       { h: "How it works", p: [
-        "You answer a few questions about your pregnancy, your home and your budget. Mamanona suggests a list that fits, with three levels: Essential, Comfort and Premium.",
+        `You answer a few questions about your pregnancy, your home and your budget. ${BRAND} suggests a list that fits, with three levels: Essential, Comfort and Premium.`,
         "You share your list on WhatsApp. Each loved one reserves the gift they give, and the others see it's taken: no duplicates. Paid gifts are delivered to you.",
       ], link: { to: "quiz", label: "Create my list" } },
       { h: "What matters to us", p: [
@@ -57,14 +58,14 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
     ],
   },
   ar: {
-    intro: "Mamanona كيعاون الماماوات فالمغرب يوجدو لجية البيبي، بلا ما يصرفو كثر من اللازم.",
+    intro: `${BRAND} كيعاون الماماوات فالمغرب يوجدو لجية البيبي، بلا ما يصرفو كثر من اللازم.`,
     blocks: [
-      { h: "علاش Mamanona", p: [
+      { h: `علاش ${BRAND}`, p: [
         "فالمغرب، العائلة والصحاب كيحبو يهديو ملي كيزاد البيبي. ولكن بلا ليستة، بزاف ديال المرات كتجيك تلاتة ديال البانيوات وما كاين حتى كرسي ديال الطوموبيل، وصعيب تعرفي شنو تشري وبشحال.",
-        "Mamanona تخلق على هادشي: ليستة الزيادة مفكّرة للمغرب، فيها الحوايج اللي بصح خاصاك، الأثمنة بالدرهم والتقاليد بحال السبوع.",
+        `${BRAND} تخلق على هادشي: ليستة الزيادة مفكّرة للمغرب، فيها الحوايج اللي بصح خاصاك، الأثمنة بالدرهم والتقاليد بحال السبوع.`,
       ] },
       { h: "كيفاش كيخدم", p: [
-        "كتجاوبي على شي أسئلة على الحمل، الدار والميزانية ديالك. Mamanona كيقترح عليك ليستة مناسبة، بتلاتة ديال المستويات: الأساسي، الراحة وبريميوم.",
+        `كتجاوبي على شي أسئلة على الحمل، الدار والميزانية ديالك. ${BRAND} كيقترح عليك ليستة مناسبة، بتلاتة ديال المستويات: الأساسي، الراحة وبريميوم.`,
         "كتبارطاجي الليستة فالواتساب. كل واحد من العائلة كيحجز الهدية اللي غادي يهدي، والآخرين كيشوفو بلي تحجزات: ما كاينش التكرار. الهدايا المخلصة كتوصلك للدار.",
       ], link: { to: "quiz", label: "صاوبي الليستة ديالي" } },
       { h: "شنو مهم عندنا", p: [

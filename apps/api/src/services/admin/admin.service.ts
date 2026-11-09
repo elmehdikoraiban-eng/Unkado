@@ -41,7 +41,7 @@ export class AdminService {
   }
 
   dossiers(): Promise<AdminDossier[]> {
-    return this.sql<AdminDossier>`select d.code, d.baby_name, d.shared, d.mode, d.status, d.created_at, u.name as owner,
+    return this.sql<AdminDossier>`select d.code, d.baby_name, d.occasion, d.shared, d.mode, d.status, d.created_at, u.name as owner,
         coalesce(d.owner_role, u.role) as owner_role, u.phone as owner_phone, d.delivery_city, d.delivery_address, d.delivery_phone,
         count(c.id) filter (where c.status = 'paid')::int as paid,
         count(c.id) filter (where c.status = 'review')::int as review,

@@ -2,7 +2,7 @@
 import AppShell from "@/components/AppShell.astro";
 import { AuthPage } from "@/components/AuthPage";
 import { MyLists } from "@/components/MyLists";
-import { Topics } from "@/components/Topics";
+import { Occasions } from "@/components/Occasions";
 import Base from "@/layouts/Base.astro";
 import { isLocale } from "@mamanona/shared";
 import { v2 } from "@/lib/i18n/v2";
@@ -13,7 +13,7 @@ if (!isLocale(lang)) return Astro.rewrite("/404");
 if (Astro.url.searchParams.get("onglet") === "connexion") return Astro.redirect(`/${lang}/connexion`, 301);
 const t = v2(lang);
 const me = await Astro.locals.api.me();
-// Connecté : ses listes (les sujets pour démarrer s'il n'en a pas encore). Visiteur : l'inscription.
+// Connecté : ses listes (les occasions pour démarrer s'il n'en a pas encore). Visiteur : l'inscription.
 const lists = me.signedIn ? await Astro.locals.api.myDossiers() : [];
 ---
 
@@ -22,7 +22,7 @@ const lists = me.signedIn ? await Astro.locals.api.myDossiers() : [];
     <AppShell locale={lang} me={me} active="home" title={t.meTitlePage} lists={lists}>
       <div class="mx-auto max-w-4xl px-4 pb-16 pt-4 lg:px-8 lg:pt-2">
         <h1 class="sr-only">{t.meTitlePage}</h1>
-        {lists.length > 0 ? <MyLists lang={lang} lists={lists} /> : <Topics lang={lang} />}
+        {lists.length > 0 ? <MyLists lang={lang} lists={lists} /> : <Occasions lang={lang} />}
       </div>
     </AppShell>
   ) : (

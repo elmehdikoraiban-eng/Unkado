@@ -1,3 +1,4 @@
+import { BRAND } from "@mamanona/shared";
 /** Guides SEO. Rédigés en français pour l'instant ; les versions darija et anglaise viendront ensuite. */
 export type Block = { h2: string } | { h3: string } | { p: string } | { ul: string[] };
 
@@ -41,7 +42,7 @@ export const GUIDES: Guide[] = [
         "**Confort** : environ 18 000 MAD, avec des marques reconnues en parapharmacie et en boutique bébé.",
         "**Premium** : 35 000 MAD et plus, surtout à cause de la poussette, du siège auto et du lit.",
       ] },
-      { p: "Ces montants sont calculés à partir des prix indicatifs de Mamanona et varient selon les villes et les promotions. La seconde main pour les gros articles (poussette, lit, transat) divise souvent leur prix par deux. Le siège auto et le matelas, eux, s'achètent toujours neufs." },
+      { p: `Ces montants sont calculés à partir des prix indicatifs de ${BRAND} et varient selon les villes et les promotions. La seconde main pour les gros articles (poussette, lit, transat) divise souvent leur prix par deux. Le siège auto et le matelas, eux, s'achètent toujours neufs.` },
       { h2: "Adapter la liste à votre vie" },
       { h3: "Selon votre logement" },
       { p: "Sans ascenseur, une poussette lourde devient vite une corvée : un porte-bébé et une poussette légère sont souvent plus pratiques. En maison, un babyphone peut être utile." },
@@ -89,7 +90,7 @@ export const GUIDES: Guide[] = [
       ] },
       { h2: "Clinique ou hôpital : ce qui change" },
       { p: "En clinique privée, le séjour dure souvent deux à trois jours après un accouchement par voie basse, un peu plus après une césarienne. À l'hôpital public, prévoyez davantage d'autonomie : draps, couches, serviettes et de quoi manger peuvent être à apporter. Dans les deux cas, renseignez-vous à l'avance." },
-      { p: "Dans votre liste Mamanona, la valise maternité est déjà rangée dans sa propre catégorie. Si bébé est déjà né, elle disparaît automatiquement." },
+      { p: `Dans votre liste ${BRAND}, la valise maternité est déjà rangée dans sa propre catégorie. Si bébé est déjà né, elle disparaît automatiquement.` },
     ],
   },
   {
@@ -119,7 +120,7 @@ export const GUIDES: Guide[] = [
         "Laissez quelqu'un d'autre recevoir les invités : vous avez le droit de vous asseoir.",
       ] },
       { h2: "Un budget à adapter" },
-      { p: "Dans Mamanona, la catégorie Sbou3 apparaît si vous la choisissez dans le questionnaire. Elle reste séparée du reste de la liste, pour que vous voyiez d'un coup d'œil ce que coûte la fête. La décoration ou le coin photo sont aussi de jolis cadeaux à partager entre plusieurs membres de la famille." },
+      { p: `Dans ${BRAND}, la catégorie Sbou3 apparaît si vous la choisissez dans le questionnaire. Elle reste séparée du reste de la liste, pour que vous voyiez d'un coup d'œil ce que coûte la fête. La décoration ou le coin photo sont aussi de jolis cadeaux à partager entre plusieurs membres de la famille.` },
     ],
   },
 ];

@@ -1,4 +1,5 @@
 import type { Locale } from "@mamanona/shared";
+import { BRAND } from "@mamanona/shared";
 
 /** Adresse publique du site (liens canoniques, sitemap, liens de partage). */
 export const SITE_URL = (import.meta.env.PUBLIC_SITE_URL || "https://mamanona.vercel.app").replace(/\/$/, "");
@@ -18,5 +19,5 @@ export const SOCIAL_LINKS = [
   { name: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@mamanona" },
   { name: "substack", label: "Substack", href: "https://mamanona.substack.com" },
   // Google : ajoute Mamanona aux « sources préférées » de la personne (Google Actualités / À la une).
-  { name: "google", label: "Google : ajouter Mamanona à mes sources préférées", href: `https://www.google.com/preferences/source?q=${new URL(SITE_URL).host}` },
+  { name: "google", label: `Google : ajouter ${BRAND} à mes sources préférées`, href: `https://www.google.com/preferences/source?q=${new URL(SITE_URL).host}` },
 ] as const;
