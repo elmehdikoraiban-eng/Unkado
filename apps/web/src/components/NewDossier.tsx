@@ -32,7 +32,14 @@ const FEMALE = FEMALE_ROLES;
 const MALE = MALE_ROLES;
 
 /** Anniversaire : tranche d'âge pour les icônes de « Fille ou garçon ? ». */
-const ageGroup = (age?: string) => (age === "ado" || age === "adulte" ? age : age === "a3" || age === "a4" ? "enfant" : "bebe");
+const ageGroup = (age?: string) => {
+  if (!age || age === "a1" || age === "a2") return "bebe";
+  if (age === "a3" || age === "a4") return "enfant";
+  if (age === "ado") return "ado";
+  if (age === "adulte" || age === "a30") return "adulte";
+  if (age === "a40" || age === "a50") return "mur";
+  return "senior";
+};
 const SEX_ADULT = {
   title: { fr: "Femme ou homme\u00a0?", en: "Woman or man?", ar: "مرا ولا راجل؟" },
   girl: { fr: "Une femme", en: "A woman", ar: "مرا" },
@@ -301,12 +308,13 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
           const q = QUESTIONS.find((x) => x.id === step.id)!;
           // Anniversaire : « Fille ou garçon ? » suit l'âge déjà choisi (icônes enfant, ado, adulte ; « Femme ou homme ? » pour un adulte).
           const group = q.id === "sex" && isBirthdayOnly(topics) ? ageGroup(answers.age) : null;
-          const adult = group === "adulte";
+          const adult = group === "adulte" || group === "mur" || group === "senior";
           return (
             <fieldset>
               <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{adult ? SEX_ADULT.title[locale] : q.title[locale]}</legend>
               {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
-              <div className="mt-6 grid gap-3">
+              {/* L'âge a beaucoup de choix : deux colonnes dès que la place le permet. */}
+              <div className={`mt-6 grid gap-3 ${q.id === "age" ? "sm:grid-cols-2" : ""}`}>
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
                 {/* Anniversaire : l'enfant est né, « On ne sait pas encore » n'a pas de sens.
                     « Où en êtes-vous ? » n'est posée que pour la valise, utile seulement avant la naissance. */}

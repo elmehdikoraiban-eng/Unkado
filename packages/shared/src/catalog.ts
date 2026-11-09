@@ -100,7 +100,7 @@ const warm = (a: Answers) => a.season === "summer" || (a.region === "hot" && a.s
 const coldish = (a: Answers) => a.season === "winter" || a.region === "cold";
 const beforeBirth = (a: Answers) => a.stage !== "born";
 /** Anniversaire d'un enfant (jusqu'à 12 ans) : jouets, tenue, vélo… ; pas pour un ado ou un adulte. */
-const isChild = (a: Answers) => a.age !== "ado" && a.age !== "adulte";
+const isChild = (a: Answers) => a.age === "a1" || a.age === "a2" || a.age === "a3" || a.age === "a4";
 
 const BABY_ITEMS: Item[] = [
   // ——— Valise maternité ———
