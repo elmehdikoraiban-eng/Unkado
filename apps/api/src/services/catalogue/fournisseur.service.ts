@@ -74,7 +74,7 @@ export class FournisseurService {
         (select count(*)::int from mn_products p where p.supplier_id = s.user_id) as products,
         (select coalesce(sum(c.amount), 0)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_products p on p.id = i.product_id
           where p.supplier_id = s.user_id and c.status = 'paid') as sales
-      from mn_suppliers s join mn_users u on u.id = s.user_id order by s.created_at desc`;
+      from mn_suppliers s join mn_users u on u.id = s.user_id order by (s.status = 'pending') desc, s.created_at desc`;
   }
 
   async setStatus(userId: string, status: SupplierStatus, commission?: number) {

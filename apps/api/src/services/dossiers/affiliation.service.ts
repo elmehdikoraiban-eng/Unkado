@@ -11,21 +11,22 @@ export class AffiliationService {
   constructor(@Inject(SQL) private readonly sql: Sql) {}
 
   async affiliate(userId: string): Promise<Affiliate | null> {
-    const rows = await this.sql<Affiliate>`select code, channel, rate, active, created_at as "createdAt" from mn_affiliates where user_id = ${userId}`;
+    const rows = await this.sql<Affiliate>`select code, channel, rate, active, status, created_at as "createdAt" from mn_affiliates where user_id = ${userId}`;
     return rows[0] ?? null;
   }
 
-  /** Rejoindre le programme. Le code doit être libre (« taken » sinon). */
+  /** Demande d'affiliation, à approuver par l'admin. Le code doit être libre (« taken » sinon). Refusée : on peut redemander. */
   async join(userId: string, code: string, channel: string): Promise<"ok" | "taken"> {
-    const rows = await this.sql`insert into mn_affiliates (user_id, code, channel) values (${userId}, ${code}, ${channel})
-      on conflict (user_id) do update set channel = excluded.channel returning 1`.catch(() => [] as unknown[]);
+    const rows = await this.sql`insert into mn_affiliates (user_id, code, channel, status) values (${userId}, ${code}, ${channel}, 'pending')
+      on conflict (user_id) do update set channel = excluded.channel,
+        status = case when mn_affiliates.status = 'refused' then 'pending' else mn_affiliates.status end returning 1`.catch(() => [] as unknown[]);
     return rows.length ? "ok" : "taken";
   }
 
   /** Code valable pour une nouvelle liste : affilié actif, et pas la personne elle-même. */
   async validRef(code: string | null, ownerId: string): Promise<string | null> {
     if (!code) return null;
-    const rows = await this.sql`select 1 from mn_affiliates where code = ${code} and active and user_id <> ${ownerId}`;
+    const rows = await this.sql`select 1 from mn_affiliates where code = ${code} and active and status = 'approved' and user_id <> ${ownerId}`;
     return rows.length ? code : null;
   }
 
@@ -45,15 +46,16 @@ export class AffiliationService {
 
   async all(): Promise<AdminAffiliate[]> {
     return this.sql<AdminAffiliate>`
-      select a.user_id as "userId", u.name, u.email, a.code, a.channel, a.rate, a.active, a.created_at as "createdAt",
+      select a.user_id as "userId", u.name, u.email, a.code, a.channel, a.rate, a.active, a.status, a.created_at as "createdAt",
         (select count(*)::int from mn_dossiers d where d.ref_code = a.code) as lists,
         (select coalesce(sum(c.amount), 0)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
           where d.ref_code = a.code and c.status = 'paid') as paid
-      from mn_affiliates a join mn_users u on u.id = a.user_id order by a.created_at desc`;
+      from mn_affiliates a join mn_users u on u.id = a.user_id order by (a.status = 'pending') desc, a.created_at desc`;
   }
 
-  async update(userId: string, active: boolean, rate?: number) {
-    const rows = await this.sql`update mn_affiliates set active = ${active}, rate = coalesce(${rate ?? null}::int, rate) where user_id = ${userId} returning 1`;
+  async update(userId: string, active: boolean, rate?: number, status?: string) {
+    const rows = await this.sql`update mn_affiliates set active = ${active}, rate = coalesce(${rate ?? null}::int, rate),
+      status = coalesce(${status ?? null}::text, status) where user_id = ${userId} returning 1`;
     return rows.length > 0;
   }
 }

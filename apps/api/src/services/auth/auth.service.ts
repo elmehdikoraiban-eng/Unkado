@@ -96,7 +96,7 @@ export class AuthService {
   async partnerFlags(userId: string): Promise<{ partner: boolean; affiliate: boolean }> {
     const rows = await this.sql<{ partner: boolean; affiliate: boolean }>`select
       exists (select 1 from mn_suppliers where user_id = ${userId} and status <> 'refused') as partner,
-      exists (select 1 from mn_affiliates where user_id = ${userId}) as affiliate`;
+      exists (select 1 from mn_affiliates where user_id = ${userId} and status <> 'refused') as affiliate`;
     return rows[0] ?? { partner: false, affiliate: false };
   }
 

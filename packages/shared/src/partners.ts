@@ -29,7 +29,9 @@ export const AffiliateJoinInput = z.object({
   code: z.string().trim().toLowerCase().regex(REF_CODE_RE),
   channel: z.string().trim().max(80).default(""),
 });
-export const AffiliateUpdateInput = z.object({ active: z.boolean(), rate: z.coerce.number().int().min(0).max(30).optional() });
+export const AFFILIATE_STATUSES = ["pending", "approved", "refused"] as const;
+export type AffiliateStatus = (typeof AFFILIATE_STATUSES)[number];
+export const AffiliateUpdateInput = z.object({ active: z.boolean(), status: z.enum(AFFILIATE_STATUSES).optional(), rate: z.coerce.number().int().min(0).max(30).optional() });
 
 export type Supplier = { shop: string; city: string; phone: string; about: string; status: SupplierStatus; commission: number; createdAt: string };
 export type SupplierProduct = { id: string; category: CategoryId; name: string; price: number; stock: number | null; active: boolean; image: string | null };
@@ -43,7 +45,7 @@ export type SupplierSpace = {
   payout: number;
 };
 
-export type Affiliate = { code: string; channel: string; rate: number; active: boolean; createdAt: string };
+export type Affiliate = { code: string; channel: string; rate: number; active: boolean; status: AffiliateStatus; createdAt: string };
 export type AffiliateList = { list: string; occasion: OccasionId; createdAt: string; paid: number };
 export type AffiliateSpace = { affiliate: Affiliate | null; lists: AffiliateList[]; paid: number; earned: number };
 
