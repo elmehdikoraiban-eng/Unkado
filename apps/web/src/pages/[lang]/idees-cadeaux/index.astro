@@ -1,10 +1,11 @@
 ---
 import AppShell from "@/components/AppShell.astro";
+import { GiftIdeas } from "@/components/GiftIdeas";
 import Base from "@/layouts/Base.astro";
-import { IDEAS_TEXT } from "@/lib/ideas";
-import { LOCALES, OCCASIONS, type Locale, type Me } from "@mamanona/shared";
+import { ideasData, IDEAS_TEXT } from "@/lib/ideas";
+import { CATEGORIES, LOCALES, OCCASIONS, type Locale, type Me } from "@mamanona/shared";
 
-/** Page « Idées de cadeaux » : on choisit l'occasion, puis on voit des idées avec leurs prix. */
+/** Page « Idées de cadeaux » : s'ouvre sur la première occasion ; changer d'occasion met à jour l'adresse. */
 export const prerender = true;
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
@@ -17,19 +18,8 @@ const me: Me = { signedIn: false };
 
 <Base lang={lang} title={t.title[lang]} description={t.intro[lang]} canonical={`/${lang}/idees-cadeaux`}>
   <AppShell locale={lang} me={me} active="home" title={t.title[lang]}>
-    <div class="mx-auto max-w-3xl px-4 pb-16 pt-6 lg:pt-2">
-      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">{t.title[lang]}</h1>
-      <p class="mt-3 text-ink-soft">{t.intro[lang]}</p>
-      <ul class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {OCCASIONS.map((o) => (
-          <li>
-            <a href={`/${lang}/idees-cadeaux/${o.id}`} class="flex h-full flex-col items-center rounded-[var(--radius-card)] border border-line bg-surface p-4 text-center hover:border-brand">
-              <img src={o.icon} alt="" width="64" height="64" class="size-16" />
-              <span class="mt-2 font-semibold">{o.name[lang]}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+    <div class="mx-auto max-w-5xl px-4 pt-6 lg:px-8 lg:pt-2">
+      <GiftIdeas client:load lang={lang} occasions={ideasData(lang)} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} initial={OCCASIONS[0]!.id} />
     </div>
   </AppShell>
 </Base>
