@@ -112,6 +112,8 @@ details[open] .faq-plus { transform: rotate(45deg); }
 @keyframes mn-sway { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 60% { transform: rotate(4deg); } 85% { transform: rotate(-1.5deg); } }
 .anim-sway { transform-origin: 50% 10%; }
 .group:hover .anim-sway, .group:focus-visible .anim-sway { animation: mn-sway 1.2s ease-in-out; }
+/* Téléphone (pas de survol) : chaque icône se balance une fois à l'ouverture, l'une après l'autre, comme une vague. */
+@media (hover: none) { .anim-sway:not(.anim-breathe) { animation: mn-sway 1.2s ease-in-out backwards; animation-delay: calc(.5s + var(--i, 0) * 120ms); } }
 /* 5. L'icône Sommeil respire très lentement, comme un bébé qui dort. */
 @keyframes mn-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.035); } }
 .anim-breathe { animation: mn-breathe 4.5s ease-in-out infinite; transform-origin: 50% 80%; }
@@ -136,8 +138,19 @@ details[open] .faq-plus { transform: rotate(45deg); }
 @keyframes mn-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .skel-shimmer { background: linear-gradient(90deg, var(--color-sand) 0%, var(--color-surface) 50%, var(--color-sand) 100%); background-size: 200% 100%; animation: mn-shimmer 1.4s linear infinite; }
 
+/* 6. Menu ☰ sur mobile : glisse depuis le bord (droite en arabe), le fond s'assombrit en fondu. */
+@keyframes mn-drawer-in { from { transform: translateX(-100%); } }
+@keyframes mn-drawer-in-rtl { from { transform: translateX(100%); } }
+@keyframes mn-fade-in { from { opacity: 0; } }
+.drawer-panel { animation: mn-drawer-in .24s var(--ease-out); }
+[dir="rtl"] .drawer-panel { animation-name: mn-drawer-in-rtl; }
+.drawer-backdrop { animation: mn-fade-in .24s ease-out; }
+.drawer-closing .drawer-panel { transform: translateX(-100%); transition: transform .2s ease-in; }
+[dir="rtl"] .drawer-closing .drawer-panel { transform: translateX(100%); }
+.drawer-closing .drawer-backdrop { opacity: 0; transition: opacity .2s ease-in; }
+
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .skel-shimmer { animation: none !important; }
+  .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .skel-shimmer, .drawer-panel, .drawer-backdrop { animation: none !important; }
   .confetti-layer { display: none; }
   .anim-press:active { transform: none; }
 }
