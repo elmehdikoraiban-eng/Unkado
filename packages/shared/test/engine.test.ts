@@ -50,7 +50,7 @@ describe("questionnaire", () => {
 
 describe("questions par sujet", () => {
   it("demande l'âge et pas le mois de grossesse pour une liste d'anniversaire", () => {
-    expect(questionsFor(["anniversaire"])).toEqual(["babies", "sex", "age"]);
+    expect(questionsFor(["anniversaire"])).toEqual(["sex", "age"]);
     expect(questionsFor(["anniversaire", "sbou3"])).toEqual(["babies", "sex", "age"]);
     expect(questionsFor(["valise"])).not.toContain("age");
   });
