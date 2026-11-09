@@ -18,7 +18,7 @@ const title = { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة
 ---
 
 <Base lang={lang} title={t.quizTitle} canonical={`/${lang}/quiz`}>
-  <AppShell locale={lang} me={me} active="new" title={title}>
+  <AppShell locale={lang} me={me} active="new" title={title} back="event">
     <h1 class="sr-only">{t.quizTitle}</h1>
     <QuizIsland client:load locale={lang} />
   </AppShell>

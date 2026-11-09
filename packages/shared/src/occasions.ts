@@ -36,8 +36,8 @@ export const OCCASIONS: Occasion[] = [
   {
     id: "naissance", icon: "/illus/eveil.webp", slug: "liste-de-naissance", topics: BABY_TOPICS,
     seo: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "ليستة الزيادة فالمغرب" },
-    title: { fr: "Qu’est-ce qu’on prépare\npour bébé ?", en: "What are we getting\nready for baby?", ar: "شنو غادي نوجدو\nللبيبي؟" },
-    intro: { fr: "Choisis un sujet : on te propose les bons produits, et ta famille te les offre.", en: "Pick a topic: we suggest the right products, and your family gives them to you.", ar: "ختاري موضوع: كنقترحو عليك الحوايج المزيانين، والعائلة كتهديهم ليك." },
+    title: { fr: "Bienvenue, bébé !", en: "Welcome, baby!", ar: "مرحبا بالبيبي!" },
+    intro: { fr: "Choisis un sujet, ta famille s’occupe du reste.", en: "Pick a topic, your family does the rest.", ar: "ختاري موضوع، والعائلة تتكلف بالباقي." },
     name: { fr: "Naissance", en: "New baby", ar: "الزيادة" },
     hint: { fr: "Liste de naissance, Sbou3", en: "Baby registry, Sbou3", ar: "ليستة الزيادة، السبوع" },
     nameTitle: { fr: "Comment s’appelle bébé ?", en: "What is the baby’s name?", ar: "شنو سمية البيبي؟" },

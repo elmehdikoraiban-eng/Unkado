@@ -13,6 +13,7 @@ import { CATEGORIES } from "@mamanona/shared";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import type { DossierSummary } from "@mamanona/shared";
 import { BRAND } from "@mamanona/shared";
+import { v2 } from "@/lib/i18n/v2";
 
 const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية", en: "English" };
 
@@ -143,7 +144,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
             <Icon name="menu" className="size-6" />
           </button>
           {/* Mobile : « Bonjour, prénom » sans le cœur (choix d'El Mehdi) ; visiteur : le logo. */}
-          <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Brand user={user} greeting={greeting} heart={false} />}</Link>
+          <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Brand user={user} greeting={greeting} />}</Link>
         </div>
         {loading ? <Skel className="size-9 rounded-full" /> : user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
@@ -159,11 +160,10 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
   );
 }
 
-/** « ♥ Bonsoir, Mehdi » : remplace le logo quand on est connecté. */
-function Greeting({ text, heart = true }: { text: string; heart?: boolean }) {
+/** « Bonjour, prénom » à la place du logo quand on est connecté, sans cœur (choix d'El Mehdi). */
+function Greeting({ text }: { text: string }) {
   return (
     <span className="flex items-center gap-2 truncate text-lg font-semibold text-ink">
-      {heart && <span aria-hidden="true" className="anim-beat text-lilac">♥</span>}
       <span className="truncate">{text}</span>
     </span>
   );
@@ -186,8 +186,8 @@ function SkelRows({ collapsed }: { collapsed: boolean }) {
 }
 
 /** Connecté : la salutation ; visiteur : le logo. */
-function Brand({ user, greeting, heart = true }: { user: User | null; greeting: string; heart?: boolean }) {
-  return user ? <Greeting text={greeting} heart={heart} /> : <Logo className="text-[1.45rem]" />;
+function Brand({ user, greeting }: { user: User | null; greeting: string }) {
+  return user ? <Greeting text={greeting} /> : <Logo className="text-[1.45rem]" />;
 }
 
 function Panel({ locale, user, loading = false, lists, active, current, greeting, guides, adminNav, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
@@ -320,7 +320,27 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 }
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
-export function TopBar({ locale, user, loading = false, active, title, greeting }: { locale: Locale; user: User | null; loading?: boolean; active: Props["active"]; title?: string; greeting: string }) {
+/**
+ * « ← Retour » dans la barre du haut sur ordinateur, à la place de l'heure ou du titre.
+ * `back` : une adresse, ou « event » pour une page qui gère elle-même le retour (le quiz revient d'une étape).
+ */
+function BackLink({ locale, back }: { locale: Locale; back: string }) {
+  const [enabled, setEnabled] = useState(true);
+  useEffect(() => {
+    if (back !== "event") return;
+    const on = (e: Event) => setEnabled((e as CustomEvent<boolean>).detail);
+    window.addEventListener("mn:back-state", on);
+    window.dispatchEvent(new Event("mn:back-ask"));
+    return () => window.removeEventListener("mn:back-state", on);
+  }, [back]);
+  const cls = "-ms-2 flex items-center gap-1.5 rounded-[var(--radius-control)] px-2 py-1 text-[0.95rem] font-semibold text-muted transition-colors hover:bg-sand hover:text-ink";
+  const inner = <><span aria-hidden="true" className="inline-block rtl:rotate-180">←</span>{v2(locale).back}</>;
+  if (back !== "event") return <Link href={back} className={cls}>{inner}</Link>;
+  if (!enabled) return null;
+  return <button type="button" onClick={() => window.dispatchEvent(new Event("mn:back"))} className={cls}>{inner}</button>;
+}
+
+export function TopBar({ locale, user, loading = false, active, title, greeting, back }: { locale: Locale; user: User | null; loading?: boolean; active: Props["active"]; title?: string; greeting: string; back?: string }) {
   // Fond comme sur mobile, seulement quand la page défile sous la barre ; transparente sinon.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -335,7 +355,9 @@ export function TopBar({ locale, user, loading = false, active, title, greeting 
         <Link href={homeOf(locale, user)} className="hidden min-w-0 group-data-[side=closed]/shell:block">{loading ? <Skel className="h-5 w-36" /> : <Brand user={user} greeting={greeting} />}</Link>
         {/* L'heure du Maroc : seule quand la barre est ouverte, à côté de la salutation quand elle est fermée. */}
         {/* Sur une page avec un titre (ex. Mon compte), le titre prend la place de l'heure, même style. */}
-        {title ? (
+        {back ? (
+          <BackLink locale={locale} back={back} />
+        ) : title ? (
           <span className="flex items-center gap-1.5 text-[0.95rem] text-muted">{active === "admin" ? <UiIcon name="settings" className="size-4" /> : <Icon name={active === "account" ? "user" : active === "new" ? "plus" : active === "guide" ? "book" : "home"} className="size-4" />}{title}</span>
         ) : (
           <MoroccoClock locale={locale} />
