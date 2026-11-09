@@ -34,7 +34,9 @@ const GIFT_TOPICS: CategoryId[] = ["cuisine", "table", "linge", "salon", "voyage
 
 export const OCCASIONS: Occasion[] = [
   {
-    id: "naissance", icon: "/illus/eveil.webp", slug: "liste-de-naissance", topics: BABY_TOPICS,
+    id: "naissance", icon: "/illus/eveil.webp", slug: "liste-de-naissance",
+    // « Anniversaire » a sa propre occasion : on ne le montre plus aussi dans la naissance (doublon).
+    topics: BABY_TOPICS.filter((t) => t !== "anniversaire"),
     seo: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "ليستة الزيادة فالمغرب" },
     title: { fr: "Bienvenue, bébé !", en: "Welcome, baby!", ar: "مرحبا بالبيبي!" },
     intro: { fr: "Choisis un sujet, ta famille s’occupe du reste.", en: "Pick a topic, your family does the rest.", ar: "ختاري موضوع، والعائلة تتكلف بالباقي." },
