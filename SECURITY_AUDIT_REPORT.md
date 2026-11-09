@@ -17,7 +17,7 @@
 |---|---|---|---|
 | Critique | 0 | 0 | 0 |
 | Haute | 1 | 1 | 0 |
-| Moyenne | 10 | 8 (dont 1 partiel) | 2 (+1 partiel) |
+| Moyenne | 10 | 10 (dont 1 partiel) | 0 (+1 partiel) |
 | Basse | 6 | 1 (partiel) | 5 |
 | Info | 3 | 0 | 3 |
 
@@ -75,11 +75,11 @@ Navigateur ──HTTPS──> Vercel (fra1)
 | SEC-008 | Une boutique refusée ou remise en attente continuait à vendre et à modifier ses produits | Moyenne | Haute | **Corrigé et vérifié** |
 | SEC-009 | En-têtes HSTS et CSP absents | Basse | Haute | **Corrigé** (CSP partielle, voir SEC-018) |
 | SEC-010 | Dépendances vulnérables (10 alertes npm) | Moyenne | Haute | **Partiellement corrigé** (4 corrigées ; 6 restantes, outils de build seulement) |
-| SEC-011 | Aucune limitation de débit par adresse IP (inscription, connexion, code de liste, contact) | Moyenne | Haute | Ouvert — réglage Vercel à approuver |
+| SEC-011 | Aucune limitation de débit par adresse IP (inscription, connexion, code de liste, contact) | Moyenne | Haute | **Corrigé** (règle du pare-feu Vercel, 2026-11-09) |
 | SEC-012 | Blocages après erreurs utilisables pour gêner les autres (compte : 5 essais ; liste : 10 essais) | Basse | Haute | Ouvert (compromis accepté) |
 | SEC-013 | E-mail jamais vérifié ; on peut savoir si un e-mail ou un numéro a un compte | Basse | Haute | Ouvert |
 | SEC-014 | Les sessions n'expirent jamais côté serveur (cookie de 2 ans) | Basse | Haute | Ouvert |
-| SEC-015 | Les aperçus Vercel utilisent probablement la vraie base | Moyenne | Moyenne | Ouvert — non vérifiable d'ici |
+| SEC-015 | Les aperçus Vercel utilisaient la vraie base | Moyenne | Haute | **Corrigé et vérifié** (dans le code) |
 | SEC-016 | Une boutique validée peut changer la photo d'un produit déjà validé sans nouvelle vérification | Basse | Haute | Ouvert (choix de modération) |
 | SEC-017 | Affiliation : un affilié peut créer un second compte pour toucher une commission sur ses propres listes | Basse | Moyenne | Ouvert (versements manuels) |
 | SEC-018 | CSP sans `script-src` (scripts en ligne d'Astro) | Info | Haute | Ouvert |
@@ -161,7 +161,7 @@ Navigateur ──HTTPS──> Vercel (fra1)
 - **Vérification :** `npm run typecheck` (0 erreur), `npm run build` (OK), tests (OK).
 
 ### SEC-011 — Pas de limitation de débit par adresse IP
-- **Gravité :** Moyenne · **Statut :** Ouvert (réglage de production)
+- **Gravité :** Moyenne · **Statut :** Corrigé le 2026-11-09 par El Mehdi dans le pare-feu Vercel, sur ses consignes : règle « Limite connexion et codes », `POST` sur `^/api/(auth/(login|signup)|dossiers/[a-z2-9]{8}/unlock|contact)$`, 20 requêtes par 60 s par IP, `Deny`. 20 plutôt que 10 car beaucoup de téléphones au Maroc partagent une adresse IP. Vérifiée sur capture ; pas testée en ligne (site injoignable d'ici).
 - **Impact :** création de comptes en masse (ce qui contourne SEC-007), essais de mots de passe sur beaucoup de comptes à la fois, essais du code à 6 chiffres sur beaucoup de listes, spam du formulaire Contact en changeant d'e-mail.
 - **Recommandation :** règles de limitation de débit du pare-feu Vercel (gratuit sur le plan Hobby dans une certaine limite) : par exemple 10 requêtes/minute par IP sur `/api/auth/(login|signup)` et `/api/dossiers/*/unlock`, 3/minute sur `/api/contact`. **Je ne l'ai pas fait : c'est un changement de production qui demande ton accord.** Une limitation en mémoire dans le code serait peu fiable sur des fonctions serverless.
 
@@ -180,9 +180,11 @@ Navigateur ──HTTPS──> Vercel (fra1)
 - **Recommandation :** durée maximale côté serveur (par exemple 1 an, ou 90 jours d'inactivité), et un bouton « Me déconnecter partout ». À décider avec toi, car cela déconnecte des familles.
 
 ### SEC-015 — Aperçus Vercel et vraie base
-- **Gravité :** Moyenne · **Confiance :** Moyenne (non vérifiable d'ici) · **Statut :** Ouvert
-- **Constat :** `vercel.json` coupe les aperçus des branches `claude/**` et le build ne lance les migrations qu'en production, ce qui est bien. Mais si `DATABASE_URL` est aussi réglée pour « Preview », tout aperçu d'une autre branche lit et écrit dans la vraie base.
-- **Recommandation :** dans Vercel → Settings → Environment Variables, ne garder la base réelle que pour « Production » ; donner aux aperçus une branche Neon séparée (gratuite).
+- **Gravité :** Moyenne · **Confiance :** Haute · **Statut :** Corrigé et vérifié (dans le code)
+- **Constat (confirmé par une capture d'El Mehdi le 2026-11-09) :** toutes les variables de base des deux connexions Neon (`neon-carmine-ribbon` et `neon-claret-mountain`, préfixe `NEXT_PUBLIC_SITE_`) sont réglées sur « Production and Preview ». Tout aperçu d'une autre branche que `claude/**` lisait et écrivait dans la vraie base. Le tableau de bord Vercel ne permet pas de modifier les environnements d'une connexion Neon existante (la fenêtre ne propose que d'en ajouter une).
+- **Correction :** `apps/api/src/common/db.ts` : quand `VERCEL_ENV = preview`, l'API refuse les variables de production et n'utilise que `PREVIEW_DATABASE_URL` (une branche Neon dédiée, à créer si un jour on veut des aperçus qui marchent). La production ne change pas.
+- **Vérification :** `apps/api/test/db.test.ts` (3 tests).
+- **À faire plus tard :** supprimer la connexion `neon-claret-mountain` (préfixe `NEXT_PUBLIC_SITE_`, ancien site) et la variable `ADMIN_PASSWORD`, que le code ne lit plus.
 
 ### SEC-016 — Photo changée après validation
 - **Gravité :** Basse · **Statut :** Ouvert · Une boutique validée peut remplacer la photo d'un produit déjà en ligne. Recommandation : repasser le produit en « à valider » quand sa photo principale change, si tu veux modérer les images.
@@ -211,7 +213,8 @@ Seul le propriétaire est protégé. Si d'autres admins sont ajoutées, envisage
 | SEC-009 | `scripts/vercel-build.mjs` | HSTS + CSP prudente | Non |
 | SEC-010 | `package-lock.json` | `npm audit fix` (versions compatibles) | Non |
 | Tests | `apps/api/test/security.test.ts` (nouveau), `apps/api/test/api.test.ts` | 9 tests de non-régression ; test existant adapté au reçu servi par adresse | Non |
-| SEC-011, SEC-015 | Vercel (pare-feu, variables) | **Rien fait** | **Oui** |
+| SEC-011 | Pare-feu Vercel | Règle de limitation posée par El Mehdi | Oui (donné le 2026-11-09) |
+| SEC-015 | `apps/api/src/common/db.ts`, `apps/api/test/db.test.ts` | Aperçus coupés de la vraie base | Non |
 
 Aucune migration de base n'est nécessaire.
 
@@ -221,7 +224,7 @@ Aucune migration de base n'est nécessaire.
 |---|---|---|
 | Nouveaux tests de sécurité **sur `main` (avant)** | `npx vitest run test/security.test.ts` | **8 échecs / 9** (les failles sont bien reproduites) |
 | Nouveaux tests de sécurité (après) | idem | 9/9 réussis |
-| Tous les tests API (parcours complet + sécurité) | `cd apps/api && LOCAL_DATABASE_URL=… npx vitest run` | 23/23 réussis |
+| Tous les tests API (parcours complet + sécurité + choix de la base) | `cd apps/api && LOCAL_DATABASE_URL=… npx vitest run` | 26/26 réussis |
 | Tests partagés (quiz, occasions) | `cd packages/shared && npx vitest run` | 22/22 réussis |
 | Contrôle des types (API, site, partagé) | `npm run typecheck` | 0 erreur |
 | Build complet Vercel (en local) | `npm run build` | OK, en-têtes présents dans `config.json` |
@@ -232,7 +235,7 @@ Aucune migration de base n'est nécessaire.
 
 ## 9. Risques restants et limites
 
-- SEC-011 (limitation de débit) et SEC-015 (base des aperçus) demandent des réglages Vercel que je ne peux ni voir ni modifier d'ici, et qui touchent la production.
+- La règle du pare-feu (SEC-011) n'a pas été testée en ligne depuis mon environnement.
 - Le site en ligne, ses en-têtes réels et la base Neon n'ont pas été testés.
 - Après publication, les sessions existantes restent valables (aucune déconnexion forcée).
 - Changement visible : la personne qui veut changer son mot de passe ou son e-mail doit taper son mot de passe actuel ; au-delà de 30 réservations en attente, un proche voit le message d’erreur générique du site.
@@ -241,8 +244,8 @@ Aucune migration de base n'est nécessaire.
 
 **Tout de suite (0-7 jours)**
 1. Relire et fusionner la PR, puis « publie ».
-2. Vérifier dans Vercel que `DATABASE_URL` n'est réglée que pour Production (SEC-015).
-3. Ajouter 3 règles de limitation de débit dans le pare-feu Vercel (SEC-011) — je peux te guider ou le faire si tu me le demandes explicitement.
+2. Fait : règle du pare-feu (SEC-011) et protection des aperçus dans le code (SEC-015).
+3. Supprimer la connexion `neon-claret-mountain` et `ADMIN_PASSWORD` (inutilisées).
 
 **Bientôt (8-30 jours)**
 4. Vérification de l'e-mail et mot de passe oublié par e-mail (SEC-013).
