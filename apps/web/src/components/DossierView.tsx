@@ -565,9 +565,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   </>
                 )}
                 {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
-                <button type="button" disabled={pending} onClick={() => { run(() => cancelClaimAction({ code: view.code, itemId: current.id })); setOpen(null); }} className="mt-5 block text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
-                  {t.payCancel}
-                </button>
+                {/* Reçu envoyé : plus d'annulation, la trace du virement reste pour l'admin. */}
+                {current.claim.status === "reserved" && !current.claim.hasReceipt && (
+                  <button type="button" disabled={pending} onClick={() => { run(() => cancelClaimAction({ code: view.code, itemId: current.id })); setOpen(null); }} className="mt-5 block text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
+                    {t.payCancel}
+                  </button>
+                )}
               </div>
             )}
 
