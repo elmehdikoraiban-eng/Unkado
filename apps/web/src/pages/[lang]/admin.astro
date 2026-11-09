@@ -73,7 +73,7 @@ if (Astro.request.method === "POST") {
     } else if (action === "supplier") {
       r = await api.send<Result>("PUT", `catalogue/admin/fournisseurs/${id}`, { status: f("status"), commission: f("commission") || undefined });
     } else if (action === "affiliate") {
-      r = await api.send<Result>("PUT", `dossiers/admin/affilies/${id}`, { active: f("active") === "1", rate: f("rate") || undefined });
+      r = await api.send<Result>("PUT", `dossiers/admin/affilies/${id}`, { active: f("active") !== "0", status: f("status") || undefined, rate: f("rate") || undefined });
     } else if (action === "revoke") {
       r = await api.send<Result>("DELETE", `admin/members/${id}`);
       msg = "revoked";
@@ -94,9 +94,13 @@ const data: {
   dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; products?: Product[];
   users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
 } = {};
-const [review, unread] = await Promise.all([
+const [review, unread, partners] = await Promise.all([
   api.get<AdminClaim[]>("admin/claims").then((c) => c.filter((x) => x.status === "review").length).catch(() => 0),
   api.get<{ count: number }>("admin/messages/unread").then((r) => r.count).catch(() => 0),
+  // Demandes de boutiques et d'affiliés en attente : compteur sur « Partenaires ».
+  Promise.all([api.get<AdminSupplier[]>("catalogue/admin/fournisseurs"), api.get<AdminAffiliate[]>("dossiers/admin/affilies")])
+    .then(([s, a]) => s.filter((x) => x.status === "pending").length + a.filter((x) => x.status === "pending").length)
+    .catch(() => 0),
   (async () => {
     try {
       if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?days=${days}`);
@@ -115,7 +119,7 @@ const [review, unread] = await Promise.all([
   })(),
 ]);
 
-const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : t.id === "messages" ? unread : 0 }));
+const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : t.id === "messages" ? unread : t.id === "partenaires" ? partners : 0 }));
 const label = TABS.find((t) => t.id === tab)!.label;
 const products = data.products ?? [];
 const toValidate = products.filter((p) => p.active && p.stock === null).length;
@@ -165,20 +169,29 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
               </section>
               <section class="rounded-[var(--radius-card)] border border-line bg-surface p-4">
                 <h2 class="font-semibold">Affiliés ({data.affiliates.length})</h2>
-                <p class="mt-1 text-sm text-ink-soft">Chaque affilié touche son pourcentage sur ce que les proches paient dans les listes créées avec son lien. Lien d'inscription : /fr/affiliation</p>
+                <p class="mt-1 text-sm text-ink-soft">Chaque affilié demande à rejoindre le programme ; son lien ne compte qu'après ton approbation. Il touche ensuite son pourcentage sur ce que les proches paient dans les listes créées avec son lien. Lien d'inscription : /fr/affiliation</p>
                 {data.affiliates.length === 0 ? <p class="mt-3 text-sm text-muted">Aucun affilié pour l'instant.</p> : (
                   <ul class="mt-3 divide-y divide-line">
                     {data.affiliates.map((x) => (
                       <li class="flex flex-wrap items-center gap-3 py-3">
                         <div class="min-w-0 flex-1">
-                          <p class="font-semibold">{x.name} <code class="ms-1 rounded bg-sand px-1.5 text-xs">?ref={x.code}</code>{!x.active && <span class="ms-1 rounded-full bg-sand px-2 py-0.5 text-xs">En pause</span>}</p>
+                          <p class="font-semibold">{x.name} <code class="ms-1 rounded bg-sand px-1.5 text-xs">?ref={x.code}</code>{x.status === "pending" ? <span class="ms-1 rounded-full bg-sun-soft px-2 py-0.5 text-xs">En attente</span> : x.status === "refused" ? <span class="ms-1 rounded-full bg-sand px-2 py-0.5 text-xs">Refusé</span> : !x.active && <span class="ms-1 rounded-full bg-sand px-2 py-0.5 text-xs">En pause</span>}</p>
                           <p class="text-sm text-muted">{x.email ?? "sans e-mail"}{x.channel ? ` · ${x.channel}` : ""} · {x.lists} liste(s) · payé {formatMad(x.paid, "fr")} · à verser {formatMad(Math.round((x.paid * x.rate) / 100), "fr")}</p>
                         </div>
                         <form method="post" class="flex items-center gap-2">
                           <input type="hidden" name="_action" value="affiliate" /><input type="hidden" name="id" value={x.userId} />
                           <label class="text-xs text-muted">Taux % <input name="rate" type="number" min="0" max="30" value={x.rate} class={`${input} w-16`} /></label>
-                          <button name="active" value="1" class={btn}>{x.active ? "Enregistrer" : "Réactiver"}</button>
-                          {x.active && <button name="active" value="0" class="rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-sm font-semibold">Mettre en pause</button>}
+                          {x.status === "approved" ? (
+                            <>
+                              <button name="active" value="1" class={btn}>{x.active ? "Enregistrer" : "Réactiver"}</button>
+                              {x.active && <button name="active" value="0" class="rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-sm font-semibold">Mettre en pause</button>}
+                            </>
+                          ) : (
+                            <>
+                              <button name="status" value="approved" class={btn}>Approuver</button>
+                              {x.status === "pending" && <button name="status" value="refused" class="rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-sm font-semibold">Refuser</button>}
+                            </>
+                          )}
                         </form>
                       </li>
                     ))}

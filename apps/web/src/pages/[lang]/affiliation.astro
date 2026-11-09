@@ -29,7 +29,7 @@ let failure = false;
 try { space = await api.get<AffiliateSpace>("dossiers/affiliation"); } catch { failure = true; }
 const a = space.affiliate;
 const MSG: Record<string, [string, string]> = {
-  joined: ["Bienvenue ! Ton lien est prêt.", "bg-brand-soft"],
+  joined: ["Demande envoyée. On te répond sous 48 h.", "bg-brand-soft"],
   taken: ["Ce code est déjà pris. Choisis-en un autre.", "bg-sun-soft"],
   error: ["Le code doit faire 3 à 20 caractères : lettres, chiffres ou tirets.", "bg-sun-soft"],
 };
@@ -50,28 +50,36 @@ const kpis = a ? [
   <AppShell locale="fr" me={me} active="account" title={title}>
     <div class="mx-auto max-w-5xl px-4 pb-16 pt-2 lg:px-8">
       <p class="text-sm font-semibold text-muted">{title}</p>
-      <h1 class="text-2xl font-semibold tracking-tight">{a ? "Ton lien et tes gains" : `Gagne de l'argent en recommandant ${BRAND}`}</h1>
+      <h1 class="text-2xl font-semibold tracking-tight">{a?.status === "approved" ? "Ton lien et tes gains" : `Gagne de l'argent en recommandant ${BRAND}`}</h1>
       {flash && <p role="status" class={`mt-4 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-semibold ${flash[1]}`}>{flash[0]}</p>}
       {failure && <p role="alert" class="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-2.5 text-sm">L'API ne répond pas. Réessaie dans un instant.</p>}
 
-      {!failure && !a && (
+      {a?.status === "pending" && (
+        <section class={`${card} mt-5 max-w-2xl p-5`}>
+          <p class="font-semibold">⏳ Demande en cours de vérification</p>
+          <p class="mt-1 text-ink-soft">On regarde ta demande (code « {a.code} »{a.channel ? `, ${a.channel}` : ""}). Dès qu'elle est approuvée, ton lien et tes gains s'affichent ici.</p>
+        </section>
+      )}
+
+      {!failure && (!a || a.status === "refused") && (
         <section class={`${card} mt-5 max-w-2xl p-5`}>
           <p class="text-ink-soft">
             Partage ton lien en story, en bio ou à tes clientes. Chaque liste créée avec ce lien (naissance, mariage, anniversaire…)
             te rapporte un pourcentage de tout ce que les proches paient dessus.
           </p>
+          {a?.status === "refused" && <p class="mt-3 rounded-[var(--radius-control)] bg-sun-soft px-3 py-2 text-sm">Ta demande n'a pas été retenue. Tu peux la renvoyer en précisant où tu partageras ton lien.</p>}
           <form method="post" class="mt-5 grid gap-3">
             <label class="text-sm font-semibold">Ton code
-              <input name="code" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9-]{3,20}" value={suggestion} dir="ltr" class={field} />
+              <input name="code" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9-]{3,20}" value={a?.code ?? suggestion} readonly={a?.status === "refused"} dir="ltr" class={field} />
               <span class="mt-1 block text-xs font-normal text-muted">Il apparaîtra dans ton lien : {SITE_URL}/fr?ref=<b>ton-code</b></span>
             </label>
             <label class="text-sm font-semibold">Où vas-tu le partager&nbsp;?<input name="channel" maxlength="80" placeholder="Ex. : Instagram @salma.events" class={field} /></label>
-            <button class="btn btn-primary mt-1">Créer mon lien</button>
+            <button class="btn btn-primary mt-1">Envoyer ma demande</button>
           </form>
         </section>
       )}
 
-      {a && (
+      {a?.status === "approved" && (
         <>
           {!a.active && <p class="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-2.5 text-sm">Ton lien est en pause. Écris-nous via la page Contact pour le réactiver.</p>}
           <section class={`${card} mt-5 p-4`}>

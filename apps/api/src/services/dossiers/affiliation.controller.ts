@@ -32,6 +32,6 @@ export class AffiliationController {
   @Put("admin/affilies/:id")
   @UseGuards(AdminOnly)
   async update(@Param("id", new Zod(Uuid)) id: string, @Body(new Zod(AffiliateUpdateInput)) v: z.infer<typeof AffiliateUpdateInput>): Promise<Result> {
-    return (await this.affiliation.update(id, v.active, v.rate)) ? { ok: true } : { ok: false, reason: "missing" };
+    return (await this.affiliation.update(id, v.active, v.rate, v.status)) ? { ok: true } : { ok: false, reason: "missing" };
   }
 }
