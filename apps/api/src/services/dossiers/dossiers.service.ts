@@ -51,7 +51,8 @@ export class DossiersService {
     // Produits de boutiques partenaires choisis dans le quiz : seulement s'ils sont validés et dans les sujets de la liste.
     const extra = [...(chosen ?? [])].filter((id) => !lines.some((l) => l.productId === id));
     if (extra.length) {
-      const shop = await this.sql<{ id: string }>`select id from mn_products where id = any(${extra}) and supplier_id is not null and active and category = any(${input.topics})`;
+      const shop = await this.sql<{ id: string }>`select p.id from mn_products p where p.id = any(${extra}) and p.supplier_id is not null and p.active
+        and p.category = any(${input.topics}) and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')`;
       lines.push(...shop.map((p) => ({ productId: p.id, qty: 1 })));
     }
     if (!lines.length) return null;
@@ -232,7 +233,11 @@ export class DossiersService {
       from mn_dossiers d where d.code = ${code} and d.owner_id = ${ownerId}`;
     if (!rows[0]) return "missing";
     if (rows[0].locked) return "locked";
-    await this.sql`delete from mn_dossiers where id = ${rows[0].id} and owner_id = ${ownerId}`;
+    // Les réservations encore en attente disparaissent avec la liste : leur stock revient au catalogue.
+    const held = await this.sql<{ product_id: string; qty: number }>`select i.product_id, c.qty from mn_claims c
+      join mn_dossier_items i on i.id = c.item_id where i.dossier_id = ${rows[0].id} and c.status = 'reserved'`;
+    const gone = await this.sql`delete from mn_dossiers where id = ${rows[0].id} and owner_id = ${ownerId} returning id`;
+    if (gone.length) await this.domain.restock(held);
     return "ok";
   }
 

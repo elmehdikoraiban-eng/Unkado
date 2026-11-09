@@ -61,8 +61,10 @@ export class CatalogueService {
       return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" && !l.maybeOwned }] : [];
     });
     // Produits des boutiques partenaires validés par l'admin : proposés en plus, jamais cochés d'avance.
-    const shops = await this.sql<Row & { category: CategoryId }>`select id, category, emoji, name, price, image_url from mn_products
-      where supplier_id is not null and active and category = any(${topics}) order by sort, updated_at desc limit 40`;
+    const shops = await this.sql<Row & { category: CategoryId }>`select p.id, p.category, p.emoji, p.name, p.price, p.image_url from mn_products p
+      where p.supplier_id is not null and p.active and p.category = any(${topics})
+        and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')
+      order by p.sort, p.updated_at desc limit 40`;
     return [...suggested, ...shops.map((p) => ({ id: p.id, category: p.category, emoji: p.emoji, name: p.name, price: p.price, qty: 1, image: p.image_url, must: false }))];
   }
 

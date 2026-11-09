@@ -26,18 +26,27 @@ export class AdminService {
     await this.domain.releaseExpired();
     // Les participations à la cagnotte arrivent dans la même liste, avec « Cagnotte » à la place du produit.
     return this.sql<AdminClaim>`select * from (
-      select 'item' as kind, c.id, c.status, c.reference, c.batch_ref, c.gift_note, c.amount, c.qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
+      select 'item' as kind, c.id, c.status, c.reference, c.batch_ref, c.gift_note, c.amount, c.qty,
+        case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name
       from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
       where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
       union all
-      select 'pot' as kind, c.id, c.status, c.reference, null as batch_ref, c.gift_note, c.amount, 1 as qty, c.receipt, c.admin_note, c.created_at, c.expires_at,
+      select 'pot' as kind, c.id, c.status, c.reference, null as batch_ref, c.gift_note, c.amount, 1 as qty,
+        case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone,
         '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name
       from mn_contributions c join mn_users u on u.id = c.user_id join mn_dossiers d on d.id = c.dossier_id
       where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
     ) x order by (status = 'review') desc, batch_ref nulls last, created_at desc limit 300`;
+  }
+
+  /** Capture d'un virement (cadeau ou participation), lue seulement depuis l'admin. */
+  async receipt(id: string): Promise<string | null> {
+    const rows = await this.sql<{ receipt: string | null }>`select receipt from mn_claims where id = ${id}
+      union all select receipt from mn_contributions where id = ${id} limit 1`;
+    return rows[0]?.receipt ?? null;
   }
 
   dossiers(): Promise<AdminDossier[]> {
@@ -132,14 +141,22 @@ export class AdminService {
    */
   async deleteUser(id: string, actorId: string): Promise<"ok" | "missing" | "money" | "self"> {
     if (id === actorId) return "self";
+    // Cadeaux et participations à la cagnotte, faits par la personne ou reçus sur ses listes.
     const [r] = await this.sql<{ email: string | null; money: boolean }>`select email,
-        exists(select 1 from mn_claims c where c.status in ('paid', 'review') and (c.user_id = ${id}
-          or c.item_id in (select i.id from mn_dossier_items i join mn_dossiers d on d.id = i.dossier_id where d.owner_id = ${id}))) as money
+        exists(select 1 from mn_claims c where (c.status in ('paid', 'review') or c.receipt is not null) and (c.user_id = ${id}
+          or c.item_id in (select i.id from mn_dossier_items i join mn_dossiers d on d.id = i.dossier_id where d.owner_id = ${id})))
+        or exists(select 1 from mn_contributions k where (k.status in ('paid', 'review') or k.receipt is not null) and (k.user_id = ${id}
+          or k.dossier_id in (select d.id from mn_dossiers d where d.owner_id = ${id}))) as money
       from mn_users where id = ${id}`;
     if (!r) return "missing";
     if (isOwnerEmail(r.email)) return "self";
     if (r.money) return "money";
-    await this.sql`delete from mn_users where id = ${id}`;
+    // Réservations en attente qui disparaissent avec le compte (les siennes et celles faites sur ses listes) : le stock revient.
+    const held = await this.sql<{ product_id: string; qty: number }>`select i.product_id, c.qty from mn_claims c
+      join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
+      where c.status = 'reserved' and (c.user_id = ${id} or d.owner_id = ${id})`;
+    const gone = await this.sql`delete from mn_users where id = ${id} returning id`;
+    if (gone.length) await this.domain.restock(held);
     return "ok";
   }
 

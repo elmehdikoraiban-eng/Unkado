@@ -6,7 +6,13 @@ import { Domain, reservationHours } from "../../common/domain";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
 
-export type ClaimResult = { ok: true } | { ok: false; reason: "taken" | "unavailable" | "notfound" | "private" };
+export type ClaimResult = { ok: true } | { ok: false; reason: "taken" | "unavailable" | "notfound" | "private" | "limit" };
+
+/**
+ * Réservations en attente (sans reçu) qu'une personne peut garder en même temps, toutes listes confondues.
+ * Le stock est commun à toutes les listes : sans plafond, un seul compte pourrait bloquer tout le catalogue pendant le délai de réservation.
+ */
+export const MAX_OPEN_CLAIMS = 30;
 
 const REF_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -27,14 +33,18 @@ export class PaiementsService {
   /** « Moi je prends ça » : réserve l'article, retire le stock, et donne une référence de virement. */
   async claim(code: string, itemId: string, userId: string): Promise<ClaimResult> {
     await this.domain.releaseExpired();
-    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean }>`select id, owner_id, shared from mn_dossiers where code = ${code}`)[0];
-    if (!d) return { ok: false, reason: "notfound" };
+    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string }>`select id, owner_id, shared, mode from mn_dossiers where code = ${code}`)[0];
+    // Une cagnotte se paie par participations, jamais article par article.
+    if (!d || d.mode === "pot") return { ok: false, reason: "notfound" };
     if (!d.shared && d.owner_id !== userId) return { ok: false, reason: "private" };
     const item = (await this.sql<{ id: string; qty: number; product_id: string; price: number }>`
       select i.id, i.qty, p.id as product_id, p.price from mn_dossier_items i join mn_products p on p.id = i.product_id
-      where i.id = ${itemId} and i.dossier_id = ${d.id} and p.active`)[0];
+      where i.id = ${itemId} and i.dossier_id = ${d.id} and p.active
+        and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))`)[0];
     if (!item) return { ok: false, reason: "notfound" };
     if ((await this.sql`select 1 from mn_claims where item_id = ${item.id}`).length) return { ok: false, reason: "taken" };
+    const [{ n }] = await this.sql<{ n: number }>`select count(*)::int as n from mn_claims where user_id = ${userId} and status = 'reserved'`;
+    if (n >= MAX_OPEN_CLAIMS) return { ok: false, reason: "limit" };
     const stock = await this.sql`update mn_products set stock = stock - ${item.qty}
       where id = ${item.product_id} and stock is not null and stock >= ${item.qty} returning stock`;
     if (!stock.length) return { ok: false, reason: "unavailable" };

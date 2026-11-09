@@ -4,7 +4,7 @@ import { AccountInput, AvatarInput, genderOf, LoginInput, SignupInput, type Me, 
 import type { z } from "zod";
 import { CurrentUser, SignedIn } from "../../common/guards";
 import { clearCookie, sendDataImage, setCookie, Zod } from "../../common/http";
-import { SessionReader, SESSION_COOKIE, SIGNED_IN_COOKIE, TWO_YEARS } from "../../common/session";
+import { isOwnerEmail, SessionReader, SESSION_COOKIE, SIGNED_IN_COOKIE, TWO_YEARS } from "../../common/session";
 import { AuthService } from "./auth.service";
 
 const UUID_RE = /^[0-9a-f-]{36}$/;
@@ -62,11 +62,19 @@ export class AuthController {
 
   @Put("account")
   @UseGuards(SignedIn)
-  async account(@CurrentUser() user: User, @Body(new Zod(AccountInput)) v: z.infer<typeof AccountInput>): Promise<Result> {
+  async account(@CurrentUser() user: User, @Req() req: Request, @Body(new Zod(AccountInput)) v: z.infer<typeof AccountInput>): Promise<Result> {
     if (!v.password && !user.hasPassword) return { ok: false, reason: "passwordRequired" };
+    const emailChanged = (user.email ?? "").trim().toLowerCase() !== v.email;
+    // L'e-mail du propriétaire donne l'accès propriétaire : personne ne peut le prendre, et le propriétaire ne le quitte pas.
+    if (emailChanged && (isOwnerEmail(user.email) || isOwnerEmail(v.email))) return { ok: false, reason: "emailTaken" };
+    // Session volée ou ordinateur partagé : changer le mot de passe ou l'e-mail demande le mot de passe actuel.
+    if (user.hasPassword && (v.password || emailChanged)) {
+      const check = await this.auth.checkCurrent(user.id, v.currentPassword);
+      if (check !== "ok") return { ok: false, reason: check === "locked" ? "locked" : "currentWrong" };
+    }
     const clash = await this.auth.taken(v, user.id);
     if (clash) return { ok: false, reason: clash === "email" ? "emailTaken" : "phoneTaken" };
-    await this.auth.update(user.id, { ...v, password: v.password || null });
+    await this.auth.update(user.id, { ...v, password: v.password || null }, this.session.token(req));
     return { ok: true };
   }
 

@@ -57,14 +57,36 @@ export class AuthService {
     return { user: rows[0], token: await this.openSession(rows[0].id) };
   }
 
-  /** Change le nom, l'email, le téléphone et, si donné, le mot de passe. */
-  async update(userId: string, v: { name: string; email: string; phone: string; password: string | null }) {
+  /**
+   * Change le nom, l'email, le téléphone et, si donné, le mot de passe. Un nouveau mot de passe ferme
+   * toutes les autres sessions du compte (seule celle qui fait le changement reste ouverte).
+   */
+  async update(userId: string, v: { name: string; email: string; phone: string; password: string | null }, keepToken: string | null = null) {
     if (v.password) {
       await this.sql`update mn_users set name = ${v.name}, email = ${v.email}, phone = ${v.phone},
-        password_hash = ${hashPassword(v.password)}, pin_fails = 0, locked_until = null where id = ${userId}`;
+        password_hash = ${hashPassword(v.password)}, pin_fails = 0, locked_until = null, token_hash = ${hashToken(newToken())} where id = ${userId}`;
+      await this.sql`delete from mn_sessions where user_id = ${userId} and token_hash <> ${keepToken ? hashToken(keepToken) : ""}`;
     } else {
       await this.sql`update mn_users set name = ${v.name}, email = ${v.email}, phone = ${v.phone} where id = ${userId}`;
     }
+  }
+
+  /** Vérifie le mot de passe actuel du compte connecté, avec le même blocage qu'à la connexion. */
+  async checkCurrent(userId: string, password: string): Promise<"ok" | "wrong" | "locked"> {
+    const rows = await this.sql<{ password_hash: string | null; pin_fails: number; locked: boolean }>`
+      select password_hash, pin_fails, coalesce(locked_until > now(), false) as locked from mn_users where id = ${userId}`;
+    const u = rows[0];
+    if (!u?.password_hash) return "wrong";
+    if (u.locked) return "locked";
+    if (password && checkPassword(password, u.password_hash)) {
+      if (u.pin_fails) await this.sql`update mn_users set pin_fails = 0 where id = ${userId}`;
+      return "ok";
+    }
+    const fails = u.pin_fails + 1;
+    const lock = fails >= MAX_FAILS;
+    await this.sql`update mn_users set pin_fails = ${lock ? 0 : fails},
+      locked_until = case when ${lock} then now() + interval '15 minutes' else locked_until end where id = ${userId}`;
+    return lock ? "locked" : "wrong";
   }
 
   /** Connexion avec l'email ou le téléphone. Après 5 essais ratés, le compte est bloqué 15 minutes. */

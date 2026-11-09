@@ -42,10 +42,11 @@ export function clearCookie(res: Response, name: string) {
 }
 
 /** Image gardée en base (« data:image/…;base64,… »), renvoyée comme un vrai fichier mis en cache. */
-export function sendDataImage(res: Response, data: string | null) {
+export function sendDataImage(res: Response, data: string | null, cacheControl = "public, max-age=31536000, immutable") {
   const m = data ? /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(data) : null;
   if (!m) return res.status(404).end();
   res.setHeader("content-type", m[1]);
-  res.setHeader("cache-control", "public, max-age=31536000, immutable");
+  res.setHeader("cache-control", cacheControl);
+  res.setHeader("x-content-type-options", "nosniff");
   return res.end(Buffer.from(m[2], "base64"));
 }
