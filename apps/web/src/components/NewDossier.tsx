@@ -1,7 +1,7 @@
 
 import { Skel } from "@/components/Skel";
 import { useRouter } from "@/lib/router";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES, type CategoryId } from "@mamanona/shared";
@@ -132,17 +132,31 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
     });
   }
 
+  const canBack = index > 0 || given;
+  function goBack() {
+    // Première étape, venue d'un sujet ou d'une occasion : on revient à la page de l'occasion pour choisir un autre sujet.
+    if (index === 0) router.push(`/${locale}/${occInfo.slug}`);
+    else setIndex(index - 1);
+  }
+  // Sur ordinateur, « ← Retour » est dans la barre du haut : elle demande l'état et envoie le clic par des évènements.
+  const backRef = useRef(goBack);
+  backRef.current = goBack;
+  useEffect(() => {
+    const tell = () => window.dispatchEvent(new CustomEvent("mn:back-state", { detail: canBack }));
+    const click = () => { if (canBack) backRef.current(); };
+    tell();
+    window.addEventListener("mn:back-ask", tell);
+    window.addEventListener("mn:back", click);
+    return () => { window.removeEventListener("mn:back-ask", tell); window.removeEventListener("mn:back", click); };
+  }, [canBack]);
+
   return (
     <div className="mx-auto flex max-w-xl flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:py-8 lg:min-h-[calc(100dvh-4rem)]">
       <div className="flex items-center justify-between text-sm text-muted">
-        <button type="button" onClick={() => {
-          // Première étape, venue d'un sujet ou d'une occasion : on revient à la page de l'occasion pour choisir un autre sujet.
-          if (index === 0) router.push(`/${locale}/${occInfo.slug}`);
-          else setIndex(index - 1);
-        }} disabled={index === 0 && !given} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible">
+        <button type="button" onClick={goBack} disabled={!canBack} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible lg:hidden">
           <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t.back}
         </button>
-        <span aria-live="polite">{fill(t.stepOf, { n: index + 1, total: steps.length })}</span>
+        <span aria-live="polite" className="ms-auto">{fill(t.stepOf, { n: index + 1, total: steps.length })}</span>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%`, background: barColor }} />
