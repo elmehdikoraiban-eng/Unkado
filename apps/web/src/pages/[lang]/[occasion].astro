@@ -2,7 +2,6 @@
 import AppShell from "@/components/AppShell.astro";
 import { Topics } from "@/components/Topics";
 import Base from "@/layouts/Base.astro";
-import { v2 } from "@/lib/i18n/v2";
 import { LOCALES, OCCASIONS, type Locale, type Me, type Occasion } from "@mamanona/shared";
 
 /** Page de chaque occasion (liste de naissance, de mariage…) : ses sujets. Les idées de cadeaux ont leur propre page (/idees-cadeaux). */
@@ -19,10 +18,6 @@ const me: Me = { signedIn: false };
 <Base lang={lang} title={occ.seo[lang]} description={occ.intro[lang]} canonical={`/${lang}/${occ.slug}`}>
   <AppShell locale={lang} me={me} active="home" back={`/${lang}`}>
     <div class="mx-auto max-w-4xl px-4 lg:px-8">
-      {/* Retour vers l'accueil (mobile) ; sur ordinateur, il est dans la barre du haut. */}
-      <a href={`/${lang}`} class="relative z-10 -mb-11 inline-flex lg:hidden items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-1.5 text-sm font-semibold text-muted hover:bg-sand hover:text-ink lg:-ms-3">
-        <span aria-hidden="true" class="inline-block rtl:rotate-180">←</span> {v2(lang).back}
-      </a>
       <Topics lang={lang} occasion={occ.id} as="h1" />
     </div>
   </AppShell>

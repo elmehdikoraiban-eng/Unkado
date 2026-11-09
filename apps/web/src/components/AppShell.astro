@@ -14,7 +14,7 @@ type Props = {
   adminNav?: AdminLink[];
   /** Listes déjà chargées par la page : évite un second appel. */
   lists?: DossierSummary[];
-  /** « ← Retour » dans la barre du haut (ordinateur) : une adresse, ou « event » (le quiz gère le retour). */
+  /** « ← Retour » dans la barre du haut (à la place du logo sur mobile) : une adresse, ou « event » (le quiz gère le retour). */
   back?: string;
 };
 
@@ -46,7 +46,7 @@ const guides = GUIDES.map((g) => ({ slug: g.slug, title: g.title.split(" : ")[0]
       }
     </script>
   )}
-  <SidebarIsland client:load url={url} live={live} locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} guides={guides} adminNav={adminNav} />
+  <SidebarIsland client:load url={url} live={live} locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} guides={guides} adminNav={adminNav} back={back} />
   <div class="min-w-0 flex-1">
     <TopBarIsland client:load url={url} live={live} locale={locale} user={user} active={active} title={title} greeting={greeting} back={back} />
     <slot />

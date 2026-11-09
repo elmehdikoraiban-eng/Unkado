@@ -2,7 +2,7 @@
 import { Skel } from "@/components/Skel";
 import Link from "@/components/Link";
 import { usePathname, useRouter } from "@/lib/router";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { logoutAction, pinDossierAction } from "@/lib/actions";
 import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon, type IconName } from "@/components/Icon";
@@ -84,7 +84,7 @@ function Icon({ name, className = "size-[1.05rem]" }: { name: keyof typeof ICONS
 type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean; partner?: boolean; affiliate?: boolean };
 /** Rubriques de l'admin : elles remplacent les listes et les guides dans la barre de gauche. */
 export type AdminLink = { href: string; label: string; icon: IconName; on: boolean; count?: number };
-type Props = { locale: Locale; user: User | null; loading?: boolean; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[] };
+type Props = { locale: Locale; user: User | null; loading?: boolean; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[]; back?: string };
 type GuideLink = { slug: string; title: string };
 
 /** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
@@ -93,7 +93,7 @@ const homeOf = (locale: Locale, _user: User | null) => `/${locale}`;
 const WIDE = "17rem";
 const NARROW = "4.25rem";
 
-export function AppSidebar({ locale, user, loading = false, lists, active, current, startCollapsed, greeting, guides, adminNav }: Props) {
+export function AppSidebar({ locale, user, loading = false, lists, active, current, startCollapsed, greeting, guides, adminNav, back }: Props) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(startCollapsed);
   const [drawer, setDrawer] = useState(false);
@@ -143,8 +143,12 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
           <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
             <Icon name="menu" className="size-6" />
           </button>
-          {/* Mobile : « Bonjour, prénom » sans le cœur (choix d'El Mehdi) ; visiteur : le logo. */}
-          <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Brand user={user} greeting={greeting} />}</Link>
+          {/* Mobile : « ← Retour » à la place du logo quand la page en a un (choix d'El Mehdi) ;
+              sinon « Bonjour, prénom » sans le cœur, ou le logo pour un visiteur. */}
+          {(() => {
+            const brand = <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Brand user={user} greeting={greeting} />}</Link>;
+            return back ? <BackLink locale={locale} back={back} fallback={brand} /> : brand;
+          })()}
         </div>
         {loading ? <Skel className="size-9 rounded-full" /> : user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
       </div>
@@ -321,10 +325,11 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
 
 /** Barre du haut sur ordinateur : Accueil, Guides et le menu avatar, à droite. */
 /**
- * « ← Retour » dans la barre du haut sur ordinateur, à la place de l'heure ou du titre.
+ * « ← Retour » dans la barre du haut : sur ordinateur à la place de l'heure ou du titre, sur mobile à la place du logo.
+ * `fallback` : ce qu'on montre quand il n'y a pas de retour possible (première étape du quiz).
  * `back` : une adresse, ou « event » pour une page qui gère elle-même le retour (le quiz revient d'une étape).
  */
-function BackLink({ locale, back }: { locale: Locale; back: string }) {
+function BackLink({ locale, back, fallback = null }: { locale: Locale; back: string; fallback?: ReactNode }) {
   const [enabled, setEnabled] = useState(true);
   useEffect(() => {
     if (back !== "event") return;
@@ -336,7 +341,7 @@ function BackLink({ locale, back }: { locale: Locale; back: string }) {
   const cls = "-ms-2 flex items-center gap-1.5 rounded-[var(--radius-control)] px-2 py-1 text-[0.95rem] font-semibold text-muted transition-colors hover:bg-sand hover:text-ink";
   const inner = <><span aria-hidden="true" className="inline-block rtl:rotate-180">←</span>{v2(locale).back}</>;
   if (back !== "event") return <Link href={back} className={cls}>{inner}</Link>;
-  if (!enabled) return null;
+  if (!enabled) return <>{fallback}</>;
   return <button type="button" onClick={() => window.dispatchEvent(new Event("mn:back"))} className={cls}>{inner}</button>;
 }
 

@@ -30,7 +30,7 @@ export type Occasion = {
   seo: Text;
 };
 
-const GIFT_TOPICS: CategoryId[] = ["cuisine", "table", "linge", "salon", "voyage", "perso", "etudes", "aid"];
+const GIFT_TOPICS: CategoryId[] = ["cuisine", "table", "linge", "salon", "electromenager", "bricolage", "voyage", "perso", "etudes", "aid"];
 
 export const OCCASIONS: Occasion[] = [
   {
@@ -76,7 +76,7 @@ export const OCCASIONS: Occasion[] = [
     namePlaceholder: { fr: "Ex. : Nadia", en: "E.g. Nadia", ar: "مثلا: نادية" },
   },
   {
-    id: "maison", icon: "/occasions/maison.webp", slug: "liste-cremaillere", topics: ["cuisine", "table", "linge", "salon"],
+    id: "maison", icon: "/occasions/maison.webp", slug: "liste-cremaillere", topics: ["cuisine", "table", "linge", "salon", "electromenager", "bricolage"],
     seo: { fr: "Liste de crémaillère", en: "Housewarming gift list", ar: "ليستة الدار الجديدة" },
     title: { fr: "Ta liste de crémaillère", en: "Your housewarming list", ar: "الليستة ديال الدار الجديدة" },
     intro: { fr: "Nouvelle maison ? Cuisine, linge, déco : tes proches t’aident à t’installer.", en: "New home? Kitchen, linen, decor: your loved ones help you settle in.", ar: "دار جديدة؟ الكوزينة، الفراش، الديكور: الحباب كيعاونوك تستقري." },

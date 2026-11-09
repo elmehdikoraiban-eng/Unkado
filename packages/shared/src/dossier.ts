@@ -66,6 +66,8 @@ export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
   perso: [],
   aid: [],
   etudes: [],
+  electromenager: [],
+  bricolage: [],
 };
 
 /** Liste ordonnée et sans doublon des questions à poser pour ces sujets. */

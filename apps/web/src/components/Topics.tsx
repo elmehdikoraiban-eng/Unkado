@@ -23,7 +23,7 @@ export function Topics({ lang, occasion = "naissance", as: H = "h2" }: { lang: L
         <H className="display whitespace-pre-line text-3xl sm:text-5xl">{title}</H>
         <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{subtitle}</p>
       </div>
-      <ul className={`mt-8 gap-x-1 gap-y-2 sm:mt-10 sm:gap-x-2 sm:gap-y-4 ${topics.length > 6 ? "grid grid-cols-4 lg:grid-cols-6" : "flex flex-wrap justify-center [&>li]:w-1/3 sm:[&>li]:w-40"}`}>
+      <ul className={`mt-8 gap-x-1 gap-y-2 sm:mt-10 sm:gap-x-2 sm:gap-y-4 ${topics.length > 6 ? "grid grid-cols-4 lg:grid-cols-6" : `flex flex-wrap justify-center [&>li]:w-1/3 sm:[&>li]:w-40 ${topics.length === 6 ? "sm:mx-auto sm:max-w-[31rem]" : ""}`}`}>
         {topics.map((c, i) => {
           const price = fromPrice(c.id);
           return (
