@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps } from "react";
-import { CATEGORIES, type Me } from "@mamanona/shared";
+import { CATEGORIES, isOccasion, type Me } from "@mamanona/shared";
 import { AccountLink } from "@/components/AccountLink";
 import { AppSidebar, TopBar } from "@/components/AppSidebar";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
@@ -46,18 +46,21 @@ export const TopBarIsland = ({ url, live = false, ...p }: ComponentProps<typeof 
   return <WithUrl url={url}><TopBar {...props} loading={live && !session} /></WithUrl>;
 };
 
-/** Questionnaire sur une page préparée : le sujet vient de l'adresse (?sujet=…), le compte de la session. */
+/** Questionnaire sur une page préparée : l'occasion et le sujet viennent de l'adresse (?occasion=…&sujet=…), le compte de la session. */
 export const QuizIsland = ({ locale }: { locale: ComponentProps<typeof NewDossier>["locale"] }) => {
   const session = useSession(true);
   const [topic, setTopic] = useState<ComponentProps<typeof NewDossier>["topic"]>();
+  const [occasion, setOccasion] = useState<ComponentProps<typeof NewDossier>["occasion"]>();
   useEffect(() => {
+    const occ = new URLSearchParams(location.search).get("occasion");
+    if (isOccasion(occ)) setOccasion(occ);
     const sujet = new URLSearchParams(location.search).get("sujet");
     if (CATEGORIES.some((c) => c.id === sujet)) setTopic(sujet as typeof topic);
   }, []);
   const user = session?.me.signedIn ? { name: session.me.name, role: session.me.role } : null;
   // Nouveau départ quand le compte ou le sujet est connu : l'ordre des étapes en dépend.
   // Tant qu'on ne sait pas qui est connecté, les rôles restent masqués : sinon un homme voit d'abord les rôles de femme.
-  return <NewDossier key={`${user?.name ?? ""}|${topic ?? ""}`} locale={locale} user={user} topic={topic} loading={!session} />;
+  return <NewDossier key={`${user?.name ?? ""}|${occasion ?? ""}|${topic ?? ""}`} locale={locale} user={user} topic={topic} occasion={occasion} loading={!session} />;
 };
 
 export const AccountLinkIsland = ({ url, ...p }: ComponentProps<typeof AccountLink> & { url: PageUrl }) => (

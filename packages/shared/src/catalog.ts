@@ -1,5 +1,6 @@
 import type { Text } from "./locales";
 import type { Answers } from "./quiz";
+import { GIFT_ITEMS } from "./gifts";
 
 export type Tier = "essentiel" | "confort" | "premium";
 export const TIERS: Tier[] = ["essentiel", "confort", "premium"];
@@ -20,23 +21,43 @@ export type CategoryId =
   | "eveil"
   | "maman"
   | "sbou3"
-  | "anniversaire";
+  | "anniversaire"
+  // Autres occasions (mariage, crémaillère, anniversaire adulte, Aïd, diplôme…).
+  | "cuisine"
+  | "table"
+  | "linge"
+  | "salon"
+  | "voyage"
+  | "perso"
+  | "aid"
+  | "etudes";
 
 export type Category = { id: CategoryId; emoji: string; name: Text; intro: Text };
 
+/** Sujets des listes de naissance (les 12 de départ) ; les autres servent aux autres occasions. */
+export const BABY_TOPICS: CategoryId[] = ["valise", "sommeil", "repas", "change", "soins", "vetements", "sorties", "sante", "eveil", "maman", "sbou3", "anniversaire"];
+
 export const CATEGORIES: Category[] = [
   { id: "valise", emoji: "🧳", name: { fr: "Valise maternité", en: "Hospital bag", ar: "صاك الولادة" }, intro: { fr: "À préparer vers le 7e mois, pour la clinique ou l'hôpital.", en: "To pack around month 7, for the clinic or hospital.", ar: "وجديه تقريبا فالشهر السابع، للكلينيك ولا السبيطار." } },
-  { id: "sommeil", emoji: "🌙", name: { fr: "Sommeil", en: "Sleep", ar: "النعاس" }, intro: { fr: "Un couchage sûr : matelas ferme, rien d'autre dans le lit.", en: "Safe sleep: a firm mattress and nothing else in the bed.", ar: "نعاس آمن: ماطلا قاصحة، وحتى حاجة خرا فالناموسية." } },
+  { id: "sommeil", emoji: "🌙", name: { fr: "Sommeil", en: "Sleep", ar: "النعاس" }, intro: { fr: "Un couchage sûr : matelas ferme, rien d'autre dans le lit.", en: "Safe sleep: a firm mattress and nothing else in the bed.", ar: "نعاس آمن: ماطلا قاصحة، وحتى حاجة خرا فالناموسية." } },
   { id: "repas", emoji: "🍼", name: { fr: "Repas", en: "Feeding", ar: "الماكلة" }, intro: { fr: "Adapté à votre choix d'allaitement ou de biberon.", en: "Matched to your breastfeeding or bottle choice.", ar: "على حساب الاختيار ديالك: الرضاعة ولا البيبرون." } },
   { id: "change", emoji: "🧷", name: { fr: "Change et toilette", en: "Changing and bath", ar: "التبديل والدوش" }, intro: { fr: "Bébé se change 8 à 10 fois par jour au début.", en: "Newborns need changing 8 to 10 times a day.", ar: "البيبي كيتبدل 8 حتى لـ 10 دالمرات فالنهار فالبداية." } },
   { id: "soins", emoji: "🧴", name: { fr: "Soins bébé", en: "Baby care", ar: "العناية بالبيبي" }, intro: { fr: "Peu de produits, aux formules douces, souvent en parapharmacie.", en: "Few products, gentle formulas, often from a pharmacy.", ar: "شوية ديال المنتوجات، تركيبة خفيفة، غالبا فالبارافارماسي." } },
-  { id: "vetements", emoji: "👕", name: { fr: "Vêtements", en: "Clothes", ar: "الحوايج" }, intro: { fr: "Bébé grandit vite : peu de taille naissance, plus de taille 1 mois.", en: "Babies grow fast: few newborn sizes, more 1-month sizes.", ar: "البيبي كيكبر بالزربة: شوية ديال القياس ديال الزيادة، وكثر من قياس شهر." } },
+  { id: "vetements", emoji: "👕", name: { fr: "Vêtements", en: "Clothes", ar: "الحوايج" }, intro: { fr: "Bébé grandit vite : peu de taille naissance, plus de taille 1 mois.", en: "Babies grow fast: few newborn sizes, more 1-month sizes.", ar: "البيبي كيكبر بالزربة: شوية ديال القياس ديال الزيادة، وكثر من قياس شهر." } },
   { id: "sorties", emoji: "🚼", name: { fr: "Sorties", en: "Out and about", ar: "الخرجات" }, intro: { fr: "Choisis selon votre logement et vos trajets.", en: "Chosen for your home and your journeys.", ar: "مختارين على حساب الدار ديالك والتنقلات ديالك." } },
   { id: "sante", emoji: "🩺", name: { fr: "Santé", en: "Health", ar: "الصحة" }, intro: { fr: "La petite trousse de base. En cas de doute, appelez le pédiatre.", en: "A small basic kit. If in doubt, call the paediatrician.", ar: "الكيت الصغير الأساسي. إلا شكّيتي فشي حاجة، عيطي للطبيب ديال الأطفال." } },
-  { id: "eveil", emoji: "🧸", name: { fr: "Éveil", en: "Play", ar: "اللعب" }, intro: { fr: "Rien d'indispensable : de jolies idées de cadeaux pour la famille.", en: "Nothing essential: nice gift ideas for family.", ar: "حتى حاجة ماشي ضرورية: أفكار زوينة ديال الهدايا للعائلة." } },
+  { id: "eveil", emoji: "🧸", name: { fr: "Éveil", en: "Play", ar: "اللعب" }, intro: { fr: "Rien d'indispensable : de jolies idées de cadeaux pour la famille.", en: "Nothing essential: nice gift ideas for family.", ar: "حتى حاجة ماشي ضرورية: أفكار زوينة ديال الهدايا للعائلة." } },
   { id: "maman", emoji: "💗", name: { fr: "Pour maman", en: "For mum", ar: "للماما" }, intro: { fr: "Votre confort après l'accouchement compte aussi.", en: "Your comfort after the birth matters too.", ar: "الراحة ديالك من بعد الولادة مهمة حتى هي." } },
   { id: "sbou3", emoji: "🎉", name: { fr: "Sbou3", en: "Sbou3", ar: "السبوع" }, intro: { fr: "Pour la fête du septième jour, si vous la célébrez.", en: "For the seventh-day naming party, if you celebrate it.", ar: "للحفلة ديال النهار السابع، إلا كتديريها." } },
   { id: "anniversaire", emoji: "🎂", name: { fr: "Anniversaire", en: "Birthday", ar: "عيد الميلاد" }, intro: { fr: "Le gâteau, la fête et les cadeaux que la famille peut offrir.", en: "The cake, the party and gifts the family can give.", ar: "الحلوة، الحفلة والهدايا اللي تقدر تهديها العائلة." } },
+  { id: "cuisine", emoji: "🍳", name: { fr: "Cuisine", en: "Kitchen", ar: "الكوزينة" }, intro: { fr: "De quoi cuisiner au quotidien et pour les grandes tablées.", en: "Everything to cook every day and for big family meals.", ar: "باش تطيبو كل نهار وللعراضات الكبار." } },
+  { id: "table", emoji: "🍽️", name: { fr: "Art de la table", en: "Tableware", ar: "الطبلة" }, intro: { fr: "Service, verres et théière pour recevoir.", en: "Plates, glasses and teapot to host guests.", ar: "الطبسيل، الكيسان والبراد باش تستقبلو." } },
+  { id: "linge", emoji: "🛏️", name: { fr: "Linge de maison", en: "Home linen", ar: "الفراش والفوطات" }, intro: { fr: "Draps, couettes et serviettes.", en: "Sheets, duvets and towels.", ar: "الليزارات، الكوات والفوطات." } },
+  { id: "salon", emoji: "🛋️", name: { fr: "Salon et déco", en: "Living room", ar: "الصالون والديكور" }, intro: { fr: "Les touches qui rendent la maison chaleureuse.", en: "The touches that make a home warm.", ar: "الحوايج اللي كيردو الدار دافية." } },
+  { id: "voyage", emoji: "✈️", name: { fr: "Voyage", en: "Travel", ar: "السفر" }, intro: { fr: "Une nuit d'hôtel, une valise, une part du billet.", en: "A hotel night, a suitcase, a share of the tickets.", ar: "ليلة فأوطيل، باليزا، ولا جزء من البيّي." } },
+  { id: "perso", emoji: "🎁", name: { fr: "Cadeaux perso", en: "Personal gifts", ar: "هدايا شخصية" }, intro: { fr: "Parfum, montre, bijou ou moment de détente.", en: "Perfume, watch, jewellery or a relaxing treat.", ar: "عطر، مكانة، بيجو ولا لحظة ديال الراحة." } },
+  { id: "aid", emoji: "🌙", name: { fr: "Fête de l'Aïd", en: "Eid", ar: "العيد" }, intro: { fr: "Gâteaux, tenues et jouets pour les enfants.", en: "Pastries, outfits and toys for the children.", ar: "الحلويات، اللبسة واللعب للدراري." } },
+  { id: "etudes", emoji: "🎓", name: { fr: "Études et travail", en: "Study and work", ar: "القراية والخدمة" }, intro: { fr: "Pour bien démarrer après le diplôme.", en: "To get off to a good start after graduating.", ar: "باش تبدا مزيان من بعد الديبلوم." } },
 ];
 
 export type Item = {
@@ -65,6 +86,8 @@ export type Item = {
   priorityFor?: (a: Answers) => Priority;
   /** Ajuste la quantité de base selon les réponses. */
   qtyFor?: (a: Answers) => number;
+  /** Illustration de départ du produit (remplacée par une photo depuis l'admin). */
+  image?: string;
 };
 
 const breast = (a: Answers) => a.feeding === "breast" || a.feeding === "mixed" || a.feeding === "unsure";
@@ -73,7 +96,7 @@ const warm = (a: Answers) => a.season === "summer" || (a.region === "hot" && a.s
 const coldish = (a: Answers) => a.season === "winter" || a.region === "cold";
 const beforeBirth = (a: Answers) => a.stage !== "born";
 
-export const ITEMS: Item[] = [
+const BABY_ITEMS: Item[] = [
   // ——— Valise maternité ———
   { id: "valise-pyjamas-bebe", category: "valise", emoji: "👶", priority: "must", qty: 3, perBaby: true, when: beforeBirth, price: [40, 70, 130], where: ["supermarche", "boutique"],
     name: { fr: "Pyjamas taille naissance pour la valise", en: "Newborn sleepsuits for the bag", ar: "بيجامات قياس الزيادة للصاك" },
@@ -91,8 +114,8 @@ export const ITEMS: Item[] = [
     name: { fr: "Trousse de toilette maman", en: "Mum's toiletry bag", ar: "صاك الماكياج والنظافة ديال الماما" },
     why: { fr: "Brosse à dents, gel douche doux, brumisateur, élastiques.", en: "Toothbrush, gentle shower gel, face mist, hair ties.", ar: "الشيتة ديال السنان، جيل دوش خفيف، بخاخ الما، الإلاستيك." } },
   { id: "valise-documents", category: "valise", emoji: "📁", priority: "must", qty: 1, when: beforeBirth, price: [0, 0, 0], where: [],
-    name: { fr: "Pochette documents : CIN, carnet de suivi, analyses, assurance", en: "Document folder: ID, pregnancy record, tests, insurance", ar: "شوشة ديال الوراق: البطاقة، كارني ديال الحمل، التحاليل، التأمين" },
-    why: { fr: "À garder dans la valise : la clinique la demandera à l'arrivée.", en: "Keep it in the bag: the clinic will ask at arrival.", ar: "خليها فالصاك: الكلينيك غادي تطلبها منين توصلي." } },
+    name: { fr: "Pochette documents : CIN, carnet de suivi, analyses, assurance", en: "Document folder: ID, pregnancy record, tests, insurance", ar: "شوشة ديال الوراق: البطاقة، كارني ديال الحمل، التحاليل، التأمين" },
+    why: { fr: "À garder dans la valise : la clinique la demandera à l'arrivée.", en: "Keep it in the bag: the clinic will ask at arrival.", ar: "خليها فالصاك: الكلينيك غادي تطلبها منين توصلي." } },
 
   // ——— Sommeil ———
   { id: "berceau", category: "sommeil", emoji: "🛏️", priority: "must", perBaby: true, reusable: true, secondhandOk: true, when: (a) => a.sleep === "parents", price: [700, 1500, 3200], examples: ["Berceau simple en bois", "Berceau à roulettes", "Berceau design"], where: ["boutique", "enligne", "artisan"],
@@ -165,7 +188,7 @@ export const ITEMS: Item[] = [
   { id: "couches", category: "change", emoji: "📦", priority: "must", perBaby: true, when: (a) => a.diapers !== "cloth", price: [110, 150, 190], examples: ["Molfix", "Pampers", "Pampers Premium Protection"], where: ["supermarche", "parapharmacie"],
     qtyFor: (a) => (a.diapers === "both" ? 3 : 6),
     name: { fr: "Couches taille 1 et 2 (paquets)", en: "Size 1 and 2 nappies (packs)", ar: "ليكوش قياس 1 و 2 (باكيات)" },
-    why: { fr: "Peu de taille 1 : bébé passe vite en taille 2. Testez une marque avant le gros stock.", en: "Few size 1s: babies move to size 2 fast. Test a brand before stocking up.", ar: "شوية ديال قياس 1: البيبي كيدوز بالزربة لقياس 2. جربي ماركة قبل ما تخزني." } },
+    why: { fr: "Peu de taille 1 : bébé passe vite en taille 2. Testez une marque avant le gros stock.", en: "Few size 1s: babies move to size 2 fast. Test a brand before stocking up.", ar: "شوية ديال قياس 1: البيبي كيدوز بالزربة لقياس 2. جربي ماركة قبل ما تخزني." } },
   { id: "couches-lavables", category: "change", emoji: "🌿", priority: "must", perBaby: true, when: (a) => a.diapers !== "disposable", price: [900, 1600, 2800], where: ["enligne", "boutique"],
     qtyFor: () => 1,
     name: { fr: "Kit de couches lavables", en: "Cloth nappy kit", ar: "كيت ديال ليكوش اللي كيتغسلو" },
@@ -195,7 +218,7 @@ export const ITEMS: Item[] = [
     why: { fr: "En cas de rougeurs uniquement, pas à chaque change.", en: "Only for redness, not at every change.", ar: "غير إلا كان الحمورية، ماشي فكل تبديلة." } },
   { id: "gel-lavant", category: "soins", emoji: "🫧", priority: "must", price: [55, 110, 180], examples: ["Gel lavant bébé", "Mustela / Avène / Uriage", "Gel lavant bio"], where: ["parapharmacie", "supermarche"],
     name: { fr: "Gel lavant doux corps et cheveux", en: "Gentle head-to-toe wash", ar: "جيل خفيف للجسم والشعر" },
-    why: { fr: "Sans parfum de préférence : la peau de bébé est fine.", en: "Fragrance-free if possible: baby's skin is thin.", ar: "بلا عطر إلا قدرتي: الجلد ديال البيبي رقيق." } },
+    why: { fr: "Sans parfum de préférence : la peau de bébé est fine.", en: "Fragrance-free if possible: baby's skin is thin.", ar: "بلا عطر إلا قدرتي: الجلد ديال البيبي رقيق." } },
   { id: "serum-phy", category: "soins", emoji: "💧", priority: "must", qty: 2, price: [30, 40, 50], where: ["parapharmacie"],
     name: { fr: "Sérum physiologique en dosettes (boîtes)", en: "Saline solution pods (boxes)", ar: "سيروم فيزيولوجي فالدوزات (علب)" },
     why: { fr: "Pour le nez et les yeux, tous les jours.", en: "For nose and eyes, every day.", ar: "للنيف والعينين، كل نهار." } },
@@ -253,7 +276,7 @@ export const ITEMS: Item[] = [
     why: { fr: "Un grand sac à dos avec un matelas nomade fait aussi l'affaire.", en: "A big backpack with a travel mat works too.", ar: "حتى صاك كبير ديال الظهر مع ماطلا صغيرة كيقضي الغرض." } },
   { id: "ombrelle", category: "sorties", emoji: "⛱️", priority: "useful", when: warm, price: [70, 130, 250], where: ["boutique", "enligne"],
     name: { fr: "Voile ou ombrelle de poussette", en: "Stroller sunshade", ar: "ظلّالة ديال الكروسة" },
-    why: { fr: "Évitez de couvrir la poussette d'un lange : la chaleur monte très vite dessous.", en: "Don't drape a cloth over the stroller: it gets very hot underneath.", ar: "ما تغطّيش الكروسة بإيزار: السخانة كتطلع بزاف لتحت." } },
+    why: { fr: "Évitez de couvrir la poussette d'un lange : la chaleur monte très vite dessous.", en: "Don't drape a cloth over the stroller: it gets very hot underneath.", ar: "ما تغطّيش الكروسة بإيزار: السخانة كتطلع بزاف لتحت." } },
   { id: "chanceliere", category: "sorties", emoji: "🧣", priority: "useful", when: coldish, price: [150, 300, 600], where: ["boutique", "enligne"],
     name: { fr: "Chancelière de poussette", en: "Stroller footmuff", ar: "صاك سخون ديال الكروسة" },
     why: { fr: "Garde bébé au chaud dehors, sans couverture qui glisse.", en: "Keeps baby warm outside, with no blanket slipping off.", ar: "كيخلي البيبي سخون برا، بلا غطا اللي كيطيح." } },
@@ -261,12 +284,12 @@ export const ITEMS: Item[] = [
   // ——— Santé ———
   { id: "thermometre", category: "sante", emoji: "🌡️", priority: "must", price: [80, 220, 500], examples: ["Thermomètre digital", "Thermomètre flexible rapide", "Thermomètre frontal sans contact"], where: ["parapharmacie"],
     name: { fr: "Thermomètre", en: "Thermometer", ar: "ميزان الحرارة" },
-    why: { fr: "Avant 3 mois, 38 °C ou plus : appelez le pédiatre sans attendre.", en: "Under 3 months, 38 °C or more: call the paediatrician right away.", ar: "قبل 3 شهور، 38 درجة ولا كثر: عيطي للطبيب ديغيا." } },
+    why: { fr: "Avant 3 mois, 38 °C ou plus : appelez le pédiatre sans attendre.", en: "Under 3 months, 38 °C or more: call the paediatrician right away.", ar: "قبل 3 شهور، 38 درجة ولا كثر: عيطي للطبيب ديغيا." } },
   { id: "mouche-bebe", category: "sante", emoji: "👃", priority: "must", price: [40, 90, 220], examples: ["Mouche-bébé à embout", "Mouche-bébé à aspiration buccale", "Mouche-bébé électrique"], where: ["parapharmacie"],
     name: { fr: "Mouche-bébé", en: "Nasal aspirator", ar: "شفّاط النيف" },
     why: { fr: "Bébé ne sait pas se moucher, et respire par le nez.", en: "Babies can't blow their nose, and breathe through it.", ar: "البيبي ما كيعرفش يمخّط، وكيتنفس من النيف." } },
   { id: "trousse-soins", category: "sante", emoji: "🩹", priority: "useful", price: [60, 110, 200], where: ["parapharmacie"],
-    name: { fr: "Trousse de base : compresses stériles, antiseptique doux", en: "Basic kit: sterile gauze, gentle antiseptic", ar: "كيت أساسي: كومبريسات معقّمين، مطهّر خفيف" },
+    name: { fr: "Trousse de base : compresses stériles, antiseptique doux", en: "Basic kit: sterile gauze, gentle antiseptic", ar: "كيت أساسي: كومبريسات معقّمين، مطهّر خفيف" },
     why: { fr: "Pour les soins du cordon, selon les conseils de la maternité.", en: "For cord care, as advised by the maternity ward.", ar: "للعناية بالسرّة، على حساب نصائح الماطيرنيتي." } },
   { id: "humidificateur", category: "sante", emoji: "💨", priority: "bonus", when: (a) => a.region === "hot" || a.season === "winter", price: [250, 500, 1000], where: ["boutique", "enligne"],
     name: { fr: "Humidificateur d'air", en: "Air humidifier", ar: "مرطّب الهوا" },
@@ -316,7 +339,7 @@ export const ITEMS: Item[] = [
     name: { fr: "Gâteau d'anniversaire", en: "Birthday cake", ar: "حلوة عيد الميلاد" },
     why: { fr: "Le cœur de la fête. Commandez-le quelques jours avant chez un pâtissier.", en: "The heart of the party. Order it a few days ahead from a pastry shop.", ar: "هي القلب ديال الحفلة. طلبيها شي أيام قبل عند الحلواني." } },
   { id: "anniv-deco", category: "anniversaire", emoji: "🎈", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [150, 400, 1000], where: ["boutique", "enligne"],
-    name: { fr: "Décoration : ballons, guirlande et bougies", en: "Decoration: balloons, banner and candles", ar: "الديكور: البالونات، الݣيرلاند والشمع" },
+    name: { fr: "Décoration : ballons, guirlande et bougies", en: "Decoration: balloons, banner and candles", ar: "الديكور: البالونات، الݣيرلاند والشمع" },
     why: { fr: "Une belle idée à offrir à plusieurs, pour des photos réussies.", en: "A nice group gift, for great photos.", ar: "فكرة زوينة يهديوها بزوج ولا كثر، باش يخرجو التصاور زوينين." } },
   { id: "anniv-tenue", category: "anniversaire", emoji: "👗", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [150, 350, 800], where: ["boutique", "enligne"],
     name: { fr: "Tenue de fête pour l'enfant", en: "Party outfit for the child", ar: "لبسة الحفلة للدري" },
@@ -336,16 +359,18 @@ export const ITEMS: Item[] = [
   // À 1 an, les invités sont surtout des adultes : pas de petits cadeaux pour les enfants.
   { id: "anniv-invites", category: "anniversaire", emoji: "🎁", priority: "bonus", when: (a) => a.prefs.includes("anniversaire") && a.age !== "a1", price: [150, 400, 1000], where: ["boutique", "enligne"],
     name: { fr: "Petits cadeaux pour les enfants invités", en: "Small favours for the children invited", ar: "هدايا صغار للدراري المعروضين" },
-    why: { fr: "Un petit sachet par enfant : bonbons, crayons ou bulles.", en: "A small bag per child: sweets, crayons or bubbles.", ar: "ساشي صغير لكل دري: حلوى، أقلام ولا الصابون ديال البوللات." } },
+    why: { fr: "Un petit sachet par enfant : bonbons, crayons ou bulles.", en: "A small bag per child: sweets, crayons or bubbles.", ar: "ساشي صغير لكل دري: حلوى، أقلام ولا الصابون ديال البوللات." } },
   { id: "anniv-photo", category: "anniversaire", emoji: "📸", priority: "bonus", when: (a) => a.prefs.includes("anniversaire"), price: [300, 800, 2000], where: ["artisan", "enligne"],
     name: { fr: "Séance photo ou album souvenir", en: "Photo shoot or memory album", ar: "سيونس ديال التصاور ولا ألبوم" },
     why: { fr: "Les souvenirs de cet âge passent vite, les photos restent.", en: "These years fly by, the photos stay.", ar: "هاد العمر كيدوز بالزربة، والتصاور كيبقاو." } },
 ];
 
+export const ITEMS: Item[] = [...BABY_ITEMS, ...GIFT_ITEMS];
+
 export const SHOP_LABEL: Record<Shop, Text> = {
   supermarche: { fr: "Grande surface", en: "Supermarket", ar: "المارشي الكبير" },
   parapharmacie: { fr: "Parapharmacie", en: "Pharmacy", ar: "البارافارماسي" },
-  boutique: { fr: "Boutique bébé", en: "Baby shop", ar: "محل البيبي" },
+  boutique: { fr: "Boutique", en: "Shop", ar: "محل" },
   enligne: { fr: "En ligne", en: "Online", ar: "فالأنترنت" },
   artisan: { fr: "Artisan ou créatrice", en: "Local maker", ar: "صانع ولا صانعة" },
 };

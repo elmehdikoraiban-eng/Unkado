@@ -1,6 +1,6 @@
 import type React from "react";
 import Link from "@/components/Link";
-import { CATEGORIES, ITEMS } from "@mamanona/shared";
+import { CATEGORIES, ITEMS, occasionOf, type OccasionId } from "@mamanona/shared";
 import { HOME } from "@/lib/home";
 import { formatMad, type Locale } from "@mamanona/shared";
 
@@ -10,14 +10,12 @@ function fromPrice(categoryId: string): number {
   return prices.length ? Math.min(...prices) : 0;
 }
 
-/** Les sujets, comme sur l'accueil du site : un clic lance une nouvelle liste avec ce sujet déjà choisi. */
-export function Topics({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" }) {
-  const title = { fr: "Qu’est-ce qu’on prépare\npour bébé ?", en: "What are we getting\nready for baby?", ar: "شنو غادي نوجدو\nللبيبي؟" }[lang];
-  const subtitle = {
-    fr: "Choisis un sujet : on te propose les bons produits, et ta famille te les offre.",
-    en: "Pick a topic: we suggest the right products, and your family gives them to you.",
-    ar: "ختاري موضوع: كنقترحو عليك الحوايج المزيانين، والعائلة كتهديهم ليك.",
-  }[lang];
+/** Les sujets d'une occasion (bébé par défaut) : un clic lance une nouvelle liste avec cette occasion et ce sujet déjà choisis. */
+export function Topics({ lang, occasion = "naissance", as: H = "h2" }: { lang: Locale; occasion?: OccasionId; as?: "h1" | "h2" }) {
+  const occ = occasionOf(occasion);
+  const title = occ.title[lang];
+  const subtitle = occ.intro[lang];
+  const topics = occ.topics.map((id) => CATEGORIES.find((c) => c.id === id)!);
   return (
     // Centré dans la hauteur de l'écran (moins la barre du haut), tailles fixes.
     <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center py-6 lg:min-h-[calc(100dvh-4rem)]">
@@ -25,16 +23,16 @@ export function Topics({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" 
         <H className="display whitespace-pre-line text-3xl sm:text-5xl">{title}</H>
         <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{subtitle}</p>
       </div>
-      <ul className="mt-8 grid grid-cols-4 gap-x-1 gap-y-2 sm:mt-10 sm:gap-x-2 sm:gap-y-4 lg:grid-cols-6">
-        {CATEGORIES.map((c, i) => {
+      <ul className={`mt-8 gap-x-1 gap-y-2 sm:mt-10 sm:gap-x-2 sm:gap-y-4 ${topics.length > 6 ? "grid grid-cols-4 lg:grid-cols-6" : "flex flex-wrap justify-center [&>li]:w-1/3 sm:[&>li]:w-40"}`}>
+        {topics.map((c, i) => {
           const price = fromPrice(c.id);
           return (
             <li key={c.id} className="anim-rise" style={{ "--i": i } as React.CSSProperties}>
               <Link
-                href={`/${lang}/quiz?sujet=${c.id}`}
+                href={`/${lang}/quiz?occasion=${occ.id}&sujet=${c.id}`}
                 className="group relative flex h-full flex-col items-center rounded-[var(--radius-card)] px-1 py-3 text-center transition hover:bg-surface/70"
               >
-                {c.id === "anniversaire" && (
+                {c.id === "anniversaire" && occ.id === "naissance" && (
                   <span className="absolute end-1 top-1 rounded-full bg-ink px-1.5 py-0.5 text-[0.65rem] font-semibold text-canvas">{HOME.newBadge[lang]}</span>
                 )}
                 <img src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className={`anim-sway size-16 sm:size-20 ${c.id === "sommeil" ? "anim-breathe" : ""}`} />

@@ -7,9 +7,9 @@ import {
   type ClaimStatus,
   type DossierMode,
   type DossierStatus,
+  type OccasionId,
   type DossierSummary,
   type DossierView,
-  type Line,
   type Text,
   type ViewItem,
 } from "@mamanona/shared";
@@ -27,7 +27,7 @@ type ItemRow = {
 };
 
 type DossierRow = {
-  id: string; code: string; baby_name: string; shared: boolean; mode: DossierMode; status: DossierStatus; topics: CategoryId[]; owner_id: string; access_code: string | null;
+  id: string; code: string; baby_name: string; occasion: OccasionId; shared: boolean; mode: DossierMode; status: DossierStatus; topics: CategoryId[]; owner_id: string; access_code: string | null;
   delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null; owner_name: string; owner_role: string; owner_avatar_v: string | null;
 };
 
@@ -41,18 +41,24 @@ export class DossiersService {
   ) {}
 
   async create(input: {
-    ownerId: string; ownerRole: string; babyName: string; shared: boolean; mode: DossierMode; lang: string;
+    ownerId: string; ownerRole: string; babyName: string; occasion: OccasionId; refCode?: string | null; shared: boolean; mode: DossierMode; lang: string;
     topics: CategoryId[]; answers: Partial<Answers>; products?: string[];
   }): Promise<string | null> {
     const answers = completeAnswers(input.answers, input.topics);
     // La maman a choisi ses produits : on ne garde que ceux-là, toujours parmi les produits proposés.
     const chosen = input.products ? new Set(input.products) : null;
-    const lines = linesFor(input.topics, answers).filter((l) => !chosen || chosen.has(l.productId));
+    const lines: { productId: string; qty: number }[] = linesFor(input.topics, answers).filter((l) => !chosen || chosen.has(l.productId));
+    // Produits de boutiques partenaires choisis dans le quiz : seulement s'ils sont validés et dans les sujets de la liste.
+    const extra = [...(chosen ?? [])].filter((id) => !lines.some((l) => l.productId === id));
+    if (extra.length) {
+      const shop = await this.sql<{ id: string }>`select id from mn_products where id = any(${extra}) and supplier_id is not null and active and category = any(${input.topics})`;
+      lines.push(...shop.map((p) => ({ productId: p.id, qty: 1 })));
+    }
     if (!lines.length) return null;
     for (let attempt = 0; attempt < 4; attempt++) {
       const code = newCode();
-      const rows = await this.sql<{ id: string }>`insert into mn_dossiers (code, owner_id, owner_role, baby_name, shared, mode, lang, topics, answers, access_code)
-        values (${code}, ${input.ownerId}, ${input.ownerRole}, ${input.babyName}, ${input.shared}, ${input.mode}, ${input.lang}, ${input.topics},
+      const rows = await this.sql<{ id: string }>`insert into mn_dossiers (code, owner_id, owner_role, baby_name, occasion, ref_code, shared, mode, lang, topics, answers, access_code)
+        values (${code}, ${input.ownerId}, ${input.ownerRole}, ${input.babyName}, ${input.occasion}, ${input.refCode ?? null}, ${input.shared}, ${input.mode}, ${input.lang}, ${input.topics},
                 ${JSON.stringify(answers)}::jsonb, ${newAccessCode()})
         on conflict (code) do nothing returning id`;
       if (!rows[0]) continue;
@@ -63,7 +69,7 @@ export class DossiersService {
   }
 
   /** Ajoute les articles en une seule requête, seulement ceux encore en vente. */
-  private async addLines(dossierId: string, lines: Line[]): Promise<number> {
+  private async addLines(dossierId: string, lines: { productId: string; qty: number }[]): Promise<number> {
     if (!lines.length) return 0;
     const rows = await this.sql.query(
       `insert into mn_dossier_items (dossier_id, product_id, qty)
@@ -86,7 +92,7 @@ export class DossiersService {
 
   async view(code: string, viewerId: string | null): Promise<DossierView | "private" | null> {
     await this.domain.releaseExpired();
-    const rows = await this.sql<DossierRow>`select d.id, d.code, d.baby_name, d.shared, d.mode, d.status, d.topics, d.owner_id, d.access_code,
+    const rows = await this.sql<DossierRow>`select d.id, d.code, d.baby_name, d.occasion, d.shared, d.mode, d.status, d.topics, d.owner_id, d.access_code,
         d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name,
         coalesce(d.owner_role, u.role) as owner_role, u.avatar_v as owner_avatar_v
       from mn_dossiers d join mn_users u on u.id = d.owner_id where d.code = ${code}`;
@@ -126,6 +132,7 @@ export class DossiersService {
       mode: d.mode,
       pot,
       babyName: d.baby_name,
+      occasion: d.occasion,
       shared: d.shared,
       status: d.status,
       topics: d.topics,
@@ -240,7 +247,7 @@ export class DossiersService {
   /** Listes créées par la personne ou où elle a offert un cadeau. */
   async of(userId: string): Promise<DossierSummary[]> {
     // Cagnotte : « paid » et « total » sont en dirhams au lieu d'un nombre d'articles.
-    return this.sql<DossierSummary>`select d.code, d.baby_name as "babyName", (d.owner_id = ${userId}) as owner, d.topics,
+    return this.sql<DossierSummary>`select d.code, d.baby_name as "babyName", d.occasion, (d.owner_id = ${userId}) as owner, d.topics,
         d.created_at as "createdAt", d.status, (d.mode = 'pot') as pot,
         exists (select 1 from mn_pins p where p.dossier_id = d.id and p.user_id = ${userId}) as pinned,
         case when d.mode = 'pot'

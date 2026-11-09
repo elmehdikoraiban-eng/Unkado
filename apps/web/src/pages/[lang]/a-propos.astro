@@ -1,4 +1,5 @@
 ---
+import { BRAND } from "@mamanona/shared";
 import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, type Locale, type Me } from "@mamanona/shared";
@@ -10,71 +11,83 @@ export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
 }
 
-type Block = { h: string; p: string[]; link?: { to: "quiz" | "contact"; label: string } };
+type Block = { h: string; p: string[]; link?: { to: string; label: string }[] };
 
-/** Page « À propos » : ce qu'est Mamanona et comment ça marche. */
+/** Page « À propos » : ce qu'est la plateforme, pour toutes les occasions, et comment ça marche. */
 const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
   fr: {
-    intro: "Mamanona aide les futures mamans au Maroc à préparer l'arrivée de bébé, sans dépenser plus que nécessaire.",
+    intro: `${BRAND} t'aide à créer ta liste de cadeaux au Maroc, pour toutes les occasions de la vie, et à recevoir ce que tu veux vraiment.`,
     blocks: [
-      { h: "Pourquoi Mamanona", p: [
-        "Au Maroc, la famille et les amis aiment offrir à la naissance. Mais sans liste, on reçoit souvent trois baignoires et aucun siège auto, et il est difficile de savoir quoi acheter, à quel prix.",
-        "Mamanona est né pour ça : une liste de naissance pensée pour le Maroc, avec les vrais besoins, les prix en dirhams et les traditions comme le Sbou3.",
+      { h: `Pourquoi ${BRAND}`, p: [
+        "Au Maroc, on aime offrir : à une naissance, un mariage, des fiançailles, un anniversaire, une nouvelle maison, pour l'Aïd ou un diplôme. Mais sans liste, on reçoit souvent trois théières et aucun service de table, et les proches ne savent pas quoi acheter, ni à quel prix.",
+        `${BRAND} est né pour ça : une liste de cadeaux pensée pour le Maroc, avec des idées utiles pour chaque occasion, les prix en dirhams et nos traditions, comme le Sbou3.`,
       ] },
       { h: "Comment ça marche", p: [
-        "Tu réponds à quelques questions sur ta grossesse, ton logement et ton budget. Mamanona te propose une liste adaptée, avec trois niveaux : Essentiel, Confort et Premium.",
-        "Tu partages ta liste sur WhatsApp. Chaque proche réserve le cadeau qu'il offre, les autres voient qu'il est pris : pas de doublons. Les cadeaux payés sont livrés chez toi.",
-      ], link: { to: "quiz", label: "Créer ma liste" } },
+        "Tu choisis l'occasion, puis les thèmes qui te font plaisir : cuisine, maison, voyage, bébé… On te propose des idées de cadeaux, tu gardes ce que tu veux.",
+        "Tu partages ta liste sur WhatsApp ou en story. Chaque proche réserve le cadeau qu'il offre, les autres voient qu'il est pris : pas de doublons. Tu peux aussi ouvrir une cagnotte où chacun donne ce qu'il veut. Les cadeaux payés sont livrés chez toi.",
+      ], link: [{ to: "quiz", label: "Créer ma liste" }] },
+      { h: "Boutiques et créateurs", p: [
+        `Tu as une boutique ? Propose tes produits sur ${BRAND} : ils apparaissent dans les listes, et tu reçois les commandes payées.`,
+        "Tu crées du contenu ou tu organises des fêtes ? Partage ton lien d'affiliation et gagne un pourcentage sur chaque liste créée grâce à toi.",
+      ], link: [{ to: "fournisseur", label: "Devenir boutique partenaire" }, { to: "affiliation", label: "Rejoindre l'affiliation" }] },
       { h: "Ce qui compte pour nous", p: [
-        "Des conseils simples et utiles, sans pousser à acheter plus que nécessaire.",
+        "Des idées simples et utiles, sans pousser à acheter plus que nécessaire.",
         "Le site en français, en darija et en anglais.",
-        "Tes informations restent privées : pas de publicité, pas de revente de données.",
+        "Tes informations restent privées : pas de publicité, pas de revente de données.",
       ] },
       { h: "Nous écrire", p: [
-        "Une question, une idée, un produit qui manque ? Écris-nous, nous lisons tous les messages.",
-      ], link: { to: "contact", label: "Nous contacter" } },
+        "Une question, une idée, un produit qui manque ? Écris-nous, nous lisons tous les messages.",
+      ], link: [{ to: "contact", label: "Nous contacter" }] },
     ],
   },
   en: {
-    intro: "Mamanona helps mums-to-be in Morocco get ready for baby without spending more than needed.",
+    intro: `${BRAND} helps you create your gift list in Morocco, for every occasion in life, and receive what you really want.`,
     blocks: [
-      { h: "Why Mamanona", p: [
-        "In Morocco, family and friends love giving gifts when a baby is born. But without a list, you often get three bathtubs and no car seat, and it's hard to know what to buy and at what price.",
-        "That's why Mamanona exists: a baby registry made for Morocco, with real needs, prices in dirhams and traditions like the Sbou3.",
+      { h: `Why ${BRAND}`, p: [
+        "In Morocco, we love giving gifts: for a new baby, a wedding, an engagement, a birthday, a new home, for Eid or a graduation. But without a list, you often get three teapots and no dinner set, and your loved ones don't know what to buy or at what price.",
+        `That's why ${BRAND} exists: a gift list made for Morocco, with useful ideas for every occasion, prices in dirhams and our traditions, like the Sbou3.`,
       ] },
       { h: "How it works", p: [
-        "You answer a few questions about your pregnancy, your home and your budget. Mamanona suggests a list that fits, with three levels: Essential, Comfort and Premium.",
-        "You share your list on WhatsApp. Each loved one reserves the gift they give, and the others see it's taken: no duplicates. Paid gifts are delivered to you.",
-      ], link: { to: "quiz", label: "Create my list" } },
+        "You pick the occasion, then the themes you like: kitchen, home, travel, baby… We suggest gift ideas, and you keep what you want.",
+        "You share your list on WhatsApp or in a story. Each loved one reserves the gift they give, and the others see it's taken: no duplicates. You can also open a group fund where everyone gives what they like. Paid gifts are delivered to you.",
+      ], link: [{ to: "quiz", label: "Create my list" }] },
+      { h: "Shops and creators", p: [
+        `Do you run a shop? Offer your products on ${BRAND}: they appear in gift lists, and you receive the paid orders.`,
+        "Do you create content or plan events? Share your affiliate link and earn a percentage on every list created through you.",
+      ], link: [{ to: "fournisseur", label: "Become a partner shop" }, { to: "affiliation", label: "Join the affiliate program" }] },
       { h: "What matters to us", p: [
-        "Simple, useful advice, without pushing you to buy more than you need.",
+        "Simple, useful ideas, without pushing you to buy more than you need.",
         "The site in French, Darija and English.",
         "Your information stays private: no ads, no selling of data.",
       ] },
       { h: "Write to us", p: [
         "A question, an idea, a missing product? Write to us, we read every message.",
-      ], link: { to: "contact", label: "Contact us" } },
+      ], link: [{ to: "contact", label: "Contact us" }] },
     ],
   },
   ar: {
-    intro: "Mamanona كيعاون الماماوات فالمغرب يوجدو لجية البيبي، بلا ما يصرفو كثر من اللازم.",
+    intro: `${BRAND} كيعاونك تصاوبي الليستة ديال الهدايا فالمغرب، لكاع المناسبات، وتوصلك الحاجة اللي بغيتي بصح.`,
     blocks: [
-      { h: "علاش Mamanona", p: [
-        "فالمغرب، العائلة والصحاب كيحبو يهديو ملي كيزاد البيبي. ولكن بلا ليستة، بزاف ديال المرات كتجيك تلاتة ديال البانيوات وما كاين حتى كرسي ديال الطوموبيل، وصعيب تعرفي شنو تشري وبشحال.",
-        "Mamanona تخلق على هادشي: ليستة الزيادة مفكّرة للمغرب، فيها الحوايج اللي بصح خاصاك، الأثمنة بالدرهم والتقاليد بحال السبوع.",
+      { h: `علاش ${BRAND}`, p: [
+        "فالمغرب، كنحبو نهديو: فالزيادة، العرس، الخطوبة، عيد الميلاد، الدار الجديدة، العيد ولا الديبلوم. ولكن بلا ليستة، بزاف ديال المرات كتجيك تلاتة ديال البرارد وما كاين حتى طقم ديال الطبسيل، والحباب ما كيعرفوش شنو يشريو ولا بشحال.",
+        `${BRAND} تخلق على هادشي: ليستة ديال الهدايا مفكّرة للمغرب، فيها أفكار مفيدة لكل مناسبة، الأثمنة بالدرهم والتقاليد ديالنا بحال السبوع.`,
       ] },
       { h: "كيفاش كيخدم", p: [
-        "كتجاوبي على شي أسئلة على الحمل، الدار والميزانية ديالك. Mamanona كيقترح عليك ليستة مناسبة، بتلاتة ديال المستويات: الأساسي، الراحة وبريميوم.",
-        "كتبارطاجي الليستة فالواتساب. كل واحد من العائلة كيحجز الهدية اللي غادي يهدي، والآخرين كيشوفو بلي تحجزات: ما كاينش التكرار. الهدايا المخلصة كتوصلك للدار.",
-      ], link: { to: "quiz", label: "صاوبي الليستة ديالي" } },
+        "كتختاري المناسبة، من بعد المواضيع اللي عجبوك: الكوزينة، الدار، السفر، البيبي… كنقترحو عليك أفكار ديال الهدايا، وكتخلي اللي بغيتي.",
+        "كتبارطاجي الليستة فالواتساب ولا فالستوري. كل واحد من الحباب كيحجز الهدية اللي غادي يهدي، والآخرين كيشوفو بلي تحجزات: ما كاينش التكرار. تقدري حتى تحلي كاغنوط وكل واحد يعطي اللي بغا. الهدايا المخلصة كتوصلك للدار.",
+      ], link: [{ to: "quiz", label: "صاوبي الليستة ديالي" }] },
+      { h: "المحلات وصناع المحتوى", p: [
+        `عندك محل؟ زيدي السلعة ديالك فـ ${BRAND}: كتبان فالليستات، وكتوصلك الطلبات المخلصة.`,
+        "كتصاوبي المحتوى ولا كتنظمي الحفلات؟ بارطاجي اللينك ديالك وربحي نسبة على كل ليستة تصاوبات بسبابك.",
+      ], link: [{ to: "fournisseur", label: "ولّي محل شريك" }, { to: "affiliation", label: "دخلي للأفلييشن" }] },
       { h: "شنو مهم عندنا", p: [
-        "نصائح ساهلة ومفيدة، بلا ما ندفعوك تشري كثر من اللازم.",
+        "أفكار ساهلة ومفيدة، بلا ما ندفعوك تشري كثر من اللازم.",
         "الموقع بالفرنسية، بالدارجة وبالإنجليزية.",
         "المعلومات ديالك كتبقى خاصة: لا إشهار، لا بيع ديال المعطيات.",
       ] },
       { h: "كتبي لينا", p: [
         "عندك سؤال، فكرة، ولا شي حاجة ناقصة؟ كتبي لينا، كنقراو كاع الرسائل.",
-      ], link: { to: "contact", label: "تواصلي معانا" } },
+      ], link: [{ to: "contact", label: "تواصلي معانا" }] },
     ],
   },
 };
@@ -95,7 +108,7 @@ const page = TEXT[lang];
           <>
             <h2>{b.h}</h2>
             {b.p.map((p) => <p>{p}</p>)}
-            {b.link && <p><a href={`/${lang}/${b.link.to}`} class="font-semibold text-ink underline">{b.link.label}</a></p>}
+            {b.link && <p class="flex flex-wrap gap-x-5 gap-y-1">{b.link.map((l) => <a href={`/${lang}/${l.to}`} class="font-semibold text-ink underline">{l.label}</a>)}</p>}
           </>
         ))}
       </div>

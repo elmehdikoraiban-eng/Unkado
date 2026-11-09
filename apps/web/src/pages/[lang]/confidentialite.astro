@@ -1,4 +1,5 @@
 ---
+import { BRAND } from "@mamanona/shared";
 import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, type Locale, type Me } from "@mamanona/shared";
@@ -15,7 +16,7 @@ type Block = { h: string; p: string[]; link?: string };
 /** Ce que le site enregistre vraiment (tables mn_* de l'API). À tenir à jour si on ajoute une donnée. */
 const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
   fr: {
-    intro: "Voici ce que Mamanona enregistre, pourquoi, et qui peut le voir.",
+    intro: `Voici ce que ${BRAND} enregistre, pourquoi, et qui peut le voir.`,
     blocks: [
       { h: "Ton compte", p: [
         "Pour créer une liste ou offrir un cadeau, il faut un compte : ton prénom, ton e-mail, ton téléphone et un mot de passe. Le mot de passe est enregistré chiffré, personne ne peut le lire, même nous.",
@@ -32,7 +33,7 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
         "Si tu nous écris depuis la page Contact, nous gardons ton nom, ton e-mail, ton téléphone si tu le donnes, et ton message, seulement pour te répondre.",
       ] },
       { h: "Qui voit tes informations", p: [
-        "L'équipe Mamanona voit les comptes, les listes, les adresses de livraison et les reçus, pour vérifier les paiements et livrer les cadeaux. Nous ne vendons ni ne prêtons ces informations à personne, et il n'y a pas de publicité ni de suivi sur le site.",
+        `L'équipe ${BRAND} voit les comptes, les listes, les adresses de livraison et les reçus, pour vérifier les paiements et livrer les cadeaux. Nous ne vendons ni ne prêtons ces informations à personne, et il n'y a pas de publicité ni de suivi sur le site.`,
       ] },
       { h: "Cookies", p: [
         "Le site utilise seulement les cookies nécessaires : un pour rester connecté·e, et un qui retient si la barre de gauche est ouverte ou fermée.",
@@ -44,7 +45,7 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
     ],
   },
   en: {
-    intro: "Here is what Mamanona stores, why, and who can see it.",
+    intro: `Here is what ${BRAND} stores, why, and who can see it.`,
     blocks: [
       { h: "Your account", p: [
         "To create a list or give a gift, you need an account: your first name, email, phone number and a password. The password is stored encrypted; no one can read it, not even us.",
@@ -61,7 +62,7 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
         "If you write to us from the Contact page, we keep your name, email, phone if you give it, and your message, only to reply to you.",
       ] },
       { h: "Who sees your information", p: [
-        "The Mamanona team sees accounts, lists, delivery addresses and receipts, to check payments and deliver gifts. We never sell or lend this information, and there is no advertising or tracking on the site.",
+        `The ${BRAND} team sees accounts, lists, delivery addresses and receipts, to check payments and deliver gifts. We never sell or lend this information, and there is no advertising or tracking on the site.`,
       ] },
       { h: "Cookies", p: [
         "The site only uses necessary cookies: one to keep you signed in, and one that remembers whether the sidebar is open or closed.",
@@ -73,7 +74,7 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
     ],
   },
   ar: {
-    intro: "هنا شنو كيسجل Mamanona، علاش، وشكون يقدر يشوفو.",
+    intro: `هنا شنو كيسجل ${BRAND}، علاش، وشكون يقدر يشوفو.`,
     blocks: [
       { h: "الحساب ديالك", p: [
         "باش تصاوبي ليستة ولا تهدي شي هدية خاصك حساب: السمية، الإيميل، التيليفون وكلمة السر. كلمة السر كتسجل مشفرة، حتى واحد ما يقدر يقراها، حتى حنا.",
@@ -90,7 +91,7 @@ const TEXT: Record<Locale, { intro: string; blocks: Block[] }> = {
         "إلا كتبتي لينا من صفحة التواصل، كنحتافظو بسميتك، الإيميل، التيليفون إلا عطيتيه، والرسالة ديالك، غير باش نجاوبوك.",
       ] },
       { h: "شكون كيشوف المعلومات ديالك", p: [
-        "الفريق ديال Mamanona كيشوف الحسابات، الليستات، عناوين التوصيل والوصولات، باش يتأكد من الخلاص ويوصل الهدايا. ما كنبيعو ما كنسلفو هاد المعلومات لحتى واحد، وما كاين لا إشهار لا تتبع فالموقع.",
+        `الفريق ديال ${BRAND} كيشوف الحسابات، الليستات، عناوين التوصيل والوصولات، باش يتأكد من الخلاص ويوصل الهدايا. ما كنبيعو ما كنسلفو هاد المعلومات لحتى واحد، وما كاين لا إشهار لا تتبع فالموقع.`,
       ] },
       { h: "الكوكيز", p: [
         "الموقع كيستعمل غير الكوكيز اللي ضروريين: واحد باش تبقاي داخلة، وواحد كيعقل واش الشريط ديال الجنب محلول ولا مسدود.",

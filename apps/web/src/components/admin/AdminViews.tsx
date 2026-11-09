@@ -1,3 +1,4 @@
+import { BRAND, occasionOf } from "@mamanona/shared";
 import Link from "@/components/Link";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
 import {
@@ -166,7 +167,7 @@ const MSG: Record<string, [string, string]> = {
   ok: ["Accès à l'admin donné. La personne voit « Admin » dans son menu de compte.", "bg-brand-soft"],
   revoked: ["Accès à l'admin retiré.", "bg-brand-soft"],
   already: ["Ce compte a déjà accès à l'admin.", "bg-sun-soft"],
-  unknown: ["Aucun compte avec cet e-mail. La personne doit d'abord créer son compte sur Mamanona.", "bg-sun-soft"],
+  unknown: [`Aucun compte avec cet e-mail. La personne doit d'abord créer son compte sur ${BRAND}.`, "bg-sun-soft"],
   email: ["Cet e-mail n'est pas valide.", "bg-sun-soft"],
   owner: ["Seul le propriétaire peut donner ou retirer l'accès.", "bg-sun-soft"],
   saved: ["Enregistré.", "bg-brand-soft"],
@@ -338,7 +339,7 @@ export function Roles({ msg, members, owner }: { msg?: string; members: AdminMem
           <label htmlFor="grant-email" className="text-sm font-semibold">Donner l&apos;accès à un compte</label>
           {/* Champ et bouton sur la même ligne, à la même hauteur ; l'aide passe dessous. */}
           <div className="mt-1.5 flex flex-wrap gap-3">
-            <input id="grant-email" name="email" type="email" required placeholder="E-mail du compte Mamanona" className={`${input} h-11 min-w-64 flex-1 !text-base`} />
+            <input id="grant-email" name="email" type="email" required placeholder={`E-mail du compte ${BRAND}`} className={`${input} h-11 min-w-64 flex-1 !text-base`} />
             <button className={`${btn} h-11 !px-5`}>Donner l&apos;accès</button>
           </div>
           <p className="mt-1.5 text-xs text-muted">La personne doit déjà avoir un compte avec mot de passe.</p>
@@ -450,6 +451,7 @@ export function Dossiers({ list }: { list: AdminDossier[] }) {
               <div>
                 <p className="text-lg font-semibold">
                   <Link className="underline-offset-4 hover:underline" href={`/fr/d/${d.code}`}>Dossier de {d.baby_name}</Link>
+                  <span className="ms-2 rounded-full bg-sand px-2 py-0.5 text-xs">{occasionOf(d.occasion).name.fr}</span>
                   {complete && <span className="ms-2 rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand">Tout est payé</span>}
                   {!d.shared && <span className="ms-2 rounded-full bg-sand px-2 py-0.5 text-xs">Privé</span>}
                 </p>
@@ -528,7 +530,7 @@ export function Messages({ list, msg }: { list: AdminMessage[]; msg?: string }) 
               </div>
               <p className="mt-2 whitespace-pre-line break-words text-[0.95rem]">{m.message}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a href={`mailto:${m.email}?subject=${encodeURIComponent("Mamanona : ta question")}`} className={btnGhost} dir="ltr">{m.email}</a>
+                <a href={`mailto:${m.email}?subject=${encodeURIComponent(`${BRAND} : ta question`)}`} className={btnGhost} dir="ltr">{m.email}</a>
                 {m.phone && <a href={waLink(m.phone)} target="_blank" rel="noopener noreferrer" className={btnGhost} dir="ltr">WhatsApp {m.phone}</a>}
                 {m.user_id && <Link href={`/fr/admin?onglet=utilisateurs&id=${m.user_id}`} className="text-sm underline">Voir son compte</Link>}
                 <span className="flex-1" />

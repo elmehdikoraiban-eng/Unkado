@@ -1,4 +1,5 @@
 ---
+import { BRAND } from "@mamanona/shared";
 import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, type Locale, type Me } from "@mamanona/shared";
@@ -15,11 +16,11 @@ type Block = { h: string; p: string[]; link?: { to: "contact" | "confidentialite
 /** Conditions générales d'utilisation. Décrit le fonctionnement réel du site (réservation, virement, livraison). À relire par un juriste. */
 const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> = {
   fr: {
-    intro: "Les règles pour utiliser Mamanona, en clair. En créant un compte ou en réservant un cadeau, tu les acceptes.",
+    intro: `Les règles pour utiliser ${BRAND}, en clair. En créant un compte ou en réservant un cadeau, tu les acceptes.`,
     updated: "Mise à jour : 8 novembre 2026",
     blocks: [
       { h: "Le service", p: [
-        "Mamanona t'aide à préparer l'arrivée de bébé au Maroc : un questionnaire, une liste de naissance avec des prix en dirhams, et une liste à partager avec tes proches pour qu'ils offrent les cadeaux.",
+        `${BRAND} t'aide à préparer l'arrivée de bébé au Maroc : un questionnaire, une liste de naissance avec des prix en dirhams, et une liste à partager avec tes proches pour qu'ils offrent les cadeaux.`,
         "Les guides et conseils sont généraux. Ils ne remplacent pas l'avis de ton médecin, de ta sage-femme ou du pédiatre.",
       ] },
       { h: "Ton compte", p: [
@@ -31,7 +32,7 @@ const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> 
       ] },
       { h: "Réserver et payer un cadeau", p: [
         "Un article ne peut être réservé que s'il est en stock. En réservant, il est bloqué pour toi pendant le délai affiché au moment de la réservation. Sans virement dans ce délai, la réservation est annulée et l'article redevient libre.",
-        "Le paiement se fait par virement bancaire, avec la référence donnée. Tu envoies ensuite le reçu sur le site ; le cadeau est compté comme payé une fois le virement vérifié par l'équipe Mamanona.",
+        `Le paiement se fait par virement bancaire, avec la référence donnée. Tu envoies ensuite le reçu sur le site ; le cadeau est compté comme payé une fois le virement vérifié par l'équipe ${BRAND}.`,
         "Le prix à payer est celui affiché au moment de la réservation, en dirhams.",
       ] },
       { h: "Livraison", p: [
@@ -41,7 +42,7 @@ const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> 
         "Tu peux annuler ta réservation tant que tu n'as pas payé. Après le paiement, écris-nous depuis la page Contact : nous regardons chaque demande et te répondons rapidement.",
       ], link: { to: "contact", label: "Nous contacter" } },
       { h: "Contenu du site", p: [
-        "Les textes, illustrations, logos et le nom Mamanona appartiennent à Mamanona. Tu peux partager les liens du site, mais pas recopier son contenu pour un autre service.",
+        `Les textes, illustrations, logos et le nom ${BRAND} appartiennent à ${BRAND}. Tu peux partager les liens du site, mais pas recopier son contenu pour un autre service.`,
       ] },
       { h: "Responsabilité", p: [
         "Nous faisons de notre mieux pour que le site fonctionne et que les informations soient justes, mais il peut y avoir des interruptions ou des erreurs, par exemple sur un prix ou un stock. Dans ce cas, nous te prévenons et corrigeons.",
@@ -55,11 +56,11 @@ const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> 
     ],
   },
   en: {
-    intro: "The rules for using Mamanona, in plain words. By creating an account or reserving a gift, you accept them.",
+    intro: `The rules for using ${BRAND}, in plain words. By creating an account or reserving a gift, you accept them.`,
     updated: "Updated: November 8, 2026",
     blocks: [
       { h: "The service", p: [
-        "Mamanona helps you get ready for your baby in Morocco: a questionnaire, a baby registry with prices in dirhams, and a list to share with your loved ones so they can give the gifts.",
+        `${BRAND} helps you get ready for your baby in Morocco: a questionnaire, a baby registry with prices in dirhams, and a list to share with your loved ones so they can give the gifts.`,
         "Guides and advice are general. They do not replace the advice of your doctor, midwife or pediatrician.",
       ] },
       { h: "Your account", p: [
@@ -71,7 +72,7 @@ const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> 
       ] },
       { h: "Reserving and paying for a gift", p: [
         "An item can only be reserved if it is in stock. Once reserved, it is held for you for the time shown when you reserve. Without a bank transfer in that time, the reservation is cancelled and the item becomes available again.",
-        "Payment is by bank transfer, with the reference given. You then upload the receipt on the site; the gift counts as paid once the Mamanona team has checked the transfer.",
+        `Payment is by bank transfer, with the reference given. You then upload the receipt on the site; the gift counts as paid once the ${BRAND} team has checked the transfer.`,
         "The price to pay is the one shown when you reserve, in dirhams.",
       ] },
       { h: "Delivery", p: [
@@ -81,7 +82,7 @@ const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> 
         "You can cancel your reservation as long as you have not paid. After payment, write to us from the Contact page: we look at every request and reply quickly.",
       ], link: { to: "contact", label: "Contact us" } },
       { h: "Site content", p: [
-        "The texts, illustrations, logos and the Mamanona name belong to Mamanona. You may share links to the site, but not copy its content for another service.",
+        `The texts, illustrations, logos and the ${BRAND} name belong to ${BRAND}. You may share links to the site, but not copy its content for another service.`,
       ] },
       { h: "Liability", p: [
         "We do our best to keep the site working and the information accurate, but there may be outages or mistakes, for example on a price or a stock level. If so, we let you know and fix it.",
@@ -95,11 +96,11 @@ const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> 
     ],
   },
   ar: {
-    intro: "القواعد ديال استعمال Mamanona، بالواضح. ملي كتصاوبي حساب ولا كتحجزي هدية، راك موافقة عليهم.",
+    intro: `القواعد ديال استعمال ${BRAND}، بالواضح. ملي كتصاوبي حساب ولا كتحجزي هدية، راك موافقة عليهم.`,
     updated: "آخر تحديث: 8 نونبر 2026",
     blocks: [
       { h: "الخدمة", p: [
-        "Mamanona كيعاونك توجدي لجية البيبي فالمغرب: أسئلة، ليستة الزيادة بالأثمنة بالدرهم، وليستة تبارطاجيها مع العائلة باش يهديو الهدايا.",
+        `${BRAND} كيعاونك توجدي لجية البيبي فالمغرب: أسئلة، ليستة الزيادة بالأثمنة بالدرهم، وليستة تبارطاجيها مع العائلة باش يهديو الهدايا.`,
         "النصائح عامة. ما كتعوضش الرأي ديال الطبيب، القابلة ولا طبيب الأطفال.",
       ] },
       { h: "الحساب ديالك", p: [
@@ -111,7 +112,7 @@ const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> 
       ] },
       { h: "الحجز والخلاص ديال الهدية", p: [
         "ما يتحجز حتى شي حاجة إلا إلا كانت فالستوك. ملي كتحجزيها، كتبقى ليك خلال المدة اللي كتبان ملي كتحجزي. إلا ما درتيش الفيرمة فهاد المدة، الحجز كيتلغى والحاجة كترجع متاحة.",
-        "الخلاص كيكون بفيرمة بنكية، بالرقم المرجعي اللي كيتعطى. من بعد كتصيفطي الوصل فالموقع؛ الهدية كتحسب مخلصة ملي الفريق ديال Mamanona يتأكد من الفيرمة.",
+        `الخلاص كيكون بفيرمة بنكية، بالرقم المرجعي اللي كيتعطى. من بعد كتصيفطي الوصل فالموقع؛ الهدية كتحسب مخلصة ملي الفريق ديال ${BRAND} يتأكد من الفيرمة.`,
         "الثمن اللي كتخلصي هو اللي كان باين ملي حجزتي، بالدرهم.",
       ] },
       { h: "التوصيل", p: [
@@ -121,7 +122,7 @@ const TEXT: Record<Locale, { intro: string; updated: string; blocks: Block[] }> 
         "تقدري تلغي الحجز ديالك مادام ما خلصتيش. من بعد الخلاص، كتبي لينا من صفحة التواصل: كنشوفو كل طلب وكنجاوبوك بسرعة.",
       ], link: { to: "contact", label: "تواصلي معانا" } },
       { h: "المحتوى ديال الموقع", p: [
-        "النصوص، الرسومات، اللوغو والسمية Mamanona ديال Mamanona. تقدري تبارطاجي الروابط ديال الموقع، ولكن ما تنقليش المحتوى ديالو لشي خدمة أخرى.",
+        `النصوص، الرسومات، اللوغو والسمية ${BRAND} ديال ${BRAND}. تقدري تبارطاجي الروابط ديال الموقع، ولكن ما تنقليش المحتوى ديالو لشي خدمة أخرى.`,
       ] },
       { h: "المسؤولية", p: [
         "كنديرو جهدنا باش الموقع يخدم والمعلومات تكون صحيحة، ولكن يقدر يوقع شي توقف ولا شي غلط، بحال فثمن ولا فالستوك. فهاد الحالة، كنعلموك وكنصلحو.",

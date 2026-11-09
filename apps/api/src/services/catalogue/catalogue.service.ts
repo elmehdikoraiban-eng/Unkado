@@ -18,12 +18,12 @@ import { SQL, type Sql } from "../../common/db";
 /** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux modifiés dans l'admin. */
 export async function seedProducts(sql: Sql) {
   const rows = ITEMS.filter((i) => i.price[1] > 0).map((it, i) => ({
-    id: it.id, category: it.category, emoji: it.emoji, name: it.name, why: it.why, price: it.price[1], sort: i,
+    id: it.id, category: it.category, emoji: it.emoji, name: it.name, why: it.why, price: it.price[1], sort: i, image_url: it.image ?? null,
   }));
   await sql.query(
-    `insert into mn_products (id, category, emoji, name, why, price, sort)
-     select id, category, emoji, name, why, price, sort
-     from jsonb_to_recordset($1::jsonb) as x(id text, category text, emoji text, name jsonb, why jsonb, price int, sort int)
+    `insert into mn_products (id, category, emoji, name, why, price, sort, image_url)
+     select id, category, emoji, name, why, price, sort, image_url
+     from jsonb_to_recordset($1::jsonb) as x(id text, category text, emoji text, name jsonb, why jsonb, price int, sort int, image_url text)
      on conflict (id) do nothing`,
     [JSON.stringify(rows)],
   );
@@ -51,16 +51,19 @@ export class CatalogueService {
   async preview(topics: CategoryId[], answers: Partial<Answers>): Promise<PreviewProduct[]> {
     const full = completeAnswers(answers, topics);
     const lines = buildList(full, "confort").lines.filter((l) => topics.includes(l.category));
-    if (!lines.length) return [];
     const ids = lines.map((l) => l.id);
     type Row = { id: string; emoji: string; name: Text; price: number; image_url: string | null };
-    const rows = await this.sql<Row>`select id, emoji, name, price, image_url from mn_products where active and id = any(${ids})`;
+    const rows = ids.length ? await this.sql<Row>`select id, emoji, name, price, image_url from mn_products where active and id = any(${ids})` : [];
     const byId = new Map(rows.map((r) => [r.id, r]));
-    return lines.flatMap((l) => {
+    const suggested = lines.flatMap((l) => {
       const p = byId.get(l.id);
       // Déjà des enfants : le lit, la poussette… sont proposés mais pas cochés d'avance.
       return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" && !l.maybeOwned }] : [];
     });
+    // Produits des boutiques partenaires validés par l'admin : proposés en plus, jamais cochés d'avance.
+    const shops = await this.sql<Row & { category: CategoryId }>`select id, category, emoji, name, price, image_url from mn_products
+      where supplier_id is not null and active and category = any(${topics}) order by sort, updated_at desc limit 40`;
+    return [...suggested, ...shops.map((p) => ({ id: p.id, category: p.category, emoji: p.emoji, name: p.name, price: p.price, qty: 1, image: p.image_url, must: false }))];
   }
 
   async list(): Promise<Product[]> {

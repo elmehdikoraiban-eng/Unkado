@@ -12,6 +12,7 @@ import { SocialIcon } from "@/components/SocialIcon";
 import { CATEGORIES } from "@mamanona/shared";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import type { DossierSummary } from "@mamanona/shared";
+import { BRAND } from "@mamanona/shared";
 
 const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية", en: "English" };
 
@@ -41,7 +42,9 @@ const L = {
   howItWorks: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" },
   contact: { fr: "Contact", en: "Contact", ar: "تواصل معانا" },
   share: { fr: "Partager", en: "Share", ar: "بارطاج" },
-  shareMsg: { fr: "Regarde Mamanona : tu prépares ta liste de naissance en 3 minutes et la famille offre les cadeaux.", en: "Look at Mamanona: you make your baby registry in 3 minutes and the family gives the gifts.", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
+  suppliers: { fr: "Boutiques partenaires", en: "Partner shops", ar: "المحلات الشريكة" },
+  affiliates: { fr: "Affiliation", en: "Affiliates", ar: "الأفلييشن" },
+  shareMsg: { fr: `Regarde ${BRAND} : tu crées ta liste de cadeaux en 3 minutes, pour une naissance, un mariage ou un anniversaire, et tes proches offrent.`, en: `Look at ${BRAND}: you make your gift list in 3 minutes, for a baby, a wedding or a birthday, and your loved ones give.`, ar: "شوفي هاد الموقع، كتصاوبي فيه ليستة الهدايا فـ 3 دقايق، للزيادة، العرس ولا عيد الميلاد:" },
   login: { fr: "Se connecter", en: "Sign in", ar: "دخل للحساب" },
   signup: { fr: "S’inscrire", en: "Sign up", ar: "تسجّل" },
   showAll: { fr: "Afficher tout", en: "Show all", ar: "شوف كلشي" },
@@ -388,12 +391,13 @@ function MiniFooter({ locale }: { locale: Locale }) {
           </a>
         ))}
       </p>
-      {/* Trois lignes par thème : aide, Mamanona, légal. */}
+      {/* Une ligne par thème : aide, la plateforme, légal, partenaires. */}
       <LinkRow locale={locale} links={[["comment-ca-marche", L.howItWorks], ["livraison-paiement", L.shipping], ["faq", L.faq]]} />
       <LinkRow locale={locale} links={[["a-propos", L.about], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} />
       <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
+      <LinkRow locale={locale} links={[["fournisseur", L.suppliers], ["affiliation", L.affiliates]]} />
       <div className="mt-1.5 flex items-center gap-1.5">
-        <span>© {new Date().getFullYear()} Mamanona</span>
+        <span>© {new Date().getFullYear()} {BRAND}</span>
         <span aria-hidden="true">·</span>
         <LangButton locale={locale} rest={rest} />
       </div>

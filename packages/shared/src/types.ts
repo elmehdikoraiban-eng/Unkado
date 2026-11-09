@@ -1,6 +1,7 @@
 import type { CategoryId } from "./catalog";
 import type { ClaimStatus, DossierMode, DossierStatus } from "./dossier";
 import type { Text } from "./locales";
+import type { OccasionId } from "./occasions";
 
 /** Formes des réponses de l'API, lues telles quelles par le site. */
 
@@ -93,6 +94,8 @@ export type DossierView = {
     givers: Array<{ id: string; name: string; role: string; avatar: string | null; note: string | null; paid: boolean }>;
   };
   babyName: string;
+  /** Occasion de la liste (naissance, mariage…). */
+  occasion: OccasionId;
   shared: boolean;
   status: DossierStatus;
   topics: CategoryId[];
@@ -110,7 +113,7 @@ export type DossierView = {
 export type DossierPage = { state: "open"; dossier: DossierView } | { state: "locked" | "private" | "missing" };
 
 /** paid / total : nombre d'articles payés, ou en dirhams pour une cagnotte (pot). */
-export type DossierSummary = { code: string; babyName: string; owner: boolean; pot: boolean; paid: number; total: number; topics: string[]; createdAt: string; status: DossierStatus; pinned: boolean };
+export type DossierSummary = { code: string; babyName: string; occasion: OccasionId; owner: boolean; pot: boolean; paid: number; total: number; topics: string[]; createdAt: string; status: DossierStatus; pinned: boolean };
 
 /** kind « pot » : une participation à la cagnotte (product contient alors « Cagnotte »). */
 export type AdminClaim = {
@@ -121,7 +124,7 @@ export type AdminClaim = {
 };
 
 export type AdminDossier = {
-  code: string; baby_name: string; shared: boolean; mode: DossierMode; status: DossierStatus; created_at: string;
+  code: string; baby_name: string; occasion: string; shared: boolean; mode: DossierMode; status: DossierStatus; created_at: string;
   owner: string; owner_role: string; owner_phone: string | null;
   delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null;
   paid: number; review: number; reserved: number; total: number; paid_amount: number;

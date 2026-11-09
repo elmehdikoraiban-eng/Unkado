@@ -1,4 +1,4 @@
-import { CATEGORIES, type CategoryId } from "./catalog";
+import { BABY_TOPICS, CATEGORIES, type CategoryId } from "./catalog";
 import type { Text } from "./locales";
 import type { Answers, QuestionId } from "./quiz";
 
@@ -20,6 +20,8 @@ export const ROLES = [
   { id: "cousin", emoji: "🧑", parent: false, label: { fr: "Cousin", en: "Cousin", ar: "ولد العم ولا ولد الخال" } },
   { id: "amie", emoji: "💐", parent: false, label: { fr: "Ami ou amie", en: "Friend", ar: "صاحب ولا صاحبة" } },
   { id: "autre", emoji: "🤍", parent: false, label: { fr: "Autre proche", en: "Other relative", ar: "شي حد قريب" } },
+  // Autres occasions : la liste est pour soi (mariage, anniversaire…) ou pour un proche (« autre »).
+  { id: "moi", emoji: "🎉", parent: true, label: { fr: "La personne fêtée", en: "Celebrating", ar: "مول الفرحة" } },
 ] as const satisfies ReadonlyArray<{ id: string; emoji: string; parent: boolean; label: Text }>;
 
 export type RoleId = (typeof ROLES)[number]["id"];
@@ -55,18 +57,32 @@ export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
   maman: ["feeding"],
   sbou3: [],
   anniversaire: ["age"],
+  // Autres occasions : pas de questions, les idées de cadeaux ne dépendent pas d'un bébé.
+  cuisine: [],
+  table: [],
+  linge: [],
+  salon: [],
+  voyage: [],
+  perso: [],
+  aid: [],
+  etudes: [],
 };
 
 /** Liste ordonnée et sans doublon des questions à poser pour ces sujets. */
 export function questionsFor(topics: CategoryId[]): QuestionId[] {
-  const wanted = new Set<QuestionId>(COMMON_QUESTIONS);
+  // « Un bébé ou des jumeaux » et « Fille ou garçon » : seulement quand un sujet bébé est choisi.
+  const wanted = new Set<QuestionId>(topics.some((t) => BABY_TOPICS.includes(t)) ? COMMON_QUESTIONS : []);
   for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
   const order: QuestionId[] = ["stage", "babies", "sex", "age", "first", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
   return order.filter((q) => wanted.has(q));
 }
 
 /** Seul le sujet « Anniversaire » est choisi : l'enfant est déjà né. */
-export const isBirthdayOnly = (topics: CategoryId[]) => topics.length > 0 && topics.every((t) => t === "anniversaire");
+export const isBirthdayOnly = (topics: CategoryId[]) => {
+  // Les sujets cadeaux (cuisine, perso…) ne disent rien sur l'enfant : on ne regarde que les sujets bébé.
+  const baby = topics.filter((t) => BABY_TOPICS.includes(t));
+  return baby.length > 0 && baby.every((t) => t === "anniversaire");
+};
 
 /** Réponses par défaut pour les questions qui n'ont pas été posées. */
 export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[]): Answers {

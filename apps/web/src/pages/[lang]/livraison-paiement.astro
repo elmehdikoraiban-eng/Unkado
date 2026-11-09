@@ -1,4 +1,5 @@
 ---
+import { BRAND } from "@mamanona/shared";
 import TextPage, { type TextBlock } from "@/components/TextPage.astro";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import { messages } from "@/lib/i18n/messages";
@@ -23,7 +24,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "2. Faire le virement",
         "p": [
-          "Le site t'affiche le RIB de Mamanona et une référence. Fais le virement depuis ta banque ou ton application, en mettant bien la référence dans le motif : c'est elle qui relie ton paiement à ton cadeau."
+          `Le site t'affiche le RIB de ${BRAND} et une référence. Fais le virement depuis ta banque ou ton application, en mettant bien la référence dans le motif : c'est elle qui relie ton paiement à ton cadeau.`
         ]
       },
       {
@@ -62,7 +63,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "2. Make the transfer",
         "p": [
-          "The site shows Mamanona's bank details (RIB) and a reference. Make the transfer from your bank or app, and put the reference in the transfer note: it links your payment to your gift."
+          `The site shows ${BRAND}'s bank details (RIB) and a reference. Make the transfer from your bank or app, and put the reference in the transfer note: it links your payment to your gift.`
         ]
       },
       {
@@ -101,7 +102,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "2. الفيرمة",
         "p": [
-          "الموقع كيبين ليك الـRIB ديال Mamanona ورقم مرجعي. ديري الفيرمة من البنكة ولا التطبيق ديالك، وكتبي الرقم المرجعي فالموتيف: هو اللي كيربط الخلاص ديالك بالهدية."
+          `الموقع كيبين ليك الـRIB ديال ${BRAND} ورقم مرجعي. ديري الفيرمة من البنكة ولا التطبيق ديالك، وكتبي الرقم المرجعي فالموتيف: هو اللي كيربط الخلاص ديالك بالهدية.`
         ]
       },
       {

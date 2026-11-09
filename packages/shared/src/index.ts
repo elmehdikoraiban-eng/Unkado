@@ -6,3 +6,7 @@ export * from "./dossier";
 export * from "./schemas";
 export * from "./types";
 export * from "./lines";
+export * from "./occasions";
+export * from "./gifts";
+export * from "./brand";
+export * from "./partners";

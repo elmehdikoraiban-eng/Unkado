@@ -12,21 +12,41 @@ import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { QUESTIONS, type QuestionId } from "@mamanona/shared";
 import { NEW_LIST_KEY } from "@/lib/confetti";
+import { isBabyTopic, OCCASIONS, occasionOf, type OccasionId } from "@mamanona/shared";
+
+/** Textes des étapes propres aux occasions (hors bébé). Darija au masculin, comme le reste du questionnaire. */
+const OCC_T = {
+  occTitle: { fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "شنو كنحتافلو؟" },
+  occHelp: { fr: "On te propose les cadeaux qui vont avec l’occasion.", en: "We suggest gifts that fit the occasion.", ar: "كنقترحو عليك الهدايا اللي كتناسب المناسبة." },
+  forTitle: { fr: "Cette liste est pour qui ?", en: "Who is this list for?", ar: "هاد الليستة لمن؟" },
+  forMe: { fr: "Pour moi", en: "For me", ar: "ليا أنا" },
+  forMeHint: { fr: "C’est moi qu’on fête", en: "I’m the one celebrating", ar: "أنا اللي عندي الفرحة" },
+  forOther: { fr: "Pour un proche", en: "For someone else", ar: "لشي حد عزيز" },
+  forOtherHint: { fr: "Je prépare la liste pour quelqu’un", en: "I’m making the list for someone", ar: "كنوجد الليستة لشي حد" },
+  nameHelp: { fr: "C’est le titre que verront tes proches.", en: "This is the title your loved ones will see.", ar: "هادا هو العنوان اللي غادي يشوفو الحباب." },
+  topicsTitle: { fr: "Qu’est-ce qui te ferait plaisir ?", en: "What would you like to receive?", ar: "شنو اللي يفرحك؟" },
+  topicsHelp: { fr: "Choisis un ou plusieurs thèmes : on te propose des idées, tu gardes ce que tu veux.", en: "Pick one or more themes: we suggest ideas, you keep what you like.", ar: "ختار موضوع ولا كثر: كنقترحو أفكار، وخلي اللي بغيتي." },
+} as const;
 
 const FEMALE = FEMALE_ROLES;
 const MALE = MALE_ROLES;
 
-type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
+type Step = { kind: "occasion" } | { kind: "for" } | { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
 const choice = (selected: boolean) =>
   `anim-press flex w-full items-center gap-2.5 rounded-[var(--radius-control)] border-2 px-3 py-2.5 text-start sm:gap-3 sm:px-3.5 ${
     selected ? "anim-pop border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
   }`;
 
-export function NewDossier({ locale, user, topic, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; loading?: boolean }) {
+export function NewDossier({ locale, user, topic, occasion, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; occasion?: OccasionId; loading?: boolean }) {
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
+  // L'occasion décide des étapes : venue de l'adresse (?occasion=…), d'un sujet bébé, ou demandée en premier.
+  const given = occasion ?? (topic ? (isBabyTopic(topic) ? "naissance" : "autre") : undefined);
+  const [occ, setOcc] = useState<OccasionId | null>(given ?? null);
+  const occInfo = occasionOf(occ);
+  const isBaby = occInfo.id === "naissance";
   // Le rôle change d'une liste à l'autre (maman ici, tante ailleurs) : on le demande à chaque liste.
   // Connecté : le genre vient du compte, on ne montre que les rôles qui vont avec.
   const [role, setRole] = useState<string | null>(null);
@@ -48,9 +68,11 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
 
   const steps: Step[] = useMemo(
     () => [
-      { kind: "role" as const },
-      { kind: "mode" },
-      { kind: "baby" },
+      ...(given ? [] : [{ kind: "occasion" as const }]),
+      // Bébé : le rôle dans la famille (maman, tante…). Autres fêtes : pour soi ou pour un proche.
+      isBaby ? { kind: "role" as const } : { kind: "for" as const },
+      { kind: "mode" as const },
+      { kind: "baby" as const },
       // Venu d'un sujet de l'accueil : il est déjà choisi, on ne repose pas la question.
       ...(topic ? [] : [{ kind: "topics" as const }]),
       ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
@@ -58,7 +80,7 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
       // Déjà connecté : on crée la liste directement depuis le choix des produits.
       ...(user ? [] : [{ kind: "me" as const }]),
     ],
-    [topics, topic, user],
+    [topics, topic, user, given, isBaby],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   // La barre commence en vert, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
@@ -94,9 +116,10 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
       const res = await createDossierAction({
         lang: locale,
         role,
+        occasion: occInfo.id,
         shared: true,
         mode: mode ?? "items",
-        babyName: (babyUnknown ? "" : baby.trim()) || t.babyDefault,
+        babyName: (isBaby && babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
         products: [...picked],
@@ -122,6 +145,39 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
       </div>
 
       <div className="anim-slide mt-8" key={step.kind === "question" ? step.id : step.kind}>
+        {step.kind === "occasion" && (
+          <fieldset>
+            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{OCC_T.occTitle[locale]}</legend>
+            <p className="mt-2 text-ink-soft">{OCC_T.occHelp[locale]}</p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {OCCASIONS.map((o) => (
+                <button key={o.id} type="button" aria-pressed={occ === o.id} className={choice(occ === o.id)} onClick={() => {
+                  // Changer d'occasion repart de zéro pour les sujets et les réponses.
+                  if (occ !== o.id) { setTopics([]); setAnswers({}); setRole(null); }
+                  setOcc(o.id); go();
+                }}>
+                  <img src={o.icon} alt="" width={48} height={48} className="size-10 shrink-0 sm:size-12" />
+                  <span className="min-w-0"><span className="block text-[0.875rem] font-semibold leading-tight sm:text-base">{o.name[locale]}</span><span className="block text-xs text-muted sm:text-sm">{o.hint[locale]}</span></span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {step.kind === "for" && (
+          <fieldset>
+            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{OCC_T.forTitle[locale]}</legend>
+            <div className="mt-6 grid gap-3">
+              {([["moi", OCC_T.forMe, OCC_T.forMeHint, "🎉"], ["autre", OCC_T.forOther, OCC_T.forOtherHint, "🎁"]] as const).map(([id, label, hint, emoji]) => (
+                <button key={id} type="button" aria-pressed={role === id} className={choice(role === id)} onClick={() => { setRole(id); go(); }}>
+                  <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sand text-2xl">{emoji}</span>
+                  <span><span className="block font-semibold">{label[locale]}</span><span className="block text-sm text-muted">{hint[locale]}</span></span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         {step.kind === "role" && (
           <fieldset>
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>
@@ -176,32 +232,35 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
 
         {step.kind === "baby" && (
           <form onSubmit={(e) => { e.preventDefault(); go(); }}>
-            <label htmlFor="baby" className="block text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.babyTitle}</label>
-            <p className="mt-2 text-ink-soft">{t.babyHelp}</p>
+            <label htmlFor="baby" className="block text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{isBaby ? t.babyTitle : occInfo.nameTitle[locale]}</label>
+            <p className="mt-2 text-ink-soft">{isBaby ? t.babyHelp : OCC_T.nameHelp[locale]}</p>
             <input
               id="baby"
               maxLength={40}
               value={baby}
-              disabled={babyUnknown}
+              disabled={isBaby && babyUnknown}
               onChange={(e) => setBaby(e.target.value)}
-              placeholder={t.babyPlaceholder}
+              placeholder={isBaby ? t.babyPlaceholder : occInfo.namePlaceholder[locale]}
               className="mt-6 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3.5 text-lg disabled:opacity-50"
             />
-            <label className="mt-4 flex items-center gap-3 text-ink-soft">
-              <input type="checkbox" checked={babyUnknown} onChange={(e) => setBabyUnknown(e.target.checked)} className="size-5 accent-[var(--color-brand)]" />
-              {t.babyUnknown}
-            </label>
-            <button type="submit" disabled={!babyUnknown && !baby.trim()} className="btn btn-primary mt-8 w-full disabled:opacity-50">{t.next}</button>
+            {/* « Pas encore choisi » n'a de sens que pour le prénom de bébé. */}
+            {isBaby && (
+              <label className="mt-4 flex items-center gap-3 text-ink-soft">
+                <input type="checkbox" checked={babyUnknown} onChange={(e) => setBabyUnknown(e.target.checked)} className="size-5 accent-[var(--color-brand)]" />
+                {t.babyUnknown}
+              </label>
+            )}
+            <button type="submit" disabled={!(isBaby && babyUnknown) && !baby.trim()} className="btn btn-primary mt-8 w-full disabled:opacity-50">{t.next}</button>
           </form>
         )}
 
         {step.kind === "topics" && (
           <fieldset>
-            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.topicsTitle}</legend>
-            <p className="mt-2 text-ink-soft">{t.topicsHelp}</p>
+            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{isBaby ? t.topicsTitle : OCC_T.topicsTitle[locale]}</legend>
+            <p className="mt-2 text-ink-soft">{isBaby ? t.topicsHelp : OCC_T.topicsHelp[locale]}</p>
             {/* 3 par ligne, carte verticale : les 12 sujets tiennent dans l'écran. */}
             <div className="mt-5 grid grid-cols-3 gap-2">
-              {CATEGORIES.map((c) => {
+              {occInfo.topics.map((id) => CATEGORIES.find((c) => c.id === id)!).map((c) => {
                 const on = topics.includes(c.id);
                 return (
                   <button key={c.id} type="button" aria-pressed={on} className={`${choice(on)} !flex-col !gap-1 !px-2 !py-2.5 text-center`} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
@@ -320,7 +379,7 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
                 <h2 className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.meTitle}</h2>
                 <p className="mt-2 text-ink-soft">{t.meHelp}</p>
                 <div className="mt-6">
-                  {pending ? <p className="py-8 text-center font-semibold text-ink-soft">{t.creating}</p> : <AuthPanel locale={locale} role={role} onDone={() => { setJoined(true); submit(); }} />}
+                  {pending ? <p className="py-8 text-center font-semibold text-ink-soft">{t.creating}</p> : <AuthPanel locale={locale} role={isBaby ? role : null} onDone={() => { setJoined(true); submit(); }} />}
                 </div>
               </>
             )}

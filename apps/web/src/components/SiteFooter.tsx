@@ -3,14 +3,15 @@ import { Logo } from "@/components/Logo";
 import type { Locale, Text } from "@mamanona/shared";
 import { messages } from "@/lib/i18n/messages";
 import { SITE_URL } from "@/lib/site";
+import { BRAND } from "@mamanona/shared";
 
 const L: Record<string, Text> = {
-  explore: { fr: "Mamanona", en: "Mamanona", ar: "Mamanona" },
+  explore: { fr: `${BRAND}`, en: `${BRAND}`, ar: `${BRAND}` },
   contact: { fr: "Nous contacter", en: "Contact us", ar: "تواصلي معانا" },
   guides: { fr: "Nos guides", en: "Our guides", ar: "النصائح ديالنا" },
   share: { fr: "Faire connaître", en: "Spread the word", ar: "عرّفي بينا" },
-  shareWa: { fr: "Envoyer Mamanona à une amie sur WhatsApp", en: "Send Mamanona to a friend on WhatsApp", ar: "صيفطي Mamanona لصاحبتك فالواتساب" },
-  shareMsg: { fr: "Regarde Mamanona : tu prépares ta liste de naissance en 3 minutes et la famille offre les cadeaux.", en: "Look at Mamanona: you make your baby registry in 3 minutes and the family gives the gifts.", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
+  shareWa: { fr: `Envoyer ${BRAND} à une amie sur WhatsApp`, en: `Send ${BRAND} to a friend on WhatsApp`, ar: `صيفطي ${BRAND} لصاحبتك فالواتساب` },
+  shareMsg: { fr: `Regarde ${BRAND} : tu crées ta liste de cadeaux en 3 minutes, pour une naissance, un mariage ou un anniversaire, et tes proches offrent.`, en: `Look at ${BRAND}: you make your gift list in 3 minutes, for a baby, a wedding or a birthday, and your loved ones give.`, ar: "شوفي هاد الموقع، كتصاوبي فيه ليستة الهدايا فـ 3 دقايق، للزيادة، العرس ولا عيد الميلاد:" },
   valise: { fr: "Valise maternité", en: "Hospital bag", ar: "صاك الولادة" },
   sbou3: { fr: "Organiser le Sbou3", en: "Planning the Sbou3", ar: "تنظيم السبوع" },
   liste: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "ليستة الزيادة فالمغرب" },
@@ -56,7 +57,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <Logo />
         <p className="max-w-md">{t.footerAbout}</p>
         <p className="max-w-md">{t.disclaimer}</p>
-        <p>© {new Date().getFullYear()} Mamanona</p>
+        <p>© {new Date().getFullYear()} {BRAND}</p>
       </div>
     </footer>
   );
