@@ -39,6 +39,13 @@ export class CatalogueController {
     return sendDataImage(res, PRODUCT_ID_RE.test(id) ? await this.catalogue.photo(id) : null);
   }
 
+  /** Photo en plus d'un produit (carrousel). */
+  @Get("catalogue/photo/:id/:pos")
+  async galleryPhoto(@Param("id") id: string, @Param("pos") pos: string, @Res() res: Response) {
+    const n = Number(pos);
+    return sendDataImage(res, PRODUCT_ID_RE.test(id) && [1, 2, 3].includes(n) ? await this.catalogue.galleryPhoto(id, n) : null);
+  }
+
   /** Coordonnées du virement et délai de réservation, montrés aux proches. */
   @Get("catalogue/settings")
   async settings(): Promise<Settings> {
@@ -67,7 +74,7 @@ export class CatalogueController {
     @Param("id", new Zod(ProductId)) id: string,
     @Body(new Zod(PhotoInput)) v: z.infer<typeof PhotoInput>,
   ): Promise<Result<{ url: string | null }>> {
-    return { ok: true, url: await this.catalogue.setPhoto(id, v.photo) };
+    return { ok: true, url: v.pos ? await this.catalogue.setGalleryPhoto(id, v.pos, v.photo) : await this.catalogue.setPhoto(id, v.photo) };
   }
 
   @Put("catalogue/settings")

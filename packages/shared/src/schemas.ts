@@ -139,7 +139,8 @@ export const ProductInput = z.object({
     .optional(),
 });
 
-export const PhotoInput = z.object({ photo: z.union([z.null(), z.string().max(1_300_000).regex(IMAGE_DATA_RE)]) });
+/** `pos` 0 = photo principale, 1 à 3 = photos en plus pour le carrousel. */
+export const PhotoInput = z.object({ photo: z.union([z.null(), z.string().max(1_300_000).regex(IMAGE_DATA_RE)]), pos: z.number().int().min(0).max(3).default(0) });
 export const RejectInput = z.object({ note: z.string().trim().max(200).default("") });
 export const DossierStatusInput = z.object({ status: z.enum(DOSSIER_STATUSES) });
 export const GrantInput = z.object({ email: z.email() });

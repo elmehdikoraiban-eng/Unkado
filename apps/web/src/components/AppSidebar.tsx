@@ -252,20 +252,6 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
         {shownRecents.map((d) => <Row key={d.code} d={d} locale={locale} on={d.code === current} pinned={false} collapsed={collapsed} touch={touch} onPin={() => togglePin(d.code)} />)}
         {recents.length > shownRecents.length && <ShowAll href={`/${locale}/moi`} locale={locale} collapsed={collapsed} on={pathname === `/${locale}/moi`} />}
         {!user && !loading && !collapsed && <p className="px-3 text-sm text-muted">{L.guestNote[locale]}</p>}
-        <Section title={L.guides[locale]} collapsed={collapsed} spaced={lists.length > 0 || !user || loading} />
-        {guides.filter((g, i) => i < SHOWN || pathname === `/fr/guides/${g.slug}`).map((g) => {
-          const on = pathname === `/fr/guides/${g.slug}`;
-          const img = <img src={`/guides/${g.slug}.webp`} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md object-cover" />;
-          return collapsed ? (
-            <Link key={g.slug} href={`/fr/guides/${g.slug}`} hrefLang="fr" title={g.title} aria-label={g.title} aria-current={on ? "page" : undefined} className={`mx-auto mb-1 flex size-10 items-center justify-center rounded-xl transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>{img}</Link>
-          ) : (
-            <Link key={g.slug} href={`/fr/guides/${g.slug}`} hrefLang="fr" aria-current={on ? "page" : undefined} className={`mb-0.5 flex items-center gap-3 rounded-xl py-1.5 pe-3 ps-3 transition ${on ? "bg-sand" : "hover:bg-sand/70"}`}>
-              {img}
-              <span lang="fr" dir="ltr" className={`min-w-0 flex-1 truncate rtl:text-right text-[0.95rem] ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{g.title}</span>
-            </Link>
-          );
-        })}
-        <ShowAll href={`/${locale}/guides`} locale={locale} collapsed={collapsed} on={pathname === `/${locale}/guides`} />
         </>}
       </div>
       {!collapsed && !adminNav && <MiniFooter locale={locale} />}
@@ -396,7 +382,7 @@ function MiniFooter({ locale }: { locale: Locale }) {
       </p>
       {/* Une ligne par thème : aide, la plateforme, légal, partenaires. */}
       <LinkRow locale={locale} links={[["comment-ca-marche", L.howItWorks], ["livraison-paiement", L.shipping], ["faq", L.faq]]} />
-      <LinkRow locale={locale} links={[["a-propos", L.about], ["idees-cadeaux", L.ideas], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} />
+      <LinkRow locale={locale} links={[["a-propos", L.about], ["guides", L.guides], ["idees-cadeaux", L.ideas], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} />
       <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
       <LinkRow locale={locale} links={[["fournisseur", L.suppliers], ["affiliation", L.affiliates]]} />
       <div className="mt-1.5 flex items-center gap-1.5">

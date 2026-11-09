@@ -44,6 +44,8 @@ export type ViewItem = {
   name: Text;
   why: Partial<Text>;
   imageUrl: string | null;
+  /** Photos en plus de imageUrl, montrées en carrousel sur la fiche. */
+  gallery: string[];
   qty: number;
   unitPrice: number;
   /** Stock validé dans l'admin et suffisant pour la quantité demandée. */

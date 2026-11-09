@@ -61,7 +61,7 @@ export class FournisseurController {
   @UseGuards(SignedIn)
   async photo(@CurrentUser() user: User, @Param("id", new Zod(ProductId)) id: string, @Body(new Zod(PhotoInput)) v: z.infer<typeof PhotoInput>): Promise<Result<{ url: string | null }>> {
     if (!(await this.shops.owns(user.id, id))) return { ok: false, reason: "forbidden" };
-    return { ok: true, url: await this.catalogue.setPhoto(id, v.photo) };
+    return { ok: true, url: v.pos ? await this.catalogue.setGalleryPhoto(id, v.pos, v.photo) : await this.catalogue.setPhoto(id, v.photo) };
   }
 
   // ——— Admin ———

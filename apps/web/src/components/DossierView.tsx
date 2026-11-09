@@ -1,4 +1,5 @@
 
+import { PhotoCarousel } from "@/components/PhotoCarousel";
 import Link from "@/components/Link";
 import { useRouter } from "@/lib/router";
 import { useEffect, useState, useTransition } from "react";
@@ -476,7 +477,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
             {open.step === "detail" && (
               <>
-                <div className="bg-sand"><Picture item={current} className="aspect-square max-h-[45vh] w-full !object-contain" /></div>
+                <div className="bg-sand">
+                  {current.imageUrl && current.gallery?.length ? (
+                    <PhotoCarousel photos={[current.imageUrl, ...current.gallery]} className="aspect-square max-h-[45vh] w-full" />
+                  ) : (
+                    <Picture item={current} className="aspect-square max-h-[45vh] w-full !object-contain" />
+                  )}
+                </div>
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="text-xl font-semibold leading-snug">{current.name[locale]}{current.qty > 1 ? ` × ${current.qty}` : ""}</h2>
