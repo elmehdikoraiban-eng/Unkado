@@ -20,7 +20,6 @@ type Bank = { holder: string; name: string; rib: string };
 type T = ReturnType<typeof v2>;
 type Step = "detail" | "auth" | "pay" | "thanks";
 
-const PAY_KEY = "mn_pay_after_reserve";
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal";
 
 /** Ordre d'affichage : d'abord ce qu'on peut offrir, puis réservé, payé, et ce qui n'est pas encore en stock. */
@@ -81,7 +80,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     setReceiptFile((old) => { if (old) URL.revokeObjectURL(old.url); return { file, url: URL.createObjectURL(file) }; });
   };
   const [error, setError] = useState<string | null>(null);
-  // Petit mot facultatif écrit avant « Je l'offre ».
+  // Petit mot facultatif écrit avant « Réserver ».
   const [note, setNote] = useState("");
   const [authed, setAuthed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -116,15 +115,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   }, [view.code, freshPaid]);
 
   useEffect(() => setShareUrl(`${window.location.origin}/${locale}/d/${view.code}`), [locale, view.code]);
-  // Juste après « Je l'offre » : on ouvre la fenêtre de virement dès que la page rechargée montre l'article réservé.
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem(PAY_KEY) !== view.code) return;
-      sessionStorage.removeItem(PAY_KEY);
-    } catch { return; }
-    if (toTransfer.length) payAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.code]);
   const modal = !!open || !!batch;
   // Après l'envoi du reçu, on recharge la page en fermant, pour voir les articles « en vérification ».
   const closeBatch = () => setBatch((b) => { if (b?.step === "thanks") router.refresh(); return null; });
@@ -175,8 +165,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     start(async () => {
       const res = await claimAction({ code: view.code, itemId: item.id });
       if (res.ok) {
-        // La page se recharge pour montrer l'article réservé, puis la fenêtre de virement s'ouvre toute seule.
-        try { sessionStorage.setItem(PAY_KEY, view.code); } catch { /* stockage bloqué : on clique sur « Payer » */ }
+        // Pas de fenêtre ici : l'article est sélectionné, on paie avec « Payer » en bas.
         setOpen(null);
       } else {
         setOpen({ id: item.id, step: "detail" });
@@ -408,7 +397,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                             <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
                           {cl?.mine && cl.status === "reserved" && (
-                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
+                            /* Réservé : on paie avec « Payer » en bas ; sur la carte, seulement l'annulation tant que le reçu n'est pas envoyé. */
+                            !cl.hasReceipt && (
+                              <button type="button" disabled={pending} onClick={() => run(() => cancelClaimAction({ code: view.code, itemId: item.id }))} className="w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm font-bold text-ink-soft hover:bg-sand disabled:opacity-60">{t.cancel}</button>
+                            )
                           )}
                           {/* Reçu envoyé : plus rien à payer, Mamanona vérifie le virement. */}
                           {cl?.mine && cl.status === "review" && (
@@ -637,7 +629,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                           <span className="line-clamp-2">{i.name[locale]}</span>
                           {i.qty > 1 && <span className="text-xs text-muted">× {i.qty}</span>}
                         </p>
-                        <p className="shrink-0 font-semibold tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</p>
+                        <div className="shrink-0 text-end">
+                          <p className="font-semibold tabular-nums">{formatMad(i.claim?.amount ?? 0, locale)}</p>
+                          <button type="button" disabled={pending} onClick={() => { closeBatch(); run(() => cancelClaimAction({ code: view.code, itemId: i.id })); }} className="text-xs font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">{t.cancel}</button>
+                        </div>
                       </li>
                     ))}
                   </ul>
