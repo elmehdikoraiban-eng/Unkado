@@ -47,12 +47,12 @@ export const QUESTIONS: Question[] = [
     id: "age",
     title: { fr: "Quel anniversaire fête-t-on ?", en: "Which birthday are we celebrating?", ar: "شحال غادي يكمّل فهاد عيد الميلاد؟" },
     options: [
-      { value: "a1", emoji: "🎂", label: { fr: "1 an, le tout premier", en: "1 year, the very first", ar: "عام، أول عيد ميلاد" } },
-      { value: "a2", emoji: "🧸", label: { fr: "2 ans", en: "2 years", ar: "عامين" } },
-      { value: "a3", emoji: "🎁", label: { fr: "3 ans", en: "3 years", ar: "3 سنين" } },
-      { value: "a4", emoji: "🚲", label: { fr: "4 à 12 ans", en: "4 to 12 years", ar: "من 4 حتى لـ 12 عام" } },
-      { value: "ado", emoji: "🎧", label: { fr: "Ado, 13 à 17 ans", en: "Teen, 13 to 17", ar: "مراهق، من 13 حتى لـ 17 عام" } },
-      { value: "adulte", emoji: "🥂", label: { fr: "Adulte, 18 ans et plus", en: "Adult, 18 and over", ar: "كبير، 18 عام ولا كثر" } },
+      { value: "a1", emoji: "🎂", label: { fr: "1 an", en: "1 year", ar: "عام" }, hint: { fr: "Le tout premier anniversaire", en: "The very first birthday", ar: "أول عيد ميلاد" } },
+      { value: "a2", emoji: "🧸", label: { fr: "2 ans", en: "2 years", ar: "عامين" }, hint: { fr: "Tout-petit", en: "Toddler", ar: "صغير بزاف" } },
+      { value: "a3", emoji: "🎁", label: { fr: "3 à 5 ans", en: "3 to 5 years", ar: "من 3 حتى لـ 5 سنين" }, hint: { fr: "Âge de la maternelle", en: "Preschool age", ar: "عمر الروض" } },
+      { value: "a4", emoji: "🚲", label: { fr: "6 à 12 ans", en: "6 to 12 years", ar: "من 6 حتى لـ 12 عام" }, hint: { fr: "Âge de l’école primaire", en: "Primary school age", ar: "عمر الابتدائي" } },
+      { value: "ado", emoji: "🎧", label: { fr: "13 à 17 ans", en: "13 to 17 years", ar: "من 13 حتى لـ 17 عام" }, hint: { fr: "Ado, collège et lycée", en: "Teen, secondary school", ar: "مراهق، الإعدادي والثانوي" } },
+      { value: "adulte", emoji: "🥂", label: { fr: "18 ans et plus", en: "18 and over", ar: "18 عام ولا كثر" }, hint: { fr: "Adulte", en: "Adult", ar: "كبير" } },
     ],
   },
   {

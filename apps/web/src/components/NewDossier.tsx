@@ -31,6 +31,14 @@ const OCC_T = {
 const FEMALE = FEMALE_ROLES;
 const MALE = MALE_ROLES;
 
+/** Anniversaire : tranche d'âge pour les icônes de « Fille ou garçon ? ». */
+const ageGroup = (age?: string) => (age === "ado" || age === "adulte" ? age : age === "a3" || age === "a4" ? "enfant" : "bebe");
+const SEX_ADULT = {
+  title: { fr: "Femme ou homme\u00a0?", en: "Woman or man?", ar: "مرا ولا راجل؟" },
+  girl: { fr: "Une femme", en: "A woman", ar: "مرا" },
+  boy: { fr: "Un homme", en: "A man", ar: "راجل" },
+} as const;
+
 type Step = { kind: "occasion" } | { kind: "for" } | { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
 const choice = (selected: boolean) =>
@@ -75,13 +83,12 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
       { kind: "baby" as const },
       // Venu d'un sujet de l'accueil : il est déjà choisi, on ne repose pas la question.
       ...(topic ? [] : [{ kind: "topics" as const }]),
-      // Anniversaire d'un adulte : « Fille ou garçon ? » ne se pose pas.
-      ...questionsFor(topics).filter((id) => !(id === "sex" && answers.age === "adulte")).map((id) => ({ kind: "question" as const, id })),
+      ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
       { kind: "products" as const },
       // Déjà connecté : on crée la liste directement depuis le choix des produits.
       ...(user ? [] : [{ kind: "me" as const }]),
     ],
-    [topics, topic, user, given, isBaby, answers.age],
+    [topics, topic, user, given, isBaby],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   // La barre commence en vert, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
@@ -292,9 +299,12 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
 
         {step.kind === "question" && (() => {
           const q = QUESTIONS.find((x) => x.id === step.id)!;
+          // Anniversaire : « Fille ou garçon ? » suit l'âge déjà choisi (icônes enfant, ado, adulte ; « Femme ou homme ? » pour un adulte).
+          const group = q.id === "sex" && isBirthdayOnly(topics) ? ageGroup(answers.age) : null;
+          const adult = group === "adulte";
           return (
             <fieldset>
-              <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{q.title[locale]}</legend>
+              <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{adult ? SEX_ADULT.title[locale] : q.title[locale]}</legend>
               {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
               <div className="mt-6 grid gap-3">
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
@@ -308,8 +318,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
                     setAnswers(next); go();
                   }}>
                     {/* Icône 3D dans le style des avatars : /quiz/<question>-<réponse>.webp */}
-                    <img src={`/quiz/${q.id}-${o.value}.webp`} alt="" width={48} height={48} className="size-12 shrink-0" />
-                    <span><span className="block font-semibold">{o.label[locale]}</span>{o.hint && <span className="block text-sm text-muted">{o.hint[locale]}</span>}</span>
+                    <img src={group && group !== "bebe" ? `/quiz/${q.id}-${o.value}-${group}.webp` : `/quiz/${q.id}-${o.value}.webp`} alt="" width={48} height={48} className="size-12 shrink-0" />
+                    <span><span className="block font-semibold">{adult ? SEX_ADULT[o.value as "girl" | "boy"]?.[locale] ?? o.label[locale] : o.label[locale]}</span>{o.hint && <span className="block text-sm text-muted">{o.hint[locale]}</span>}</span>
                   </button>
                 ))}
               </div>
