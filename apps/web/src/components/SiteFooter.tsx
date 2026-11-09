@@ -10,7 +10,7 @@ const L: Record<string, Text> = {
   guides: { fr: "Nos guides", en: "Our guides", ar: "النصائح ديالنا" },
   share: { fr: "Faire connaître", en: "Spread the word", ar: "عرّفي بينا" },
   shareWa: { fr: "Envoyer Mamanona à une amie sur WhatsApp", en: "Send Mamanona to a friend on WhatsApp", ar: "صيفطي Mamanona لصاحبتك فالواتساب" },
-  shareMsg: { fr: "Regarde ce site, il fait la liste de naissance en 3 minutes, avec les prix au Maroc :", en: "Look at this site, it builds a baby registry in 3 minutes, with prices in Morocco:", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
+  shareMsg: { fr: "Regarde Mamanona : tu prépares ta liste de naissance en 3 minutes et la famille offre les cadeaux.", en: "Look at Mamanona: you make your baby registry in 3 minutes and the family gives the gifts.", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
   valise: { fr: "Valise maternité", en: "Hospital bag", ar: "صاك الولادة" },
   sbou3: { fr: "Organiser le Sbou3", en: "Planning the Sbou3", ar: "تنظيم السبوع" },
   liste: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "ليستة الزيادة فالمغرب" },
