@@ -20,7 +20,6 @@ type Bank = { holder: string; name: string; rib: string };
 type T = ReturnType<typeof v2>;
 type Step = "detail" | "auth" | "pay" | "thanks";
 
-const PAY_KEY = "mn_pay_after_reserve";
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal";
 
 /** Ordre d'affichage : d'abord ce qu'on peut offrir, puis réservé, payé, et ce qui n'est pas encore en stock. */
@@ -116,15 +115,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   }, [view.code, freshPaid]);
 
   useEffect(() => setShareUrl(`${window.location.origin}/${locale}/d/${view.code}`), [locale, view.code]);
-  // Juste après « Je l'offre » : on ouvre la fenêtre de virement dès que la page rechargée montre l'article réservé.
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem(PAY_KEY) !== view.code) return;
-      sessionStorage.removeItem(PAY_KEY);
-    } catch { return; }
-    if (toTransfer.length) payAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.code]);
   const modal = !!open || !!batch;
   // Après l'envoi du reçu, on recharge la page en fermant, pour voir les articles « en vérification ».
   const closeBatch = () => setBatch((b) => { if (b?.step === "thanks") router.refresh(); return null; });
@@ -175,8 +165,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     start(async () => {
       const res = await claimAction({ code: view.code, itemId: item.id });
       if (res.ok) {
-        // La page se recharge pour montrer l'article réservé, puis la fenêtre de virement s'ouvre toute seule.
-        try { sessionStorage.setItem(PAY_KEY, view.code); } catch { /* stockage bloqué : on clique sur « Payer » */ }
+        // Pas de fenêtre ici : l'article est sélectionné, on paie avec « Payer » en bas.
         setOpen(null);
       } else {
         setOpen({ id: item.id, step: "detail" });
