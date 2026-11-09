@@ -20,6 +20,7 @@ type Bank = { holder: string; name: string; rib: string };
 type T = ReturnType<typeof v2>;
 type Step = "detail" | "auth" | "pay" | "thanks";
 
+const PAY_KEY = "mn_pay_after_reserve";
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal";
 
 /** Ordre d'affichage : d'abord ce qu'on peut offrir, puis réservé, payé, et ce qui n'est pas encore en stock. */
@@ -115,6 +116,15 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   }, [view.code, freshPaid]);
 
   useEffect(() => setShareUrl(`${window.location.origin}/${locale}/d/${view.code}`), [locale, view.code]);
+  // Juste après « Je l'offre » : on ouvre la fenêtre de virement dès que la page rechargée montre l'article réservé.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(PAY_KEY) !== view.code) return;
+      sessionStorage.removeItem(PAY_KEY);
+    } catch { return; }
+    if (toTransfer.length) payAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.code]);
   const modal = !!open || !!batch;
   // Après l'envoi du reçu, on recharge la page en fermant, pour voir les articles « en vérification ».
   const closeBatch = () => setBatch((b) => { if (b?.step === "thanks") router.refresh(); return null; });
@@ -151,6 +161,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   function openItem(item: ViewItem) {
     setError(null);
     setNote("");
+    // À payer : toujours la fenêtre en 3 étapes (Articles, Virement, Reçu), même pour un seul article.
+    if (item.claim?.mine && item.claim.status === "reserved" && !item.claim.hasReceipt) return payAll();
     setOpen({ id: item.id, step: item.claim?.mine && item.claim.status !== "paid" ? "pay" : "detail" });
   }
 
@@ -162,8 +174,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     }
     start(async () => {
       const res = await claimAction({ code: view.code, itemId: item.id });
-      if (res.ok) setOpen({ id: item.id, step: "pay" });
-      else {
+      if (res.ok) {
+        // La page se recharge pour montrer l'article réservé, puis la fenêtre de virement s'ouvre toute seule.
+        try { sessionStorage.setItem(PAY_KEY, view.code); } catch { /* stockage bloqué : on clique sur « Payer » */ }
+        setOpen(null);
+      } else {
         setOpen({ id: item.id, step: "detail" });
         setError(res.reason === "taken" ? t.taken : res.reason === "unavailable" ? t.unavailable : res.reason === "locked" ? t.lockedText : t.errorGeneric);
       }
@@ -590,7 +605,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
-              <span className="text-sm font-semibold">{t.payAllTitle}</span>
+              <span className="text-sm font-semibold">{toTransfer.length > 1 ? t.payAllTitle : t.payTitle}</span>
               <button type="button" onClick={closeBatch} aria-label={t.close} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg">×</button>
             </div>
             {batch.step === "thanks" ? thanks(closeBatch) : (
@@ -598,7 +613,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 {/* Total toujours visible en haut, puis le détail rangé en trois onglets. */}
                 <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3">
                   <div>
-                    <p className="text-xs font-semibold text-brand">{fill(t.payAllCount, { n: toTransfer.length })}</p>
+                    <p className="text-xs font-semibold text-brand">{toTransfer.length > 1 ? fill(t.payAllCount, { n: toTransfer.length }) : t.payOneCount}</p>
                     <p className="text-2xl font-bold tabular-nums">{formatMad(transferTotal, locale)}</p>
                   </div>
                   {bankReady && <CopyButton value={formatMad(transferTotal, locale)} t={t} />}
@@ -638,7 +653,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     <CopyRow label={t.payHolder} value={bank.holder} t={t} />
                     {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
                     <CopyRow label={t.payRib} value={bank.rib} t={t} />
-                    <CopyRow label={t.payAllRef} value={batch.reference} t={t} />
+                    <CopyRow label={toTransfer.length > 1 ? t.payAllRef : t.payRef} value={batch.reference} t={t} />
                   </div>
                   {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
                   <button type="button" onClick={() => setBatchTab("receipt")} className="btn btn-primary mt-4 w-full">{t.payNext}</button>
