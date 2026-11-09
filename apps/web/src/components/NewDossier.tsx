@@ -31,6 +31,21 @@ const OCC_T = {
 const FEMALE = FEMALE_ROLES;
 const MALE = MALE_ROLES;
 
+/** Anniversaire : tranche d'âge pour les icônes de « Fille ou garçon ? ». */
+const ageGroup = (age?: string) => {
+  if (!age || age === "a1" || age === "a2") return "bebe";
+  if (age === "a3" || age === "a4") return "enfant";
+  if (age === "ado") return "ado";
+  if (age === "adulte" || age === "a30") return "adulte";
+  if (age === "a40" || age === "a50") return "mur";
+  return "senior";
+};
+const SEX_ADULT = {
+  title: { fr: "Femme ou homme\u00a0?", en: "Woman or man?", ar: "مرا ولا راجل؟" },
+  girl: { fr: "Une femme", en: "A woman", ar: "مرا" },
+  boy: { fr: "Un homme", en: "A man", ar: "راجل" },
+} as const;
+
 type Step = { kind: "occasion" } | { kind: "for" } | { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
 const choice = (selected: boolean) =>
@@ -291,11 +306,15 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
 
         {step.kind === "question" && (() => {
           const q = QUESTIONS.find((x) => x.id === step.id)!;
+          // Anniversaire : « Fille ou garçon ? » suit l'âge déjà choisi (icônes enfant, ado, adulte ; « Femme ou homme ? » pour un adulte).
+          const group = q.id === "sex" && isBirthdayOnly(topics) ? ageGroup(answers.age) : null;
+          const adult = group === "adulte" || group === "mur" || group === "senior";
           return (
             <fieldset>
-              <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{q.title[locale]}</legend>
+              <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{adult ? SEX_ADULT.title[locale] : q.title[locale]}</legend>
               {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
-              <div className="mt-6 grid gap-3">
+              {/* L'âge a beaucoup de choix : deux colonnes dès que la place le permet. */}
+              <div className={`mt-6 grid gap-3 ${q.id === "age" ? "sm:grid-cols-2" : ""}`}>
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
                 {/* Anniversaire : l'enfant est né, « On ne sait pas encore » n'a pas de sens.
                     « Où en êtes-vous ? » n'est posée que pour la valise, utile seulement avant la naissance. */}
@@ -307,8 +326,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
                     setAnswers(next); go();
                   }}>
                     {/* Icône 3D dans le style des avatars : /quiz/<question>-<réponse>.webp */}
-                    <img src={`/quiz/${q.id}-${o.value}.webp`} alt="" width={48} height={48} className="size-12 shrink-0" />
-                    <span><span className="block font-semibold">{o.label[locale]}</span>{o.hint && <span className="block text-sm text-muted">{o.hint[locale]}</span>}</span>
+                    <img src={group && group !== "bebe" ? `/quiz/${q.id}-${o.value}-${group}.webp` : `/quiz/${q.id}-${o.value}.webp`} alt="" width={48} height={48} className="size-12 shrink-0" />
+                    <span><span className="block font-semibold">{adult ? SEX_ADULT[o.value as "girl" | "boy"]?.[locale] ?? o.label[locale] : o.label[locale]}</span>{o.hint && <span className="block text-sm text-muted">{o.hint[locale]}</span>}</span>
                   </button>
                 ))}
               </div>

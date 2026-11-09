@@ -4,7 +4,7 @@ import type { Text } from "./locales";
 export type Answers = {
   stage: "t1" | "t2" | "t3" | "born";
   /** Anniversaire : l'âge que l'enfant va fêter. */
-  age: "a1" | "a2" | "a3" | "a4";
+  age: "a1" | "a2" | "a3" | "a4" | "ado" | "adulte" | "a30" | "a40" | "a50" | "a60" | "a70" | "a80" | "a90";
   first: "yes" | "no";
   babies: "one" | "twins";
   sex: "girl" | "boy" | "girls" | "boys" | "mixed" | "unknown";
@@ -47,10 +47,19 @@ export const QUESTIONS: Question[] = [
     id: "age",
     title: { fr: "Quel anniversaire fête-t-on ?", en: "Which birthday are we celebrating?", ar: "شحال غادي يكمّل فهاد عيد الميلاد؟" },
     options: [
-      { value: "a1", emoji: "🎂", label: { fr: "1 an, le tout premier", en: "1 year, the very first", ar: "عام، أول عيد ميلاد" } },
-      { value: "a2", emoji: "🧸", label: { fr: "2 ans", en: "2 years", ar: "عامين" } },
-      { value: "a3", emoji: "🎁", label: { fr: "3 ans", en: "3 years", ar: "3 سنين" } },
-      { value: "a4", emoji: "🚲", label: { fr: "4 ans et plus", en: "4 years and up", ar: "4 سنين ولا كثر" } },
+      { value: "a1", emoji: "🎂", label: { fr: "1 an", en: "1 year", ar: "عام" }, hint: { fr: "Le tout premier anniversaire", en: "The very first birthday", ar: "أول عيد ميلاد" } },
+      { value: "a2", emoji: "🧸", label: { fr: "2 ans", en: "2 years", ar: "عامين" }, hint: { fr: "Tout-petit", en: "Toddler", ar: "صغير بزاف" } },
+      { value: "a3", emoji: "🎁", label: { fr: "3 à 5 ans", en: "3 to 5 years", ar: "من 3 حتى لـ 5 سنين" }, hint: { fr: "Âge de la maternelle", en: "Preschool age", ar: "عمر الروض" } },
+      { value: "a4", emoji: "🚲", label: { fr: "6 à 12 ans", en: "6 to 12 years", ar: "من 6 حتى لـ 12 عام" }, hint: { fr: "Âge de l’école primaire", en: "Primary school age", ar: "عمر الابتدائي" } },
+      { value: "ado", emoji: "🎧", label: { fr: "13 à 17 ans", en: "13 to 17 years", ar: "من 13 حتى لـ 17 عام" }, hint: { fr: "Ado, collège et lycée", en: "Teen, secondary school", ar: "مراهق، الإعدادي والثانوي" } },
+      { value: "adulte", emoji: "🥂", label: { fr: "18 à 29 ans", en: "18 to 29 years", ar: "من 18 حتى لـ 29 عام" }, hint: { fr: "Jeune adulte", en: "Young adult", ar: "شاب" } },
+      { value: "a30", emoji: "🎉", label: { fr: "La trentaine", en: "Thirties", ar: "الثلاثينات" }, hint: { fr: "30 à 39 ans", en: "30 to 39", ar: "من 30 حتى لـ 39 عام" } },
+      { value: "a40", emoji: "🎉", label: { fr: "La quarantaine", en: "Forties", ar: "الأربعينات" }, hint: { fr: "40 à 49 ans", en: "40 to 49", ar: "من 40 حتى لـ 49 عام" } },
+      { value: "a50", emoji: "🎉", label: { fr: "La cinquantaine", en: "Fifties", ar: "الخمسينات" }, hint: { fr: "50 à 59 ans", en: "50 to 59", ar: "من 50 حتى لـ 59 عام" } },
+      { value: "a60", emoji: "🎉", label: { fr: "La soixantaine", en: "Sixties", ar: "الستينات" }, hint: { fr: "60 à 69 ans", en: "60 to 69", ar: "من 60 حتى لـ 69 عام" } },
+      { value: "a70", emoji: "🎉", label: { fr: "La soixante-dizaine", en: "Seventies", ar: "السبعينات" }, hint: { fr: "70 à 79 ans", en: "70 to 79", ar: "من 70 حتى لـ 79 عام" } },
+      { value: "a80", emoji: "🎉", label: { fr: "Les quatre-vingts ans", en: "Eighties", ar: "الثمانينات" }, hint: { fr: "80 à 89 ans", en: "80 to 89", ar: "من 80 حتى لـ 89 عام" } },
+      { value: "a90", emoji: "🎉", label: { fr: "90 ans et plus", en: "90 and over", ar: "90 عام ولا كثر" }, hint: { fr: "Un très bel âge", en: "A wonderful age", ar: "عمر زوين بزاف" } },
     ],
   },
   {

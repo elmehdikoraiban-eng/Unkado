@@ -50,8 +50,8 @@ describe("questionnaire", () => {
 
 describe("questions par sujet", () => {
   it("demande l'âge et pas le mois de grossesse pour une liste d'anniversaire", () => {
-    expect(questionsFor(["anniversaire"])).toEqual(["sex", "age"]);
-    expect(questionsFor(["anniversaire", "sbou3"])).toEqual(["babies", "sex", "age"]);
+    expect(questionsFor(["anniversaire"])).toEqual(["age", "sex"]);
+    expect(questionsFor(["anniversaire", "sbou3"])).toEqual(["babies", "age", "sex"]);
     expect(questionsFor(["valise"])).not.toContain("age");
   });
   it("ne pose que les questions qui changent les produits du sujet", () => {

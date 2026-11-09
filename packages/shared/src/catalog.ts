@@ -99,6 +99,8 @@ const bottle = (a: Answers) => a.feeding === "bottle" || a.feeding === "mixed";
 const warm = (a: Answers) => a.season === "summer" || (a.region === "hot" && a.season !== "winter");
 const coldish = (a: Answers) => a.season === "winter" || a.region === "cold";
 const beforeBirth = (a: Answers) => a.stage !== "born";
+/** Anniversaire d'un enfant (jusqu'à 12 ans) : jouets, tenue, vélo… ; pas pour un ado ou un adulte. */
+const isChild = (a: Answers) => a.age === "a1" || a.age === "a2" || a.age === "a3" || a.age === "a4";
 
 const BABY_ITEMS: Item[] = [
   // ——— Valise maternité ———
@@ -338,20 +340,20 @@ const BABY_ITEMS: Item[] = [
     name: { fr: "Décoration et coin photo", en: "Decoration and photo corner", ar: "الديكور وركن التصاور" },
     why: { fr: "Une belle idée de participation à plusieurs pour la famille.", en: "A nice group gift idea for the family.", ar: "فكرة زوينة باش تشاركو فيها العائلة بجوج ولا كثر." } },
 
-  // ——— Anniversaire ———
+  // ——— Anniversaire ——— (ado et adulte : pas de jouets ni de tenue d'enfant, les cadeaux sont dans « Cadeaux perso »)
   { id: "anniv-gateau", category: "anniversaire", emoji: "🎂", priority: "must", when: (a) => a.prefs.includes("anniversaire"), price: [250, 500, 1200], where: ["artisan", "boutique"],
     name: { fr: "Gâteau d'anniversaire", en: "Birthday cake", ar: "حلوة عيد الميلاد" },
     why: { fr: "Le cœur de la fête. Commandez-le quelques jours avant chez un pâtissier.", en: "The heart of the party. Order it a few days ahead from a pastry shop.", ar: "هي القلب ديال الحفلة. طلبيها شي أيام قبل عند الحلواني." } },
   { id: "anniv-deco", category: "anniversaire", emoji: "🎈", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [150, 400, 1000], where: ["boutique", "enligne"],
     name: { fr: "Décoration : ballons, guirlande et bougies", en: "Decoration: balloons, banner and candles", ar: "الديكور: البالونات، الݣيرلاند والشمع" },
     why: { fr: "Une belle idée à offrir à plusieurs, pour des photos réussies.", en: "A nice group gift, for great photos.", ar: "فكرة زوينة يهديوها بزوج ولا كثر، باش يخرجو التصاور زوينين." } },
-  { id: "anniv-tenue", category: "anniversaire", emoji: "👗", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [150, 350, 800], where: ["boutique", "enligne"],
+  { id: "anniv-tenue", category: "anniversaire", emoji: "👗", priority: "useful", when: (a) => a.prefs.includes("anniversaire") && isChild(a), price: [150, 350, 800], where: ["boutique", "enligne"],
     name: { fr: "Tenue de fête pour l'enfant", en: "Party outfit for the child", ar: "لبسة الحفلة للدري" },
     why: { fr: "Prenez une taille au-dessus, elle servira plus longtemps.", en: "Take one size up so it lasts longer.", ar: "خودي قياس فوق، باش تبقى تخدم مدة أطول." } },
-  { id: "anniv-jouet", category: "anniversaire", emoji: "🧸", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [150, 400, 1000], where: ["boutique", "enligne"],
+  { id: "anniv-jouet", category: "anniversaire", emoji: "🧸", priority: "useful", when: (a) => a.prefs.includes("anniversaire") && isChild(a), price: [150, 400, 1000], where: ["boutique", "enligne"],
     name: { fr: "Jouet adapté à son âge", en: "Age-appropriate toy", ar: "لعبة مناسبة للعمر ديالو" },
     why: { fr: "Vérifiez l'âge indiqué sur la boîte et l'absence de petites pièces avant 3 ans.", en: "Check the age on the box, and no small parts under 3.", ar: "شوفي العمر المكتوب فالكارطونة، وبلا طرفات صغار قبل 3 سنين." } },
-  { id: "anniv-livres", category: "anniversaire", emoji: "📚", priority: "useful", when: (a) => a.prefs.includes("anniversaire"), price: [80, 200, 450], where: ["boutique", "enligne"],
+  { id: "anniv-livres", category: "anniversaire", emoji: "📚", priority: "useful", when: (a) => a.prefs.includes("anniversaire") && isChild(a), price: [80, 200, 450], where: ["boutique", "enligne"],
     name: { fr: "Livres illustrés", en: "Picture books", ar: "كتب مصورة" },
     why: { fr: "Un cadeau qui dure, en français, en arabe ou bilingue.", en: "A lasting gift, in French, Arabic or bilingual.", ar: "هدية كتبقى، بالفرنسية، بالعربية ولا بجوج." } },
   { id: "anniv-porteur", category: "anniversaire", emoji: "🚲", priority: "bonus", when: (a) => a.prefs.includes("anniversaire") && (a.age === "a1" || a.age === "a2"), price: [300, 700, 1500], where: ["boutique", "enligne"],
@@ -361,7 +363,7 @@ const BABY_ITEMS: Item[] = [
     name: { fr: "Draisienne ou premier vélo", en: "Balance bike or first bike", ar: "بيكالة بلا بيدالات ولا أول بيكالة" },
     why: { fr: "Avec un casque à sa taille. Le grand cadeau à partager entre oncles, tantes et grands-parents.", en: "With a helmet that fits. The big gift to share between uncles, aunts and grandparents.", ar: "مع كاسك على قدّو. الهدية الكبيرة اللي يتشاركو فيها الخوال، العمات والجدود." } },
   // À 1 an, les invités sont surtout des adultes : pas de petits cadeaux pour les enfants.
-  { id: "anniv-invites", category: "anniversaire", emoji: "🎁", priority: "bonus", when: (a) => a.prefs.includes("anniversaire") && a.age !== "a1", price: [150, 400, 1000], where: ["boutique", "enligne"],
+  { id: "anniv-invites", category: "anniversaire", emoji: "🎁", priority: "bonus", when: (a) => a.prefs.includes("anniversaire") && isChild(a) && a.age !== "a1", price: [150, 400, 1000], where: ["boutique", "enligne"],
     name: { fr: "Petits cadeaux pour les enfants invités", en: "Small favours for the children invited", ar: "هدايا صغار للدراري المعروضين" },
     why: { fr: "Un petit sachet par enfant : bonbons, crayons ou bulles.", en: "A small bag per child: sweets, crayons or bubbles.", ar: "ساشي صغير لكل دري: حلوى، أقلام ولا الصابون ديال البوللات." } },
   { id: "anniv-photo", category: "anniversaire", emoji: "📸", priority: "bonus", when: (a) => a.prefs.includes("anniversaire"), price: [300, 800, 2000], where: ["artisan", "enligne"],
