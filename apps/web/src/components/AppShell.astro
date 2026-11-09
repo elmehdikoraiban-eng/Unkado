@@ -23,7 +23,7 @@ type Props = {
  */
 const { locale, me, active, current, title, adminNav, lists: known } = Astro.props;
 const live = Astro.isPrerendered;
-const user = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl, admin: me.admin } : null;
+const user = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl, admin: me.admin, partner: me.partner, affiliate: me.affiliate } : null;
 const lists = known ?? (user ? await Astro.locals.api.myDossiers() : []);
 const collapsed = !live && Astro.cookies.get("mn_side")?.value === "0";
 // La salutation prend la place du logo, en haut de la barre de gauche ; visiteur : « Bonsoir » sans prénom.

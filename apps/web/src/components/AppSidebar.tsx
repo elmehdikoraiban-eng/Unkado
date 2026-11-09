@@ -42,6 +42,8 @@ const L = {
   howItWorks: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" },
   contact: { fr: "Contact", en: "Contact", ar: "تواصل معانا" },
   share: { fr: "Partager", en: "Share", ar: "بارطاج" },
+  supplierSpace: { fr: "Ma boutique", en: "My shop", ar: "المحل ديالي" },
+  affiliateSpace: { fr: "Mon affiliation", en: "My affiliate space", ar: "الأفلييشن ديالي" },
   suppliers: { fr: "Boutiques partenaires", en: "Partner shops", ar: "المحلات الشريكة" },
   affiliates: { fr: "Affiliation", en: "Affiliates", ar: "الأفلييشن" },
   shareMsg: { fr: `Regarde ${BRAND} : tu crées ta liste de cadeaux en 3 minutes, pour une naissance, un mariage ou un anniversaire, et tes proches offrent.`, en: `Look at ${BRAND}: you make your gift list in 3 minutes, for a baby, a wedding or a birthday, and your loved ones give.`, ar: "شوفي هاد الموقع، كتصاوبي فيه ليستة الهدايا فـ 3 دقايق، للزيادة، العرس ولا عيد الميلاد:" },
@@ -77,7 +79,7 @@ function Icon({ name, className = "size-[1.05rem]" }: { name: keyof typeof ICONS
   );
 }
 
-type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean };
+type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean; partner?: boolean; affiliate?: boolean };
 /** Rubriques de l'admin : elles remplacent les listes et les guides dans la barre de gauche. */
 export type AdminLink = { href: string; label: string; icon: IconName; on: boolean; count?: number };
 type Props = { locale: Locale; user: User | null; loading?: boolean; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[] };
@@ -496,6 +498,9 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
+          {/* Espaces partenaires : visibles dès que la personne les a ouverts. */}
+          {user.partner && <Link role="menuitem" href="/fr/fournisseur" className={item}><UiIcon name="box" className="size-[1.1rem] text-muted" />{L.supplierSpace[locale]}</Link>}
+          {user.affiliate && <Link role="menuitem" href="/fr/affiliation" className={item}><UiIcon name="chart" className="size-[1.1rem] text-muted" />{L.affiliateSpace[locale]}</Link>}
           {user.admin && <Link role="menuitem" href="/fr/admin" className={item}><UiIcon name="settings" className="size-[1.1rem] text-muted" />Admin</Link>}
           <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); }}>

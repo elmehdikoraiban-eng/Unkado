@@ -14,7 +14,7 @@ import { useSession } from "@/lib/session";
  * depuis le navigateur, juste après l'affichage.
  */
 
-const toUser = (me: Me) => (me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl, admin: me.admin } : null);
+const toUser = (me: Me) => (me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl, admin: me.admin, partner: me.partner, affiliate: me.affiliate } : null);
 
 /** Barre repliée ou non : lue dans le cookie une fois la page affichée (le HTML préparé ne la connaît pas). */
 function useCollapsed(live: boolean, initial: boolean) {
