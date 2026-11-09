@@ -18,7 +18,7 @@ export function Topics({ lang, occasion = "naissance", as: H = "h2" }: { lang: L
   const topics = occ.topics.map((id) => CATEGORIES.find((c) => c.id === id)!);
   return (
     // Centré dans la hauteur de l'écran (moins la barre du haut), tailles fixes.
-    <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center py-6 lg:min-h-[calc(100dvh-4rem)]">
+    <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center pb-[18vh] pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[12vh]">
       <div className="mx-auto max-w-3xl text-center">
         <H className="display whitespace-pre-line text-3xl sm:text-5xl">{title}</H>
         <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{subtitle}</p>
