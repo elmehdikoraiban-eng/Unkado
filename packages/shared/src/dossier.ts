@@ -58,7 +58,7 @@ export function questionsFor(topics: CategoryId[]): QuestionId[] {
   for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
   // Liste rien que pour l'anniversaire : l'enfant est déjà né, on demande son âge au lieu du mois de grossesse.
   if (isBirthdayOnly(topics)) wanted.delete("stage");
-  const order: QuestionId[] = ["stage", "age", "babies", "sex", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
+  const order: QuestionId[] = ["stage", "babies", "sex", "age", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
   return order.filter((q) => wanted.has(q));
 }
 
