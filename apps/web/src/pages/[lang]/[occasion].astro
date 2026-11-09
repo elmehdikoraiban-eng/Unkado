@@ -13,6 +13,8 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Locale;
 const { occ } = Astro.props as { occ: Occasion };
 const me: Me = { signedIn: false };
+// Occasion sans page de sujets (anniversaire) : l'ancienne adresse ouvre le quiz.
+if (occ.direct) return Astro.redirect(`/${lang}/quiz?occasion=${occ.id}`);
 ---
 
 <Base lang={lang} title={occ.seo[lang]} description={occ.intro[lang]} canonical={`/${lang}/${occ.slug}`}>
