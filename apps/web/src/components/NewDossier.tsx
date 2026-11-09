@@ -135,7 +135,11 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
   return (
     <div className="mx-auto flex max-w-xl flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:py-8 lg:min-h-[calc(100dvh-4rem)]">
       <div className="flex items-center justify-between text-sm text-muted">
-        <button type="button" onClick={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible">
+        <button type="button" onClick={() => {
+          // Première étape, venue d'un sujet ou d'une occasion : on revient à la page de l'occasion pour choisir un autre sujet.
+          if (index === 0) router.push(`/${locale}/${occInfo.slug}`);
+          else setIndex(index - 1);
+        }} disabled={index === 0 && !given} className="rounded-[var(--radius-control)] px-3 py-1.5 font-semibold hover:bg-sand disabled:invisible">
           <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t.back}
         </button>
         <span aria-live="polite">{fill(t.stepOf, { n: index + 1, total: steps.length })}</span>
