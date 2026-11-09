@@ -41,7 +41,7 @@ const L = {
   howItWorks: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" },
   contact: { fr: "Contact", en: "Contact", ar: "تواصل معانا" },
   share: { fr: "Partager", en: "Share", ar: "بارطاج" },
-  shareMsg: { fr: "Regarde Mamanona : tu prépares ta liste de naissance en 3 minutes et la famille offre les cadeaux.", en: "Look at Mamanona: you make your baby registry in 3 minutes and the family gives the gifts.", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
+  shareMsg: { fr: "Regarde Mamanona : tu prépares ta liste de naissance en 3 minutes et la famille offre les cadeaux.", en: "Look at Mamanona: you make your baby registry in 3 minutes and the family gives the gifts.", ar: "شوفي هاد الموقع، كيصاوب ليستة الزيادة فـ 3 دقايق، بالأثمنة ديال المغرب:" },
   login: { fr: "Se connecter", en: "Sign in", ar: "دخل للحساب" },
   signup: { fr: "S’inscrire", en: "Sign up", ar: "تسجّل" },
   showAll: { fr: "Afficher tout", en: "Show all", ar: "شوف كلشي" },

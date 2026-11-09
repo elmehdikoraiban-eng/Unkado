@@ -3,7 +3,7 @@ import type { Locale } from "@mamanona/shared";
 
 const INTRO = {
   signup: { fr: "Garde tes listes et partage-les avec la famille.\nÇa prend une minute.", en: "Keep your lists and share them with the family.\nIt takes a minute.", ar: "حفظ الليستات ديالك وبارطاجهم مع العائلة.\nغير دقيقة." },
-  login: { fr: "Te revoilà !\nConnecte-toi pour retrouver tes listes.", en: "Welcome back!\nSign in to find your lists.", ar: "مرحبا بيك من جديد.\nدخل باش تلقى الليستات ديالك." },
+  login: { fr: "Te revoilà !\nConnecte-toi pour retrouver tes listes.", en: "Welcome back!\nSign in to find your lists.", ar: "مرحبا بيك من جديد.\nدخل باش تلقى الليستات ديالك." },
 } as const;
 
 /** Pages Inscription et Connexion : une carte centrée dans l'écran, le titre est dans la barre du haut. */
