@@ -72,7 +72,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
   const [baby, setBaby] = useState("");
   const [babyUnknown, setBabyUnknown] = useState(false);
   // Venu d'un sujet de l'accueil : il est déjà choisi, et l'étape des sujets est sautée.
-  const [topics, setTopics] = useState<CategoryId[]>(topic ? [topic] : []);
+  // Occasion « directe » (anniversaire) : tous ses sujets sont pris, sans étape des sujets.
+  const [topics, setTopics] = useState<CategoryId[]>(topic ? [topic] : given && occasionOf(given).direct ? occasionOf(given).topics : []);
   const [answers, setAnswers] = useState<Partial<Record<QuestionId, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
@@ -89,13 +90,13 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
       { kind: "mode" as const },
       { kind: "baby" as const },
       // Venu d'un sujet de l'accueil : il est déjà choisi, on ne repose pas la question.
-      ...(topic ? [] : [{ kind: "topics" as const }]),
+      ...(topic || occInfo.direct ? [] : [{ kind: "topics" as const }]),
       ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
       { kind: "products" as const },
       // Déjà connecté : on crée la liste directement depuis le choix des produits.
       ...(user ? [] : [{ kind: "me" as const }]),
     ],
-    [topics, topic, user, given, isBaby],
+    [topics, topic, user, given, isBaby, occInfo.direct],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   // La barre commence en vert, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
@@ -150,7 +151,7 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
   const canBack = index > 0 || given;
   function goBack() {
     // Première étape, venue d'un sujet ou d'une occasion : on revient à la page de l'occasion pour choisir un autre sujet.
-    if (index === 0) router.push(`/${locale}/${occInfo.slug}`);
+    if (index === 0) router.push(occInfo.direct ? `/${locale}` : `/${locale}/${occInfo.slug}`);
     else setIndex(index - 1);
   }
   // « ← Retour » est dans la barre du haut (mobile et ordinateur) : elle demande l'état et envoie le clic par des évènements.
@@ -183,7 +184,7 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
               {OCCASIONS.map((o) => (
                 <button key={o.id} type="button" aria-pressed={occ === o.id} className={choice(occ === o.id)} onClick={() => {
                   // Changer d'occasion repart de zéro pour les sujets et les réponses.
-                  if (occ !== o.id) { setTopics([]); setAnswers({}); setRole(null); }
+                  if (occ !== o.id) { setTopics(o.direct ? o.topics : []); setAnswers({}); setRole(null); }
                   setOcc(o.id); go();
                 }}>
                   <img src={o.icon} alt="" width={48} height={48} className="size-10 shrink-0 sm:size-12" />

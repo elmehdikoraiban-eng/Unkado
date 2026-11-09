@@ -1,6 +1,6 @@
 import type React from "react";
 import Link from "@/components/Link";
-import { OCCASIONS, type Locale } from "@mamanona/shared";
+import { OCCASIONS, occasionHref, type Locale } from "@mamanona/shared";
 
 const TEXT = {
   title: { fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "شنو كنحتافلو؟" },
@@ -24,7 +24,7 @@ export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h
         {OCCASIONS.map((o, i) => (
           <li key={o.id} className="anim-rise" style={{ "--i": i } as React.CSSProperties}>
             <Link
-              href={`/${lang}/${o.slug}`}
+              href={occasionHref(o, lang)}
               className="group relative flex h-full flex-col items-center rounded-[var(--radius-card)] px-1 py-3 text-center transition hover:bg-surface/70"
             >
               <img src={o.icon} alt="" width={96} height={96} className="anim-sway size-16 sm:size-24" />
