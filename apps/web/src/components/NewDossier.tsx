@@ -75,12 +75,13 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
       { kind: "baby" as const },
       // Venu d'un sujet de l'accueil : il est déjà choisi, on ne repose pas la question.
       ...(topic ? [] : [{ kind: "topics" as const }]),
-      ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
+      // Anniversaire d'un adulte : « Fille ou garçon ? » ne se pose pas.
+      ...questionsFor(topics).filter((id) => !(id === "sex" && answers.age === "adulte")).map((id) => ({ kind: "question" as const, id })),
       { kind: "products" as const },
       // Déjà connecté : on crée la liste directement depuis le choix des produits.
       ...(user ? [] : [{ kind: "me" as const }]),
     ],
-    [topics, topic, user, given, isBaby],
+    [topics, topic, user, given, isBaby, answers.age],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   // La barre commence en vert, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).

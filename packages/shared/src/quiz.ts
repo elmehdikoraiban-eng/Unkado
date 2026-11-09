@@ -4,7 +4,7 @@ import type { Text } from "./locales";
 export type Answers = {
   stage: "t1" | "t2" | "t3" | "born";
   /** Anniversaire : l'âge que l'enfant va fêter. */
-  age: "a1" | "a2" | "a3" | "a4";
+  age: "a1" | "a2" | "a3" | "a4" | "ado" | "adulte";
   first: "yes" | "no";
   babies: "one" | "twins";
   sex: "girl" | "boy" | "girls" | "boys" | "mixed" | "unknown";
@@ -50,7 +50,9 @@ export const QUESTIONS: Question[] = [
       { value: "a1", emoji: "🎂", label: { fr: "1 an, le tout premier", en: "1 year, the very first", ar: "عام، أول عيد ميلاد" } },
       { value: "a2", emoji: "🧸", label: { fr: "2 ans", en: "2 years", ar: "عامين" } },
       { value: "a3", emoji: "🎁", label: { fr: "3 ans", en: "3 years", ar: "3 سنين" } },
-      { value: "a4", emoji: "🚲", label: { fr: "4 ans et plus", en: "4 years and up", ar: "4 سنين ولا كثر" } },
+      { value: "a4", emoji: "🚲", label: { fr: "4 à 12 ans", en: "4 to 12 years", ar: "من 4 حتى لـ 12 عام" } },
+      { value: "ado", emoji: "🎧", label: { fr: "Ado, 13 à 17 ans", en: "Teen, 13 to 17", ar: "مراهق، من 13 حتى لـ 17 عام" } },
+      { value: "adulte", emoji: "🥂", label: { fr: "Adulte, 18 ans et plus", en: "Adult, 18 and over", ar: "كبير، 18 عام ولا كثر" } },
     ],
   },
   {

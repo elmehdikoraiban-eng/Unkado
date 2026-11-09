@@ -77,7 +77,7 @@ export function questionsFor(topics: CategoryId[]): QuestionId[] {
   const wanted = new Set<QuestionId>(topics.some((t) => BABY_TOPICS.includes(t)) ? COMMON_QUESTIONS : []);
   if (isBirthdayOnly(topics)) wanted.delete("babies");
   for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
-  const order: QuestionId[] = ["stage", "babies", "sex", "age", "first", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
+  const order: QuestionId[] = ["stage", "babies", "age", "sex", "first", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
   return order.filter((q) => wanted.has(q));
 }
 
