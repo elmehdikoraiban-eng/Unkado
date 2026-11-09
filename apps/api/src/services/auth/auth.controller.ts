@@ -26,8 +26,8 @@ export class AuthController {
       return { signedIn: false };
     }
     setCookie(res, SIGNED_IN_COOKIE, "1", TWO_YEARS, false);
-    const [latest, admin] = await Promise.all([this.auth.latestDossier(user.id), this.session.isAdmin(user)]);
-    return { signedIn: true, ...user, latest, admin, owner: this.session.isOwner(user) };
+    const [latest, admin, flags] = await Promise.all([this.auth.latestDossier(user.id), this.session.isAdmin(user), this.auth.partnerFlags(user.id)]);
+    return { signedIn: true, ...user, latest, admin, owner: this.session.isOwner(user), ...flags };
   }
 
   @Post("signup")

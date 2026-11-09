@@ -17,7 +17,7 @@ export type User = {
 
 export type Me =
   | { signedIn: false }
-  | ({ signedIn: true; latest: string | null; admin: boolean; owner: boolean } & User);
+  | ({ signedIn: true; latest: string | null; admin: boolean; owner: boolean; partner?: boolean; affiliate?: boolean } & User);
 
 export type Product = {
   id: string;

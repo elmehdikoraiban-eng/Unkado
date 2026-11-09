@@ -92,6 +92,14 @@ export class AuthService {
   }
 
   /** Dernière liste de la personne (créée par elle ou où elle a offert), pour le lien « Mes dossiers ». */
+  /** Espaces partenaires ouverts par ce compte (boutique, même en attente ; affiliation), pour le menu du compte. */
+  async partnerFlags(userId: string): Promise<{ partner: boolean; affiliate: boolean }> {
+    const rows = await this.sql<{ partner: boolean; affiliate: boolean }>`select
+      exists (select 1 from mn_suppliers where user_id = ${userId} and status <> 'refused') as partner,
+      exists (select 1 from mn_affiliates where user_id = ${userId}) as affiliate`;
+    return rows[0] ?? { partner: false, affiliate: false };
+  }
+
   async latestDossier(userId: string): Promise<string | null> {
     const rows = await this.sql<{ code: string }>`select d.code from mn_dossiers d
       where d.owner_id = ${userId}
