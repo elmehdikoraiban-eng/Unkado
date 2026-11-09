@@ -1,6 +1,6 @@
 ---
 import AppShell from "@/components/AppShell.astro";
-import { Topics } from "@/components/Topics";
+import { Occasions } from "@/components/Occasions";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, type Locale, type Me } from "@mamanona/shared";
 
@@ -18,7 +18,7 @@ const me: Me = { signedIn: false };
 <Base lang={lang} canonical={`/${lang}`}>
   <AppShell locale={lang} me={me} active="home">
     <div class="mx-auto max-w-4xl px-4 lg:px-8">
-      <Topics lang={lang} as="h1" />
+      <Occasions lang={lang} as="h1" />
     </div>
   </AppShell>
 </Base>

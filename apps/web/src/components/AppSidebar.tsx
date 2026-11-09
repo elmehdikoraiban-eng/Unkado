@@ -393,7 +393,7 @@ function MiniFooter({ locale }: { locale: Locale }) {
       <LinkRow locale={locale} links={[["a-propos", L.about], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} />
       <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
       <div className="mt-1.5 flex items-center gap-1.5">
-        <span>© {new Date().getFullYear()} Mamanona</span>
+        <span>© {new Date().getFullYear()} hdili</span>
         <span aria-hidden="true">·</span>
         <LangButton locale={locale} rest={rest} />
       </div>

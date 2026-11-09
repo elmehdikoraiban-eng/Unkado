@@ -12,21 +12,28 @@ import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { QUESTIONS, type QuestionId } from "@mamanona/shared";
 import { NEW_LIST_KEY } from "@/lib/confetti";
+import { OCCASIONS, occasion as findOccasion, type OccasionId } from "@/lib/occasions";
+import { BABY_CATEGORIES } from "@mamanona/shared";
 
 const FEMALE = FEMALE_ROLES;
 const MALE = MALE_ROLES;
 
-type Step = { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
+type Step = { kind: "occasion" } | { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
 const choice = (selected: boolean) =>
   `anim-press flex w-full items-center gap-2.5 rounded-[var(--radius-control)] border-2 px-3 py-2.5 text-start sm:gap-3 sm:px-3.5 ${
     selected ? "anim-pop border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
   }`;
 
-export function NewDossier({ locale, user, topic, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; loading?: boolean }) {
+export function NewDossier({ locale, user, topic, occasion: occasionProp, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; occasion?: OccasionId; loading?: boolean }) {
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
+  // Aperçu « plateforme générale » : on choisit d'abord l'occasion (bébé, mariage, crémaillère…).
+  const [occ, setOcc] = useState<OccasionId | null>(occasionProp ?? (topic ? "naissance" : null));
+  const occInfo = findOccasion(occ);
+  const baby = occ === null || occ === "naissance";
+  const topicChoices = baby ? BABY_CATEGORIES : CATEGORIES.filter((c) => occInfo?.topics?.includes(c.id));
   // Le rôle change d'une liste à l'autre (maman ici, tante ailleurs) : on le demande à chaque liste.
   // Connecté : le genre vient du compte, on ne montre que les rôles qui vont avec.
   const [role, setRole] = useState<string | null>(null);
@@ -34,7 +41,7 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
   // Comment la famille participe : un article chacun, ou une cagnotte. La liste est créée partagée,
   // mais personne ne peut l'ouvrir sans le lien et le code tant que la maman n'invite personne.
   const [mode, setMode] = useState<"items" | "pot" | null>(null);
-  const [baby, setBaby] = useState("");
+  const [babyName, setBaby] = useState("");
   const [babyUnknown, setBabyUnknown] = useState(false);
   // Venu d'un sujet de l'accueil : il est déjà choisi, et l'étape des sujets est sautée.
   const [topics, setTopics] = useState<CategoryId[]>(topic ? [topic] : []);
@@ -48,17 +55,18 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
 
   const steps: Step[] = useMemo(
     () => [
-      { kind: "role" as const },
-      { kind: "mode" },
+      ...(occasionProp || topic ? [] : [{ kind: "occasion" as const }]),
+      ...(baby ? [{ kind: "role" as const }] : []),
+      { kind: "mode" as const },
       { kind: "baby" },
       // Venu d'un sujet de l'accueil : il est déjà choisi, on ne repose pas la question.
       ...(topic ? [] : [{ kind: "topics" as const }]),
-      ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
+      ...(baby ? questionsFor(topics) : []).map((id) => ({ kind: "question" as const, id })),
       { kind: "products" as const },
       // Déjà connecté : on crée la liste directement depuis le choix des produits.
       ...(user ? [] : [{ kind: "me" as const }]),
     ],
-    [topics, topic, user],
+    [topics, topic, user, baby, occasionProp],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   // La barre commence en vert, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
@@ -96,7 +104,7 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
         role,
         shared: true,
         mode: mode ?? "items",
-        babyName: (babyUnknown ? "" : baby.trim()) || t.babyDefault,
+        babyName: (babyUnknown ? "" : babyName.trim()) || t.babyDefault,
         topics,
         answers,
         products: [...picked],
@@ -122,6 +130,21 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
       </div>
 
       <div className="anim-slide mt-8" key={step.kind === "question" ? step.id : step.kind}>
+        {step.kind === "occasion" && (
+          <fieldset>
+            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{{ fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "شنو كنحتافلو؟" }[locale]}</legend>
+            <p className="mt-2 text-ink-soft">{{ fr: "On te propose les cadeaux qui vont avec l’occasion.", en: "We suggest gifts that fit the occasion.", ar: "كنقترحو عليك الهدايا اللي كتناسب المناسبة." }[locale]}</p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {OCCASIONS.map((o) => (
+                <button key={o.id} type="button" aria-pressed={occ === o.id} className={choice(occ === o.id)} onClick={() => { setOcc(o.id); setTopics([]); go(); }}>
+                  <img src={o.icon} alt="" width={48} height={48} className="size-10 shrink-0 sm:size-12" />
+                  <span className="min-w-0"><span className="block text-[0.875rem] font-semibold leading-tight sm:text-base">{o.name[locale]}</span><span className="block text-xs text-muted sm:text-sm">{o.hint[locale]}</span></span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         {step.kind === "role" && (
           <fieldset>
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>
@@ -176,36 +199,36 @@ export function NewDossier({ locale, user, topic, loading = false }: { locale: L
 
         {step.kind === "baby" && (
           <form onSubmit={(e) => { e.preventDefault(); go(); }}>
-            <label htmlFor="baby" className="block text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.babyTitle}</label>
-            <p className="mt-2 text-ink-soft">{t.babyHelp}</p>
+            <label htmlFor="baby" className="block text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{baby ? t.babyTitle : occ === "mariage" ? { fr: "Comment s’appellent les mariés ?", en: "What are the couple’s names?", ar: "شنو سميات العرسان؟" }[locale] : { fr: "Pour qui est cette liste ?", en: "Who is this list for?", ar: "لمن هاد الليستة؟" }[locale]}</label>
+            <p className="mt-2 text-ink-soft">{baby ? t.babyHelp : { fr: "C’est le titre que verront tes proches.", en: "This is the title your loved ones will see.", ar: "هادا هو العنوان اللي غادي يشوفو الحباب." }[locale]}</p>
             <input
               id="baby"
               maxLength={40}
-              value={baby}
+              value={babyName}
               disabled={babyUnknown}
               onChange={(e) => setBaby(e.target.value)}
-              placeholder={t.babyPlaceholder}
+              placeholder={baby ? t.babyPlaceholder : occ === "mariage" ? "Salma & Youssef" : "Nadia"}
               className="mt-6 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3.5 text-lg disabled:opacity-50"
             />
-            <label className="mt-4 flex items-center gap-3 text-ink-soft">
+            {baby && <label className="mt-4 flex items-center gap-3 text-ink-soft">
               <input type="checkbox" checked={babyUnknown} onChange={(e) => setBabyUnknown(e.target.checked)} className="size-5 accent-[var(--color-brand)]" />
               {t.babyUnknown}
-            </label>
-            <button type="submit" disabled={!babyUnknown && !baby.trim()} className="btn btn-primary mt-8 w-full disabled:opacity-50">{t.next}</button>
+            </label>}
+            <button type="submit" disabled={!babyUnknown && !babyName.trim()} className="btn btn-primary mt-8 w-full disabled:opacity-50">{t.next}</button>
           </form>
         )}
 
         {step.kind === "topics" && (
           <fieldset>
-            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.topicsTitle}</legend>
-            <p className="mt-2 text-ink-soft">{t.topicsHelp}</p>
+            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{baby ? t.topicsTitle : { fr: "Qu’est-ce que vous aimeriez recevoir ?", en: "What would you like to receive?", ar: "شنو بغيتو توصلو؟" }[locale]}</legend>
+            <p className="mt-2 text-ink-soft">{baby ? t.topicsHelp : { fr: "Choisis un ou plusieurs thèmes : on te propose des idées, tu gardes ce que tu veux.", en: "Pick one or more themes: we suggest ideas, you keep what you like.", ar: "ختار موضوع ولا كثر: كنقترحو أفكار، وخلي اللي بغيتي." }[locale]}</p>
             {/* 3 par ligne, carte verticale : les 12 sujets tiennent dans l'écran. */}
-            <div className="mt-5 grid grid-cols-3 gap-2">
-              {CATEGORIES.map((c) => {
+            <div className={`mt-5 grid gap-2 ${baby ? "grid-cols-3" : "grid-cols-2"}`}>
+              {topicChoices.map((c) => {
                 const on = topics.includes(c.id);
                 return (
                   <button key={c.id} type="button" aria-pressed={on} className={`${choice(on)} !flex-col !gap-1 !px-2 !py-2.5 text-center`} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
-                    <img src={`/illus/${c.id}.webp`} alt="" width={44} height={44} className="size-11 shrink-0" />
+                    <img src={`/illus/${c.id}.webp`} alt="" width={44} height={44} className={`shrink-0 ${baby ? "size-11" : "size-16"}`} />
                     <span className="text-sm font-semibold leading-tight">{c.name[locale]}</span>
                   </button>
                 );

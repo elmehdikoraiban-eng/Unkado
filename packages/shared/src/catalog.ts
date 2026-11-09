@@ -20,7 +20,12 @@ export type CategoryId =
   | "eveil"
   | "maman"
   | "sbou3"
-  | "anniversaire";
+  | "anniversaire"
+  // Aperçu « plateforme générale » : sujets d'une liste de mariage.
+  | "cuisine"
+  | "linge"
+  | "salon"
+  | "voyage";
 
 export type Category = { id: CategoryId; emoji: string; name: Text; intro: Text };
 
@@ -36,6 +41,10 @@ export const CATEGORIES: Category[] = [
   { id: "eveil", emoji: "🧸", name: { fr: "Éveil", en: "Play", ar: "اللعب" }, intro: { fr: "Rien d'indispensable : de jolies idées de cadeaux pour la famille.", en: "Nothing essential: nice gift ideas for family.", ar: "حتى حاجة ماشي ضرورية: أفكار زوينة ديال الهدايا للعائلة." } },
   { id: "maman", emoji: "💗", name: { fr: "Pour maman", en: "For mum", ar: "للماما" }, intro: { fr: "Votre confort après l'accouchement compte aussi.", en: "Your comfort after the birth matters too.", ar: "الراحة ديالك من بعد الولادة مهمة حتى هي." } },
   { id: "sbou3", emoji: "🎉", name: { fr: "Sbou3", en: "Sbou3", ar: "السبوع" }, intro: { fr: "Pour la fête du septième jour, si vous la célébrez.", en: "For the seventh-day naming party, if you celebrate it.", ar: "للحفلة ديال النهار السابع، إلا كتديريها." } },
+  { id: "cuisine", emoji: "🍳", name: { fr: "Cuisine", en: "Kitchen", ar: "الكوزينة" }, intro: { fr: "", en: "", ar: "" } },
+  { id: "linge", emoji: "🛏️", name: { fr: "Linge de maison", en: "Home linen", ar: "الفراش والثواب" }, intro: { fr: "", en: "", ar: "" } },
+  { id: "salon", emoji: "🛋️", name: { fr: "Salon et déco", en: "Living room", ar: "الصالون والديكور" }, intro: { fr: "", en: "", ar: "" } },
+  { id: "voyage", emoji: "✈️", name: { fr: "Voyage de noces", en: "Honeymoon", ar: "سفر العرس" }, intro: { fr: "", en: "", ar: "" } },
   { id: "anniversaire", emoji: "🎂", name: { fr: "Anniversaire", en: "Birthday", ar: "عيد الميلاد" }, intro: { fr: "Le gâteau, la fête et les cadeaux que la famille peut offrir.", en: "The cake, the party and gifts the family can give.", ar: "الحلوة، الحفلة والهدايا اللي تقدر تهديها العائلة." } },
 ];
 
@@ -365,3 +374,7 @@ export const TIER_LABEL: Record<Tier, Text> = {
 export function getItem(id: string): Item | undefined {
   return ITEMS.find((i) => i.id === id);
 }
+
+/** Aperçu « plateforme générale » : les sujets de bébé, et ceux d'une liste de mariage. */
+export const WEDDING_TOPICS: CategoryId[] = ["cuisine", "linge", "salon", "voyage"];
+export const BABY_CATEGORIES = CATEGORIES.filter((c) => !WEDDING_TOPICS.includes(c.id));

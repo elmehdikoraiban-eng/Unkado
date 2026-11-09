@@ -1,6 +1,6 @@
 import type React from "react";
 import Link from "@/components/Link";
-import { CATEGORIES, ITEMS } from "@mamanona/shared";
+import { BABY_CATEGORIES, ITEMS } from "@mamanona/shared";
 import { HOME } from "@/lib/home";
 import { formatMad, type Locale } from "@mamanona/shared";
 
@@ -26,7 +26,7 @@ export function Topics({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" 
         <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{subtitle}</p>
       </div>
       <ul className="mt-8 grid grid-cols-4 gap-x-1 gap-y-2 sm:mt-10 sm:gap-x-2 sm:gap-y-4 lg:grid-cols-6">
-        {CATEGORIES.map((c, i) => {
+        {BABY_CATEGORIES.map((c, i) => {
           const price = fromPrice(c.id);
           return (
             <li key={c.id} className="anim-rise" style={{ "--i": i } as React.CSSProperties}>
