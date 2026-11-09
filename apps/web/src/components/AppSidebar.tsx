@@ -44,6 +44,7 @@ const L = {
   share: { fr: "Partager", en: "Share", ar: "بارطاج" },
   supplierSpace: { fr: "Ma boutique", en: "My shop", ar: "المحل ديالي" },
   affiliateSpace: { fr: "Mon affiliation", en: "My affiliate space", ar: "الأفلييشن ديالي" },
+  ideas: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" },
   suppliers: { fr: "Boutiques partenaires", en: "Partner shops", ar: "المحلات الشريكة" },
   affiliates: { fr: "Affiliation", en: "Affiliates", ar: "الأفلييشن" },
   shareMsg: { fr: `Regarde ${BRAND} : tu crées ta liste de cadeaux en 3 minutes, pour une naissance, un mariage ou un anniversaire, et tes proches offrent.`, en: `Look at ${BRAND}: you make your gift list in 3 minutes, for a baby, a wedding or a birthday, and your loved ones give.`, ar: "شوفي هاد الموقع، كتصاوبي فيه ليستة الهدايا فـ 3 دقايق، للزيادة، العرس ولا عيد الميلاد:" },
@@ -395,7 +396,7 @@ function MiniFooter({ locale }: { locale: Locale }) {
       </p>
       {/* Une ligne par thème : aide, la plateforme, légal, partenaires. */}
       <LinkRow locale={locale} links={[["comment-ca-marche", L.howItWorks], ["livraison-paiement", L.shipping], ["faq", L.faq]]} />
-      <LinkRow locale={locale} links={[["a-propos", L.about], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} />
+      <LinkRow locale={locale} links={[["a-propos", L.about], ["idees-cadeaux", L.ideas], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} />
       <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
       <LinkRow locale={locale} links={[["fournisseur", L.suppliers], ["affiliation", L.affiliates]]} />
       <div className="mt-1.5 flex items-center gap-1.5">
