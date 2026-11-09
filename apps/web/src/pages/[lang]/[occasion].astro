@@ -2,6 +2,7 @@
 import AppShell from "@/components/AppShell.astro";
 import { Topics } from "@/components/Topics";
 import Base from "@/layouts/Base.astro";
+import { v2 } from "@/lib/i18n/v2";
 import { CATEGORIES, formatMad, ITEMS, LOCALES, OCCASIONS, type Locale, type Me, type Occasion } from "@mamanona/shared";
 
 /** Page de chaque occasion (liste de naissance, de mariage…) : ses sujets, puis quelques idées de cadeaux pour Google. */
@@ -25,6 +26,10 @@ const t = { ideas: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار 
 <Base lang={lang} title={occ.seo[lang]} description={occ.intro[lang]} canonical={`/${lang}/${occ.slug}`}>
   <AppShell locale={lang} me={me} active="home">
     <div class="mx-auto max-w-4xl px-4 lg:px-8">
+      {/* Retour vers l'accueil et ses occasions ; posé au-dessus des sujets sans décaler leur centrage. */}
+      <a href={`/${lang}`} class="relative z-10 -mb-11 inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-1.5 text-sm font-semibold text-muted hover:bg-sand hover:text-ink lg:-ms-3">
+        <span aria-hidden="true" class="inline-block rtl:rotate-180">←</span> {v2(lang).back}
+      </a>
       <Topics lang={lang} occasion={occ.id} as="h1" />
       <section class="pb-16">
         <h2 class="section-title">{t.ideas} · {occ.name[lang]}</h2>
