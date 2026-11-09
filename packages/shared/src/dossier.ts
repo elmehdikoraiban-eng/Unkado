@@ -73,7 +73,9 @@ export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
 /** Liste ordonnée et sans doublon des questions à poser pour ces sujets. */
 export function questionsFor(topics: CategoryId[]): QuestionId[] {
   // « Un bébé ou des jumeaux » et « Fille ou garçon » : seulement quand un sujet bébé est choisi.
+  // Anniversaire seul : l'enfant est déjà né, « jumeaux » n'a pas de sens ; on garde « Fille ou garçon ».
   const wanted = new Set<QuestionId>(topics.some((t) => BABY_TOPICS.includes(t)) ? COMMON_QUESTIONS : []);
+  if (isBirthdayOnly(topics)) wanted.delete("babies");
   for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
   const order: QuestionId[] = ["stage", "babies", "sex", "age", "first", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
   return order.filter((q) => wanted.has(q));
