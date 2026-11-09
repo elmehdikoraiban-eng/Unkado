@@ -56,7 +56,8 @@ export const QuizIsland = ({ locale }: { locale: ComponentProps<typeof NewDossie
   }, []);
   const user = session?.me.signedIn ? { name: session.me.name, role: session.me.role } : null;
   // Nouveau départ quand le compte ou le sujet est connu : l'ordre des étapes en dépend.
-  return <NewDossier key={`${user?.name ?? ""}|${topic ?? ""}`} locale={locale} user={user} topic={topic} />;
+  // Tant qu'on ne sait pas qui est connecté, les rôles restent masqués : sinon un homme voit d'abord les rôles de femme.
+  return <NewDossier key={`${user?.name ?? ""}|${topic ?? ""}`} locale={locale} user={user} topic={topic} loading={!session} />;
 };
 
 export const AccountLinkIsland = ({ url, ...p }: ComponentProps<typeof AccountLink> & { url: PageUrl }) => (

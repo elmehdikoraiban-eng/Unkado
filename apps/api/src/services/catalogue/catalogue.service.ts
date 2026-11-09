@@ -58,7 +58,8 @@ export class CatalogueService {
     const byId = new Map(rows.map((r) => [r.id, r]));
     return lines.flatMap((l) => {
       const p = byId.get(l.id);
-      return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" }] : [];
+      // Déjà des enfants : le lit, la poussette… sont proposés mais pas cochés d'avance.
+      return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" && !l.maybeOwned }] : [];
     });
   }
 

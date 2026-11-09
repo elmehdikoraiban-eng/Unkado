@@ -35,18 +35,23 @@ export const isParent = (id: string) => !!ROLES.find((r) => r.id === id)?.parent
 
 export const TOPIC_IDS = CATEGORIES.map((c) => c.id) as CategoryId[];
 
-/** Questions posées pour chaque sujet. Les questions communes (stade, nombre de bébés) sont toujours posées. */
-export const COMMON_QUESTIONS: QuestionId[] = ["stage", "babies", "sex"];
+/**
+ * Questions posées pour chaque sujet. « Un bébé ou des jumeaux » et « Fille ou garçon » sont toujours posées ;
+ * les autres seulement quand elles changent les produits du sujet.
+ */
+export const COMMON_QUESTIONS: QuestionId[] = ["babies", "sex"];
 export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
-  valise: ["feeding", "season"],
-  sommeil: ["sleep", "season", "region"],
-  repas: ["feeding"],
-  change: ["diapers"],
+  // La valise sert seulement avant la naissance : on demande où en est la grossesse.
+  valise: ["stage"],
+  // « Premier bébé ? » met à part le lit, la poussette, la baignoire… qu'une famille a souvent déjà.
+  sommeil: ["first", "sleep", "season", "region"],
+  repas: ["first", "feeding"],
+  change: ["first", "diapers"],
   soins: ["season", "region"],
   vetements: ["season", "region"],
-  sorties: ["home", "car"],
+  sorties: ["first", "home", "car"],
   sante: [],
-  eveil: [],
+  eveil: ["first"],
   maman: ["feeding"],
   sbou3: [],
   anniversaire: ["age"],
@@ -56,9 +61,7 @@ export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
 export function questionsFor(topics: CategoryId[]): QuestionId[] {
   const wanted = new Set<QuestionId>(COMMON_QUESTIONS);
   for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
-  // Liste rien que pour l'anniversaire : l'enfant est déjà né, on demande son âge au lieu du mois de grossesse.
-  if (isBirthdayOnly(topics)) wanted.delete("stage");
-  const order: QuestionId[] = ["stage", "age", "babies", "sex", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
+  const order: QuestionId[] = ["stage", "babies", "sex", "age", "first", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
   return order.filter((q) => wanted.has(q));
 }
 
@@ -68,6 +71,7 @@ export const isBirthdayOnly = (topics: CategoryId[]) => topics.length > 0 && top
 /** Réponses par défaut pour les questions qui n'ont pas été posées. */
 export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[]): Answers {
   return {
+    // Pas demandé (pas de valise) : bébé arrive bientôt, ou il est né pour une liste d'anniversaire.
     stage: isBirthdayOnly(topics) ? "born" : "t3",
     age: "a1",
     first: "yes",

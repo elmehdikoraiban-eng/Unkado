@@ -23,7 +23,7 @@ const choice = (selected: boolean) =>
     selected ? "anim-pop border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
   }`;
 
-export function NewDossier({ locale, user, topic }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId }) {
+export function NewDossier({ locale, user, topic, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; loading?: boolean }) {
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -126,6 +126,11 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
           <fieldset>
             <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>
             <p className="mt-2 text-ink-soft">{t.whoHelp}</p>
+            {loading ? (
+              <div className="mt-5 grid grid-cols-2 gap-2.5" aria-busy="true">
+                {Array.from({ length: 6 }, (_, i) => <Skel key={i} className="h-12 sm:h-[4.25rem]" />)}
+              </div>
+            ) : (<>
             {!user && (
             // Boutons radio, comme à l'inscription : un cercle, un point dedans quand c'est choisi.
             <div role="radiogroup" aria-label={t.whoTitle} className="mt-5 flex flex-wrap gap-x-8 gap-y-2">
@@ -148,6 +153,7 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
                 </button>
               ))}
             </div>
+            </>)}
           </fieldset>
         )}
 
@@ -217,8 +223,9 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
               {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
               <div className="mt-6 grid gap-3">
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
-                {/* Pour un anniversaire, l'enfant est né : « On ne sait pas encore » n'a pas de sens. */}
-                {q.options.filter((o) => (!o.for || o.for === (answers.babies ?? "one")) && !(q.id === "sex" && o.value === "unknown" && isBirthdayOnly(topics))).map((o) => (
+                {/* Anniversaire : l'enfant est né, « On ne sait pas encore » n'a pas de sens.
+                    « Où en êtes-vous ? » n'est posée que pour la valise, utile seulement avant la naissance. */}
+                {q.options.filter((o) => (!o.for || o.for === (answers.babies ?? "one")) && !(q.id === "sex" && o.value === "unknown" && isBirthdayOnly(topics)) && !(q.id === "stage" && o.value === "born")).map((o) => (
                   <button key={o.value} type="button" aria-pressed={answers[q.id] === o.value} className={choice(answers[q.id] === o.value)} onClick={() => {
                     const next = { ...answers, [q.id]: o.value };
                     // Passer de jumeaux à un bébé (ou l'inverse) annule le sexe déjà choisi.

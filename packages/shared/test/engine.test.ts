@@ -50,9 +50,29 @@ describe("questionnaire", () => {
 
 describe("questions par sujet", () => {
   it("demande l'âge et pas le mois de grossesse pour une liste d'anniversaire", () => {
-    expect(questionsFor(["anniversaire"])).toEqual(["age", "babies", "sex"]);
-    expect(questionsFor(["anniversaire", "sbou3"])).toEqual(["stage", "age", "babies", "sex"]);
+    expect(questionsFor(["anniversaire"])).toEqual(["babies", "sex", "age"]);
+    expect(questionsFor(["anniversaire", "sbou3"])).toEqual(["babies", "sex", "age"]);
     expect(questionsFor(["valise"])).not.toContain("age");
+  });
+  it("ne pose que les questions qui changent les produits du sujet", () => {
+    expect(questionsFor(["valise"])).toEqual(["stage", "babies", "sex"]);
+    expect(questionsFor(["sommeil"])).toEqual(["babies", "sex", "first", "season", "region", "sleep"]);
+    expect(questionsFor(["sorties"])).toContain("first");
+    expect(questionsFor(["soins"])).not.toContain("stage");
+  });
+});
+
+describe("anniversaire selon l'âge", () => {
+  const birthday = (age: Answers["age"]) => ids({ ...base, stage: "born", age, prefs: ["anniversaire"] });
+  it("propose le porteur à 1-2 ans et la draisienne ou le vélo ensuite", () => {
+    expect(birthday("a1")).toContain("anniv-porteur");
+    expect(birthday("a1")).not.toContain("anniv-velo");
+    expect(birthday("a3")).toContain("anniv-velo");
+    expect(birthday("a3")).not.toContain("anniv-porteur");
+  });
+  it("ne propose pas de petits cadeaux pour les enfants invités à 1 an", () => {
+    expect(birthday("a1")).not.toContain("anniv-invites");
+    expect(birthday("a2")).toContain("anniv-invites");
   });
 });
 
