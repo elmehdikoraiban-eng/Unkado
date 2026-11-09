@@ -35,7 +35,7 @@ export type Question = {
 export const QUESTIONS: Question[] = [
   {
     id: "stage",
-    title: { fr: "Où en êtes-vous ?", en: "Where are you at?", ar: "فين وصلتي؟" },
+    title: { fr: "Où en est la grossesse ?", en: "How far along is the pregnancy?", ar: "فين وصلات الحمل؟" },
     options: [
       { value: "t1", emoji: "🌱", label: { fr: "1er au 3e mois de grossesse", en: "Months 1 to 3 of pregnancy", ar: "من الشهر 1 حتى لـ 3 ديال الحمل" } },
       { value: "t2", emoji: "🌷", label: { fr: "4e au 6e mois", en: "Months 4 to 6", ar: "من الشهر 4 حتى لـ 6" } },
@@ -55,15 +55,15 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "first",
-    title: { fr: "Est-ce votre premier bébé ?", en: "Is this your first baby?", ar: "واش هادا أول بيبي ليك؟" },
+    title: { fr: "Est-ce le premier bébé ?", en: "Is this the first baby?", ar: "واش هادا أول بيبي؟" },
     help: {
-      fr: "Si vous avez déjà des enfants, on met à part ce que vous avez peut-être déjà.",
-      en: "If you already have children, we set aside what you may already own.",
-      ar: "إلا عندك ولاد، غادي نحطّو بوحدهم الحوايج اللي يقدر يكونو ديجا عندك.",
+      fr: "S'il y a déjà des enfants à la maison, on met à part ce que la famille a peut-être déjà.",
+      en: "If there are already children at home, we set aside what the family may already own.",
+      ar: "إلا كانو ديجا الولاد فالدار، غادي نحطّو بوحدهم الحوايج اللي يقدر يكونو ديجا عند العائلة.",
     },
     options: [
-      { value: "yes", emoji: "✨", label: { fr: "Oui, c'est le premier", en: "Yes, it's our first", ar: "إيه، هادا الأول" } },
-      { value: "no", emoji: "👧", label: { fr: "Non, nous avons déjà des enfants", en: "No, we already have children", ar: "لا، عندنا ديجا الولاد" } },
+      { value: "yes", emoji: "✨", label: { fr: "Oui, c'est le premier", en: "Yes, it's the first", ar: "إيه، هادا الأول" } },
+      { value: "no", emoji: "👧", label: { fr: "Non, il y a déjà des frères et sœurs", en: "No, there are older brothers or sisters", ar: "لا، كاينين ديجا خوت" } },
     ],
   },
   {
@@ -83,7 +83,7 @@ export const QUESTIONS: Question[] = [
       { value: "girls", for: "twins", emoji: "👧👧", label: { fr: "Deux filles", en: "Two girls", ar: "جوج بنات" } },
       { value: "boys", for: "twins", emoji: "👦👦", label: { fr: "Deux garçons", en: "Two boys", ar: "جوج ولاد" } },
       { value: "mixed", for: "twins", emoji: "👧👦", label: { fr: "Une fille et un garçon", en: "A girl and a boy", ar: "بنت وولد" } },
-      { value: "unknown", emoji: "🤍", label: { fr: "On ne sait pas encore", en: "We don't know yet", ar: "مازال ما عرفناش" }, hint: { fr: "Ou c'est la surprise !", en: "Or it's a surprise!", ar: "ولا بغيناها مفاجأة!" } },
+      { value: "unknown", emoji: "🤍", label: { fr: "On ne sait pas encore", en: "Not known yet", ar: "مازال ما معروفش" }, hint: { fr: "Ou c'est la surprise !", en: "Or it's a surprise!", ar: "ولا بغيناها مفاجأة!" } },
     ],
   },
   {
@@ -102,7 +102,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "region",
-    title: { fr: "Vous habitez où ?", en: "Where do you live?", ar: "فين ساكنة؟" },
+    title: { fr: "Où va vivre bébé ?", en: "Where will baby live?", ar: "فين غادي يعيش البيبي؟" },
     options: [
       { value: "coast", emoji: "🌊", label: { fr: "Sur la côte", en: "On the coast", ar: "على البحر" }, hint: { fr: "Casablanca, Rabat, Tanger, Agadir…", en: "Casablanca, Rabat, Tangier, Agadir…", ar: "كازا، الرباط، طنجة، أكادير…" } },
       { value: "hot", emoji: "🔥", label: { fr: "À l'intérieur, étés très chauds", en: "Inland, very hot summers", ar: "فالداخل، الصيف سخون بزاف" }, hint: { fr: "Marrakech, Fès, Meknès, Oujda…", en: "Marrakech, Fez, Meknes, Oujda…", ar: "مراكش، فاس، مكناس، وجدة…" } },
@@ -111,11 +111,11 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "home",
-    title: { fr: "Votre logement ?", en: "Your home?", ar: "الدار ديالك؟" },
+    title: { fr: "Bébé va vivre dans…", en: "Baby will live in…", ar: "البيبي غادي يعيش فـ…" },
     help: {
       fr: "Cela décide du type de poussette et de l'utilité d'un porte-bébé.",
       en: "This decides the kind of stroller and how useful a baby carrier is.",
-      ar: "هادشي كيحدد نوع الكروسة وواش الحمّالة غادي تنفعك.",
+      ar: "هادشي كيحدد نوع الكروسة وواش الحمّالة غادي تنفع.",
     },
     options: [
       { value: "lift", emoji: "🛗", label: { fr: "Appartement avec ascenseur", en: "Flat with a lift", ar: "أبارتمان فيه أسانسور" } },
@@ -125,33 +125,33 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "car",
-    title: { fr: "Vous avez une voiture ?", en: "Do you have a car?", ar: "عندكم طوموبيل؟" },
+    title: { fr: "Les parents ont-ils une voiture ?", en: "Do the parents have a car?", ar: "واش عند الواليدين طوموبيل؟" },
     options: [
       { value: "yes", emoji: "🚗", label: { fr: "Oui", en: "Yes", ar: "إيه" } },
-      { value: "no", emoji: "🚕", label: { fr: "Non, plutôt taxi ou transports", en: "No, mostly taxi or public transport", ar: "لا، كنستعملو الطاكسي ولا الطوبيس" } },
+      { value: "no", emoji: "🚕", label: { fr: "Non, plutôt taxi ou transports", en: "No, mostly taxi or public transport", ar: "لا، كيستعملو الطاكسي ولا الطوبيس" } },
     ],
   },
   {
     id: "feeding",
-    title: { fr: "Comment pensez-vous nourrir bébé ?", en: "How do you plan to feed baby?", ar: "كيفاش ناوية توكّلي البيبي؟" },
+    title: { fr: "Comment bébé sera-t-il nourri ?", en: "How will baby be fed?", ar: "كيفاش غادي ياكل البيبي؟" },
     help: {
-      fr: "Aucune bonne ou mauvaise réponse : la liste s'adapte, et vous pourrez changer d'avis.",
-      en: "No right or wrong answer: the list adapts, and you can change your mind.",
-      ar: "ما كاين لا صحيح لا غلط: الليستة كتبدل معاك، وتقدري تبدلي رأيك.",
+      fr: "Aucune bonne ou mauvaise réponse : la liste s'adapte, et on peut changer d'avis plus tard.",
+      en: "No right or wrong answer: the list adapts, and you can change your mind later.",
+      ar: "ما كاين لا صحيح لا غلط: الليستة كتبدل، ويمكن تبدلو الرأي من بعد.",
     },
     options: [
       { value: "breast", emoji: "🤱", label: { fr: "Allaitement", en: "Breastfeeding", ar: "الرضاعة الطبيعية" } },
       { value: "bottle", emoji: "🍼", label: { fr: "Biberon", en: "Bottle", ar: "البيبرون" } },
       { value: "mixed", emoji: "🔄", label: { fr: "Les deux", en: "Both", ar: "بجوج" } },
-      { value: "unsure", emoji: "🤔", label: { fr: "Pas encore décidé", en: "Not decided yet", ar: "باقي ما قررت" } },
+      { value: "unsure", emoji: "🤔", label: { fr: "Pas encore décidé", en: "Not decided yet", ar: "باقي ما تقرر" } },
     ],
   },
   {
     id: "sleep",
     title: { fr: "Où dormira bébé les premiers mois ?", en: "Where will baby sleep at first?", ar: "فين غادي ينعس البيبي فالشهور الأولى؟" },
     options: [
-      { value: "parents", emoji: "🛏️", label: { fr: "Dans un berceau, dans notre chambre", en: "In a crib, in our room", ar: "فبيرسو، فالبيت ديالنا" } },
-      { value: "cosleep", emoji: "🤍", label: { fr: "Dans un lit cododo collé au nôtre", en: "In a bedside sleeper next to our bed", ar: "فناموسية لاصقة مع الناموسية ديالنا" } },
+      { value: "parents", emoji: "🛏️", label: { fr: "Dans un berceau, dans la chambre des parents", en: "In a crib, in the parents' room", ar: "فبيرسو، فبيت الواليدين" } },
+      { value: "cosleep", emoji: "🤍", label: { fr: "Dans un lit cododo collé à celui des parents", en: "In a bedside sleeper next to the parents' bed", ar: "فناموسية لاصقة مع ناموسية الواليدين" } },
       { value: "room", emoji: "🧸", label: { fr: "Dans sa propre chambre", en: "In their own room", ar: "فالبيت ديالو" } },
     ],
   },
