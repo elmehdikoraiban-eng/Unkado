@@ -3,6 +3,8 @@ import type { Text } from "./locales";
 /** Réponses du questionnaire. Chaque clé correspond à une question ; les valeurs sont courtes pour tenir dans l'adresse. */
 export type Answers = {
   stage: "t1" | "t2" | "t3" | "born";
+  /** Anniversaire : l'âge que l'enfant va fêter. */
+  age: "a1" | "a2" | "a3" | "a4";
   first: "yes" | "no";
   babies: "one" | "twins";
   sex: "girl" | "boy" | "girls" | "boys" | "mixed" | "unknown";
@@ -39,6 +41,16 @@ export const QUESTIONS: Question[] = [
       { value: "t2", emoji: "🌷", label: { fr: "4e au 6e mois", en: "Months 4 to 6", ar: "من الشهر 4 حتى لـ 6" } },
       { value: "t3", emoji: "🤰", label: { fr: "7e au 9e mois", en: "Months 7 to 9", ar: "من الشهر 7 حتى لـ 9" } },
       { value: "born", emoji: "👶", label: { fr: "Bébé est déjà né", en: "Baby is already here", ar: "البيبي ديجا تزاد" } },
+    ],
+  },
+  {
+    id: "age",
+    title: { fr: "Quel anniversaire fête-t-on ?", en: "Which birthday are we celebrating?", ar: "شحال غادي يكمّل فهاد عيد الميلاد؟" },
+    options: [
+      { value: "a1", emoji: "🎂", label: { fr: "1 an, le tout premier", en: "1 year, the very first", ar: "عام، أول عيد ميلاد" } },
+      { value: "a2", emoji: "🧸", label: { fr: "2 ans", en: "2 years", ar: "عامين" } },
+      { value: "a3", emoji: "🎁", label: { fr: "3 ans", en: "3 years", ar: "3 سنين" } },
+      { value: "a4", emoji: "🚲", label: { fr: "4 ans et plus", en: "4 years and up", ar: "4 سنين ولا كثر" } },
     ],
   },
   {

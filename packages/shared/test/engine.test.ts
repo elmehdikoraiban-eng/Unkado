@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildList, total } from "../src/engine";
 import { CATEGORIES, ITEMS } from "../src/catalog";
+import { questionsFor } from "../src/dossier";
 import { decodeAnswers, encodeAnswers, QUESTIONS, type Answers } from "../src/quiz";
 import { LOCALES } from "../src/locales";
 
 const base: Answers = {
-  stage: "t3", first: "yes", babies: "one",
+  stage: "t3", age: "a1", first: "yes", babies: "one",
   sex: "unknown", season: "mid", region: "coast", home: "lift", car: "yes",
   feeding: "breast", sleep: "parents", diapers: "disposable", budget: "confort", prefs: [],
 };
@@ -44,6 +45,14 @@ describe("questionnaire", () => {
     expect(decodeAnswers("t3-yes")).toBeNull();
     expect(decodeAnswers(encodeAnswers(base).replace("confort", "luxe"))).toBeNull();
     expect(decodeAnswers(null)).toBeNull();
+  });
+});
+
+describe("questions par sujet", () => {
+  it("demande l'âge et pas le mois de grossesse pour une liste d'anniversaire", () => {
+    expect(questionsFor(["anniversaire"])).toEqual(["age", "babies", "sex"]);
+    expect(questionsFor(["anniversaire", "sbou3"])).toEqual(["stage", "age", "babies", "sex"]);
+    expect(questionsFor(["valise"])).not.toContain("age");
   });
 });
 

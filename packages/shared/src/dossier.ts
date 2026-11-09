@@ -49,21 +49,27 @@ export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
   eveil: [],
   maman: ["feeding"],
   sbou3: [],
-  anniversaire: [],
+  anniversaire: ["age"],
 };
 
 /** Liste ordonnée et sans doublon des questions à poser pour ces sujets. */
 export function questionsFor(topics: CategoryId[]): QuestionId[] {
   const wanted = new Set<QuestionId>(COMMON_QUESTIONS);
   for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
-  const order: QuestionId[] = ["stage", "babies", "sex", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
+  // Liste rien que pour l'anniversaire : l'enfant est déjà né, on demande son âge au lieu du mois de grossesse.
+  if (isBirthdayOnly(topics)) wanted.delete("stage");
+  const order: QuestionId[] = ["stage", "age", "babies", "sex", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
   return order.filter((q) => wanted.has(q));
 }
+
+/** Seul le sujet « Anniversaire » est choisi : l'enfant est déjà né. */
+export const isBirthdayOnly = (topics: CategoryId[]) => topics.length > 0 && topics.every((t) => t === "anniversaire");
 
 /** Réponses par défaut pour les questions qui n'ont pas été posées. */
 export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[]): Answers {
   return {
-    stage: "t3",
+    stage: isBirthdayOnly(topics) ? "born" : "t3",
+    age: "a1",
     first: "yes",
     babies: "one",
     sex: "unknown",

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES, type CategoryId } from "@mamanona/shared";
-import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
+import { FEMALE_ROLES, genderOf, isBirthdayOnly, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
 import type { PreviewProduct } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
@@ -217,7 +217,8 @@ export function NewDossier({ locale, user, topic }: { locale: Locale; user: { na
               {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
               <div className="mt-6 grid gap-3">
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
-                {q.options.filter((o) => !o.for || o.for === (answers.babies ?? "one")).map((o) => (
+                {/* Pour un anniversaire, l'enfant est né : « On ne sait pas encore » n'a pas de sens. */}
+                {q.options.filter((o) => (!o.for || o.for === (answers.babies ?? "one")) && !(q.id === "sex" && o.value === "unknown" && isBirthdayOnly(topics))).map((o) => (
                   <button key={o.value} type="button" aria-pressed={answers[q.id] === o.value} className={choice(answers[q.id] === o.value)} onClick={() => {
                     const next = { ...answers, [q.id]: o.value };
                     // Passer de jumeaux à un bébé (ou l'inverse) annule le sexe déjà choisi.
