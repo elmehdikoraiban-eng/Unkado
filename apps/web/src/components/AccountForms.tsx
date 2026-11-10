@@ -70,8 +70,8 @@ export function AuthPanel({
     window.dispatchEvent(new Event("mn-auth"));
     if (onDone) onDone();
     else {
-      // Page complète vers la suite (Mes listes par défaut) : pas de rechargement ensuite, il annulerait la navigation.
-      router.push(next ?? `/${locale}/moi`);
+      // Page complète vers la suite (l’accueil par défaut, choix d’El Mehdi) : pas de rechargement ensuite, il annulerait la navigation.
+      router.push(next ?? `/${locale}`);
     }
   }
 

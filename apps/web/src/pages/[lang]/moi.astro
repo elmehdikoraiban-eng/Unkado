@@ -27,7 +27,7 @@ const lists = me.signedIn ? await Astro.locals.api.myDossiers() : [];
     </AppShell>
   ) : (
     <AppShell locale={lang} me={me} active="account" title={t.authSignup}>
-      <AuthPage client:load locale={lang} mode="signup" title={t.authSignup} next={`/${lang}/moi`} />
+      <AuthPage client:load locale={lang} mode="signup" title={t.authSignup} next={`/${lang}`} />
     </AppShell>
   )}
 </Base>
