@@ -21,7 +21,7 @@ const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية
 const L = {
   home: { fr: "Accueil", en: "Home", ar: "الرئيسية" },
   newList: { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" },
-  buyForMe: { fr: "Acheter pour moi", en: "Buy for myself", ar: "نشري لراسي" },
+  buyForMe: { fr: "La boutique", en: "The shop", ar: "الحانوت" },
   guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
   pinned: { fr: "Épinglées", en: "Pinned", ar: "المثبّتة" },
   recents: { fr: "Récentes", en: "Recent", ar: "الأخيرة" },
@@ -243,7 +243,7 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
           {!collapsed && L.newList[locale]}
         </Link>
         {/* « Acheter pour moi » : la boutique, sans liste ni partage. */}
-        <Link href={`/${locale}/acheter`} title={collapsed ? L.buyForMe[locale] : undefined} aria-current={active === "shop" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition ${active === "shop" ? "bg-lilac-soft" : "hover:bg-sand/70"} ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
+        <Link href={`/${locale}/acheter`} title={collapsed ? L.buyForMe[locale] : undefined} aria-current={active === "shop" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition ${active === "shop" ? "bg-sand" : "hover:bg-sand/70"} ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
           <span className="flex size-7 items-center justify-center text-ink"><UiIcon name="bag" className="size-5" /></span>
           {!collapsed && L.buyForMe[locale]}
         </Link>
