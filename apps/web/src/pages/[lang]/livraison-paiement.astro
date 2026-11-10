@@ -13,7 +13,7 @@ export function getStaticPaths() {
 /** Livraison et paiement : étapes réelles du virement et de la livraison. */
 const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }> = {
   "fr": {
-    "intro": "Comment payer un cadeau par virement, et comment il arrive chez la maman.",
+    "intro": "Comment payer un cadeau (banque, agence, transfert international ou portefeuille mobile), et comment il arrive chez la maman.",
     "blocks": [
       {
         "h": "1. Réserver",
@@ -22,15 +22,15 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
         ]
       },
       {
-        "h": "2. Faire le virement",
+        "h": "2. Payer",
         "p": [
-          `Le site t'affiche le RIB de ${BRAND} et une référence. Fais le virement depuis ta banque ou ton application, en mettant bien la référence dans le motif : c'est elle qui relie ton paiement à ton cadeau.`
+          `Choisis ton moyen : virement bancaire (Attijariwafa, CIH, Banque Populaire…), transfert en agence (Cash Plus, Wafacash, Barid Cash…), transfert international (Western Union, MoneyGram, Ria, Remitly) ou portefeuille mobile (Inwi Money, Orange Money). Le site t'affiche les coordonnées et une référence : garde-la bien, c'est elle qui relie ton paiement à ton cadeau.`
         ]
       },
       {
         "h": "3. Envoyer le reçu",
         "p": [
-          "Sur la liste, clique sur « J'ai payé » et envoie la capture ou la photo du reçu. L'équipe vérifie le virement, généralement sous 24 h. Ensuite, ton nom s'affiche « Payé ✓ »."
+          "Sur la liste, clique sur « J'ai payé » et envoie la capture ou la photo du reçu. L'équipe vérifie le paiement, généralement sous 24 h. Ensuite, ton nom s'affiche « Payé ✓ »."
         ]
       },
       {
@@ -42,7 +42,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "Un souci ?",
         "p": [
-          "Virement fait sans la référence, reçu refusé, adresse à changer : écris-nous, on règle ça avec toi."
+          "Paiement fait sans la référence, reçu refusé, adresse à changer : écris-nous, on règle ça avec toi."
         ],
         "link": {
           "to": "contact",
@@ -52,7 +52,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
     ]
   },
   "en": {
-    "intro": "How to pay for a gift by bank transfer, and how it reaches the mum.",
+    "intro": "How to pay for a gift (bank, agency, international transfer or mobile wallet), and how it reaches the mum.",
     "blocks": [
       {
         "h": "1. Reserve",
@@ -61,15 +61,15 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
         ]
       },
       {
-        "h": "2. Make the transfer",
+        "h": "2. Pay",
         "p": [
-          `The site shows ${BRAND}'s bank details (RIB) and a reference. Make the transfer from your bank or app, and put the reference in the transfer note: it links your payment to your gift.`
+          `Choose your method: bank transfer (Attijariwafa, CIH, Banque Populaire…), cash transfer at an agency (Cash Plus, Wafacash, Barid Cash…), international transfer (Western Union, MoneyGram, Ria, Remitly) or mobile wallet (Inwi Money, Orange Money). The site shows the details and a reference: keep it, it links your payment to your gift.`
         ]
       },
       {
         "h": "3. Send the receipt",
         "p": [
-          "On the list, click « I've paid » and upload a screenshot or photo of the receipt. The team checks the transfer, usually within 24 hours. Then your name shows « Paid ✓ »."
+          "On the list, click « I've paid » and upload a screenshot or photo of the receipt. The team checks the payment, usually within 24 hours. Then your name shows « Paid ✓ »."
         ]
       },
       {
@@ -81,7 +81,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "A problem?",
         "p": [
-          "Transfer made without the reference, receipt refused, address to change: write to us and we'll sort it out."
+          "Payment made without the reference, receipt refused, address to change: write to us and we'll sort it out."
         ],
         "link": {
           "to": "contact",
@@ -91,7 +91,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
     ]
   },
   "ar": {
-    "intro": "كيفاش تخلصي هدية بالفيرمة، وكيفاش كتوصل للماما.",
+    "intro": "كيفاش تخلصي هدية (بنكة، وكالة، تحويل من الخارج ولا محفظة التيليفون)، وكيفاش كتوصل للماما.",
     "blocks": [
       {
         "h": "1. الحجز",
@@ -100,15 +100,15 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
         ]
       },
       {
-        "h": "2. الفيرمة",
+        "h": "2. الخلاص",
         "p": [
-          `الموقع كيبين ليك الـRIB ديال ${BRAND} ورقم مرجعي. ديري الفيرمة من البنكة ولا التطبيق ديالك، وكتبي الرقم المرجعي فالموتيف: هو اللي كيربط الخلاص ديالك بالهدية.`
+          `ختاري الطريقة: فيرمة بنكية (التجاري وفا، CIH، البنك الشعبي…)، تحويل فالوكالة (Cash Plus، وفاكاش، Barid Cash…)، تحويل من الخارج (Western Union، MoneyGram، Ria، Remitly) ولا محفظة التيليفون (Inwi Money، Orange Money). الموقع كيبين ليك المعلومات ورقم مرجعي: حتافظي بيه، هو اللي كيربط الخلاص ديالك بالهدية.`
         ]
       },
       {
         "h": "3. صيفطي الوصل",
         "p": [
-          "فالليستة، كليكي على « خلّصت » وصيفطي تصويرة الوصل. الفريق كيتأكد من الفيرمة، عادة فـ 24 ساعة. من بعد كتبان سميتك « تخلّص ✓ »."
+          "فالليستة، كليكي على « خلّصت » وصيفطي تصويرة الوصل. الفريق كيتأكد من الخلاص، عادة فـ 24 ساعة. من بعد كتبان سميتك « تخلّص ✓ »."
         ]
       },
       {
@@ -120,7 +120,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "شي مشكل؟",
         "p": [
-          "درتي الفيرمة بلا الرقم المرجعي، الوصل ترفض، العنوان خاصو يتبدل: كتبي لينا ونحلوها معاك."
+          "خلّصتي بلا الرقم المرجعي، الوصل ترفض، العنوان خاصو يتبدل: كتبي لينا ونحلوها معاك."
         ],
         "link": {
           "to": "contact",

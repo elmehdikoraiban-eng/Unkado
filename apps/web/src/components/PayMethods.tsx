@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { v2 } from "@/lib/i18n/v2";
 
 type T = ReturnType<typeof v2>;
@@ -31,7 +31,7 @@ export function CopyRow({ label, value, t }: { label: string; value: string; t: 
 }
 
 
-/** Coordonnées de paiement (réglages admin). Les moyens sans coordonnées sont cachés. */
+/** Coordonnées de paiement (réglages admin). Un moyen sans coordonnées affiche « bientôt ». */
 export type Bank = { holder: string; name: string; rib: string; phone?: string; city?: string; wallet?: string };
 
 export function bankFrom(s: { bank_holder?: string; bank_name?: string; bank_rib?: string; pay_phone?: string; pay_city?: string; pay_wallet?: string } | null | undefined): Bank {
@@ -40,17 +40,17 @@ export function bankFrom(s: { bank_holder?: string; bank_name?: string; bank_rib
 
 type Group = "cash" | "intl" | "wallet" | "bank";
 
-/** Logos sur fond blanc (fichiers dans public/logos, à remplacer par les logos officiels). */
+/** Logos sur fond blanc (public/logos). Officiels, sauf Damane Cash, Barid Cash, Lana Cash, Chaabi Cash, CIH et Banque Populaire (sigles provisoires). */
 const LOGOS: Record<Group, Array<[string, string]>> = {
   cash: [
-    ["cashplus", "Cash Plus"], ["wafacash", "Wafacash"], ["damanecash", "Damane Cash"], ["baridcash", "Barid Cash"],
-    ["lanacash", "Lana Cash"], ["alfilahicash", "Al Filahi Cash"], ["chaabicash", "Chaabi Cash"],
+    ["cashplus.png", "Cash Plus"], ["wafacash.png", "Wafacash"], ["damanecash.svg", "Damane Cash"], ["baridcash.svg", "Barid Cash"],
+    ["lanacash.svg", "Lana Cash"], ["alfilahicash.png", "Al Filahi Cash"], ["chaabicash.svg", "Chaabi Cash"],
   ],
-  intl: [["westernunion", "Western Union"], ["moneygram", "MoneyGram"], ["ria", "Ria Money Transfer"], ["remitly", "Remitly"]],
-  wallet: [["inwimoney", "Inwi Money"], ["orangemoney", "Orange Money"]],
+  intl: [["westernunion.svg", "Western Union"], ["moneygram.svg", "MoneyGram"], ["ria.svg", "Ria Money Transfer"], ["remitly.png", "Remitly"]],
+  wallet: [["inwimoney.png", "Inwi Money"], ["orangemoney.svg", "Orange Money"]],
   bank: [
-    ["albaridbank", "Al Barid Bank"], ["cihbank", "CIH Bank"], ["attijariwafa", "Attijariwafa Bank"], ["bankofafrica", "Bank of Africa"],
-    ["banquepopulaire", "Banque Populaire"], ["creditagricole", "Crédit Agricole du Maroc"],
+    ["albaridbank.png", "Al Barid Bank"], ["cihbank.svg", "CIH Bank"], ["attijariwafa.png", "Attijariwafa Bank"], ["bankofafrica.png", "Bank of Africa"],
+    ["banquepopulaire.svg", "Banque Populaire"], ["creditagricole.png", "Crédit Agricole du Maroc"],
   ],
 };
 
@@ -59,18 +59,18 @@ const LETTER: Record<Group, string> = { cash: "A", intl: "B", wallet: "C", bank:
 
 function Logo({ slug, name }: { slug: string; name: string }) {
   return (
-    <span className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1 text-center" title={name}>
-      <span className="flex size-12 items-center justify-center rounded-xl border border-line bg-white p-1.5 shadow-sm">
-        <img src={`/logos/${slug}.svg`} alt="" loading="lazy" className="size-full rounded-lg object-contain" />
+    <span className="flex w-[3.75rem] shrink-0 flex-col items-center gap-0.5 text-center" title={name}>
+      <span className="flex h-10 w-[3.5rem] items-center justify-center overflow-hidden rounded-lg border border-line bg-white p-1 shadow-sm">
+        <img src={`/logos/${slug}`} alt="" loading="lazy" className="size-full object-contain" />
       </span>
-      <span className="line-clamp-2 text-[0.68rem] leading-tight text-ink-soft">{name}</span>
+      <span className="line-clamp-2 text-[0.6rem] leading-tight text-ink-soft">{name}</span>
     </span>
   );
 }
 
 /**
- * Onglet « Virement » : les 4 familles de paiement (agences, international, portefeuilles, banque)
- * avec leurs logos. On touche une famille pour voir les coordonnées à utiliser.
+ * Onglet « Paiement » : les 4 familles (agences, international, portefeuilles, banque), toujours
+ * affichées avec leurs logos. On touche une famille pour voir les coordonnées à utiliser.
  * `refLabel`/`reference` : le motif à reporter ; `amount` : ligne Montant (facultative).
  */
 export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Bank; t: T; reference: string; refLabel: string; amount?: string }) {
@@ -80,8 +80,10 @@ export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Ban
     wallet: !!bank.wallet,
     bank: !!(bank.rib && bank.holder),
   };
-  const groups = ORDER.filter((g) => has[g]);
-  const [sel, setSel] = useState<Group>(has.bank ? "bank" : groups[0] ?? "bank");
+  const groups = ORDER;
+  const [sel, setSel] = useState<Group | null>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (sel) detail.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [sel]);
   const title: Record<Group, string> = { cash: t.payGroupCash, intl: t.payGroupIntl, wallet: t.payGroupWallet, bank: t.payGroupBank };
   const hint: Record<Group, string> = { cash: t.payHintCash, intl: t.payHintIntl, wallet: t.payHintWallet, bank: t.payHintBank };
 
@@ -121,18 +123,24 @@ export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Ban
           const on = g === sel;
           return (
             <div key={g} className={`min-w-0 rounded-[var(--radius-control)] border-2 transition ${on ? "border-brand bg-brand-soft/40" : "border-line"}`}>
-              <button type="button" aria-expanded={on} onClick={() => setSel(g)} className="flex w-full items-center gap-2.5 px-3 pt-2.5 text-start">
+              <button type="button" aria-expanded={on} onClick={() => setSel(on ? null : g)} className="flex w-full items-center gap-2.5 px-3 pt-2 text-start">
                 <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${on ? "bg-brand text-white" : "bg-sand text-ink-soft"}`}>{LETTER[g]}</span>
-                <span className="flex-1 font-semibold">{title[g]}</span>
+                <span className="flex-1 text-[0.95rem] font-semibold">{title[g]}</span>
                 <span aria-hidden="true" className={`size-4 shrink-0 rounded-full border-2 ${on ? "border-brand bg-brand shadow-[inset_0_0_0_2px_var(--color-surface)]" : "border-line-strong"}`} />
               </button>
-              <button type="button" tabIndex={-1} onClick={() => setSel(g)} className="flex w-full flex-wrap gap-x-1 gap-y-2 px-3 pb-2.5 pt-2">
+              <button type="button" tabIndex={-1} onClick={() => setSel(g)} className="flex w-full flex-wrap gap-x-0.5 gap-y-1.5 px-2.5 pb-2 pt-1.5">
                 {LOGOS[g].map(([slug, name]) => <Logo key={slug} slug={slug} name={name} />)}
               </button>
               {on && (
-                <div className="px-3 pb-3">
-                  <p className="text-sm text-ink-soft">{hint[g]}</p>
-                  {rows(g)}
+                <div ref={detail} className="scroll-mb-4 px-3 pb-3">
+                  {has[g] ? (
+                    <>
+                      <p className="text-sm text-ink-soft">{hint[g]}</p>
+                      {rows(g)}
+                    </>
+                  ) : (
+                    <p className="rounded-[var(--radius-control)] bg-sun-soft px-3 py-2 text-sm">{t.payMissing}</p>
+                  )}
                 </div>
               )}
             </div>
