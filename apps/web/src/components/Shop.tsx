@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
 import { Icon } from "@/components/Icon";
 import { useTween } from "@/components/useTween";
-import { addSelfAction } from "@/lib/actions";
+import { addSelfAction, cancelClaimAction, removeOneSelfAction } from "@/lib/actions";
 import { refreshCart, useCart } from "@/lib/cart";
 import { fill } from "@/lib/i18n/messages";
 
@@ -28,6 +28,8 @@ const T = {
   products: { fr: "articles", en: "items", ar: "حوايج" },
   product: { fr: "article", en: "item", ar: "حاجة" },
   add: { fr: "Ajouter", en: "Add", ar: "زيد" },
+  less: { fr: "Un de moins", en: "One less", ar: "وحدة قل" },
+  more: { fr: "Un de plus", en: "One more", ar: "وحدة زايدة" },
   added: { fr: "Ajouté", en: "Added", ar: "تزاد" },
   inCart: { fr: "{n} dans le panier", en: "{n} in cart", ar: "{n} فالسلة" },
   soon: { fr: "Bientôt disponible", en: "Coming soon", ar: "قريبا" },
@@ -83,6 +85,19 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
       }
       setBusy(null);
       window.setTimeout(() => setFlash((f) => (f?.id === p.id ? null : f)), 2200);
+    });
+  }
+
+  /** Un de moins ; à 1, l'article sort du panier. */
+  function remove(p: ShopProduct) {
+    const line = self?.items.find((i) => i.productId === p.id);
+    if (!line || !self) return;
+    setBusy(p.id);
+    start(async () => {
+      const r = line.qty > 1 ? await removeOneSelfAction(line.itemId) : await cancelClaimAction({ code: self.code, itemId: line.itemId });
+      if (!r.ok) setFlash({ id: p.id, text: T.errGeneric[lang], ok: false });
+      await refreshCart();
+      setBusy(null);
     });
   }
 
@@ -147,7 +162,14 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
                     <span className="font-semibold leading-snug">{p.name[lang]}</span>
                     <span className="mt-0.5 text-xs text-muted">{cats.find((c) => c.id === p.category)?.name}</span>
                     <span className="mt-auto pt-3">
-                      {p.available ? (
+                      {p.available && q > 0 ? (
+                        // Déjà dans le panier : le bouton devient un compteur (−  ×2  +).
+                        <span className="flex w-full items-center justify-between rounded-[var(--radius-control)] border-2 border-brand bg-brand-soft" dir="ltr">
+                          <button type="button" aria-label={T.less[lang]} disabled={pending && busy === p.id} onClick={() => remove(p)} className="anim-press grid h-9 w-11 place-items-center text-xl font-bold leading-none text-brand disabled:opacity-50">−</button>
+                          <span className="text-sm font-bold tabular-nums text-brand">{busy === p.id ? "…" : `×${q}`}</span>
+                          <button type="button" aria-label={T.more[lang]} disabled={pending && busy === p.id} onClick={() => add(p)} className="anim-press grid h-9 w-11 place-items-center text-xl font-bold leading-none text-brand disabled:opacity-50">+</button>
+                        </span>
+                      ) : p.available ? (
                         <button type="button" disabled={pending && busy === p.id} onClick={() => add(p)}
                           className="anim-press flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white transition hover:bg-brand-strong disabled:opacity-60">
                           <Icon name={f?.ok ? "check" : "bag"} className="size-4" />{busy === p.id ? "…" : f?.ok ? f.text : T.add[lang]}
