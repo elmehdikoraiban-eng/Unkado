@@ -34,7 +34,7 @@ export type Product = {
 
 export type PreviewProduct = { id: string; category: CategoryId; emoji: string; name: Text; price: number; qty: number; image: string | null; must: boolean };
 
-export type PublicSettings = { bank_holder: string; bank_name: string; bank_rib: string; reservation_hours: string; delivery_city: string; delivery_note: string };
+export type PublicSettings = { bank_holder: string; bank_name: string; bank_rib: string; reservation_hours: string; delivery_city: string; delivery_note: string; pay_phone: string; pay_city: string; pay_wallet: string };
 
 export type ViewItem = {
   id: string;

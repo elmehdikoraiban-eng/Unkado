@@ -6,7 +6,6 @@ import { useEffect, useState, useTransition } from "react";
 import { batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
-import { SocialIcon } from "@/components/SocialIcon";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
 import { CATEGORIES } from "@mamanona/shared";
 import { compressImage } from "@/lib/compress";
@@ -16,8 +15,9 @@ import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { POT_MIN, type DossierView as View, type PotContribution, type ViewItem } from "@mamanona/shared";
 import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
+import { PayMethods, type Bank } from "@/components/PayMethods";
+import { ShareGrid, ShareSheet } from "@/components/ShareSheet";
 
-type Bank = { holder: string; name: string; rib: string };
 type T = ReturnType<typeof v2>;
 type Step = "detail" | "auth" | "pay" | "thanks";
 
@@ -27,33 +27,6 @@ const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-l
 function rank(i: ViewItem): number {
   if (!i.claim) return i.available ? 0 : 3;
   return i.claim.status === "paid" ? 2 : 1;
-}
-
-function CopyButton({ value, t, className = "" }: { value: string; t: T; className?: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className={`shrink-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-1.5 text-sm font-semibold ${className}`}
-      onClick={async () => {
-        try { await navigator.clipboard.writeText(value); setCopied(true); } catch { setCopied(false); }
-      }}
-    >
-      {copied ? t.payCopied : t.payCopy}
-    </button>
-  );
-}
-
-export function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0">
-      <div className="min-w-0">
-        <p className="text-xs text-muted">{label}</p>
-        <p className="break-words font-semibold" dir="ltr">{value}</p>
-      </div>
-      <CopyButton value={value} t={t} />
-    </div>
-  );
 }
 
 function Picture({ item, className }: { item: ViewItem; className: string }) {
@@ -84,7 +57,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   // Petit mot facultatif écrit avant « Réserver ».
   const [note, setNote] = useState("");
   const [authed, setAuthed] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [delivery, setDelivery] = useState({ city: view.delivery?.city ?? "", address: view.delivery?.address ?? "", phone: view.delivery?.phone ?? "" });
   const [deliverySaved, setDeliverySaved] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
@@ -143,7 +115,9 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const transferDeadline = toTransfer.map((i) => i.claim?.expiresAt).filter((d): d is string => !!d).sort()[0];
   const current = open ? view.items.find((i) => i.id === open.id) ?? null : null;
   const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}${password ? `\n${fill(t.sharePasswordLine, { password })}` : ""}`;
-  const waLink = `https://wa.me/?text=${encodeURIComponent(shareBody)}`;
+  const sharePublic = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}`;
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareProps = { t, url: shareUrl, message: shareBody, publicText: sharePublic, hasCode: !!password };
 
   const dateFmt = (iso: string) =>
     new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -282,7 +256,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
             {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp/15 px-4 py-2 text-sm font-bold text-whatsapp hover:bg-whatsapp/25"><SocialIcon name="whatsapp" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</a>
+            <button type="button" onClick={() => setShareOpen(true)} className="rounded-[var(--radius-control)] bg-whatsapp/15 px-4 py-2 text-sm font-bold text-whatsapp hover:bg-whatsapp/25"><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
           </div>
         )}
       </div>
@@ -306,12 +280,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             <div>
               <h2 className="text-lg font-semibold"><Icon name="share" className="me-1.5 text-muted" />{t.shareTitle}</h2>
               <p className="mt-1 text-sm text-ink-soft">{t.shareText}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-[var(--radius-control)] bg-whatsapp/15 px-5 py-2.5 font-bold text-whatsapp hover:bg-whatsapp/25"><SocialIcon name="whatsapp" className="me-1.5 size-5 align-[-0.3em]" />{t.shareWhatsapp}</a>
-                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(shareBody); setCopied(true); } catch { setCopied(false); } }} className="rounded-[var(--radius-control)] border border-line-strong px-5 py-2.5 font-bold">
-                  {copied ? t.shareCopied : password ? t.shareCopyBoth : t.shareCopy}
-                </button>
-              </div>
+              <div className="mt-4"><ShareGrid {...shareProps} /></div>
               {password && (
                 <div className="mt-5 rounded-[var(--radius-control)] bg-sand p-4">
                   <p className="text-sm font-semibold"><Icon name="lock" className="me-1.5 text-muted" />{t.accessTitle}</p>
@@ -320,7 +289,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   <button
                     type="button"
                     disabled={pending}
-                    onClick={() => start(async () => { const r = await resetAccessAction({ code: view.code }); if (r.ok) { setPassword(r.password); setCopied(false); } })}
+                    onClick={() => start(async () => { const r = await resetAccessAction({ code: view.code }); if (r.ok) setPassword(r.password); })}
                     className="mt-3 text-sm font-semibold text-ink-soft underline-offset-4 hover:underline"
                   >
                     <Icon name="refresh" className="me-1.5" />{t.accessReset}
@@ -435,11 +404,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : view.isOwner && view.shared && tab === "list" ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="block w-full rounded-[var(--radius-control)] bg-whatsapp/15 px-6 py-3.5 text-center font-bold text-whatsapp hover:bg-whatsapp/25"><SocialIcon name="whatsapp" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</a>
+            <button type="button" onClick={() => setShareOpen(true)} className="block w-full rounded-[var(--radius-control)] bg-whatsapp/15 px-6 py-3.5 text-center font-bold text-whatsapp hover:bg-whatsapp/25"><Icon name="share" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</button>
             {password && <p className="mt-1.5 text-center text-xs text-muted"><Icon name="lock" /> {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
         </div>
       ) : null)}
+
+      <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} {...shareProps} />
 
       {/* ——— Fenêtre produit / paiement ——— */}
       {open && current && (
@@ -553,13 +524,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   <>
                     {current.claim.adminNote && <p className="mt-4 text-sm font-semibold text-danger">{fill(t.payRejected, { note: current.claim.adminNote })}</p>}
                     {bankReady ? (
-                      <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
-                        <CopyRow label={t.payAmount} value={formatMad(current.claim.amount ?? 0, locale)} t={t} />
-                        <CopyRow label={t.payHolder} value={bank.holder} t={t} />
-                        {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
-                        <CopyRow label={t.payRib} value={bank.rib} t={t} />
-                        <CopyRow label={t.payRef} value={current.claim.reference ?? ""} t={t} />
-                      </div>
+                      <PayMethods bank={bank} t={t} amount={formatMad(current.claim.amount ?? 0, locale)} refLabel={t.payRef} reference={current.claim.reference ?? ""} />
                     ) : (
                       <p className="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm">{t.payBankMissing}</p>
                     )}
@@ -650,12 +615,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 )}
                 {batchTab === "bank" && bankReady && (
                   <>
-                  <div className="mt-3 rounded-[var(--radius-control)] border border-line px-4">
-                    <CopyRow label={t.payHolder} value={bank.holder} t={t} />
-                    {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
-                    <CopyRow label={t.payRib} value={bank.rib} t={t} />
-                    <CopyRow label={toTransfer.length > 1 ? t.payAllRef : t.payRef} value={batch.reference} t={t} />
-                  </div>
+                  <PayMethods bank={bank} t={t} refLabel={toTransfer.length > 1 ? t.payAllRef : t.payRef} reference={batch.reference} />
                   {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
                   <button type="button" onClick={() => setBatchTab("receipt")} className="btn btn-primary mt-4 w-full">{t.payNext}</button>
                   </>
@@ -868,12 +828,7 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
                   <>
                     {current.adminNote && <p className="mt-4 text-sm font-semibold text-danger">{fill(t.payRejected, { note: current.adminNote })}</p>}
                     {bankReady ? (
-                      <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
-                        <CopyRow label={t.payHolder} value={bank.holder} t={t} />
-                        {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
-                        <CopyRow label={t.payRib} value={bank.rib} t={t} />
-                        <CopyRow label={t.payRef} value={current.reference} t={t} />
-                      </div>
+                      <PayMethods bank={bank} t={t} refLabel={t.payRef} reference={current.reference} />
                     ) : (
                       <p className="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm">{t.payBankMissing}</p>
                     )}

@@ -1,4 +1,4 @@
-import type { CartView, PotContribution, PreviewProduct, Result, SelfOrder } from "@mamanona/shared";
+import type { CartView, PotContribution, PreviewProduct, PublicSettings, Result, SelfOrder } from "@mamanona/shared";
 
 /**
  * Appels à l'API depuis le navigateur. Le site et l'API sont servis à la même adresse sur Vercel, donc le cookie de session part tout seul avec chaque appel.
@@ -85,7 +85,7 @@ async function getJson<T>(path: string): Promise<T | null> {
 }
 export const fetchCart = () => getJson<CartView>("paiements/cart");
 export const fetchOrders = () => getJson<SelfOrder[]>("paiements/orders");
-export const fetchBank = () => getJson<{ bank_holder: string; bank_name: string; bank_rib: string }>("catalogue/settings");
+export const fetchBank = () => getJson<PublicSettings>("catalogue/settings");
 
 // ——— Admin ———
 
