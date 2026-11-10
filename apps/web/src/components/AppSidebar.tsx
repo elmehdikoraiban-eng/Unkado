@@ -423,14 +423,7 @@ function MiniFooter({ locale }: { locale: Locale }) {
       <div className="mt-1.5 flex items-center gap-1.5">
         <span>© {new Date().getFullYear()} {BRAND}</span>
         <span aria-hidden="true">·</span>
-        <span className="flex items-center gap-1.5" dir="ltr">
-          Made in
-          {/* Drapeau du Maroc : fond rouge, étoile verte à cinq branches. */}
-          <svg role="img" aria-label="Maroc" viewBox="0 0 30 20" className="h-3.5 w-[1.3125rem] shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.1)]">
-            <rect width="30" height="20" fill="#c1272d" />
-            <path d="M15 4.6 L18.35 14.9 L9.6 8.55 L20.4 8.55 L11.65 14.9Z" fill="none" stroke="#006233" strokeWidth="1.3" strokeLinejoin="round" />
-          </svg>
-        </span>
+        <span dir="ltr">Made in <span className="font-semibold text-[#c1272d]">Morocco</span></span>
       </div>
     </div>
   );
