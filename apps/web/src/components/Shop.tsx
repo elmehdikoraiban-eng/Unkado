@@ -89,16 +89,16 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
 
   return (
     <div className="pb-6">
-      <h1 className="text-center text-2xl font-semibold tracking-tight">{T.title[lang]}</h1>
+      <h1 className="mt-2 text-center text-2xl font-semibold tracking-tight">{T.title[lang]}</h1>
       <p className="mt-1 text-center text-ink-soft">{T.intro[lang]}</p>
 
 
-      <div className="mt-5">
+      <div className="mt-8">
         <OccasionTiles label={T.title[lang]} value={occ} onChange={(v) => { setOcc(v); setCat("all"); }}
           options={[{ id: "all", label: T.all[lang], icon: "/illus/perso.webp" }, ...occasions.map((o) => ({ id: o.id, label: o.name, icon: o.icon }))]} />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
         <p className="text-sm font-semibold text-muted" aria-live="polite">
           <span className="tabular-nums text-ink">{count}</span> {items.length === 1 ? T.product[lang] : T.products[lang]}
         </p>
@@ -183,12 +183,12 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
   return (
     <div ref={row} className="-mx-4 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {/* w-max + mx-auto : centrées quand elles tiennent, défilement quand elles débordent. */}
-      <div role="radiogroup" aria-label={label} className="mx-auto flex w-max gap-1">
+      <div role="radiogroup" aria-label={label} className="mx-auto flex w-max gap-1.5">
       {options.map((o) => {
         const on = o.id === value;
         return (
           <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-            className={`anim-press group flex min-w-[5.5rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-3 py-2 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+            className={`anim-press group flex min-w-[5rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-3 py-2 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
             {o.icon ? (
               <img src={o.icon} alt="" width={48} height={48} className={`size-12 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
             ) : (
