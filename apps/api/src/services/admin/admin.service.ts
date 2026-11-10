@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { AdminClaim, AdminDashboard, AdminDossier, AdminMember, AdminUser, AdminUserDetail, Dist, DossierStatus } from "@mamanona/shared";
+import type { AdminPayout, AdminClaim, AdminDashboard, AdminDossier, AdminMember, AdminUser, AdminUserDetail, Dist, DossierStatus } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
 import { isOwnerEmail } from "../../common/session";
@@ -69,6 +69,29 @@ export class AdminService {
       from mn_dossiers d join mn_users u on u.id = d.owner_id
       left join mn_dossier_items i on i.dossier_id = d.id left join mn_claims c on c.item_id = i.id
       group by d.id, u.id order by d.created_at desc limit 300`;
+  }
+
+  /** Versements notés (boutiques et affiliés), du plus récent au plus ancien. */
+  payouts(): Promise<AdminPayout[]> {
+    return this.sql<AdminPayout>`select y.id, y.user_id as "userId", y.kind, y.amount, y.note, y.created_at as "createdAt",
+        coalesce(s.shop, u.name) as name
+      from mn_payouts y join mn_users u on u.id = y.user_id
+      left join mn_suppliers s on s.user_id = y.user_id and y.kind = 'supplier'
+      order by y.created_at desc limit 200`;
+  }
+
+  /** Note un versement fait à une boutique ou à un affilié. Refusé si le compte n'est pas un partenaire de ce type. */
+  async addPayout(userId: string, kind: "supplier" | "affiliate", amount: number, note: string, actorId: string): Promise<boolean> {
+    const rows = kind === "supplier"
+      ? await this.sql`select 1 from mn_suppliers where user_id = ${userId}`
+      : await this.sql`select 1 from mn_affiliates where user_id = ${userId}`;
+    if (!rows.length) return false;
+    await this.sql`insert into mn_payouts (user_id, kind, amount, note, created_by) values (${userId}, ${kind}, ${amount}, ${note}, ${actorId})`;
+    return true;
+  }
+
+  async deletePayout(id: string) {
+    await this.sql`delete from mn_payouts where id = ${id}`;
   }
 
   async setDossierStatus(code: string, status: DossierStatus) {

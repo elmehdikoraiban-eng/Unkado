@@ -49,5 +49,8 @@ export type Affiliate = { code: string; channel: string; rate: number; active: b
 export type AffiliateList = { list: string; occasion: OccasionId; createdAt: string; paid: number };
 export type AffiliateSpace = { affiliate: Affiliate | null; lists: AffiliateList[]; paid: number; earned: number };
 
-export type AdminSupplier = Supplier & { userId: string; name: string; email: string | null; products: number; sales: number };
-export type AdminAffiliate = Affiliate & { userId: string; name: string; email: string | null; lists: number; paid: number };
+export type AdminSupplier = Supplier & { userId: string; name: string; email: string | null; products: number; sales: number; /** Déjà versé à la boutique, en dirhams. */ paidOut: number };
+export type AdminAffiliate = Affiliate & { userId: string; name: string; email: string | null; lists: number; paid: number; /** Déjà versé à l'affilié, en dirhams. */ paidOut: number };
+
+/** Un versement noté par l'admin (boutique ou affilié). */
+export type AdminPayout = { id: string; userId: string; kind: "supplier" | "affiliate"; name: string; amount: number; note: string; createdAt: string };

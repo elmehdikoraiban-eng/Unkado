@@ -76,7 +76,8 @@ export class FournisseurService {
       select s.user_id as "userId", u.name, u.email, s.shop, s.city, s.phone, s.about, s.status, s.commission, s.created_at as "createdAt",
         (select count(*)::int from mn_products p where p.supplier_id = s.user_id) as products,
         (select coalesce(sum(c.amount), 0)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_products p on p.id = i.product_id
-          where p.supplier_id = s.user_id and c.status = 'paid') as sales
+          where p.supplier_id = s.user_id and c.status = 'paid') as sales,
+        (select coalesce(sum(amount), 0)::int from mn_payouts y where y.user_id = s.user_id and y.kind = 'supplier') as "paidOut"
       from mn_suppliers s join mn_users u on u.id = s.user_id order by (s.status = 'pending') desc, s.created_at desc`;
   }
 

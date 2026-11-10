@@ -4,11 +4,13 @@ import {
   Code,
   DossierStatusInput,
   GrantInput,
+  PayoutInput,
   Uuid,
   type AdminClaim,
   type AdminDashboard,
   type AdminDossier,
   type AdminMember,
+  type AdminPayout,
   type AdminUser,
   type AdminUserDetail,
   type Result,
@@ -73,6 +75,25 @@ export class AdminController {
   async deleteUser(@Param("id", Id) id: string, @CurrentUser() actor: User): Promise<Result> {
     const r = await this.admin.deleteUser(id, actor.id);
     return r === "ok" ? { ok: true } : { ok: false, reason: r };
+  }
+
+  // ——— Versements aux partenaires ———
+
+  @Get("payouts")
+  payouts(): Promise<AdminPayout[]> {
+    return this.admin.payouts();
+  }
+
+  @Post("payouts")
+  @HttpCode(200)
+  async addPayout(@Body(new Zod(PayoutInput)) v: z.infer<typeof PayoutInput>, @CurrentUser() actor: User): Promise<Result> {
+    return (await this.admin.addPayout(v.userId, v.kind, v.amount, v.note, actor.id)) ? { ok: true } : { ok: false, reason: "missing" };
+  }
+
+  @Delete("payouts/:id")
+  async deletePayout(@Param("id", Id) id: string): Promise<Result> {
+    await this.admin.deletePayout(id);
+    return { ok: true };
   }
 
   // ——— Rôles (propriétaire seulement pour modifier) ———

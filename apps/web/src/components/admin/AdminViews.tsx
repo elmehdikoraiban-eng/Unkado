@@ -196,6 +196,8 @@ const MSG: Record<string, [string, string]> = {
   owner: ["Seul le propriétaire peut donner ou retirer l'accès.", "bg-sun-soft"],
   saved: ["Enregistré.", "bg-brand-soft"],
   stocks: ["Stocks enregistrés.", "bg-brand-soft"],
+  payout: ["Versement noté.", "bg-brand-soft"],
+  payoutRemoved: ["Versement annulé.", "bg-brand-soft"],
   nostock: ["Aucun stock modifié.", "bg-sun-soft"],
   removed: ["Message supprimé.", "bg-brand-soft"],
   error: ["L'action n'a pas abouti. Vérifie les champs puis réessaie.", "bg-sun-soft"],
@@ -407,6 +409,21 @@ function ClaimInfo({ c, compact }: { c: AdminClaim; compact?: boolean }) {
         </p>
       )}
     </>
+  );
+}
+
+/** Partenaires : noter un virement envoyé à une boutique ou à un affilié (montant prérempli avec ce qu'il reste à verser). */
+export function PayoutForm({ id, kind, rest }: { id: string; kind: "supplier" | "affiliate"; rest: number }) {
+  return (
+    <details className="mt-2 text-sm">
+      <summary className="font-semibold text-ink-soft">Marquer comme versé…</summary>
+      <form method="post" className="mt-2 flex flex-wrap items-end gap-2">
+        <input type="hidden" name="_action" value="payout" /><input type="hidden" name="id" value={id} /><input type="hidden" name="kind" value={kind} />
+        <label className="text-xs text-muted">Montant MAD<input name="amount" type="number" min={1} required defaultValue={rest > 0 ? rest : undefined} className={`${input} block w-28`} /></label>
+        <label className="min-w-40 flex-1 text-xs text-muted">Note (facultatif)<input name="note" maxLength={200} placeholder="Ex. virement du 10/11" className={`${input} block w-full`} /></label>
+        <button className={btn}>Enregistrer le versement</button>
+      </form>
+    </details>
   );
 }
 
