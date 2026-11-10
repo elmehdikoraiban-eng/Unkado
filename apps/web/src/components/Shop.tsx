@@ -95,7 +95,7 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
 
       <div className="mt-5">
         <OccasionTiles label={T.title[lang]} value={occ} onChange={(v) => { setOcc(v); setCat("all"); }}
-          options={[{ id: "all", label: T.all[lang] }, ...occasions.map((o) => ({ id: o.id, label: o.name, icon: o.icon }))]} />
+          options={[{ id: "all", label: T.all[lang], icon: "/illus/perso.webp" }, ...occasions.map((o) => ({ id: o.id, label: o.name, icon: o.icon }))]} />
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -188,16 +188,16 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
         const on = o.id === value;
         return (
           <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-            className={`anim-press group flex min-w-[4.75rem] shrink-0 flex-col items-center gap-1 rounded-xl px-2.5 py-1.5 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+            className={`anim-press group flex min-w-[5.5rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-3 py-2 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
             {o.icon ? (
-              <img src={o.icon} alt="" width={36} height={36} className={`size-9 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
+              <img src={o.icon} alt="" width={48} height={48} className={`size-12 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
             ) : (
               <span aria-hidden="true" className="grid size-9 grid-cols-2 place-content-center gap-1">
                 <i className="size-2.5 rounded-full bg-logo-blue" /><i className="size-2.5 rounded-full bg-logo-pink" />
                 <i className="size-2.5 rounded-full bg-logo-yellow" /><i className="size-2.5 rounded-full bg-logo-green" />
               </span>
             )}
-            <span className={`whitespace-nowrap text-xs leading-tight ${on ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>{o.label}</span>
+            <span className={`whitespace-nowrap text-sm leading-tight ${on ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>{o.label}</span>
           </button>
         );
       })}
