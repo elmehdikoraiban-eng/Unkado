@@ -33,7 +33,6 @@ const T = {
   soon: { fr: "Bientôt disponible", en: "Coming soon", ar: "قريبا" },
   none: { fr: "Aucun article ici. Essaie un autre thème.", en: "No item here. Try another theme.", ar: "ما كاين حتى حاجة هنا. جرب موضوع آخر." },
   reset: { fr: "Tout afficher", en: "Show all", ar: "بيّن كلشي" },
-  barEmpty: { fr: "Livraison partout au Maroc · paiement en banque, en agence ou par mobile", en: "Delivery across Morocco · pay by bank, agency or mobile", ar: "التوصيل فكل المغرب · الخلاص فالبنكة، فالوكالة ولا بالتيليفون" },
   errUnavailable: { fr: "Il n’en reste plus pour le moment.", en: "None left for now.", ar: "ما بقاش دابا." },
   errLimit: { fr: "Tu as déjà beaucoup d’articles en attente : paie ton panier d’abord.", en: "You already have many items waiting: pay your cart first.", ar: "عندك بزاف ديال الحوايج كتسنا: خلّص السلة الأول." },
   errGeneric: { fr: "Ça n’a pas marché. Réessaie.", en: "That didn’t work. Try again.", ar: "ما خدماتش. عاود جرب." },
@@ -166,10 +165,6 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
         </ul>
       )}
 
-      {/* Bandeau qui suit le défilement : livraison et moyens de paiement (le panier est en haut à droite). */}
-      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
-        <p className="flex items-center gap-2 text-sm text-ink-soft"><Icon name="truck" className="size-[1.1rem] shrink-0 text-muted" />{T.barEmpty[lang]}</p>
-      </div>
     </div>
   );
 }
