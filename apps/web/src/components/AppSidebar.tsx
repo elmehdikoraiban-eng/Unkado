@@ -73,7 +73,7 @@ const ICONS = {
 } as const;
 
 /** Nombre de listes récentes montrées dans la barre ; le reste est derrière « Afficher tout ». */
-const SHOWN = 6;
+const SHOWN = 4;
 function Icon({ name, className = "size-[1.05rem]" }: { name: keyof typeof ICONS; className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
@@ -212,7 +212,9 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
   const pinned = lists.filter((d) => pins.has(d.code));
   const recents = lists.filter((d) => !pins.has(d.code));
   // Les 3 plus récentes, plus celle qu'on regarde si elle est plus loin.
-  const shownRecents = recents.filter((d, i) => i < SHOWN || d.code === current);
+  // Jamais plus de SHOWN listes : la liste ouverte prend la dernière place si elle est plus loin.
+  const cur = recents.findIndex((d) => d.code === current);
+  const shownRecents = cur >= SHOWN ? [...recents.slice(0, SHOWN - 1), recents[cur]] : recents.slice(0, SHOWN);
 
   return (
     <div className="flex h-full flex-col">
