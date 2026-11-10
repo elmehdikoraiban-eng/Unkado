@@ -14,6 +14,7 @@ import {
   type AdminUser,
   type AdminUserDetail,
   type Settings,
+  type SettingKey,
 } from "@mamanona/shared";
 
 /**
@@ -620,29 +621,87 @@ function DossierList({ list }: { list: AdminDossier[] }) {
   );
 }
 
-export function SettingsForm({ s }: { s: Settings }) {
-  const rows: Array<[keyof typeof s, string, string]> = [
-    ["bank_holder", "Titulaire du compte", "Nom affiché aux familles"],
-    ["bank_name", "Banque", "Ex. Attijariwafa bank"],
-    ["bank_rib", "RIB (24 chiffres)", "Affiché à chaque personne qui réserve"],
-    ["pay_phone", "Téléphone pour les transferts", "Pour Cash Plus, Wafacash, Western Union… Vide = ces moyens sont cachés"],
-    ["pay_city", "Ville de retrait des transferts", "Ex. Casablanca"],
-    ["pay_wallet", "Numéro Inwi Money / Orange Money", "Vide = portefeuilles mobiles cachés"],
-    ["reservation_hours", "Délai pour payer une réservation (heures)", "Après ce délai sans reçu, l'article redevient libre"],
-    ["delivery_city", "Ville de livraison", "Ex. Casablanca"],
-    ["delivery_note", "Note de livraison", "Ex. Livraison sous 3 jours ouvrés"],
-  ];
+type SettingRow = [SettingKey, string, string];
+const SETTINGS_PARTS: Array<{ id: string; label: string; intro: string; rows: SettingRow[] }> = [
+  {
+    id: "agence", label: "A. Agences", intro: "Cash Plus, Wafacash, Damane Cash, Barid Cash, Lana Cash, Al Filahi Cash, Chaabi Cash. Téléphone vide = « bientôt » sur le site.",
+    rows: [
+      ["pay_cash_holder", "Bénéficiaire (nom et prénom)", "Vide = le titulaire du compte bancaire"],
+      ["pay_phone", "Téléphone du bénéficiaire", "Ex. 06 12 34 56 78"],
+      ["pay_city", "Ville de retrait", "Ex. Casablanca"],
+    ],
+  },
+  {
+    id: "international", label: "B. International", intro: "Western Union, MoneyGram, Ria, Remitly. Téléphone vide = « bientôt » sur le site.",
+    rows: [
+      ["pay_intl_holder", "Bénéficiaire (nom et prénom, comme sur la CIN)", "Vide = le titulaire du compte bancaire"],
+      ["pay_intl_phone", "Téléphone du bénéficiaire", "Avec l'indicatif, ex. +212 6 12 34 56 78"],
+      ["pay_intl_city", "Ville de retrait", "Ex. Casablanca"],
+    ],
+  },
+  {
+    id: "portefeuille", label: "C. Portefeuilles", intro: "Inwi Money et Orange Money. Un numéro vide = ce portefeuille n'est pas proposé ; les deux vides = « bientôt ».",
+    rows: [
+      ["pay_inwi", "Numéro Inwi Money", "Ex. 06 12 34 56 78"],
+      ["pay_orange", "Numéro Orange Money", "Ex. 06 12 34 56 78"],
+      ["pay_wallet_holder", "Nom du titulaire", "Vide = le titulaire du compte bancaire"],
+    ],
+  },
+  {
+    id: "banque", label: "D. Banque", intro: "Virement bancaire (Al Barid Bank, CIH, Attijariwafa…). RIB vide = « bientôt » sur le site.",
+    rows: [
+      ["bank_holder", "Titulaire du compte", "Nom affiché aux familles"],
+      ["bank_name", "Banque", "Ex. Attijariwafa bank"],
+      ["bank_rib", "RIB (24 chiffres)", "Affiché à chaque personne qui paie"],
+    ],
+  },
+  {
+    id: "general", label: "Réservation et livraison", intro: "Délai pour payer et informations de livraison.",
+    rows: [
+      ["reservation_hours", "Délai pour payer une réservation (heures)", "Après ce délai sans reçu, l'article redevient libre"],
+      ["delivery_city", "Ville de livraison", "Ex. Casablanca"],
+      ["delivery_note", "Note de livraison", "Ex. Livraison sous 3 jours ouvrés"],
+    ],
+  },
+];
+const LTR_KEYS = new Set<SettingKey>(["bank_rib", "pay_phone", "pay_intl_phone", "pay_inwi", "pay_orange"]);
+
+/** Réglages : un onglet par moyen de paiement, chacun enregistré à part. */
+export function SettingsForm({ s, part }: { s: Settings; part?: string | null }) {
+  const cur = SETTINGS_PARTS.find((p) => p.id === part) ?? SETTINGS_PARTS[0];
+  const filled = (p: (typeof SETTINGS_PARTS)[number]) => {
+    if (p.id === "agence") return !!s.pay_phone;
+    if (p.id === "international") return !!s.pay_intl_phone;
+    if (p.id === "portefeuille") return !!(s.pay_inwi || s.pay_orange || s.pay_wallet);
+    if (p.id === "banque") return !!s.bank_rib;
+    return true;
+  };
   return (
-    <form method="post" className="grid max-w-xl gap-4"><input type="hidden" name="_action" value="settings" />
-      {rows.map(([k, label, hint]) => (
-        <label key={k} className="text-sm font-semibold">
-          {label}
-          <input name={k} defaultValue={s[k]} dir={k === "bank_rib" || k === "pay_phone" || k === "pay_wallet" ? "ltr" : undefined} className={`${input} mt-1 block w-full !py-2.5 !text-base`} />
-          <span className="mt-1 block font-normal text-muted">{hint}</span>
-        </label>
-      ))}
-      <button className={`${btn} !py-2.5`}>Enregistrer les réglages</button>
-    </form>
+    <div className="max-w-xl">
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Réglages">
+        {SETTINGS_PARTS.map((p) => {
+          const on = p.id === cur.id;
+          return (
+            <a key={p.id} href={`?onglet=reglages&moyen=${p.id}`} aria-current={on ? "page" : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line-strong bg-surface"}`}>
+              {p.label}
+              {!filled(p) && <span title="À remplir" className={`size-2 rounded-full ${on ? "bg-white" : "bg-sun"}`} />}
+            </a>
+          );
+        })}
+      </nav>
+      <p className="mb-4 text-sm text-ink-soft">{cur.intro}</p>
+      <form method="post" className="grid gap-4"><input type="hidden" name="_action" value="settings" />
+        {cur.rows.map(([k, label, hint]) => (
+          <label key={k} className="text-sm font-semibold">
+            {label}
+            <input name={k} defaultValue={s[k] || (k === "pay_inwi" && !s.pay_orange ? s.pay_wallet : "")} dir={LTR_KEYS.has(k) ? "ltr" : undefined} className={`${input} mt-1 block w-full !py-2.5 !text-base`} />
+            <span className="mt-1 block font-normal text-muted">{hint}</span>
+          </label>
+        ))}
+        <button className={`${btn} !py-2.5`}>Enregistrer « {cur.label} »</button>
+      </form>
+    </div>
   );
 }
 

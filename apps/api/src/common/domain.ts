@@ -20,6 +20,13 @@ export const DEFAULT_SETTINGS: Settings = {
   pay_phone: "",
   pay_city: "",
   pay_wallet: "",
+  pay_cash_holder: "",
+  pay_intl_holder: "",
+  pay_intl_phone: "",
+  pay_intl_city: "",
+  pay_inwi: "",
+  pay_orange: "",
+  pay_wallet_holder: "",
 };
 
 export function reservationHours(s: Settings): number {
