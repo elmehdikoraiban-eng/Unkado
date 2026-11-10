@@ -2,7 +2,7 @@
 import AppShell from "@/components/AppShell.astro";
 import { Shop } from "@/components/Shop";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, isLocale, OCCASIONS, type SelfOrder, type ShopProduct } from "@mamanona/shared";
+import { CATEGORIES, isLocale, OCCASIONS, type ShopProduct } from "@mamanona/shared";
 
 /**
  * « Acheter pour moi » : la boutique, sans liste ni partage. Rendue à chaque visite pour montrer le stock à jour.
@@ -18,7 +18,6 @@ const DESC = {
 } as const;
 const api = Astro.locals.api;
 const [me, products] = await Promise.all([api.me(), api.get<ShopProduct[]>("catalogue/shop").catch((): ShopProduct[] => [])]);
-const orders = me.signedIn ? await api.get<SelfOrder[]>("paiements/orders").catch((): SelfOrder[] => []) : [];
 const occasions = OCCASIONS.filter((o) => products.some((p) => (o.topics as readonly string[]).includes(p.category)))
   .map((o) => ({ id: o.id, name: o.name[lang], icon: o.icon, topics: [...o.topics] as string[] }));
 ---
@@ -26,7 +25,7 @@ const occasions = OCCASIONS.filter((o) => products.some((p) => (o.topics as read
 <Base lang={lang} title={TITLE[lang]} description={DESC[lang]} canonical={`/${lang}/acheter`}>
   <AppShell locale={lang} me={me} active="shop" title={TITLE[lang]}>
     <div class="mx-auto max-w-5xl px-4 pt-6 lg:px-8 lg:pt-2">
-      <Shop client:load lang={lang} products={products} occasions={occasions} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} signedIn={me.signedIn} orders={orders} />
+      <Shop client:load lang={lang} products={products} occasions={occasions} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} signedIn={me.signedIn} />
     </div>
   </AppShell>
 </Base>

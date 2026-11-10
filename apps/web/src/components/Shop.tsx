@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { formatMad, type Locale, type SelfOrder, type ShopProduct } from "@mamanona/shared";
+import { formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
 import { Icon } from "@/components/Icon";
 import { useTween } from "@/components/GiftIdeas";
 import { addSelfAction } from "@/lib/actions";
@@ -37,29 +37,12 @@ const T = {
   errUnavailable: { fr: "Il n’en reste plus pour le moment.", en: "None left for now.", ar: "ما بقاش دابا." },
   errLimit: { fr: "Tu as déjà beaucoup d’articles en attente : paie ton panier d’abord.", en: "You already have many items waiting: pay your cart first.", ar: "عندك بزاف ديال الحوايج كتسنا: خلّص السلة الأول." },
   errGeneric: { fr: "Ça n’a pas marché. Réessaie.", en: "That didn’t work. Try again.", ar: "ما خدماتش. عاود جرب." },
-  orders: { fr: "Mes commandes", en: "My orders", ar: "الطلبيات ديالي" },
-  orderOf: { fr: "Commande du {date}", en: "Order of {date}", ar: "طلبية {date}" },
-  st: {
-    review: { fr: "En vérification", en: "Being checked", ar: "كنتأكدو منها" },
-    paid: { fr: "Payée", en: "Paid", ar: "مخلّصة" },
-    preparing: { fr: "En préparation", en: "Being prepared", ar: "كتوجد" },
-    shipped: { fr: "Expédiée", en: "Shipped", ar: "تصيفطات" },
-    delivered: { fr: "Livrée", en: "Delivered", ar: "وصلات" },
-  },
 } as const;
 
 type Sort = "must" | "asc" | "desc";
 export type ShopOccasion = { id: string; name: string; icon: string; topics: string[] };
 
-function orderStatus(o: SelfOrder): keyof typeof T.st {
-  if (o.pay === "review") return "review";
-  return o.status === "open" ? "paid" : o.status;
-}
-const STATUS_STYLE: Record<keyof typeof T.st, string> = {
-  review: "bg-blush-soft text-pistache", paid: "bg-brand-soft text-brand-strong", preparing: "bg-sun-soft text-sun", shipped: "bg-sun-soft text-sun", delivered: "bg-sand text-ink-soft",
-};
-
-export function Shop({ lang, products, occasions, cats, signedIn, orders }: { lang: Locale; products: ShopProduct[]; occasions: ShopOccasion[]; cats: { id: string; name: string }[]; signedIn: boolean; orders: SelfOrder[] }) {
+export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Locale; products: ShopProduct[]; occasions: ShopOccasion[]; cats: { id: string; name: string }[]; signedIn: boolean }) {
   const [occ, setOcc] = useState("all");
   const [cat, setCat] = useState("all");
   const [sort, setSort] = useState<Sort>("must");
@@ -109,31 +92,6 @@ export function Shop({ lang, products, occasions, cats, signedIn, orders }: { la
       <h1 className="text-2xl font-semibold tracking-tight">{T.title[lang]}</h1>
       <p className="mt-1 text-ink-soft">{T.intro[lang]}</p>
 
-      {orders.length > 0 && (
-        <details className="group mt-4 rounded-xl border border-line bg-surface">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold">
-            <Icon name="box" className="size-[1.1rem] text-muted" />{T.orders[lang]}
-            <span className="rounded-full bg-sand px-2 text-xs leading-5 text-ink-soft">{orders.length}</span>
-            <span aria-hidden="true" className="ms-auto text-muted transition group-open:rotate-180">▾</span>
-          </summary>
-          <ul className="divide-y divide-line border-t border-line">
-            {orders.map((o) => {
-              const s = orderStatus(o);
-              return (
-                <li key={o.code} className="flex items-center gap-3 px-4 py-3">
-                  <span className="flex shrink-0 -space-x-1.5 rtl:space-x-reverse" aria-hidden="true">{o.items.slice(0, 3).map((i, k) => <span key={k} className="flex size-8 items-center justify-center rounded-full border-2 border-surface bg-sand text-sm">{i.emoji}</span>)}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">{fill(T.orderOf[lang], { date: dateFmt(o.createdAt) })}</p>
-                    <p className="truncate text-xs text-muted">{o.items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ""}${i.name[lang]}`).join(", ")}{o.city ? ` · ${o.city}` : ""}</p>
-                  </div>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums">{formatMad(o.amount, lang)}</span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[s]}`}>{T.st[s][lang]}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      )}
 
       <div className="mt-5">
         <OccasionTiles label={T.title[lang]} value={occ} onChange={(v) => { setOcc(v); setCat("all"); }}
