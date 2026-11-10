@@ -196,8 +196,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const thanks = (onClose: () => void, isPot = false) => (
     <div className="p-8 text-center">
       <p className="text-5xl" aria-hidden="true">🎁</p>
-      <h2 className="display mt-4 text-3xl">{t.thanksTitle}</h2>
-      <p className="mt-3 text-ink-soft">{isPot ? t.potThanks : t.thanksText}</p>
+      <h2 className="page-title mt-4">{t.thanksTitle}</h2>
+      <p className="page-sub">{isPot ? t.potThanks : t.thanksText}</p>
       {(!me?.avatarUrl || avatarSet) && (
         <div className="mt-6 rounded-[var(--radius-control)] bg-sand p-4 text-start">
           <p className="mb-3 text-sm text-ink-soft">{isPot ? t.potThanksAvatar : t.thanksAvatar}</p>
@@ -219,7 +219,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{fill(t.dossierTitle, { name: view.babyName.charAt(0).toLocaleUpperCase(locale) + view.babyName.slice(1) })}</h1>
+          <h1 className="page-title truncate">{fill(t.dossierTitle, { name: view.babyName.charAt(0).toLocaleUpperCase(locale) + view.babyName.slice(1) })}</h1>
           <ul className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             {topicList.map((c) => (
               <li key={c.id} className="flex items-center gap-1">

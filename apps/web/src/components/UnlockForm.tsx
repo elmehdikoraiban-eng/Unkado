@@ -15,8 +15,8 @@ export function UnlockForm({ locale, code }: { locale: Locale; code: string }) {
   return (
     <div className="rounded-[var(--radius-card)] bg-surface p-6 text-center sm:p-8">
       <p className="text-5xl" aria-hidden="true">🔐</p>
-      <h1 className="display mt-4 text-3xl">{t.lockedTitle}</h1>
-      <p className="mt-3 text-ink-soft">{t.lockedText}</p>
+      <h1 className="page-title mt-4">{t.lockedTitle}</h1>
+      <p className="page-sub">{t.lockedText}</p>
       <form
         className="mt-6 grid gap-3"
         onSubmit={(e) => {

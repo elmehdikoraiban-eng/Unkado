@@ -176,7 +176,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
 <Base app lang="fr" title="Admin" noindex>
   <AppShell locale="fr" me={me} active="admin" title={`Admin · ${label}`} adminNav={adminNav}>
     <div class="mx-auto max-w-6xl px-4 pb-16 pt-2 lg:px-8">
-      <h1 class="mb-5 text-2xl font-semibold tracking-tight lg:sr-only">{label}</h1>
+      <h1 class="page-title mb-5 lg:sr-only">{label}</h1>
       {exportType && !failure && (
         <p class="mb-3 flex justify-end">
           <a href={`/fr/admin-export?type=${exportType}`} class="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-1.5 text-sm font-semibold text-ink-soft hover:text-ink">

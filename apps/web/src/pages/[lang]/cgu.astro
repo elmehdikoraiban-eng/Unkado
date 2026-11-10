@@ -146,8 +146,8 @@ const page = TEXT[lang];
 <Base app lang={lang} title={t.terms} canonical={`/${lang}/cgu`}>
   <AppShell locale={lang} me={me} active="home" title={t.terms}>
     <div class="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
-      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">{t.terms}</h1>
-      <p class="mt-3 text-ink-soft">{page.intro}</p>
+      <h1 class="page-title">{t.terms}</h1>
+      <p class="page-sub">{page.intro}</p>
       <p class="mt-1 text-sm text-muted">{page.updated}</p>
       <div class="prose-guide mt-6">
         {page.blocks.map((b) => (

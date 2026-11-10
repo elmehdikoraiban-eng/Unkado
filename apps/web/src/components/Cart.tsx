@@ -185,8 +185,8 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
           {step === "thanks" ? (
             <div className="py-10 text-center">
               <p className="text-5xl" aria-hidden="true">🎁</p>
-              <p className="display mt-4 text-3xl">{t.thanksTitle}</p>
-              <p className="mt-3 text-ink-soft">{self ? C.thanksSelf[locale] : C.thanksList[locale]}</p>
+              <p className="page-title mt-4">{t.thanksTitle}</p>
+              <p className="page-sub">{self ? C.thanksSelf[locale] : C.thanksList[locale]}</p>
               <button type="button" onClick={close} className="btn btn-primary mt-6 w-full">{t.close}</button>
             </div>
           ) : step === "cart" ? (
