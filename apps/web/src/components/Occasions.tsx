@@ -29,7 +29,7 @@ export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h
             >
               <img src={o.icon} alt="" width={96} height={96} className="anim-sway size-16 sm:size-24" />
               <span className="mt-2 text-sm font-semibold leading-snug text-ink sm:text-base">{o.name[lang]}</span>
-              <span className="mt-0.5 hidden text-xs text-muted sm:block">{o.hint[lang]}</span>
+              <span className="mt-0.5 hidden text-[0.8125rem] text-hint sm:block">{o.hint[lang]}</span>
             </Link>
           </li>
         ))}

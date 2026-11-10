@@ -37,7 +37,7 @@ export function Topics({ lang, occasion = "naissance", as: H = "h2" }: { lang: L
                 )}
                 <img src={`/illus/${c.id}.webp`} alt="" width={96} height={96} className={`anim-sway size-16 sm:size-20 ${c.id === "sommeil" ? "anim-breathe" : ""}`} />
                 <span className="mt-2 text-sm font-semibold leading-snug text-ink">{c.name[lang]}</span>
-                {price > 0 && <span className="mt-0.5 text-xs text-muted">{HOME.fromPrice[lang]} {formatMad(price, lang)}</span>}
+                {price > 0 && <span className="mt-0.5 text-[0.8125rem] text-hint">{HOME.fromPrice[lang]} {formatMad(price, lang)}</span>}
               </Link>
             </li>
           );

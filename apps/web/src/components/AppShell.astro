@@ -49,6 +49,6 @@ const guides = GUIDES.map((g) => ({ slug: g.slug, title: g.title.split(" : ")[0]
   <SidebarIsland client:load url={url} live={live} locale={locale} user={user} lists={lists} active={active} current={current} startCollapsed={collapsed} greeting={greeting} guides={guides} adminNav={adminNav} back={back} />
   <div class="min-w-0 flex-1">
     <TopBarIsland client:load url={url} live={live} locale={locale} user={user} active={active} title={title} greeting={greeting} back={back} />
-    <slot />
+    <div class="vt-page"><slot /></div>
   </div>
 </div>
