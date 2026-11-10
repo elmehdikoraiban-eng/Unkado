@@ -188,7 +188,7 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
         const on = o.id === value;
         return (
           <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-            className={`anim-press group flex w-[4.75rem] shrink-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+            className={`anim-press group flex min-w-[4.75rem] shrink-0 flex-col items-center gap-1 rounded-xl px-2.5 py-1.5 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
             {o.icon ? (
               <img src={o.icon} alt="" width={36} height={36} className={`size-9 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
             ) : (
@@ -197,7 +197,7 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
                 <i className="size-2.5 rounded-full bg-logo-yellow" /><i className="size-2.5 rounded-full bg-logo-green" />
               </span>
             )}
-            <span className={`line-clamp-2 text-xs leading-tight ${on ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>{o.label}</span>
+            <span className={`whitespace-nowrap text-xs leading-tight ${on ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>{o.label}</span>
           </button>
         );
       })}
