@@ -14,7 +14,7 @@ import { fill } from "@/lib/i18n/messages";
  */
 const T = {
   title: { fr: "Achète pour toi, on te livre", en: "Buy for yourself, we deliver", ar: "شري لراسك، و حنا نوصلوك" },
-  intro: { fr: "Sans liste et sans partage : tu choisis, tu paies, on livre.", en: "No list, no sharing: you choose, you pay, we deliver.", ar: "بلا ليستة و بلا بارطاج: كتختار، كتخلّص، ونوصلو ليك." },
+  intro: { fr: "Sans liste et sans partage.", en: "No list, no sharing.", ar: "بلا ليستة و بلا بارطاج." },
   all: { fr: "Tout", en: "All", ar: "كلشي" },
   theme: { fr: "Thème", en: "Theme", ar: "الموضوع" },
   allThemes: { fr: "Tous les thèmes", en: "All themes", ar: "كل المواضيع" },
