@@ -1,11 +1,11 @@
 ---
 import AppShell from "@/components/AppShell.astro";
-import { GiftIdeas } from "@/components/GiftIdeas";
 import Base from "@/layouts/Base.astro";
-import { ideasData, IDEAS_TEXT } from "@/lib/ideas";
-import { CATEGORIES, LOCALES, OCCASIONS, type Locale, type Me } from "@mamanona/shared";
+import { ideaArticles, IDEAS_TEXT } from "@/lib/ideas";
+import { fill, messages } from "@/lib/i18n/messages";
+import { LOCALES, type Locale, type Me } from "@mamanona/shared";
 
-/** Page « Idées de cadeaux » : s'ouvre sur la première occasion ; changer d'occasion met à jour l'adresse. */
+/** « Idées de cadeaux » comme un blog : un article par occasion. */
 export const prerender = true;
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
@@ -13,13 +13,32 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const t = IDEAS_TEXT;
+const m = messages(lang);
 const me: Me = { signedIn: false };
+const articles = ideaArticles(lang);
 ---
 
 <Base app lang={lang} title={t.title[lang]} description={t.intro[lang]} canonical={`/${lang}/idees-cadeaux`}>
   <AppShell locale={lang} me={me} active="home" title={t.title[lang]}>
-    <div class="mx-auto max-w-5xl px-4 pt-6 lg:px-8 lg:pt-2">
-      <GiftIdeas client:load lang={lang} occasions={ideasData(lang)} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} initial={OCCASIONS[0]!.id} />
+    <div class="mx-auto max-w-3xl px-4 pb-16 pt-6 lg:pt-2">
+      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">{t.title[lang]}</h1>
+      <p class="mt-3 text-ink-soft">{t.intro[lang]}</p>
+      <ul class="mt-8 grid gap-4">
+        {articles.map((a) => (
+          <li>
+            <a href={`/${lang}/idees-cadeaux/${a.id}`} class="flex gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 hover:border-brand">
+              <span class="flex size-20 shrink-0 items-center justify-center rounded-xl bg-sand sm:size-24">
+                <img src={a.icon} alt="" width="64" height="64" class="size-14 sm:size-16" />
+              </span>
+              <span class="min-w-0">
+                <h2 class="text-lg font-bold">{fill(t.articleTitle[lang], { n: a.count, name: a.name })}</h2>
+                <p class="mt-1 text-sm text-ink-soft">{a.intro}</p>
+                <p class="mt-3 text-sm font-bold text-brand">{t.read[lang]} · {fill(m.readingTime, { n: a.minutes })}</p>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   </AppShell>
 </Base>

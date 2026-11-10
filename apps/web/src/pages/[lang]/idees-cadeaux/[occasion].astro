@@ -1,27 +1,100 @@
 ---
+import { BRAND, formatMad, LOCALES, OCCASIONS, type Locale, type Me } from "@mamanona/shared";
 import AppShell from "@/components/AppShell.astro";
-import { GiftIdeas } from "@/components/GiftIdeas";
 import Base from "@/layouts/Base.astro";
-import { ideasData, IDEAS_TEXT } from "@/lib/ideas";
-import { CATEGORIES, LOCALES, OCCASIONS, type Locale, type Me, type Occasion } from "@mamanona/shared";
+import { ideaArticles, IDEAS_TEXT } from "@/lib/ideas";
+import { fill, messages } from "@/lib/i18n/messages";
+import { SITE_URL } from "@/lib/site";
 
-/** Idées de cadeaux d'une occasion : pastilles d'occasion, budget, thème et tri, sans rechargement. */
+/** Article de blog d'une occasion : introduction, sommaire, puis les idées par thème avec leurs prix. */
 export const prerender = true;
 export function getStaticPaths() {
-  return LOCALES.flatMap((lang) => OCCASIONS.map((o) => ({ params: { lang, occasion: o.id }, props: { occ: o } })));
+  return LOCALES.flatMap((lang) => OCCASIONS.map((o) => ({ params: { lang, occasion: o.id } })));
 }
 
 const lang = Astro.params.lang as Locale;
-const { occ } = Astro.props as { occ: Occasion };
-const me: Me = { signedIn: false };
 const t = IDEAS_TEXT;
-const title = `${t.title[lang]} · ${occ.name[lang]}`;
+const m = messages(lang);
+const me: Me = { signedIn: false };
+const articles = ideaArticles(lang);
+const a = articles.find((x) => x.id === Astro.params.occasion)!;
+const title = fill(t.articleTitle[lang], { n: a.count, name: a.name });
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline: title,
+  description: a.intro,
+  inLanguage: lang === "ar" ? "ar-MA" : lang === "en" ? "en" : "fr-MA",
+  mainEntityOfPage: `${SITE_URL}/${lang}/idees-cadeaux/${a.id}`,
+  publisher: { "@type": "Organization", name: `${BRAND}`, url: SITE_URL },
+};
 ---
 
-<Base app lang={lang} title={title} description={occ.intro[lang]} canonical={`/${lang}/idees-cadeaux/${occ.id}`}>
+<Base app lang={lang} title={title} description={a.intro} canonical={`/${lang}/idees-cadeaux/${a.id}`} ogType="article">
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
   <AppShell locale={lang} me={me} active="home" title={t.title[lang]}>
-    <div class="mx-auto max-w-5xl px-4 pt-6 lg:px-8 lg:pt-2">
-      <GiftIdeas client:load lang={lang} occasions={ideasData(lang)} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} initial={occ.id} />
-    </div>
+    <article class="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
+      <nav class="text-sm text-muted lg:hidden"><a href={`/${lang}/idees-cadeaux`} class="hover:text-brand">{t.title[lang]}</a></nav>
+      <div class="mt-4 flex aspect-[12/5] w-full items-center justify-center rounded-[var(--radius-card)] bg-sand">
+        <img src={a.icon} alt="" width="160" height="160" class="size-28 sm:size-36" />
+      </div>
+      <h1 class="mt-6 text-3xl font-medium leading-tight tracking-tight sm:text-4xl">{title}</h1>
+      <p class="mt-3 text-sm text-muted">{fill(t.meta[lang], { n: a.count, min: formatMad(a.min, lang), max: formatMad(a.max, lang) })} · {fill(m.readingTime, { n: a.minutes })}</p>
+      <p class="mt-6 text-lg leading-relaxed text-ink-soft">{a.intro}</p>
+
+      {a.sections.length > 1 && (
+        <nav class="mt-8 rounded-[var(--radius-card)] border border-line bg-surface p-5" aria-label={t.summary[lang]}>
+          <p class="section-title">{t.summary[lang]}</p>
+          <ol class="mt-3 grid gap-1.5 text-[0.95rem]">
+            {a.sections.map((s, n) => (
+              <li><a href={`#${s.id}`} class="hover:text-brand"><span class="tabular-nums text-muted">{n + 1}.</span> {s.name} <span class="text-muted">({s.items.length})</span></a></li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
+      <div class="prose-guide mt-4">
+        {a.sections.map((s, n) => (
+          <section id={s.id} class="scroll-mt-20">
+            <h2>{n + 1}. {s.name}</h2>
+            <p>{s.intro}</p>
+            <ul class="!m-0 !list-none !p-0 mt-4 divide-y divide-line border-y border-line">
+              {s.items.map((i) => (
+                <li class="!m-0 flex items-center gap-4 py-3">
+                  <span class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand">
+                    {i.image ? <img src={i.image} alt="" loading="lazy" width="64" height="64" class="size-full object-cover" /> : <span aria-hidden="true" class="text-3xl">{i.emoji}</span>}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-ink">{i.name}</span>
+                    {i.must && <span class="text-xs font-semibold text-brand">★ {t.must[lang]}</span>}
+                  </span>
+                  <span class="shrink-0 font-semibold tabular-nums text-ink">{formatMad(i.price, lang)}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="!mt-3 text-sm"><a href={`/${lang}/quiz?occasion=${a.id}&sujet=${s.id}`} class="font-semibold text-brand hover:underline">{t.add[lang]} →</a></p>
+          </section>
+        ))}
+      </div>
+
+      <div class="mt-10 rounded-[var(--radius-card)] bg-blush-soft p-6">
+        <p class="font-bold">{t.ctaTitle[lang]}</p>
+        <p class="mt-2 text-ink-soft">{t.ctaText[lang]}</p>
+        <a href={`/${lang}/quiz?occasion=${a.id}`} class="btn btn-primary mt-4">{t.start[lang]}</a>
+      </div>
+      <p class="mt-6 text-xs text-muted">{t.approx[lang]}</p>
+
+      <h2 class="mt-12 text-xl font-medium tracking-tight">{t.others[lang]}</h2>
+      <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+        {articles.filter((x) => x.id !== a.id).map((x) => (
+          <li>
+            <a href={`/${lang}/idees-cadeaux/${x.id}`} class="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-3 hover:border-brand">
+              <img src={x.icon} alt="" width="40" height="40" class="size-10 shrink-0" />
+              <span class="min-w-0 text-sm font-semibold">{fill(t.articleTitle[lang], { n: x.count, name: x.name })}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </article>
   </AppShell>
 </Base>
