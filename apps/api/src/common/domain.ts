@@ -64,6 +64,9 @@ export class Domain {
       returning i.product_id, c.qty`;
     await this.restock(freed);
     await this.sql`delete from mn_contributions where status = 'reserved' and expires_at < now()`;
+    // Achats pour soi : un article dont la réservation a expiré sort de la commande.
+    if (freed.length) await this.sql`delete from mn_dossier_items i using mn_dossiers d
+      where i.dossier_id = d.id and d.kind = 'self' and d.status = 'open' and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
   }
 
   async restock(rows: Array<{ product_id: string; qty: number }>) {

@@ -399,7 +399,7 @@ function ClaimInfo({ c, compact }: { c: AdminClaim; compact?: boolean }) {
   return (
     <>
       <p className="text-sm text-ink-soft">
-        {c.product.fr}{c.qty > 1 ? ` × ${c.qty}` : ""}{compact ? <> · <span className="font-semibold text-ink">{formatMad(c.amount, "fr")}</span> · <span dir="ltr" className="font-mono">{c.reference}</span></> : null} · dossier de {c.baby_name} (<Link className="underline" href={`/fr/d/${c.code}`}>{c.code}</Link>)
+        {c.product.fr}{c.qty > 1 ? ` × ${c.qty}` : ""}{compact ? <> · <span className="font-semibold text-ink">{formatMad(c.amount, "fr")}</span> · <span dir="ltr" className="font-mono">{c.reference}</span></> : null} · {c.dossier_kind === "self" ? <span className="rounded-full bg-lilac-soft px-2 py-0.5 text-xs font-semibold text-lilac">Achat direct</span> : <>dossier de {c.baby_name}</>} (<Link className="underline" href={`/fr/d/${c.code}`}>{c.code}</Link>)
       </p>
       {c.gift_note && <p className="text-sm italic text-ink-soft" dir="auto">Mot : « {c.gift_note} »</p>}
       {!compact && (
@@ -574,10 +574,15 @@ function DossierList({ list }: { list: AdminDossier[] }) {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-lg font-semibold">
-                  <Link className="underline-offset-4 hover:underline" href={`/fr/d/${d.code}`}>Dossier de {d.baby_name}</Link>
-                  <span className="ms-2 rounded-full bg-sand px-2 py-0.5 text-xs">{occasionOf(d.occasion).name.fr}</span>
+                  {d.kind === "self" ? (
+                    <><Link className="underline-offset-4 hover:underline" href={`/fr/d/${d.code}`}>Commande de {d.owner}</Link>
+                    <span className="ms-2 rounded-full bg-lilac-soft px-2 py-0.5 text-xs font-semibold text-lilac">Achat direct</span></>
+                  ) : (
+                    <><Link className="underline-offset-4 hover:underline" href={`/fr/d/${d.code}`}>Dossier de {d.baby_name}</Link>
+                    <span className="ms-2 rounded-full bg-sand px-2 py-0.5 text-xs">{occasionOf(d.occasion).name.fr}</span></>
+                  )}
                   {complete && <span className="ms-2 rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand">Tout est payé</span>}
-                  {!d.shared && <span className="ms-2 rounded-full bg-sand px-2 py-0.5 text-xs">Privé</span>}
+                  {!d.shared && d.kind !== "self" && <span className="ms-2 rounded-full bg-sand px-2 py-0.5 text-xs">Privé</span>}
                 </p>
                 <p className="text-sm text-ink-soft">
                   {d.owner} ({roleLabel(d.owner_role)?.fr}){d.owner_phone ? ` · ${d.owner_phone}` : ""} · créé le {when(d.created_at)}

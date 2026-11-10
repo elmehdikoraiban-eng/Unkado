@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, HttpCode, Inject, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
-import { BatchInput, BatchReceiptInput, ClaimInput, ContributeInput, ReceiptInput, RejectInput, Uuid, type PotContribution, type Result, type User } from "@mamanona/shared";
+import { BatchInput, BatchReceiptInput, CartReceiptInput, ClaimInput, ContributeInput, ReceiptInput, RejectInput, SelfAddInput, Uuid, type CartView, type PotContribution, type Result, type SelfOrder, type User } from "@mamanona/shared";
 import type { z } from "zod";
 import { Domain } from "../../common/domain";
 import { AdminOnly, CurrentUser, SignedIn } from "../../common/guards";
@@ -47,6 +47,40 @@ export class PaiementsController {
   @UseGuards(SignedIn)
   async cancel(@Param("itemId", Id) itemId: string, @CurrentUser() user: User): Promise<Result> {
     return (await this.paiements.cancel(itemId, user.id)) ? { ok: true } : { ok: false, reason: "locked" };
+  }
+
+  // ——— « Acheter pour moi » et panier ———
+
+  @Post("self")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async addSelf(@CurrentUser() user: User, @Body(new Zod(SelfAddInput)) v: z.infer<typeof SelfAddInput>): Promise<Result> {
+    return this.paiements.addSelf(user.id, v.productId, v.lang ?? "fr");
+  }
+
+  @Get("cart")
+  @UseGuards(SignedIn)
+  cart(@CurrentUser() user: User): Promise<CartView> {
+    return this.paiements.cart(user.id);
+  }
+
+  @Post("cart/batch")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  cartBatch(@CurrentUser() user: User): Promise<Result<{ reference: string }>> {
+    return this.paiements.cartBatch(user.id);
+  }
+
+  @Put("cart/receipt")
+  @UseGuards(SignedIn)
+  async cartReceipt(@CurrentUser() user: User, @Body(new Zod(CartReceiptInput)) v: z.infer<typeof CartReceiptInput>): Promise<Result> {
+    return (await this.paiements.cartReceipt(user.id, v.reference, v.receipt, v.note)) ? { ok: true } : { ok: false, reason: "error" };
+  }
+
+  @Get("orders")
+  @UseGuards(SignedIn)
+  orders(@CurrentUser() user: User): Promise<SelfOrder[]> {
+    return this.paiements.orders(user.id);
   }
 
   // ——— Cagnotte ———

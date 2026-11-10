@@ -44,7 +44,7 @@ function CopyButton({ value, t, className = "" }: { value: string; t: T; classNa
   );
 }
 
-function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
+export function CopyRow({ label, value, t }: { label: string; value: string; t: T }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0">
       <div className="min-w-0">

@@ -297,6 +297,74 @@ run("API Mamanona", () => {
     expect((await owner.get("/api/admin/payouts")).body).toHaveLength(0);
   });
 
+  it("achète pour soi et paie la liste et ses achats en un seul virement (panier)", async () => {
+    const products = (await owner.get("/api/catalogue/products")).body as { id: string; name: { fr: string }; price: number; stock: number | null }[];
+    const view = await aunt.get(`/api/dossiers/${code}`);
+    const free = (view.body.dossier.items as { id: string; productId: string; claim: unknown }[]).find((i) => !i.claim)!;
+    const listProduct = products.find((x) => x.id === free.productId)!;
+    await owner.post("/api/catalogue/products").send({ id: listProduct.id, name: { fr: listProduct.name.fr }, price: listProduct.price, stock: 10, active: true });
+    expect((await aunt.post("/api/paiements/claims").send({ code, itemId: free.id })).body).toEqual({ ok: true });
+
+    // La boutique montre les vrais prix, et un produit sans stock validé comme indisponible.
+    const own = products.find((x) => x.id !== listProduct.id && x.price > 0 && x.stock === null)!;
+    const shop = (await request(server()).get("/api/catalogue/shop")).body as { id: string; price: number; available: boolean }[];
+    expect(shop.find((x) => x.id === own.id)).toMatchObject({ price: own.price, available: false });
+    expect((await request(server()).post("/api/paiements/self").send({ productId: own.id })).status).toBe(401);
+    expect((await aunt.post("/api/paiements/self").send({ productId: own.id })).body).toEqual({ ok: false, reason: "unavailable" });
+    await owner.post("/api/catalogue/products").send({ id: own.id, name: { fr: own.name.fr }, price: own.price, stock: 3, active: true });
+    expect((await aunt.post("/api/paiements/self").send({ productId: own.id, lang: "fr" })).body).toEqual({ ok: true });
+    expect((await aunt.post("/api/paiements/self").send({ productId: own.id })).body).toEqual({ ok: true });
+    expect(((await owner.get("/api/catalogue/products")).body as { id: string; stock: number }[]).find((x) => x.id === own.id)!.stock).toBe(1);
+
+    // Un seul panier : la partie de la liste et la partie « pour moi ».
+    const cart = (await aunt.get("/api/paiements/cart")).body;
+    const self = cart.groups.find((g: { kind: string }) => g.kind === "self");
+    const list = cart.groups.find((g: { code: string }) => g.code === code);
+    expect(self.items).toHaveLength(1);
+    expect(self.items[0]).toMatchObject({ productId: own.id, qty: 2, amount: own.price * 2 });
+    expect(list.items.some((i: { itemId: string }) => i.itemId === free.id)).toBe(true);
+    expect(cart.total).toBe(cart.groups.flatMap((g: { items: { amount: number }[] }) => g.items).reduce((a: number, i: { amount: number }) => a + i.amount, 0));
+    expect(cart.selfCode).toBe(self.code);
+    // La commande pour soi n'est pas une liste : elle n'apparaît pas dans « Mes listes ».
+    expect(((await aunt.get("/api/dossiers/mine")).body as { code: string }[]).some((d) => d.code === self.code)).toBe(false);
+    expect((await mom.get(`/api/dossiers/${self.code}`)).body).toEqual({ state: "private" });
+
+    // Pas d'adresse : on la demande avant le virement.
+    expect((await aunt.post("/api/paiements/cart/batch")).body).toEqual({ ok: false, reason: "delivery" });
+    expect((await aunt.put(`/api/dossiers/${self.code}/delivery`).send({ city: "Rabat", address: "3 rue des Orangers", phone: "0600000003" })).body).toEqual({ ok: true });
+    const batch = (await aunt.post("/api/paiements/cart/batch")).body;
+    expect(batch.reference).toMatch(/^MN-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    expect((await aunt.post("/api/paiements/cart/batch")).body.reference).toBe(batch.reference);
+    const receipt = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    expect((await mom.put("/api/paiements/cart/receipt").send({ reference: batch.reference, receipt })).body).toEqual({ ok: false, reason: "error" });
+    expect((await aunt.put("/api/paiements/cart/receipt").send({ reference: batch.reference, receipt, note: "Pour bébé" })).body).toEqual({ ok: true });
+    expect((await aunt.get("/api/paiements/cart")).body.groups).toHaveLength(0);
+
+    // Le petit mot reste sur la liste, pas sur l'achat pour soi.
+    const claims = (await owner.get("/api/admin/claims")).body as { batch_ref: string; dossier_kind: string; gift_note: string | null; status: string; code: string }[];
+    const grouped = claims.filter((c) => c.batch_ref === batch.reference);
+    expect(grouped.every((c) => c.status === "review")).toBe(true);
+    expect(grouped.find((c) => c.dossier_kind === "self")!.gift_note).toBeNull();
+    expect(grouped.find((c) => c.code === code)!.gift_note).toBe("Pour bébé");
+    const adminDossiers = (await owner.get("/api/admin/dossiers")).body as { code: string; kind: string; delivery_city: string }[];
+    expect(adminDossiers.find((d) => d.code === self.code)).toMatchObject({ kind: "self", delivery_city: "Rabat" });
+
+    // Commande envoyée : visible dans « Mes commandes », et le prochain achat ouvre une nouvelle commande.
+    expect((await aunt.get("/api/paiements/orders")).body[0]).toMatchObject({ code: self.code, pay: "review", amount: own.price * 2, city: "Rabat" });
+    expect((await owner.post(`/api/paiements/admin/batch/${batch.reference}/confirm`)).body).toEqual({ ok: true });
+    expect((await aunt.get("/api/paiements/orders")).body[0]).toMatchObject({ code: self.code, pay: "paid" });
+    expect((await aunt.post("/api/paiements/self").send({ productId: own.id })).body).toEqual({ ok: true });
+    const next = (await aunt.get("/api/paiements/cart")).body;
+    expect(next.selfCode).not.toBe(self.code);
+    // L'adresse de la commande précédente est reprise.
+    expect(next.delivery).toMatchObject({ city: "Rabat", address: "3 rue des Orangers" });
+    // Annuler retire l'article de la commande et rend le stock.
+    const again = next.groups[0].items[0];
+    expect((await aunt.delete(`/api/paiements/claims/${again.itemId}`)).body).toEqual({ ok: true });
+    expect((await aunt.get("/api/paiements/cart")).body.groups).toHaveLength(0);
+    expect(((await owner.get("/api/catalogue/products")).body as { id: string; stock: number }[]).find((x) => x.id === own.id)!.stock).toBe(1);
+  });
+
   it("déconnecte", async () => {
     expect((await mom.post("/api/auth/logout")).body).toEqual({ ok: true });
     expect((await mom.get("/api/auth/me")).body).toEqual({ signedIn: false });

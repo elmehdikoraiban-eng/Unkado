@@ -109,6 +109,10 @@ export const BatchInput = z.object({ code: Code });
 /** Cagnotte : le proche choisit son montant (au moins POT_MIN dirhams). */
 export const ContributeInput = z.object({ code: Code, amount: z.number().int().min(POT_MIN).max(100000) });
 export const BatchReceiptInput = ReceiptInput.extend({ code: Code, reference: z.string().min(4).max(40) });
+/** « Acheter pour moi » : un article ajouté à sa propre commande (sans liste). */
+export const SelfAddInput = z.object({ productId: ProductId, lang: z.enum(LOCALES).optional() });
+/** Panier : un seul virement pour tout ce que la personne a réservé (cadeaux des listes et achats pour elle). */
+export const CartReceiptInput = ReceiptInput.extend({ reference: z.string().min(4).max(40) });
 
 // ——— Admin ———
 

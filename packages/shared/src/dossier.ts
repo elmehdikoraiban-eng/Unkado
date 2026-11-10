@@ -117,5 +117,8 @@ export type DossierStatus = (typeof DOSSIER_STATUSES)[number];
 /** Comment la famille participe : un article chacun, ou une cagnotte (montant libre sur le total). */
 export const DOSSIER_MODES = ["items", "pot"] as const;
 export type DossierMode = (typeof DOSSIER_MODES)[number];
+/** « list » : liste de cadeaux ; « self » : commande pour soi (« Acheter pour moi »), privée et cachée des listes. */
+export const DOSSIER_KINDS = ["list", "self"] as const;
+export type DossierKind = (typeof DOSSIER_KINDS)[number];
 /** Plus petite participation à la cagnotte, en dirhams. */
 export const POT_MIN = 50;

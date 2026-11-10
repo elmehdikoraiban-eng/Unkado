@@ -30,7 +30,7 @@ export class AdminService {
     return this.sql<AdminClaim>`select * from (
       select 'item' as kind, c.id, c.status, c.reference, c.batch_ref, c.gift_note, c.amount, c.qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
-        u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name
+        u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name, d.kind as dossier_kind
       from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
       where c.status <> 'paid' or c.paid_at > ${since}
@@ -38,7 +38,7 @@ export class AdminService {
       select 'pot' as kind, c.id, c.status, c.reference, null as batch_ref, c.gift_note, c.amount, 1 as qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone,
-        '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name
+        '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name, d.kind as dossier_kind
       from mn_contributions c join mn_users u on u.id = c.user_id join mn_dossiers d on d.id = c.dossier_id
       where c.status <> 'paid' or c.paid_at > ${since}
     ) x order by (status = 'review') desc, batch_ref nulls last, created_at desc limit 500`;
@@ -52,7 +52,7 @@ export class AdminService {
   }
 
   dossiers(): Promise<AdminDossier[]> {
-    return this.sql<AdminDossier>`select d.code, d.baby_name, d.occasion, d.shared, d.mode, d.status, d.created_at, u.name as owner,
+    return this.sql<AdminDossier>`select d.code, d.baby_name, d.occasion, d.shared, d.mode, d.kind, d.status, d.created_at, u.name as owner,
         coalesce(d.owner_role, u.role) as owner_role, u.phone as owner_phone, d.delivery_city, d.delivery_address, d.delivery_phone,
         count(c.id) filter (where c.status = 'paid')::int as paid,
         count(c.id) filter (where c.status = 'review')::int as review,
@@ -68,6 +68,8 @@ export class AdminService {
            where i3.dossier_id = d.id and c3.status = 'paid') as paid_items
       from mn_dossiers d join mn_users u on u.id = d.owner_id
       left join mn_dossier_items i on i.dossier_id = d.id left join mn_claims c on c.item_id = i.id
+      -- Achat pour soi : seulement une fois le reçu envoyé (avant, c'est un panier, rien à préparer).
+      where d.kind = 'list' or exists (select 1 from mn_dossier_items i4 join mn_claims c4 on c4.item_id = i4.id where i4.dossier_id = d.id and c4.status in ('review', 'paid'))
       group by d.id, u.id order by d.created_at desc limit 300`;
   }
 
@@ -108,8 +110,8 @@ export class AdminService {
       sql<Kpis>`select
         (select count(*)::int from mn_users) as users,
         (select count(*)::int from mn_users where created_at >= ${since}) as "newUsers",
-        (select count(*)::int from mn_dossiers) as dossiers,
-        (select count(*)::int from mn_dossiers where created_at >= ${since}) as "newDossiers",
+        (select count(*)::int from mn_dossiers where kind = 'list') as dossiers,
+        (select count(*)::int from mn_dossiers where kind = 'list' and created_at >= ${since}) as "newDossiers",
         (select count(*)::int from mn_dossiers where created_at >= ${since} and shared) as "sharedDossiers",
         (select count(*)::int from mn_dossier_items where created_at >= ${since}) as items,
         (select count(*)::int from mn_claims where created_at >= ${since} and status = 'reserved') as reserved,
@@ -134,23 +136,23 @@ export class AdminService {
       sql<{ d: string }>`select to_char(greatest(${since}::timestamptz,
           coalesce(least((select min(created_at) from mn_users), (select min(created_at) from mn_dossiers)), now()),
           now() - interval '365 days')::date, 'YYYY-MM-DD') as d`,
-      dist(sql<Dist[number]>`select coalesce(owner_role, u.role) as key, count(*)::int as count from mn_dossiers d join mn_users u on u.id = d.owner_id where d.created_at >= ${since} group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select occasion as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select coalesce(owner_role, u.role) as key, count(*)::int as count from mn_dossiers d join mn_users u on u.id = d.owner_id where d.kind = 'list' and d.created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select occasion as key, count(*)::int as count from mn_dossiers where kind = 'list' and created_at >= ${since} group by 1 order by 2 desc`),
       dist(sql<Dist[number]>`select t as key, count(*)::int as count from mn_dossiers, unnest(topics) t where created_at >= ${since} group by 1 order by 2 desc`),
       dist(sql<Dist[number]>`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' and answers ? 'sex' group by 1 order by 2 desc`),
       dist(sql<Dist[number]>`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' group by 1 order by 2 desc`),
       dist(sql<Dist[number]>`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select lang as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select lang as key, count(*)::int as count from mn_dossiers where kind = 'list' and created_at >= ${since} group by 1 order by 2 desc`),
       sql<AdminDashboard["topProducts"][number]>`select p.id, p.name, count(*)::int as count from mn_claims c join mn_dossier_items i on i.id = c.item_id
         join mn_products p on p.id = i.product_id where c.created_at >= ${since} group by p.id order by 3 desc limit 10`,
       sql<AdminDashboard["latestUsers"][number]>`select id, name, role, email, created_at from mn_users order by created_at desc limit 6`,
       sql<AdminDashboard["latestDossiers"][number]>`select d.code, d.baby_name, u.name as owner,
         (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as items, d.created_at
-        from mn_dossiers d join mn_users u on u.id = d.owner_id order by d.created_at desc limit 6`,
+        from mn_dossiers d join mn_users u on u.id = d.owner_id where d.kind = 'list' order by d.created_at desc limit 6`,
     ]);
     const series = await sql<AdminDashboard["series"][number]>`select to_char(day, 'YYYY-MM-DD') as day,
         (select count(*)::int from mn_users where created_at::date = day) as signups,
-        (select count(*)::int from mn_dossiers where created_at::date = day) as dossiers,
+        (select count(*)::int from mn_dossiers where kind = 'list' and created_at::date = day) as dossiers,
         (select count(*)::int from mn_claims where created_at::date = day) as claims,
         ((select count(*) from mn_claims where status = 'paid' and paid_at::date = day)
           + (select count(*) from mn_contributions where status = 'paid' and paid_at::date = day))::int as paid

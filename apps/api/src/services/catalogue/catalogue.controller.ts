@@ -12,6 +12,7 @@ import {
   type Product,
   type Result,
   type Settings,
+  type ShopProduct,
 } from "@mamanona/shared";
 import type { z } from "zod";
 import { Domain } from "../../common/domain";
@@ -44,6 +45,12 @@ export class CatalogueController {
   async galleryPhoto(@Param("id") id: string, @Param("pos") pos: string, @Res() res: Response) {
     const n = Number(pos);
     return sendDataImage(res, PRODUCT_ID_RE.test(id) && [1, 2, 3].includes(n) ? await this.catalogue.galleryPhoto(id, n) : null);
+  }
+
+  /** Boutique « Acheter pour moi » : produits en vente, vrai prix, disponible ou non. */
+  @Get("catalogue/shop")
+  shop(): Promise<ShopProduct[]> {
+    return this.catalogue.shop();
   }
 
   /** Coordonnées du virement et délai de réservation, montrés aux proches. */
