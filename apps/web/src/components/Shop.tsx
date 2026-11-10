@@ -4,7 +4,7 @@ import { formatMad, type Locale, type SelfOrder, type ShopProduct } from "@maman
 import { Icon } from "@/components/Icon";
 import { Pills, useTween } from "@/components/GiftIdeas";
 import { addSelfAction } from "@/lib/actions";
-import { cartCount, openCart, refreshCart, useCart } from "@/lib/cart";
+import { refreshCart, useCart } from "@/lib/cart";
 import { fill } from "@/lib/i18n/messages";
 
 /**
@@ -40,8 +40,6 @@ const T = {
   soon: { fr: "Bientôt disponible", en: "Coming soon", ar: "قريبا" },
   none: { fr: "Aucun article ici. Essaie un autre budget ou un autre thème.", en: "No item here. Try another budget or theme.", ar: "ما كاين حتى حاجة هنا. جرب ميزانية ولا موضوع آخر." },
   reset: { fr: "Tout afficher", en: "Show all", ar: "بيّن كلشي" },
-  cart: { fr: "Panier", en: "Cart", ar: "السلة" },
-  pay: { fr: "Payer", en: "Pay", ar: "خلّص" },
   barEmpty: { fr: "Livraison partout au Maroc · paiement en banque, en agence ou par mobile", en: "Delivery across Morocco · pay by bank, agency or mobile", ar: "التوصيل فكل المغرب · الخلاص فالبنكة، فالوكالة ولا بالتيليفون" },
   errUnavailable: { fr: "Il n’en reste plus pour le moment.", en: "None left for now.", ar: "ما بقاش دابا." },
   errLimit: { fr: "Tu as déjà beaucoup d’articles en attente : paie ton panier d’abord.", en: "You already have many items waiting: pay your cart first.", ar: "عندك بزاف ديال الحوايج كتسنا: خلّص السلة الأول." },
@@ -81,7 +79,6 @@ export function Shop({ lang, products, occasions, cats, signedIn, orders }: { la
   const cart = useCart();
   const self = cart?.groups.find((g) => g.kind === "self");
   const qtyOf = (id: string) => self?.items.find((i) => i.productId === id)?.qty ?? 0;
-  const n = cartCount(cart);
 
   const occasion = occasions.find((o) => o.id === occ);
   const inOcc = useMemo(() => (occasion ? products.filter((p) => occasion.topics.includes(p.category)) : products), [products, occasion]);
@@ -224,19 +221,9 @@ export function Shop({ lang, products, occasions, cats, signedIn, orders }: { la
         </ul>
       )}
 
-      {/* Bandeau qui suit le défilement : le panier et « Payer ». */}
+      {/* Bandeau qui suit le défilement : livraison et moyens de paiement (le panier est en haut à droite). */}
       <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
-        {n > 0 && cart ? (
-          <div className="flex items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-logo-pink text-white"><Icon name="cart" className="size-5" /></span>
-            <p className="min-w-0 flex-1 truncate text-sm text-ink-soft">
-              <span className="font-semibold text-ink">{T.cart[lang]}</span> · <span className="tabular-nums">{n}</span> {n === 1 ? T.product[lang] : T.products[lang]} · <span className="font-semibold tabular-nums text-ink">{formatMad(cart.total, lang)}</span>
-            </p>
-            <button type="button" onClick={openCart} className="shrink-0 rounded-[var(--radius-control)] bg-brand px-6 py-2.5 font-bold text-white hover:bg-brand-strong">{T.pay[lang]}</button>
-          </div>
-        ) : (
-          <p className="flex items-center gap-2 text-sm text-ink-soft"><Icon name="truck" className="size-[1.1rem] text-muted" />{T.barEmpty[lang]}</p>
-        )}
+        <p className="flex items-center gap-2 text-sm text-ink-soft"><Icon name="truck" className="size-[1.1rem] shrink-0 text-muted" />{T.barEmpty[lang]}</p>
       </div>
     </div>
   );
