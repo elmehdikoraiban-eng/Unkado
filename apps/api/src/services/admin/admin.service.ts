@@ -61,7 +61,11 @@ export class AdminService {
         (coalesce(sum(c.amount) filter (where c.status = 'paid'), 0)
           + (select coalesce(sum(k.amount), 0) from mn_contributions k where k.dossier_id = d.id and k.status = 'paid'))::int as paid_amount,
         (select coalesce(sum(k.amount), 0) from mn_contributions k where k.dossier_id = d.id and k.status = 'review')::int as pot_review,
-        (select coalesce(sum(i2.qty * p2.price), 0) from mn_dossier_items i2 join mn_products p2 on p2.id = i2.product_id where i2.dossier_id = d.id)::int as pot_total
+        (select coalesce(sum(i2.qty * p2.price), 0) from mn_dossier_items i2 join mn_products p2 on p2.id = i2.product_id where i2.dossier_id = d.id)::int as pot_total,
+        -- Articles payés : ce qu'il faut préparer pour la livraison.
+        (select coalesce(jsonb_agg(jsonb_build_object('name', p3.name->>'fr', 'qty', c3.qty) order by c3.paid_at), '[]'::jsonb)
+           from mn_claims c3 join mn_dossier_items i3 on i3.id = c3.item_id join mn_products p3 on p3.id = i3.product_id
+           where i3.dossier_id = d.id and c3.status = 'paid') as paid_items
       from mn_dossiers d join mn_users u on u.id = d.owner_id
       left join mn_dossier_items i on i.dossier_id = d.id left join mn_claims c on c.item_id = i.id
       group by d.id, u.id order by d.created_at desc limit 300`;

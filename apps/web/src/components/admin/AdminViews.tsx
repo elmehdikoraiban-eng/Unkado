@@ -488,8 +488,41 @@ function ClaimList({ claims }: { claims: AdminClaim[] }) {
   );
 }
 
-export function Dossiers({ list }: { list: AdminDossier[] }) {
-  if (!list.length) return <p className="text-ink-soft">Aucun dossier pour le moment.</p>;
+/** Onglets des dossiers : « À préparer » = de l'argent encaissé et la livraison pas encore commencée. */
+const hasMoney = (d: AdminDossier) => d.paid > 0 || d.paid_amount > 0;
+const DOSSIER_TABS = [
+  { id: "", label: "Tous", keep: (_: AdminDossier) => true },
+  { id: "todo", label: "À préparer", keep: (d: AdminDossier) => d.status === "open" && hasMoney(d) },
+  { id: "preparing", label: "En préparation", keep: (d: AdminDossier) => d.status === "preparing" },
+  { id: "shipped", label: "Envoyés", keep: (d: AdminDossier) => d.status === "shipped" },
+  { id: "delivered", label: "Livrés", keep: (d: AdminDossier) => d.status === "delivered" },
+] as const;
+
+export function Dossiers({ list: all, status = "", q = "" }: { list: AdminDossier[]; status?: string; q?: string }) {
+  if (!all.length) return <p className="text-ink-soft">Aucun dossier pour le moment.</p>;
+  const tab = DOSSIER_TABS.find((t) => t.id === status) ?? DOSSIER_TABS[0];
+  const needle = q.trim().toLowerCase();
+  const found = all.filter((d) => !needle || [d.baby_name, d.owner, d.owner_phone ?? "", d.code, d.delivery_city ?? "", d.delivery_phone ?? ""].some((v) => v.toLowerCase().includes(needle)));
+  const list = found.filter(tab.keep);
+  const href = (id: string) => `/fr/admin?onglet=dossiers${id ? `&statut=${id}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  return (
+    <>
+      <div className="mb-4 grid gap-3">
+        <Pills items={DOSSIER_TABS.map((t) => ({ href: href(t.id), label: t.label, count: found.filter(t.keep).length, on: t === tab }))} />
+        <form method="get" className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="onglet" value="dossiers" />
+          {tab.id && <input type="hidden" name="statut" value={tab.id} />}
+          <input name="q" defaultValue={q} placeholder="Prénom, téléphone, ville ou code de la liste" aria-label="Rechercher un dossier" className={`${input} h-10 min-w-0 flex-1`} />
+          <button className={btnGhost}>Rechercher</button>
+          {q && <a href={href(tab.id).replace(/&q=.*/, "")} className="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Effacer</a>}
+        </form>
+      </div>
+      {list.length === 0 ? <p className="text-ink-soft">{needle ? "Aucun dossier ne correspond à cette recherche." : "Aucun dossier ici."}</p> : <DossierList list={list} />}
+    </>
+  );
+}
+
+function DossierList({ list }: { list: AdminDossier[] }) {
   return (
     <ul className="grid gap-3">
       {list.map((d) => {
@@ -516,13 +549,22 @@ export function Dossiers({ list }: { list: AdminDossier[] }) {
                 <p className="mt-1 text-sm text-ink-soft">
                   Livraison : {[d.delivery_city, d.delivery_address, d.delivery_phone].filter(Boolean).join(" · ") || "adresse pas encore donnée"}
                 </p>
+                {d.paid_items.length > 0 && (
+                  <details className="mt-2 text-sm" open={d.status === "open" || d.status === "preparing"}>
+                    <summary className="font-semibold">Articles payés à préparer ({d.paid_items.reduce((n, x) => n + x.qty, 0)})</summary>
+                    <ul className="mt-1 list-disc ps-5 text-ink-soft">
+                      {d.paid_items.map((x, i) => <li key={i}>{x.name}{x.qty > 1 ? ` × ${x.qty}` : ""}</li>)}
+                    </ul>
+                  </details>
+                )}
               </div>
-              <form method="post" className="flex items-center gap-2"><input type="hidden" name="_action" value="status" />
+              <form method="post" className="flex flex-wrap items-center gap-2"><input type="hidden" name="_action" value="status" />
                 <input type="hidden" name="code" value={d.code} />
                 <select name="status" defaultValue={d.status} className={input}>
                   {Object.entries(DOSSIER_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 <button className={btn}>Mettre à jour</button>
+                {d.owner_phone && <a href={waLink(d.owner_phone)} target="_blank" rel="noopener noreferrer" className={btnGhost}>WhatsApp</a>}
               </form>
             </div>
           </li>

@@ -176,7 +176,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
         <>
           {tab === "tableau" && data.dashboard && <Dashboard days={days} d={data.dashboard} />}
           {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
-          {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} /></>}
+          {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "utilisateurs" && data.users && <Users all={data.users} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
           {tab === "utilisateurs" && !data.users && <UserDetail u={data.user ?? null} msg={msg} />}
           {tab === "messages" && data.messages && <Messages list={data.messages} msg={msg} />}

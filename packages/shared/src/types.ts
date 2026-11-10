@@ -132,6 +132,8 @@ export type AdminDossier = {
   paid: number; review: number; reserved: number; total: number; paid_amount: number;
   /** Cagnotte : montant en vérification et total de la liste, en dirhams. */
   pot_review: number; pot_total: number;
+  /** Articles payés, à préparer pour la livraison. */
+  paid_items: { name: string; qty: number }[];
 };
 
 export type Dist = { key: string; count: number }[];
