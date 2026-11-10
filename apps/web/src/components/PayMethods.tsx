@@ -31,11 +31,34 @@ export function CopyRow({ label, value, t }: { label: string; value: string; t: 
 }
 
 
-/** Coordonnées de paiement (réglages admin). Un moyen sans coordonnées affiche « bientôt ». */
-export type Bank = { holder: string; name: string; rib: string; phone?: string; city?: string; wallet?: string };
+/** Coordonnées d'un transfert (agence ou international). */
+export type Transfer = { holder: string; phone: string; city: string };
 
-export function bankFrom(s: { bank_holder?: string; bank_name?: string; bank_rib?: string; pay_phone?: string; pay_city?: string; pay_wallet?: string } | null | undefined): Bank {
-  return { holder: s?.bank_holder ?? "", name: s?.bank_name ?? "", rib: s?.bank_rib ?? "", phone: s?.pay_phone ?? "", city: s?.pay_city ?? "", wallet: s?.pay_wallet ?? "" };
+/**
+ * Coordonnées de paiement (Admin → Réglages, un onglet par moyen). Un moyen sans coordonnées affiche « bientôt ».
+ * Le bénéficiaire d'un moyen vide reprend le titulaire du compte bancaire.
+ */
+export type Bank = { holder: string; name: string; rib: string; cash: Transfer; intl: Transfer; inwi: string; orange: string; walletHolder: string };
+
+type PaySettings = Partial<Record<
+  "bank_holder" | "bank_name" | "bank_rib" | "pay_phone" | "pay_city" | "pay_wallet" | "pay_cash_holder" | "pay_intl_holder" | "pay_intl_phone" | "pay_intl_city" | "pay_inwi" | "pay_orange" | "pay_wallet_holder",
+  string
+>>;
+
+export function bankFrom(s: PaySettings | null | undefined): Bank {
+  const v = (k: keyof PaySettings) => (s?.[k] ?? "").trim();
+  const holder = v("bank_holder");
+  return {
+    holder,
+    name: v("bank_name"),
+    rib: v("bank_rib"),
+    cash: { holder: v("pay_cash_holder") || holder, phone: v("pay_phone"), city: v("pay_city") },
+    intl: { holder: v("pay_intl_holder") || holder, phone: v("pay_intl_phone"), city: v("pay_intl_city") },
+    // pay_wallet : ancien champ unique Inwi/Orange, gardé si les nouveaux sont vides.
+    inwi: v("pay_inwi") || (v("pay_orange") ? "" : v("pay_wallet")),
+    orange: v("pay_orange"),
+    walletHolder: v("pay_wallet_holder") || holder,
+  };
 }
 
 type Group = "cash" | "intl" | "wallet" | "bank";
@@ -46,7 +69,7 @@ const LOGOS: Record<Group, Array<[string, string]>> = {
     ["cashplus.png", "Cash Plus"], ["wafacash.png", "Wafacash"], ["damanecash.png", "Damane Cash"], ["baridcash.png", "Barid Cash"],
     ["lanacash.png", "Lana Cash"], ["alfilahicash.png", "Al Filahi Cash"], ["chaabicash.png", "Chaabi Cash"],
   ],
-  intl: [["westernunion.svg", "Western Union"], ["moneygram.svg", "MoneyGram"], ["ria.svg", "Ria Money Transfer"], ["remitly.png", "Remitly"]],
+  intl: [["westernunion.png", "Western Union"], ["moneygram.svg", "MoneyGram"], ["ria.svg", "Ria Money Transfer"], ["remitly.png", "Remitly"]],
   wallet: [["inwimoney.png", "Inwi Money"], ["orangemoney.svg", "Orange Money"]],
   bank: [
     ["albaridbank.png", "Al Barid Bank"], ["cihbank.png", "CIH Bank"], ["attijariwafa.png", "Attijariwafa Bank"], ["bankofafrica.png", "Bank of Africa"],
@@ -75,9 +98,9 @@ function Logo({ slug, name }: { slug: string; name: string }) {
  */
 export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Bank; t: T; reference: string; refLabel: string; amount?: string }) {
   const has: Record<Group, boolean> = {
-    cash: !!(bank.phone && bank.holder),
-    intl: !!(bank.phone && bank.holder),
-    wallet: !!bank.wallet,
+    cash: !!(bank.cash.phone && bank.cash.holder),
+    intl: !!(bank.intl.phone && bank.intl.holder),
+    wallet: !!(bank.inwi || bank.orange),
     bank: !!(bank.rib && bank.holder),
   };
   const groups = ORDER;
@@ -99,16 +122,17 @@ export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Ban
       )}
       {(g === "cash" || g === "intl") && (
         <>
-          <CopyRow label={t.payBeneficiary} value={bank.holder} t={t} />
-          <CopyRow label={t.payPhone} value={bank.phone ?? ""} t={t} />
+          <CopyRow label={t.payBeneficiary} value={bank[g].holder} t={t} />
+          <CopyRow label={t.payPhone} value={bank[g].phone} t={t} />
           {g === "intl" && <CopyRow label={t.payCountry} value={t.payCountryMa} t={t} />}
-          {bank.city && <CopyRow label={t.payCity} value={bank.city} t={t} />}
+          {bank[g].city && <CopyRow label={t.payCity} value={bank[g].city} t={t} />}
         </>
       )}
       {g === "wallet" && (
         <>
-          <CopyRow label={t.payWallet} value={bank.wallet ?? ""} t={t} />
-          {bank.holder && <CopyRow label={t.payBeneficiary} value={bank.holder} t={t} />}
+          {bank.inwi && <CopyRow label="Inwi Money" value={bank.inwi} t={t} />}
+          {bank.orange && <CopyRow label="Orange Money" value={bank.orange} t={t} />}
+          {bank.walletHolder && <CopyRow label={t.payBeneficiary} value={bank.walletHolder} t={t} />}
         </>
       )}
       <CopyRow label={g === "bank" ? refLabel : t.payRefOther} value={reference} t={t} />

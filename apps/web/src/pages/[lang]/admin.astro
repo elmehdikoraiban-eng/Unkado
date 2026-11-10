@@ -275,7 +275,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
             </div>
           )}
           {tab === "roles" && data.members && <Roles members={data.members} owner={me.owner} msg={msg} />}
-          {tab === "reglages" && data.settings && <><Flash msg={msg} /><SettingsForm s={data.settings} /></>}
+          {tab === "reglages" && data.settings && <><Flash msg={msg} /><SettingsForm s={data.settings} part={sp.get("moyen")} /></>}
           {tab === "produits" && (
             <div>
               <Flash msg={msg} />

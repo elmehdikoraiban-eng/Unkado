@@ -235,16 +235,16 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
       {/* Dans l'admin, la barre ne montre que les rubriques de l'admin. */}
       {!adminNav && <nav className={`mt-4 grid gap-0.5 ${collapsed ? "justify-items-center px-3" : "px-2.5"}`}>
         <Link href={`/${locale}`} title={collapsed ? L.home[locale] : undefined} aria-current={onHome ? "page" : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition ${onHome ? "bg-sand" : "hover:bg-sand/70"} ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
-          <span className="flex size-7 items-center justify-center rounded-full bg-logo-yellow text-ink"><Icon name="home" className="size-4" /></span>
+          <span className="flex size-7 items-center justify-center text-ink"><Icon name="home" className="size-5" /></span>
           {!collapsed && L.home[locale]}
         </Link>
         <Link href={`/${locale}/quiz`} title={collapsed ? L.newList[locale] : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition hover:bg-sand/70 ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
-          <span className="flex size-7 items-center justify-center rounded-full bg-brand text-white"><Icon name="plus" className="size-4" /></span>
+          <span className="flex size-7 items-center justify-center text-ink"><Icon name="plus" className="size-5" /></span>
           {!collapsed && L.newList[locale]}
         </Link>
-        {/* « Acheter pour moi » : la boutique, sans liste ni partage. Rose pour ne pas le confondre avec « Nouvelle liste ». */}
+        {/* « Acheter pour moi » : la boutique, sans liste ni partage. */}
         <Link href={`/${locale}/acheter`} title={collapsed ? L.buyForMe[locale] : undefined} aria-current={active === "shop" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition ${active === "shop" ? "bg-lilac-soft" : "hover:bg-sand/70"} ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
-          <span className="flex size-7 items-center justify-center rounded-full bg-logo-pink text-white"><UiIcon name="bag" className="size-4" /></span>
+          <span className="flex size-7 items-center justify-center text-ink"><UiIcon name="bag" className="size-5" /></span>
           {!collapsed && L.buyForMe[locale]}
         </Link>
       </nav>}
