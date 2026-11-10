@@ -14,7 +14,7 @@ import { fill } from "@/lib/i18n/messages";
  */
 const T = {
   title: { fr: "Achète pour toi, on te livre", en: "Buy for yourself, we deliver", ar: "شري لراسك، و حنا نوصلوك" },
-  intro: { fr: "Sans liste et sans partage : tu choisis, tu paies par virement, on livre chez toi.", en: "No list, no sharing: you choose, pay by bank transfer, and we deliver to you.", ar: "بلا ليستة و بلا بارطاج: كتختار، كتخلّص بفيرمة، و حنا نوصلوك لدارك." },
+  intro: { fr: "Sans liste et sans partage : tu choisis, tu paies comme tu veux (banque, agence, Western Union, Inwi Money…), on livre chez toi.", en: "No list, no sharing: you choose, pay your way (bank, agency, Western Union, Inwi Money…), and we deliver to you.", ar: "بلا ليستة و بلا بارطاج: كتختار، كتخلّص كيف بغيتي، و حنا نوصلوك لدارك." },
   all: { fr: "Tout", en: "All", ar: "كلشي" },
   budget: { fr: "Budget", en: "Budget", ar: "الميزانية" },
   budgets: {
@@ -42,7 +42,7 @@ const T = {
   reset: { fr: "Tout afficher", en: "Show all", ar: "بيّن كلشي" },
   cart: { fr: "Panier", en: "Cart", ar: "السلة" },
   pay: { fr: "Payer", en: "Pay", ar: "خلّص" },
-  barEmpty: { fr: "Livraison partout au Maroc · paiement par virement", en: "Delivery across Morocco · pay by bank transfer", ar: "التوصيل فكل المغرب · الخلاص بالفيرمة" },
+  barEmpty: { fr: "Livraison partout au Maroc · paiement en banque, en agence ou par mobile", en: "Delivery across Morocco · pay by bank, agency or mobile", ar: "التوصيل فكل المغرب · الخلاص فالبنكة، فالوكالة ولا بالتيليفون" },
   errUnavailable: { fr: "Il n’en reste plus pour le moment.", en: "None left for now.", ar: "ما بقاش دابا." },
   errLimit: { fr: "Tu as déjà beaucoup d’articles en attente : paie ton panier d’abord.", en: "You already have many items waiting: pay your cart first.", ar: "عندك بزاف ديال الحوايج كتسنا: خلّص السلة الأول." },
   errGeneric: { fr: "Ça n’a pas marché. Réessaie.", en: "That didn’t work. Try again.", ar: "ما خدماتش. عاود جرب." },

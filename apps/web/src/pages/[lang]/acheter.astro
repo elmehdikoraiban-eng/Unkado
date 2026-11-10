@@ -12,9 +12,9 @@ const { lang } = Astro.params;
 if (!isLocale(lang)) return Astro.rewrite("/404");
 const TITLE = { fr: "Acheter pour moi", en: "Buy for myself", ar: "نشري لراسي" } as const;
 const DESC = {
-  fr: "Achète pour toi, sans liste : tu choisis, tu paies par virement, on livre partout au Maroc.",
-  en: "Buy for yourself, no list needed: choose, pay by bank transfer, delivered across Morocco.",
-  ar: "شري لراسك بلا ليستة: كتختار، كتخلّص بالفيرمة، و كنوصلو فكل المغرب.",
+  fr: "Achète pour toi, sans liste : tu choisis, tu paies comme tu veux, on livre partout au Maroc.",
+  en: "Buy for yourself, no list needed: choose, pay your way, delivered across Morocco.",
+  ar: "شري لراسك بلا ليستة: كتختار، كتخلّص كيف بغيتي، و كنوصلو فكل المغرب.",
 } as const;
 const api = Astro.locals.api;
 const [me, products] = await Promise.all([api.me(), api.get<ShopProduct[]>("catalogue/shop").catch((): ShopProduct[] => [])]);
