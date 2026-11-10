@@ -174,7 +174,7 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
   );
 }
 
-/** Occasions en tuiles : grande icône dans un carré doux, nom en dessous ; la tuile choisie est cerclée de bleu. */
+/** Occasions : petite icône sans cadre, nom en dessous ; celle choisie est sur fond blanc, nom en gras. */
 function OccasionTiles<V extends string>({ value, options, onChange, label }: { value: V; options: { id: V; label: string; icon?: string }[]; onChange: (v: V) => void; label: string }) {
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -188,18 +188,16 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
         const on = o.id === value;
         return (
           <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-            className="anim-press group flex w-[5.25rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl pb-1 text-center">
-            <span className={`flex size-16 items-center justify-center rounded-2xl transition ${on ? "bg-brand-soft ring-2 ring-brand" : "bg-surface ring-1 ring-line group-hover:ring-line-strong"}`}>
-              {o.icon ? (
-                <img src={o.icon} alt="" width={40} height={40} className={`size-10 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
-              ) : (
-                <span aria-hidden="true" className="grid grid-cols-2 gap-1">
-                  <i className="size-3 rounded-full bg-logo-blue" /><i className="size-3 rounded-full bg-logo-pink" />
-                  <i className="size-3 rounded-full bg-logo-yellow" /><i className="size-3 rounded-full bg-logo-green" />
-                </span>
-              )}
-            </span>
-            <span className={`line-clamp-2 text-xs leading-tight ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{o.label}</span>
+            className={`anim-press group flex w-[4.75rem] shrink-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+            {o.icon ? (
+              <img src={o.icon} alt="" width={36} height={36} className={`size-9 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
+            ) : (
+              <span aria-hidden="true" className="grid size-9 grid-cols-2 place-content-center gap-1">
+                <i className="size-2.5 rounded-full bg-logo-blue" /><i className="size-2.5 rounded-full bg-logo-pink" />
+                <i className="size-2.5 rounded-full bg-logo-yellow" /><i className="size-2.5 rounded-full bg-logo-green" />
+              </span>
+            )}
+            <span className={`line-clamp-2 text-xs leading-tight ${on ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>{o.label}</span>
           </button>
         );
       })}
