@@ -55,14 +55,9 @@ const rest = canonical?.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
     <div class="[body:has([data-app-shell],[data-admin])_&]:hidden"><SiteHeader locale={lang} /></div>
     <main id="contenu"><slot /></main>
     <div class="[body:has([data-app-shell],[data-admin])_&]:hidden"><SiteFooter locale={lang} /></div>
-    <!-- Chargement d'une page (lien, envoi de formulaire, rechargement) : cœur qui bat et 4 points aux couleurs du logo, après 250 ms seulement. -->
-    <div id="mn-loader" class="mn-loader" role="status" aria-live="polite" aria-hidden="true">
-      <span class="mn-loader-card">
-        <svg viewBox="-4 -10 108 100" class="mn-loader-heart" aria-hidden="true"><path fill="var(--color-logo-pink)" d="M50 86C10 58 0 40 0 25A25 25 0 0 1 50 18 25 25 0 0 1 100 25c0 15-10 33-50 61z"/></svg>
-        <span class="mn-loader-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      </span>
-    </div>
-    <script is:inline>(function(){var el=document.getElementById("mn-loader"),t=0;function on(){clearTimeout(t);t=setTimeout(function(){el.classList.add("on");el.setAttribute("aria-hidden","false")},250)}function off(){clearTimeout(t);el.classList.remove("on");el.setAttribute("aria-hidden","true")}
+    <!-- Chargement d'une page (lien, envoi de formulaire, rechargement) : fine barre en haut aux couleurs du logo, après 250 ms seulement. -->
+    <div id="mn-loader" class="mn-loader" role="progressbar" aria-hidden="true"></div>
+    <script is:inline>(function(){var el=document.getElementById("mn-loader"),t=0;function on(){clearTimeout(t);t=setTimeout(function(){el.classList.add("on");el.removeAttribute("aria-hidden")},250)}function off(){clearTimeout(t);el.classList.remove("on");el.setAttribute("aria-hidden","true")}
 document.addEventListener("click",function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target&&a.target!=="_self"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname&&u.search===location.search)return;setTimeout(function(){if(!e.defaultPrevented)on()},0)});
 document.addEventListener("submit",function(e){setTimeout(function(){if(!e.defaultPrevented)on()},0)});addEventListener("beforeunload",on);addEventListener("pageshow",off);addEventListener("pagehide",function(){clearTimeout(t)})})();</script>
   </body>
