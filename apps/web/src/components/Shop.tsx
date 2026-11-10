@@ -2,7 +2,7 @@ import type React from "react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
 import { Icon } from "@/components/Icon";
-import { useTween } from "@/components/GiftIdeas";
+import { useTween } from "@/components/useTween";
 import { addSelfAction } from "@/lib/actions";
 import { refreshCart, useCart } from "@/lib/cart";
 import { fill } from "@/lib/i18n/messages";
