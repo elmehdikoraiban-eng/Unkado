@@ -262,9 +262,9 @@ export class DossiersService {
           then (select coalesce(sum(i.qty * p.price), 0)::int from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = d.id and p.active)
           else (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) end as total
       from mn_dossiers d
-      where d.owner_id = ${userId}
+      where d.kind = 'list' and (d.owner_id = ${userId}
          or exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.user_id = ${userId})
-         or exists (select 1 from mn_contributions c where c.dossier_id = d.id and c.user_id = ${userId})
+         or exists (select 1 from mn_contributions c where c.dossier_id = d.id and c.user_id = ${userId}))
       order by d.created_at desc`;
   }
 

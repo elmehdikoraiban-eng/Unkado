@@ -1,5 +1,5 @@
 import type { CategoryId } from "./catalog";
-import type { ClaimStatus, DossierMode, DossierStatus } from "./dossier";
+import type { ClaimStatus, DossierKind, DossierMode, DossierStatus } from "./dossier";
 import type { Text } from "./locales";
 import type { OccasionId } from "./occasions";
 
@@ -123,10 +123,12 @@ export type AdminClaim = {
   id: string; status: ClaimStatus; reference: string; batch_ref: string | null; gift_note: string | null; amount: number; qty: number; receipt: string | null; admin_note: string | null;
   created_at: string; expires_at: string | null; payer: string; payer_role: string; payer_phone: string | null;
   product: Text; code: string; baby_name: string;
+  /** « self » : achat pour soi, sans liste. */
+  dossier_kind: DossierKind;
 };
 
 export type AdminDossier = {
-  code: string; baby_name: string; occasion: string; shared: boolean; mode: DossierMode; status: DossierStatus; created_at: string;
+  code: string; baby_name: string; occasion: string; shared: boolean; mode: DossierMode; kind: DossierKind; status: DossierStatus; created_at: string;
   owner: string; owner_role: string; owner_phone: string | null;
   delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null;
   paid: number; review: number; reserved: number; total: number; paid_amount: number;
@@ -161,3 +163,22 @@ export type AdminUserDetail = AdminUser & {
 export type AdminMessage = { id: string; user_id: string | null; name: string; email: string; phone: string | null; topic: string; message: string; lang: string; done: boolean; created_at: string };
 
 export type AdminMember = { id: string; name: string; email: string | null; added_at: string | null };
+
+/** Produit vendu, montré dans la boutique « Acheter pour moi ». */
+export type ShopProduct = { id: string; category: string; emoji: string; name: Text; price: number; image: string | null; available: boolean; must: boolean };
+
+/** Une ligne du panier : un article réservé, pas encore payé. */
+export type CartItem = { itemId: string; productId: string; name: Text; emoji: string; imageUrl: string | null; qty: number; amount: number; expiresAt: string | null; adminNote: string | null };
+/** Une partie du panier : les cadeaux d'une liste, ou les achats pour soi (kind « self »). */
+export type CartGroup = { code: string; kind: DossierKind; title: string; occasion: string; items: CartItem[] };
+export type CartView = {
+  groups: CartGroup[];
+  total: number;
+  /** Adresse de livraison des achats pour soi (préremplie avec la dernière commande). */
+  delivery: { city: string; address: string; phone: string };
+  /** Code de la commande pour soi en cours, null s'il n'y en a pas. */
+  selfCode: string | null;
+};
+
+/** Commande pour soi déjà payée ou en vérification, montrée dans « Mes commandes ». pay : « review » tant qu'un article attend la vérification. */
+export type SelfOrder = { code: string; createdAt: string; status: DossierStatus; pay: ClaimStatus; items: { name: Text; emoji: string; qty: number }[]; amount: number; city: string | null };

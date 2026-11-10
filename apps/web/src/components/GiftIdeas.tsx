@@ -41,7 +41,7 @@ const T = {
 } as const;
 
 /** Nombre qui monte ou descend doucement jusqu'à sa nouvelle valeur. */
-function useTween(value: number, ms = 380) {
+export function useTween(value: number, ms = 380) {
   const [shown, setShown] = useState(value);
   const from = useRef(value);
   useEffect(() => {
@@ -62,7 +62,7 @@ function useTween(value: number, ms = 380) {
 }
 
 /** Rangée de pastilles avec un fond qui glisse sous celle qui est choisie. */
-function Pills<V extends string>({ value, options, onChange, label, big = false }: { value: V; options: { id: V; label: string; icon?: string }[]; onChange: (v: V) => void; label: string; big?: boolean }) {
+export function Pills<V extends string>({ value, options, onChange, label, big = false }: { value: V; options: { id: V; label: string; icon?: string }[]; onChange: (v: V) => void; label: string; big?: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {

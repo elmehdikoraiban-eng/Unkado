@@ -9,6 +9,7 @@ import {
   type PreviewProduct,
   type Product,
   type Settings,
+  type ShopProduct,
   type Text,
 } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
@@ -66,6 +67,20 @@ export class CatalogueService {
         and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')
       order by p.sort, p.updated_at desc limit 40`;
     return [...suggested, ...shops.map((p) => ({ id: p.id, category: p.category, emoji: p.emoji, name: p.name, price: p.price, qty: 1, image: p.image_url, must: false }))];
+  }
+
+  /**
+   * Boutique « Acheter pour moi » : les produits en vente, avec leur vrai prix. « available » : le stock est validé
+   * dans l'admin et il en reste ; sinon le produit est montré « Bientôt disponible ».
+   */
+  async shop(): Promise<ShopProduct[]> {
+    const must = new Set(ITEMS.filter((i) => i.priority === "must").map((i) => i.id));
+    const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; available: boolean }>`
+      select p.id, p.category, p.emoji, p.name, p.price, p.image_url, (p.stock is not null and p.stock > 0) as available from mn_products p
+      where p.active and p.price > 0
+        and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))
+      order by p.sort, p.id`;
+    return rows.map((r) => ({ id: r.id, category: r.category, emoji: r.emoji, name: r.name, price: r.price, image: r.image_url, available: r.available, must: must.has(r.id) }));
   }
 
   async list(): Promise<Product[]> {

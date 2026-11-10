@@ -1,12 +1,16 @@
 import { randomInt } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { SQL, type Sql } from "../../common/db";
-import type { PotContribution } from "@mamanona/shared";
-import { Domain, reservationHours } from "../../common/domain";
+import type { CartGroup, CartView, ClaimStatus, DossierKind, DossierStatus, PotContribution, SelfOrder, Text } from "@mamanona/shared";
+import { Domain, newCode, reservationHours } from "../../common/domain";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
 
 export type ClaimResult = { ok: true } | { ok: false; reason: "taken" | "unavailable" | "notfound" | "private" | "limit" };
+export type CartBatchResult = { ok: true; reference: string } | { ok: false; reason: "notfound" | "delivery" };
+
+/** Quantité maximale d'un même article dans une commande pour soi (comme dans une liste). */
+export const MAX_SELF_QTY = 30;
 
 /**
  * Réservations en attente (sans reçu) qu'une personne peut garder en même temps, toutes listes confondues.
@@ -110,7 +114,145 @@ export class PaiementsService {
       where c.item_id = i.id and c.item_id = ${itemId} and c.user_id = ${userId} and c.status = 'reserved' and c.receipt is null
       returning i.product_id, c.qty`;
     await this.domain.restock(rows);
+    // Achat pour soi : l'article n'a plus de raison d'être dans la commande.
+    if (rows.length) await this.sql`delete from mn_dossier_items i using mn_dossiers d
+      where i.dossier_id = d.id and i.id = ${itemId} and d.kind = 'self' and d.owner_id = ${userId}`;
     return rows.length > 0;
+  }
+
+  // ——— « Acheter pour moi » et panier ———
+
+  /**
+   * Commande pour soi en cours : la dernière commande de la personne dont rien n'est encore payé ni en vérification.
+   * Une fois le reçu envoyé, la commande est figée ; le prochain achat ouvre une nouvelle commande.
+   */
+  private async openSelf(userId: string): Promise<{ id: string; code: string } | null> {
+    const rows = await this.sql<{ id: string; code: string }>`select d.id, d.code from mn_dossiers d
+      where d.owner_id = ${userId} and d.kind = 'self' and d.status = 'open'
+        and not exists (select 1 from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status in ('review', 'paid'))
+      order by d.created_at desc limit 1`;
+    return rows[0] ?? null;
+  }
+
+  private async ensureSelf(userId: string, lang: string): Promise<{ id: string; code: string }> {
+    const open = await this.openSelf(userId);
+    if (open) return open;
+    // L'adresse de la commande précédente est reprise : la personne n'a pas à la retaper.
+    const last = (await this.sql<{ delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null }>`
+      select delivery_city, delivery_address, delivery_phone from mn_dossiers where owner_id = ${userId} and kind = 'self' and delivery_address is not null
+      order by created_at desc limit 1`)[0];
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const code = newCode();
+      const rows = await this.sql<{ id: string }>`insert into mn_dossiers (code, owner_id, owner_role, baby_name, occasion, shared, mode, kind, lang, delivery_city, delivery_address, delivery_phone)
+        values (${code}, ${userId}, 'moi', 'Mes achats', 'autre', false, 'items', 'self', ${lang},
+                ${last?.delivery_city ?? null}, ${last?.delivery_address ?? null}, ${last?.delivery_phone ?? null})
+        on conflict (code) do nothing returning id`;
+      if (rows[0]) return { id: rows[0].id, code };
+    }
+    throw new Error("code collision");
+  }
+
+  /** « Acheter pour moi » : ajoute un article à sa commande (ou un de plus s'il y est déjà), et le réserve comme un cadeau. */
+  async addSelf(userId: string, productId: string, lang: string): Promise<ClaimResult> {
+    await this.domain.releaseExpired();
+    const p = (await this.sql<{ id: string; price: number }>`select p.id, p.price from mn_products p where p.id = ${productId} and p.active and p.price > 0
+      and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))`)[0];
+    if (!p) return { ok: false, reason: "notfound" };
+    const self = await this.ensureSelf(userId, lang);
+    const existing = (await this.sql<{ id: string; qty: number; claim_id: string | null }>`select i.id, i.qty, c.id as claim_id from mn_dossier_items i
+      left join mn_claims c on c.item_id = i.id where i.dossier_id = ${self.id} and i.product_id = ${p.id}`)[0];
+    if (existing?.claim_id) {
+      if (existing.qty >= MAX_SELF_QTY) return { ok: false, reason: "limit" };
+      const stock = await this.sql`update mn_products set stock = stock - 1 where id = ${p.id} and stock is not null and stock >= 1 returning stock`;
+      if (!stock.length) return { ok: false, reason: "unavailable" };
+      const hours = reservationHours(await this.domain.settings());
+      // Nouveau total : l'ancienne référence de virement groupé ne vaut plus.
+      await this.sql`update mn_dossier_items set qty = qty + 1 where id = ${existing.id}`;
+      await this.sql`update mn_claims set qty = qty + 1, amount = amount + ${p.price}, batch_ref = null,
+        expires_at = now() + ${hours}::int * interval '1 hour' where id = ${existing.claim_id} and status = 'reserved'`;
+      return { ok: true };
+    }
+    const item = existing ?? (await this.sql<{ id: string }>`insert into mn_dossier_items (dossier_id, product_id, qty) values (${self.id}, ${p.id}, 1)
+      on conflict (dossier_id, product_id) do update set qty = mn_dossier_items.qty returning id`)[0];
+    const res = await this.claim(self.code, item.id, userId);
+    if (!res.ok) await this.sql`delete from mn_dossier_items i where i.id = ${item.id} and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
+    return res;
+  }
+
+  /** Panier : tout ce que la personne a réservé et pas encore payé, rangé par liste, avec ses achats pour elle à part. */
+  async cart(userId: string): Promise<CartView> {
+    await this.domain.releaseExpired();
+    type Row = { code: string; kind: DossierKind; title: string; occasion: string; item_id: string; product_id: string; name: Text; emoji: string;
+      image_url: string | null; qty: number; amount: number; expires_at: string | null; admin_note: string | null };
+    const rows = await this.sql<Row>`select d.code, d.kind, d.baby_name as title, d.occasion, i.id as item_id, p.id as product_id, p.name, p.emoji, p.image_url,
+        c.qty, c.amount, c.expires_at, c.admin_note
+      from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id join mn_products p on p.id = i.product_id
+      where c.user_id = ${userId} and c.status = 'reserved' and c.receipt is null
+      order by (d.kind = 'self'), d.created_at, c.created_at`;
+    const groups = new Map<string, CartGroup>();
+    for (const r of rows) {
+      const g = groups.get(r.code) ?? { code: r.code, kind: r.kind, title: r.title, occasion: r.occasion, items: [] };
+      g.items.push({ itemId: r.item_id, productId: r.product_id, name: r.name, emoji: r.emoji, imageUrl: r.image_url, qty: r.qty, amount: r.amount,
+        expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null, adminNote: r.admin_note });
+      groups.set(r.code, g);
+    }
+    const self = await this.openSelf(userId);
+    const d = (await this.sql<{ city: string | null; address: string | null; phone: string | null; user_phone: string | null }>`
+      select d.delivery_city as city, d.delivery_address as address, d.delivery_phone as phone, u.phone as user_phone from mn_users u
+      left join mn_dossiers d on d.id = ${self?.id ?? null} where u.id = ${userId}`)[0];
+    return {
+      groups: [...groups.values()],
+      total: rows.reduce((sum, r) => sum + r.amount, 0),
+      delivery: { city: d?.city ?? "", address: d?.address ?? "", phone: d?.phone ?? d?.user_phone ?? "" },
+      selfCode: self?.code ?? null,
+    };
+  }
+
+  /**
+   * « Payer en un seul virement » : une seule référence pour tout le panier, cadeaux des listes et achats pour soi.
+   * Les achats pour soi ont besoin d'une adresse de livraison avant de payer.
+   */
+  async cartBatch(userId: string): Promise<CartBatchResult> {
+    await this.domain.releaseExpired();
+    const rows = await this.sql<{ id: string; batch_ref: string | null; code: string; kind: DossierKind; address: string | null; phone: string | null }>`
+      select c.id, c.batch_ref, d.code, d.kind, d.delivery_address as address, d.delivery_phone as phone from mn_claims c
+      join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
+      where c.user_id = ${userId} and c.status = 'reserved' and c.receipt is null order by c.created_at`;
+    if (!rows.length) return { ok: false, reason: "notfound" };
+    if (rows.some((r) => r.kind === "self" && (!r.address || !r.phone))) return { ok: false, reason: "delivery" };
+    const refs = new Set(rows.map((r) => r.batch_ref));
+    const kept = refs.size === 1 ? rows[0].batch_ref : null;
+    if (kept) return { ok: true, reference: kept };
+    const reference = newReference(rows[0].code);
+    await this.sql`update mn_claims set batch_ref = ${reference} where id = any(${rows.map((r) => r.id)}::uuid[])`;
+    return { ok: true, reference };
+  }
+
+  /** Une seule capture pour tout le panier. Le petit mot va sur les cadeaux de chaque liste, jamais sur les achats pour soi. */
+  async cartReceipt(userId: string, reference: string, receipt: string, note?: string): Promise<boolean> {
+    const rows = await this.sql<{ id: string }>`update mn_claims set receipt = ${receipt}, status = 'review', expires_at = null, admin_note = null, gift_note = null
+      where batch_ref = ${reference} and user_id = ${userId} and status in ('reserved', 'review') returning id`;
+    if (!rows.length) return false;
+    if (note) {
+      const ids = rows.map((r) => r.id);
+      await this.sql`update mn_claims set gift_note = ${note} where id in (
+        select distinct on (i.dossier_id) c.id from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
+        where c.id = any(${ids}::uuid[]) and d.kind = 'list' order by i.dossier_id, c.created_at, c.id)`;
+    }
+    return true;
+  }
+
+  /** « Mes commandes » : les commandes pour soi déjà envoyées (reçu en vérification ou payées), de la plus récente à la plus ancienne. */
+  async orders(userId: string): Promise<SelfOrder[]> {
+    type Row = { code: string; created_at: string; status: DossierStatus; review: boolean; amount: number; city: string | null; items: SelfOrder["items"] };
+    const rows = await this.sql<Row>`select d.code, d.created_at, d.status, d.delivery_city as city,
+        bool_or(c.status <> 'paid') as review, coalesce(sum(c.amount), 0)::int as amount,
+        jsonb_agg(jsonb_build_object('name', p.name, 'emoji', p.emoji, 'qty', c.qty) order by c.created_at) as items
+      from mn_dossiers d join mn_dossier_items i on i.dossier_id = d.id join mn_claims c on c.item_id = i.id join mn_products p on p.id = i.product_id
+      where d.owner_id = ${userId} and d.kind = 'self' and c.status in ('review', 'paid')
+      group by d.id order by d.created_at desc limit 50`;
+    return rows.map((r) => ({ code: r.code, createdAt: new Date(r.created_at).toISOString(), status: r.status, pay: (r.review ? "review" : "paid") as ClaimStatus,
+      items: r.items, amount: r.amount, city: r.city }));
   }
 
   // ——— Cagnotte : chaque proche donne le montant qu'il veut ———

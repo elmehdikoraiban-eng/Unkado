@@ -14,11 +14,13 @@ import { LOCALES, type Locale } from "@mamanona/shared";
 import type { DossierSummary } from "@mamanona/shared";
 import { BRAND } from "@mamanona/shared";
 import { v2 } from "@/lib/i18n/v2";
+import { CartButton } from "@/components/Cart";
 
 const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية", en: "English" };
 
 const L = {
   newList: { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" },
+  buyForMe: { fr: "Acheter pour moi", en: "Buy for myself", ar: "نشري لراسي" },
   home: { fr: "Accueil", en: "Home", ar: "الرئيسية" },
   guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
   pinned: { fr: "Épinglées", en: "Pinned", ar: "المثبّتة" },
@@ -84,7 +86,7 @@ function Icon({ name, className = "size-[1.05rem]" }: { name: keyof typeof ICONS
 type User = { id: string; name: string; role: string; avatarUrl: string | null; admin?: boolean; partner?: boolean; affiliate?: boolean };
 /** Rubriques de l'admin : elles remplacent les listes et les guides dans la barre de gauche. */
 export type AdminLink = { href: string; label: string; icon: IconName; on: boolean; count?: number };
-type Props = { locale: Locale; user: User | null; loading?: boolean; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[]; back?: string };
+type Props = { locale: Locale; user: User | null; loading?: boolean; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide" | "shop"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[]; back?: string };
 type GuideLink = { slug: string; title: string };
 
 /** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
@@ -150,7 +152,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
             return back ? <BackLink locale={locale} back={back} fallback={brand} /> : brand;
           })()}
         </div>
-        {loading ? <Skel className="size-9 rounded-full" /> : user ? <AccountMenu locale={locale} user={user} active={active === "account"} /> : <LoginLink locale={locale} />}
+        {loading ? <Skel className="size-9 rounded-full" /> : user ? <span className="flex items-center gap-1"><CartButton locale={locale} /><AccountMenu locale={locale} user={user} active={active === "account"} /></span> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
         <div className={`fixed inset-0 z-50 lg:hidden ${closing ? "drawer-closing" : ""}`} role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
@@ -233,6 +235,11 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
         <Link href={`/${locale}/quiz`} title={collapsed ? L.newList[locale] : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition hover:bg-sand/70 ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
           <span className="flex size-7 items-center justify-center rounded-full bg-brand text-white"><Icon name="plus" className="size-4" /></span>
           {!collapsed && L.newList[locale]}
+        </Link>
+        {/* « Acheter pour moi » : la boutique, sans liste ni partage. Rose pour ne pas le confondre avec « Nouvelle liste ». */}
+        <Link href={`/${locale}/acheter`} title={collapsed ? L.buyForMe[locale] : undefined} aria-current={active === "shop" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition ${active === "shop" ? "bg-lilac-soft" : "hover:bg-sand/70"} ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
+          <span className="flex size-7 items-center justify-center rounded-full bg-logo-pink text-white"><UiIcon name="bag" className="size-4" /></span>
+          {!collapsed && L.buyForMe[locale]}
         </Link>
       </nav>}
 
@@ -363,7 +370,7 @@ export function TopBar({ locale, user, loading = false, active, title, greeting,
         {back ? (
           <BackLink locale={locale} back={back} />
         ) : title ? (
-          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted">{active === "admin" ? <UiIcon name="settings" className="size-4" /> : <Icon name={active === "account" ? "user" : active === "new" ? "plus" : active === "guide" ? "book" : "home"} className="size-4" />}{title}</span>
+          <span className="flex items-center gap-1.5 text-[0.95rem] text-muted">{active === "admin" ? <UiIcon name="settings" className="size-4" /> : active === "shop" ? <UiIcon name="bag" className="size-4" /> : <Icon name={active === "account" ? "user" : active === "new" ? "plus" : active === "guide" ? "book" : "home"} className="size-4" />}{title}</span>
         ) : (
           <MoroccoClock locale={locale} />
         )}
@@ -371,7 +378,7 @@ export function TopBar({ locale, user, loading = false, active, title, greeting,
       {loading ? (
         <Skel className="ms-3 size-9 rounded-full" />
       ) : user ? (
-        <span className="ms-3"><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
+        <span className="ms-3 flex items-center gap-1.5"><CartButton locale={locale} /><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
       ) : (
         <>
           <LoginLink locale={locale} />

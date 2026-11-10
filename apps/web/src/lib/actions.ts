@@ -1,4 +1,4 @@
-import type { PotContribution, PreviewProduct, Result } from "@mamanona/shared";
+import type { CartView, PotContribution, PreviewProduct, Result, SelfOrder } from "@mamanona/shared";
 
 /**
  * Appels à l'API depuis le navigateur. Le site et l'API sont servis à la même adresse sur Vercel, donc le cookie de session part tout seul avec chaque appel.
@@ -67,6 +67,25 @@ export const contributeAction = (input: { code: string; amount: number }) => cal
 export const contributionReceiptAction = ({ id, receipt, note }: { id: string; receipt: string; note?: string }) => call("PUT", `paiements/contributions/${enc(id)}/receipt`, { receipt, note });
 export const cancelContributionAction = ({ id }: { id: string }) => call("DELETE", `paiements/contributions/${enc(id)}`);
 export const cancelClaimAction = ({ itemId }: { code: string; itemId: string }) => call("DELETE", `paiements/claims/${enc(itemId)}`);
+
+// ——— « Acheter pour moi » et panier ———
+
+export const addSelfAction = (input: { productId: string; lang: string }) => call("POST", "paiements/self", input);
+export const cartBatchAction = () => call<{ reference: string }>("POST", "paiements/cart/batch");
+export const cartReceiptAction = (input: { reference: string; receipt: string; note?: string }) => call("PUT", "paiements/cart/receipt", input);
+
+/** Lectures simples (sans enveloppe { ok }) : le panier, les commandes pour soi. */
+async function getJson<T>(path: string): Promise<T | null> {
+  try {
+    const res = await fetch(`/api/${path}`, { credentials: "same-origin", headers: { accept: "application/json" } });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+export const fetchCart = () => getJson<CartView>("paiements/cart");
+export const fetchOrders = () => getJson<SelfOrder[]>("paiements/orders");
+export const fetchBank = () => getJson<{ bank_holder: string; bank_name: string; bank_rib: string }>("catalogue/settings");
 
 // ——— Admin ———
 
