@@ -58,6 +58,12 @@ export class PaiementsController {
     return this.paiements.addSelf(user.id, v.productId, v.lang ?? "fr");
   }
 
+  @Delete("self/:itemId/one")
+  @UseGuards(SignedIn)
+  async removeOneSelf(@Param("itemId", Id) itemId: string, @CurrentUser() user: User): Promise<Result> {
+    return (await this.paiements.removeOneSelf(user.id, itemId)) ? { ok: true } : { ok: false, reason: "locked" };
+  }
+
   @Get("cart")
   @UseGuards(SignedIn)
   cart(@CurrentUser() user: User): Promise<CartView> {

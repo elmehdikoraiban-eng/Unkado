@@ -4,7 +4,7 @@ import { formatMad, type CartGroup, type CartItem, type Locale } from "@mamanona
 import Link from "@/components/Link";
 import { Icon } from "@/components/Icon";
 import { bankFrom, PayMethods, type Bank } from "@/components/PayMethods";
-import { cancelClaimAction, cartBatchAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
+import { addSelfAction, cancelClaimAction, cartBatchAction, removeOneSelfAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
 import { cartCount, refreshCart, useCart } from "@/lib/cart";
 import { compressImage } from "@/lib/compress";
 import { fill } from "@/lib/i18n/messages";
@@ -22,6 +22,9 @@ const C = {
   forList: { fr: "Pour la liste « {name} »", en: "For the list “{name}”", ar: "لليستة ديال {name}" },
   forListNote: { fr: "Livré avec le reste de la liste", en: "Delivered with the rest of the list", ar: "كيوصل مع باقي الليستة" },
   forMe: { fr: "Pour moi", en: "For me", ar: "ليا أنا" },
+  less: { fr: "Un de moins", en: "One less", ar: "وحدة قل" },
+  more: { fr: "Un de plus", en: "One more", ar: "وحدة زايدة" },
+  noMore: { fr: "Il n’y en a plus en stock pour l’instant.", en: "No more in stock for now.", ar: "ما بقاش فالستوك دابا." },
   forMeNote: { fr: "Livré chez toi", en: "Delivered to you", ar: "كيوصلك لدارك" },
   shipInfo: { fr: "Livraison partout au Maroc · paiement en banque, en agence ou par mobile", en: "Delivery across Morocco · pay by bank, agency or mobile", ar: "التوصيل فكل المغرب · الخلاص فالبنكة، فالوكالة ولا بالتيليفون" },
   empty: { fr: "Ton panier est vide.", en: "Your cart is empty.", ar: "السلة خاوية." },
@@ -125,6 +128,14 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
     router.refresh();
   });
 
+  // Achats pour soi : quantité réglable (x2, x3…) directement dans le panier.
+  const changeQty = (i: CartItem, delta: 1 | -1) => start(async () => {
+    setError(null);
+    const res = delta > 0 ? await addSelfAction({ productId: i.productId, lang: locale }) : await removeOneSelfAction(i.itemId);
+    if (!res.ok) setError(res.reason === "unavailable" || res.reason === "limit" ? C.noMore[locale] : t.errorGeneric);
+    await refreshCart();
+  });
+
   const batch = () => start(async () => {
     setError(null);
     const res = await cartBatchAction();
@@ -222,6 +233,13 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                               <span className="line-clamp-2">{i.name[locale]}</span>
                               <span className="text-xs text-muted tabular-nums">{i.qty > 1 ? `${i.qty} × ${formatMad(i.amount / i.qty, locale)}` : formatMad(i.amount, locale)}</span>
                             </p>
+                            {mine && !paying && (
+                              <span className="flex shrink-0 items-center rounded-full border border-line-strong bg-surface" dir="ltr">
+                                <button type="button" aria-label={C.less[locale]} disabled={pending || i.qty <= 1} onClick={() => changeQty(i, -1)} className="grid size-8 place-items-center rounded-full text-lg leading-none text-ink hover:bg-sand disabled:opacity-30">−</button>
+                                <span className="min-w-[1.75rem] text-center text-sm font-semibold tabular-nums">×{i.qty}</span>
+                                <button type="button" aria-label={C.more[locale]} disabled={pending} onClick={() => changeQty(i, 1)} className="grid size-8 place-items-center rounded-full text-lg leading-none text-ink hover:bg-sand disabled:opacity-50">+</button>
+                              </span>
+                            )}
                             <button type="button" disabled={pending} onClick={() => cancel(g, i)} className="shrink-0 text-xs font-semibold text-danger underline-offset-4 hover:underline disabled:opacity-50">{t.cancel}</button>
                           </li>
                         ))}

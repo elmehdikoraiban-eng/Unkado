@@ -179,6 +179,19 @@ export class PaiementsService {
     return res;
   }
 
+  /** Panier, achat pour soi : un exemplaire de moins (le dernier ne s'enlève qu'avec « Annuler »). */
+  async removeOneSelf(userId: string, itemId: string): Promise<boolean> {
+    const rows = await this.sql<{ product_id: string }>`update mn_claims c set qty = c.qty - 1, amount = c.amount - p.price, batch_ref = null
+      from mn_dossier_items i, mn_dossiers d, mn_products p
+      where c.item_id = i.id and i.dossier_id = d.id and p.id = i.product_id and c.item_id = ${itemId} and c.user_id = ${userId}
+        and d.kind = 'self' and d.owner_id = ${userId} and c.status = 'reserved' and c.receipt is null and c.qty > 1
+      returning i.product_id`;
+    if (!rows.length) return false;
+    await this.sql`update mn_dossier_items set qty = qty - 1 where id = ${itemId} and qty > 1`;
+    await this.domain.restock([{ product_id: rows[0].product_id, qty: 1 }]);
+    return true;
+  }
+
   /** Panier : tout ce que la personne a réservé et pas encore payé, rangé par liste, avec ses achats pour elle à part. */
   async cart(userId: string): Promise<CartView> {
     await this.domain.releaseExpired();

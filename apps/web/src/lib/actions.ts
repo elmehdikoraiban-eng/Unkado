@@ -71,6 +71,7 @@ export const cancelClaimAction = ({ itemId }: { code: string; itemId: string }) 
 // ——— « Acheter pour moi » et panier ———
 
 export const addSelfAction = (input: { productId: string; lang: string }) => call("POST", "paiements/self", input);
+export const removeOneSelfAction = (itemId: string) => call("DELETE", `paiements/self/${enc(itemId)}/one`);
 export const cartBatchAction = () => call<{ reference: string }>("POST", "paiements/cart/batch");
 export const cartReceiptAction = (input: { reference: string; receipt: string; note?: string }) => call("PUT", "paiements/cart/receipt", input);
 
