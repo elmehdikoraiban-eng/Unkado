@@ -16,7 +16,7 @@ const t = messages(lang);
 const me: Me = { signedIn: false };
 ---
 
-<Base lang={lang} title={t.guidesTitle} description={t.guidesIntro} canonical={`/${lang}/guides`}>
+<Base app lang={lang} title={t.guidesTitle} description={t.guidesIntro} canonical={`/${lang}/guides`}>
   <AppShell locale={lang} me={me} active="guide" title={t.navGuides}>
     <div class="mx-auto max-w-3xl px-4 pb-16 pt-6 lg:pt-2">
       <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">{t.guidesTitle}</h1>

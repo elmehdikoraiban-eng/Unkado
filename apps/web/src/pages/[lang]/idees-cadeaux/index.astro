@@ -16,7 +16,7 @@ const t = IDEAS_TEXT;
 const me: Me = { signedIn: false };
 ---
 
-<Base lang={lang} title={t.title[lang]} description={t.intro[lang]} canonical={`/${lang}/idees-cadeaux`}>
+<Base app lang={lang} title={t.title[lang]} description={t.intro[lang]} canonical={`/${lang}/idees-cadeaux`}>
   <AppShell locale={lang} me={me} active="home" title={t.title[lang]}>
     <div class="mx-auto max-w-5xl px-4 pt-6 lg:px-8 lg:pt-2">
       <GiftIdeas client:load lang={lang} occasions={ideasData(lang)} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} initial={OCCASIONS[0]!.id} />

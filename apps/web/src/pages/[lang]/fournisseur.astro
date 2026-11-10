@@ -71,7 +71,7 @@ const kpis = [
 const title = "Espace fournisseur";
 ---
 
-<Base lang="fr" title={title} noindex>
+<Base app lang="fr" title={title} noindex>
   <AppShell locale="fr" me={me} active="account" title={title}>
     <div class="mx-auto max-w-6xl px-4 pb-16 pt-2 lg:px-8">
       <h1 class="text-2xl font-semibold tracking-tight">{s ? `${s.shop}${s.city ? ` · ${s.city}` : ""}` : `Vends tes produits sur ${BRAND}`}</h1>

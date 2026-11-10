@@ -17,7 +17,7 @@ const me = await Astro.locals.api.me();
 const lists = me.signedIn ? await Astro.locals.api.myDossiers() : [];
 ---
 
-<Base lang={lang} title={t.meTitlePage} noindex>
+<Base app lang={lang} title={t.meTitlePage} noindex>
   {me.signedIn ? (
     <AppShell locale={lang} me={me} active="home" title={t.meTitlePage} lists={lists}>
       <div class="mx-auto max-w-4xl px-4 pb-16 pt-4 lg:px-8 lg:pt-2">

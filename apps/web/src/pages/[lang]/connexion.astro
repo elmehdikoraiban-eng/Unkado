@@ -16,7 +16,7 @@ const me = await Astro.locals.api.me();
 if (me.signedIn) return Astro.redirect(next, 302);
 ---
 
-<Base lang={lang} title={t.loginTitle} noindex>
+<Base app lang={lang} title={t.loginTitle} noindex>
   <AppShell locale={lang} me={me} active="account" title={t.authLogin}>
     <AuthPage client:load locale={lang} mode="login" title={t.authLogin} next={next} />
   </AppShell>
