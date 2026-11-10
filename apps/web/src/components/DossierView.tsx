@@ -615,7 +615,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     <p className="text-xs font-semibold text-brand">{toTransfer.length > 1 ? fill(t.payAllCount, { n: toTransfer.length }) : t.payOneCount}</p>
                     <p className="text-2xl font-bold tabular-nums">{formatMad(transferTotal, locale)}</p>
                   </div>
-                  {bankReady && <CopyButton value={formatMad(transferTotal, locale)} t={t} />}
                 </div>
                 <div role="tablist" className="mt-4 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
                   {(["items", "bank", "receipt"] as const).map((id, n) => (
@@ -862,7 +861,6 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
                     <p className="text-xs font-semibold text-brand">{t.potMine}</p>
                     <p className="text-2xl font-bold tabular-nums">{mad(current.amount)}</p>
                   </div>
-                  {bankReady && <CopyButton value={mad(current.amount)} t={t} />}
                 </div>
                 {current.status === "review" ? (
                   <p className="mt-5 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3 font-semibold text-brand">{t.payReview}</p>
