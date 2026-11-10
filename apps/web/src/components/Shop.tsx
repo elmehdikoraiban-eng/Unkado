@@ -89,8 +89,8 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
 
   return (
     <div className="pb-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{T.title[lang]}</h1>
-      <p className="mt-1 text-ink-soft">{T.intro[lang]}</p>
+      <h1 className="text-center text-2xl font-semibold tracking-tight">{T.title[lang]}</h1>
+      <p className="mt-1 text-center text-ink-soft">{T.intro[lang]}</p>
 
 
       <div className="mt-5">
@@ -174,33 +174,34 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
   );
 }
 
-/** Occasions en tuiles : grande icône dans un carré doux, nom en dessous ; la tuile choisie est cerclée de bleu. */
+/** Occasions : petite icône sans cadre, nom en dessous ; celle choisie est sur fond blanc, nom en gras. */
 function OccasionTiles<V extends string>({ value, options, onChange, label }: { value: V; options: { id: V; label: string; icon?: string }[]; onChange: (v: V) => void; label: string }) {
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     row.current?.querySelector<HTMLElement>(`[data-id="${value}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [value]);
   return (
-    <div role="radiogroup" aria-label={label} ref={row} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div ref={row} className="-mx-4 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* w-max + mx-auto : centrées quand elles tiennent, défilement quand elles débordent. */}
+      <div role="radiogroup" aria-label={label} className="mx-auto flex w-max gap-1">
       {options.map((o) => {
         const on = o.id === value;
         return (
           <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-            className="anim-press group flex w-[5.25rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl pb-1 text-center">
-            <span className={`flex size-16 items-center justify-center rounded-2xl transition ${on ? "bg-brand-soft ring-2 ring-brand" : "bg-surface ring-1 ring-line group-hover:ring-line-strong"}`}>
-              {o.icon ? (
-                <img src={o.icon} alt="" width={40} height={40} className={`size-10 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
-              ) : (
-                <span aria-hidden="true" className="grid grid-cols-2 gap-1">
-                  <i className="size-3 rounded-full bg-logo-blue" /><i className="size-3 rounded-full bg-logo-pink" />
-                  <i className="size-3 rounded-full bg-logo-yellow" /><i className="size-3 rounded-full bg-logo-green" />
-                </span>
-              )}
-            </span>
-            <span className={`line-clamp-2 text-xs leading-tight ${on ? "font-semibold text-ink" : "text-ink-soft"}`}>{o.label}</span>
+            className={`anim-press group flex min-w-[4.75rem] shrink-0 flex-col items-center gap-1 rounded-xl px-2.5 py-1.5 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+            {o.icon ? (
+              <img src={o.icon} alt="" width={36} height={36} className={`size-9 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
+            ) : (
+              <span aria-hidden="true" className="grid size-9 grid-cols-2 place-content-center gap-1">
+                <i className="size-2.5 rounded-full bg-logo-blue" /><i className="size-2.5 rounded-full bg-logo-pink" />
+                <i className="size-2.5 rounded-full bg-logo-yellow" /><i className="size-2.5 rounded-full bg-logo-green" />
+              </span>
+            )}
+            <span className={`whitespace-nowrap text-xs leading-tight ${on ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>{o.label}</span>
           </button>
         );
       })}
+      </div>
     </div>
   );
 }
