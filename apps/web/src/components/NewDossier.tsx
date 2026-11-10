@@ -178,8 +178,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
       <div className="anim-slide mt-8" key={step.kind === "question" ? step.id : step.kind}>
         {step.kind === "occasion" && (
           <fieldset>
-            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{OCC_T.occTitle[locale]}</legend>
-            <p className="mt-2 text-ink-soft">{OCC_T.occHelp[locale]}</p>
+            <legend className="page-title">{OCC_T.occTitle[locale]}</legend>
+            <p className="page-sub">{OCC_T.occHelp[locale]}</p>
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               {OCCASIONS.map((o) => (
                 <button key={o.id} type="button" aria-pressed={occ === o.id} className={choice(occ === o.id)} onClick={() => {
@@ -197,7 +197,7 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
 
         {step.kind === "for" && (
           <fieldset>
-            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{OCC_T.forTitle[locale]}</legend>
+            <legend className="page-title">{OCC_T.forTitle[locale]}</legend>
             <div className="mt-6 grid gap-3">
               {([["moi", OCC_T.forMe, OCC_T.forMeHint, "🎉"], ["autre", OCC_T.forOther, OCC_T.forOtherHint, "🎁"]] as const).map(([id, label, hint, emoji]) => (
                 <button key={id} type="button" aria-pressed={role === id} className={choice(role === id)} onClick={() => { setRole(id); go(); }}>
@@ -211,8 +211,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
 
         {step.kind === "role" && (
           <fieldset>
-            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.whoTitle}</legend>
-            <p className="mt-2 text-ink-soft">{t.whoHelp}</p>
+            <legend className="page-title">{t.whoTitle}</legend>
+            <p className="page-sub">{t.whoHelp}</p>
             {loading ? (
               <div className="mt-5 grid grid-cols-2 gap-2.5" aria-busy="true">
                 {Array.from({ length: 6 }, (_, i) => <Skel key={i} className="h-12 sm:h-[4.25rem]" />)}
@@ -246,7 +246,7 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
 
         {step.kind === "mode" && (
           <fieldset>
-            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.modeTitle}</legend>
+            <legend className="page-title">{t.modeTitle}</legend>
             <div className="mt-6 grid gap-3">
               <button type="button" aria-pressed={mode === "items"} className={choice(mode === "items")} onClick={() => { setMode("items"); go(); }}>
                 <img src="/quiz/mode-items.webp" alt="" width={48} height={48} className="size-12 shrink-0" />
@@ -263,8 +263,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
 
         {step.kind === "baby" && (
           <form onSubmit={(e) => { e.preventDefault(); go(); }}>
-            <label htmlFor="baby" className="block text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{isBaby ? t.babyTitle : occInfo.nameTitle[locale]}</label>
-            <p className="mt-2 text-ink-soft">{isBaby ? t.babyHelp : OCC_T.nameHelp[locale]}</p>
+            <label htmlFor="baby" className="block page-title">{isBaby ? t.babyTitle : occInfo.nameTitle[locale]}</label>
+            <p className="page-sub">{isBaby ? t.babyHelp : OCC_T.nameHelp[locale]}</p>
             <input
               id="baby"
               maxLength={40}
@@ -287,8 +287,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
 
         {step.kind === "topics" && (
           <fieldset>
-            <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{isBaby ? t.topicsTitle : OCC_T.topicsTitle[locale]}</legend>
-            <p className="mt-2 text-ink-soft">{isBaby ? t.topicsHelp : OCC_T.topicsHelp[locale]}</p>
+            <legend className="page-title">{isBaby ? t.topicsTitle : OCC_T.topicsTitle[locale]}</legend>
+            <p className="page-sub">{isBaby ? t.topicsHelp : OCC_T.topicsHelp[locale]}</p>
             {/* 3 par ligne, carte verticale : les 12 sujets tiennent dans l'écran. */}
             <div className="mt-5 grid grid-cols-3 gap-2">
               {occInfo.topics.map((id) => CATEGORIES.find((c) => c.id === id)!).map((c) => {
@@ -312,8 +312,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
           const adult = group === "adulte" || group === "mur" || group === "senior";
           return (
             <fieldset>
-              <legend className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{adult ? SEX_ADULT.title[locale] : q.title[locale]}</legend>
-              {q.help && <p className="mt-2 text-ink-soft">{q.help[locale]}</p>}
+              <legend className="page-title">{adult ? SEX_ADULT.title[locale] : q.title[locale]}</legend>
+              {q.help && <p className="page-sub">{q.help[locale]}</p>}
               {/* L'âge a beaucoup de choix : deux colonnes dès que la place le permet. */}
               <div className={`mt-6 grid gap-3 ${q.id === "age" ? "sm:grid-cols-2" : ""}`}>
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
@@ -338,8 +338,8 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
 
         {step.kind === "products" && (
           <div>
-            <h2 className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.pickTitle}</h2>
-            <p className="mt-2 text-ink-soft">{t.pickHelp}</p>
+            <h2 className="page-title">{t.pickTitle}</h2>
+            <p className="page-sub">{t.pickHelp}</p>
             {loadingProducts || !products ? (
               <ul aria-busy="true" className="mt-6 grid gap-2">
                 <li className="sr-only">{t.pickLoading}</li>
@@ -404,15 +404,15 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
           <div>
             {user || joined ? (
               <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
-                {user && <p className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{fill(t.meAlready, { name: user.name })}</p>}
+                {user && <p className="page-title">{fill(t.meAlready, { name: user.name })}</p>}
                 <button type="submit" disabled={pending} className="btn btn-primary mt-8 w-full disabled:opacity-50">
                   {pending ? t.creating : t.create}
                 </button>
               </form>
             ) : (
               <>
-                <h2 className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">{t.meTitle}</h2>
-                <p className="mt-2 text-ink-soft">{t.meHelp}</p>
+                <h2 className="page-title">{t.meTitle}</h2>
+                <p className="page-sub">{t.meHelp}</p>
                 <div className="mt-6">
                   {pending ? <p className="py-8 text-center font-semibold text-ink-soft">{t.creating}</p> : <AuthPanel locale={locale} role={isBaby ? role : null} onDone={() => { setJoined(true); submit(); }} />}
                 </div>

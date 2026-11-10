@@ -64,8 +64,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
 :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
 
-.prose-guide h2 { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.02em; margin: 2.25rem 0 0.75rem; line-height: 1.25; }
-.prose-guide h3 { font-size: 1.15rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+.prose-guide h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; margin: 2.25rem 0 0.75rem; line-height: 1.25; }
+.prose-guide h3 { font-size: 1.05rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
 .prose-guide p { margin: 0.75rem 0; line-height: 1.7; color: var(--color-ink-soft); }
 .prose-guide ul { margin: 0.75rem 0; padding-inline-start: 1.25rem; list-style: disc; color: var(--color-ink-soft); }
 .prose-guide li { margin: 0.35rem 0; line-height: 1.6; }
@@ -76,6 +76,10 @@ body { background: var(--color-canvas); color: var(--color-ink); font-family: va
   body { background: white; color: black; }
 }
 
+/* Titre et sous-titre d'une page : une seule taille sur tout le site (accueil, boutique, blog, pages de texte, quiz). */
+.page-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.page-sub { margin-top: 0.5rem; font-size: 1rem; line-height: 1.55; color: var(--color-ink-soft); }
+@media (min-width: 640px) { .page-title { font-size: 1.875rem; } }
 /* Titres éditoriaux : grands, poids moyen, lettres resserrées. */
 .display { font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
 /* Boutons : un seul gabarit, trois variantes (principal, secondaire, danger) + WhatsApp. */

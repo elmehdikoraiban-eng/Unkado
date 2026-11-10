@@ -84,7 +84,7 @@ const label = "block text-sm font-semibold";
 <Base app lang={lang} title={t.title} canonical={`/${lang}/contact`}>
   <AppShell locale={lang} me={me} active="home" title={t.title}>
     <div class="mx-auto max-w-xl px-4 pb-16 pt-6 lg:pt-2">
-      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">{t.title}</h1>
+      <h1 class="page-title">{t.title}</h1>
       {sent ? (
         <div class="mt-6 rounded-[var(--radius-card)] bg-brand-soft p-5" role="status">
           <p class="font-medium">{t.sent}</p>
@@ -92,7 +92,7 @@ const label = "block text-sm font-semibold";
         </div>
       ) : (
         <>
-          <p class="mt-3 text-ink-soft">{t.intro}</p>
+          <p class="page-sub">{t.intro}</p>
           {alert && <p role="alert" class="mt-5 rounded-[var(--radius-card)] bg-sun-soft px-4 py-3 text-sm font-medium">{alert}</p>}
           <form method="post" class="mt-6 grid gap-4 rounded-[var(--radius-card)] bg-surface p-5 sm:p-6">
             <label class={label}>{t.name}

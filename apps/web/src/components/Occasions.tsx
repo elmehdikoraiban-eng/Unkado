@@ -17,8 +17,8 @@ export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h
     // Un peu au-dessus du centre de l'écran (centre optique), comme les sujets : moins de vide en haut.
     <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center pb-[18vh] pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[12vh]">
       <div className="mx-auto max-w-3xl text-center">
-        <H className="display text-3xl sm:text-5xl">{TEXT.title[lang]}</H>
-        <p className="mx-auto mt-3 max-w-xl text-balance text-ink-soft sm:text-lg">{TEXT.subtitle[lang]}</p>
+        <H className="page-title">{TEXT.title[lang]}</H>
+        <p className="page-sub mx-auto max-w-xl text-balance">{TEXT.subtitle[lang]}</p>
       </div>
       <ul className="mt-8 grid grid-cols-4 gap-x-1 gap-y-3 sm:mt-10 sm:gap-x-3 sm:gap-y-5">
         {OCCASIONS.map((o, i) => (

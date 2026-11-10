@@ -49,7 +49,7 @@ const kpis = a ? [
 <Base app lang="fr" title={title} noindex>
   <AppShell locale="fr" me={me} active="account" title={title}>
     <div class="mx-auto max-w-5xl px-4 pb-16 pt-2 lg:px-8">
-      <h1 class="text-2xl font-semibold tracking-tight">{a?.status === "approved" ? "Ton lien et tes gains" : `Gagne de l'argent en recommandant ${BRAND}`}</h1>
+      <h1 class="page-title">{a?.status === "approved" ? "Ton lien et tes gains" : `Gagne de l'argent en recommandant ${BRAND}`}</h1>
       {flash && <p role="status" class={`mt-4 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-semibold ${flash[1]}`}>{flash[0]}</p>}
       {failure && <p role="alert" class="mt-4 rounded-[var(--radius-control)] bg-sun-soft px-4 py-2.5 text-sm">L'API ne répond pas. Réessaie dans un instant.</p>}
 
