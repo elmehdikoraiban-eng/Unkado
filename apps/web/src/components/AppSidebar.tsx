@@ -252,6 +252,12 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
       <div className={`mt-5 min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "px-3" : "px-2.5"}`}>
         {adminNav ? (
           <>
+            {/* Retour rapide au site depuis l'admin. */}
+            <Link href={`/${locale}`} title={collapsed ? L.home[locale] : undefined} aria-label={collapsed ? L.home[locale] : undefined}
+              className={`mb-3 flex items-center rounded-xl transition hover:bg-sand/70 ${collapsed ? "mx-auto size-10 justify-center" : "gap-3 px-3 py-2"}`}>
+              <Icon name="home" className="size-[1.05rem] shrink-0 text-ink" />
+              {!collapsed && <span className="min-w-0 flex-1 truncate text-[0.95rem] font-semibold text-ink">{L.home[locale]}</span>}
+            </Link>
             <Section title="Admin" collapsed={collapsed} />
             {adminNav.map((a) => (
               <Link key={a.href} href={a.href} title={collapsed ? a.label : undefined} aria-label={collapsed ? a.label : undefined} aria-current={a.on ? "page" : undefined}
