@@ -181,7 +181,9 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
     row.current?.querySelector<HTMLElement>(`[data-id="${value}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [value]);
   return (
-    <div role="radiogroup" aria-label={label} ref={row} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div ref={row} className="-mx-4 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* w-max + mx-auto : centrées quand elles tiennent, défilement quand elles débordent. */}
+      <div role="radiogroup" aria-label={label} className="mx-auto flex w-max gap-1">
       {options.map((o) => {
         const on = o.id === value;
         return (
@@ -201,6 +203,7 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
           </button>
         );
       })}
+      </div>
     </div>
   );
 }
