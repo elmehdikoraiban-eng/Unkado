@@ -89,8 +89,8 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
 
   return (
     <div className="pb-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{T.title[lang]}</h1>
-      <p className="mt-1 text-ink-soft">{T.intro[lang]}</p>
+      <h1 className="text-center text-2xl font-semibold tracking-tight">{T.title[lang]}</h1>
+      <p className="mt-1 text-center text-ink-soft">{T.intro[lang]}</p>
 
 
       <div className="mt-5">
