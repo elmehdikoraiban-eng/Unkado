@@ -30,7 +30,7 @@ const jsonLd = {
 const me: Me = { signedIn: false };
 ---
 
-<Base lang="fr" title={g.title} description={g.description} canonical={`/fr/guides/${g.slug}`} ogType="article">
+<Base app lang="fr" title={g.title} description={g.description} canonical={`/fr/guides/${g.slug}`} ogType="article">
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
   <!-- Même mise en page que le reste du site : barre de gauche (le guide ouvert en surbrillance), titre « Guides » en haut. -->
   <AppShell locale="fr" me={me} active="guide" title={t.navGuides}>

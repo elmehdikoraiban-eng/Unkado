@@ -17,7 +17,7 @@ const me: Me = { signedIn: false };
 if (occ.direct) return Astro.redirect(`/${lang}/quiz?occasion=${occ.id}`);
 ---
 
-<Base lang={lang} title={occ.seo[lang]} description={occ.intro[lang]} canonical={`/${lang}/${occ.slug}`}>
+<Base app lang={lang} title={occ.seo[lang]} description={occ.intro[lang]} canonical={`/${lang}/${occ.slug}`}>
   <AppShell locale={lang} me={me} active="home" back={`/${lang}`}>
     <div class="mx-auto max-w-4xl px-4 lg:px-8">
       <Topics lang={lang} occasion={occ.id} as="h1" />

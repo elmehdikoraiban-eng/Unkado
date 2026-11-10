@@ -22,7 +22,7 @@ const occasions = OCCASIONS.filter((o) => products.some((p) => (o.topics as read
   .map((o) => ({ id: o.id, name: o.name[lang], icon: o.icon, topics: [...o.topics] as string[] }));
 ---
 
-<Base lang={lang} title={TITLE[lang]} description={DESC[lang]} canonical={`/${lang}/acheter`}>
+<Base app lang={lang} title={TITLE[lang]} description={DESC[lang]} canonical={`/${lang}/acheter`}>
   <AppShell locale={lang} me={me} active="shop" title={TITLE[lang]}>
     <div class="mx-auto max-w-5xl px-4 pt-6 lg:px-8 lg:pt-2">
       <Shop client:load lang={lang} products={products} occasions={occasions} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} signedIn={me.signedIn} />

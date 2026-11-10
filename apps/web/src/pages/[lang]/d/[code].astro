@@ -22,23 +22,21 @@ Astro.response.headers.set("cache-control", "private, no-store");
 ---
 
 <!-- Aperçu WhatsApp : rien du dossier (pas même le prénom du bébé) avant le mot de passe. -->
-<Base lang={lang} title={t.lockedTitle} description={t.lockedText} noindex>
-  {page.state === "locked" && (
-    <div class="mx-auto max-w-md px-4 py-16">
-      <UnlockForm client:load locale={lang} code={code} />
-    </div>
-  )}
-  {(page.state === "private" || page.state === "missing") && (
-    <div class="mx-auto max-w-xl px-4 py-16 text-center">
-      <h1 class="display text-3xl">{page.state === "private" ? t.privateTitle : t.notFound}</h1>
-      {page.state === "private" && <p class="mt-3 text-ink-soft">{t.privateText}</p>}
-      <a href={`/${lang}/quiz`} class="btn btn-primary mt-8">{t.makeMine}</a>
-    </div>
-  )}
-  {view && !viewer && <DossierView client:load locale={lang} view={view} bank={bank} signedIn={false} me={null} accessCode={null} />}
-  {view && viewer && (
-    <AppShell locale={lang} me={me} active="list" current={code}>
-      <DossierView client:load locale={lang} view={view} bank={bank} signedIn me={viewer} accessCode={view.accessCode} />
-    </AppShell>
-  )}
+<!-- Toutes les vues (verrouillée, privée, visiteur, connecté) dans la même mise en page que le reste du site : barre de gauche. -->
+<Base app lang={lang} title={t.lockedTitle} description={t.lockedText} noindex>
+  <AppShell locale={lang} me={me} active="list" current={view && viewer ? code : undefined}>
+    {page.state === "locked" && (
+      <div class="mx-auto max-w-md px-4 py-16">
+        <UnlockForm client:load locale={lang} code={code} />
+      </div>
+    )}
+    {(page.state === "private" || page.state === "missing") && (
+      <div class="mx-auto max-w-xl px-4 py-16 text-center">
+        <h1 class="display text-3xl">{page.state === "private" ? t.privateTitle : t.notFound}</h1>
+        {page.state === "private" && <p class="mt-3 text-ink-soft">{t.privateText}</p>}
+        <a href={`/${lang}/quiz`} class="btn btn-primary mt-8">{t.makeMine}</a>
+      </div>
+    )}
+    {view && <DossierView client:load locale={lang} view={view} bank={bank} signedIn={!!viewer} me={viewer} accessCode={viewer ? view.accessCode : null} />}
+  </AppShell>
 </Base>

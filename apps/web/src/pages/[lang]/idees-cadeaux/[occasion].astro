@@ -18,7 +18,7 @@ const t = IDEAS_TEXT;
 const title = `${t.title[lang]} · ${occ.name[lang]}`;
 ---
 
-<Base lang={lang} title={title} description={occ.intro[lang]} canonical={`/${lang}/idees-cadeaux/${occ.id}`}>
+<Base app lang={lang} title={title} description={occ.intro[lang]} canonical={`/${lang}/idees-cadeaux/${occ.id}`}>
   <AppShell locale={lang} me={me} active="home" title={t.title[lang]}>
     <div class="mx-auto max-w-5xl px-4 pt-6 lg:px-8 lg:pt-2">
       <GiftIdeas client:load lang={lang} occasions={ideasData(lang)} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} initial={occ.id} />
