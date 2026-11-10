@@ -1,6 +1,7 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import { DossierView } from "@/components/DossierView";
+import { bankFrom } from "@/components/PayMethods";
 import { UnlockForm } from "@/components/UnlockForm";
 import Base from "@/layouts/Base.astro";
 import { isLocale } from "@mamanona/shared";
@@ -15,7 +16,7 @@ const view = page.state === "open" ? page.dossier : null;
 // (on peut participer et payer sans recharger la page).
 const toPay = !!view?.items.some((i) => i.claim?.mine && i.claim.status !== "paid") || (view?.mode === "pot" && view.status === "open");
 const s = toPay ? await Astro.locals.api.settings() : null;
-const bank = { holder: s?.bank_holder ?? "", name: s?.bank_name ?? "", rib: s?.bank_rib ?? "" };
+const bank = bankFrom(s);
 const viewer = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl } : null;
 Astro.response.headers.set("cache-control", "private, no-store");
 ---

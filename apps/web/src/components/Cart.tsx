@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { formatMad, type CartGroup, type CartItem, type Locale } from "@mamanona/shared";
 import Link from "@/components/Link";
 import { Icon } from "@/components/Icon";
-import { CopyRow } from "@/components/DossierView";
+import { bankFrom, PayMethods, type Bank } from "@/components/PayMethods";
 import { cancelClaimAction, cartBatchAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
 import { cartCount, refreshCart, useCart } from "@/lib/cart";
 import { compressImage } from "@/lib/compress";
@@ -85,7 +85,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   const [pending, start] = useTransition();
   const [step, setStep] = useState<Step>("cart");
   const [reference, setReference] = useState<string | null>(null);
-  const [bank, setBank] = useState<{ holder: string; name: string; rib: string } | null>(null);
+  const [bank, setBank] = useState<Bank | null>(null);
   const [delivery, setDelivery] = useState(cart?.delivery ?? { city: "", address: "", phone: "" });
   const [note, setNote] = useState("");
   const [receipt, setReceipt] = useState<{ file: File; url: string } | null>(null);
@@ -94,7 +94,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   const [paying, setPaying] = useState<{ groups: CartGroup[]; total: number } | null>(null);
 
   useEffect(() => {
-    fetchBank().then((s) => s && setBank({ holder: s.bank_holder, name: s.bank_name, rib: s.bank_rib }));
+    fetchBank().then((s) => s && setBank(bankFrom(s)));
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -259,12 +259,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
 
               {step === "bank" && bankReady && bank && reference && (
                 <>
-                  <div className="mt-4 rounded-[var(--radius-control)] border border-line px-4">
-                    <CopyRow label={t.payHolder} value={bank.holder} t={t} />
-                    {bank.name && <CopyRow label={t.payBank} value={bank.name} t={t} />}
-                    <CopyRow label={t.payRib} value={bank.rib} t={t} />
-                    <CopyRow label={t.payAllRef} value={reference} t={t} />
-                  </div>
+                  <PayMethods bank={bank} t={t} refLabel={t.payAllRef} reference={reference} />
                   {deadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(deadline) })}</p>}
                 </>
               )}

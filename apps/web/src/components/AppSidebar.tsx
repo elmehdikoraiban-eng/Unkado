@@ -19,9 +19,9 @@ import { CartButton } from "@/components/Cart";
 const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية", en: "English" };
 
 const L = {
+  home: { fr: "Accueil", en: "Home", ar: "الرئيسية" },
   newList: { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" },
   buyForMe: { fr: "Acheter pour moi", en: "Buy for myself", ar: "نشري لراسي" },
-  home: { fr: "Accueil", en: "Home", ar: "الرئيسية" },
   guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
   pinned: { fr: "Épinglées", en: "Pinned", ar: "المثبّتة" },
   recents: { fr: "Récentes", en: "Recent", ar: "الأخيرة" },
@@ -35,7 +35,6 @@ const L = {
   menu: { fr: "Menu", en: "Menu", ar: "القائمة" },
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
   done: { fr: "Tout est offert", en: "All gifted", ar: "كلشي تهدى" },
-  moroccoTime: { fr: "Heure du Maroc", en: "Morocco time", ar: "الساعة ديال المغرب" },
   privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
   terms: { fr: "CGU", en: "Terms", ar: "الشروط" },
   about: { fr: "À propos", en: "About", ar: "علينا" },
@@ -199,6 +198,7 @@ function Brand({ user, greeting }: { user: User | null; greeting: string }) {
 function Panel({ locale, user, loading = false, lists, active, current, greeting, guides, adminNav, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
+  const onHome = /^\/(fr|ar|en)\/?$/.test(pathname ?? "");
   const [pins, setPins] = useState(() => new Set(lists.filter((d) => d.pinned).map((d) => d.code)));
   const [, start] = useTransition();
   useEffect(() => setPins(new Set(lists.filter((d) => d.pinned).map((d) => d.code))), [lists]);
@@ -232,6 +232,10 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
 
       {/* Dans l'admin, la barre ne montre que les rubriques de l'admin. */}
       {!adminNav && <nav className={`mt-4 grid gap-0.5 ${collapsed ? "justify-items-center px-3" : "px-2.5"}`}>
+        <Link href={`/${locale}`} title={collapsed ? L.home[locale] : undefined} aria-current={onHome ? "page" : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition ${onHome ? "bg-sand" : "hover:bg-sand/70"} ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
+          <span className="flex size-7 items-center justify-center rounded-full bg-logo-yellow text-ink"><Icon name="home" className="size-4" /></span>
+          {!collapsed && L.home[locale]}
+        </Link>
         <Link href={`/${locale}/quiz`} title={collapsed ? L.newList[locale] : undefined} className={`flex items-center gap-3 rounded-xl text-[0.95rem] font-semibold text-ink transition hover:bg-sand/70 ${collapsed ? "size-10 justify-center" : "px-3 py-2"}`}>
           <span className="flex size-7 items-center justify-center rounded-full bg-brand text-white"><Icon name="plus" className="size-4" /></span>
           {!collapsed && L.newList[locale]}
@@ -371,9 +375,7 @@ export function TopBar({ locale, user, loading = false, active, title, greeting,
           <BackLink locale={locale} back={back} />
         ) : title ? (
           <span className="flex items-center gap-1.5 text-[0.95rem] text-muted">{active === "admin" ? <UiIcon name="settings" className="size-4" /> : active === "shop" ? <UiIcon name="bag" className="size-4" /> : <Icon name={active === "account" ? "user" : active === "new" ? "plus" : active === "guide" ? "book" : "home"} className="size-4" />}{title}</span>
-        ) : (
-          <MoroccoClock locale={locale} />
-        )}
+        ) : null}
       </div>
       {loading ? (
         <Skel className="ms-3 size-9 rounded-full" />
@@ -385,28 +387,6 @@ export function TopBar({ locale, user, loading = false, active, title, greeting,
         </>
       )}
     </div>
-  );
-}
-
-function MoroccoClock({ locale }: { locale: Locale }) {
-  const [now, setNow] = useState<string | null>(null);
-  useEffect(() => {
-    const fmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA-u-nu-latn" : locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Casablanca" });
-    const tick = () => setNow(fmt.format(new Date()));
-    tick();
-    const id = setInterval(tick, 15_000);
-    return () => clearInterval(id);
-  }, [locale]);
-  if (!now) return null;
-  return (
-    <span title={L.moroccoTime[locale]} className="flex items-center gap-1.5 text-[0.95rem] tabular-nums text-muted" dir="ltr">
-      <UiIcon name="clock" className="size-4" />{now}
-      {/* Petit drapeau du Maroc : l'heure affichée est celle de Casablanca. */}
-      <svg aria-hidden="true" viewBox="0 0 30 20" className="ms-0.5 h-3 w-[1.125rem] shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.08)]">
-        <rect width="30" height="20" fill="#c1272d" />
-        <path d="M15.00 5.20 L18.06 14.61 L10.05 8.79 L19.95 8.79 L11.94 14.61Z" fill="none" stroke="#006233" strokeWidth="1.1" strokeLinejoin="round" />
-      </svg>
-    </span>
   );
 }
 
@@ -427,13 +407,20 @@ function MiniFooter({ locale }: { locale: Locale }) {
       </p>
       {/* Une ligne par thème : aide, la plateforme, légal, partenaires. */}
       <LinkRow locale={locale} links={[["comment-ca-marche", L.howItWorks], ["livraison-paiement", L.shipping], ["faq", L.faq]]} />
-      <LinkRow locale={locale} links={[["a-propos", L.about], ["guides", L.guides], ["idees-cadeaux", L.ideas], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} />
+      <LinkRow locale={locale} links={[["a-propos", L.about], ["guides", L.guides], ["idees-cadeaux", L.ideas], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} extra={<span className="inline-flex items-center before:inline-block before:w-[1.05rem] before:text-center before:content-['·']"><LangButton locale={locale} rest={rest} /></span>} />
       <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
       <LinkRow locale={locale} links={[["fournisseur", L.suppliers], ["affiliation", L.affiliates]]} />
       <div className="mt-1.5 flex items-center gap-1.5">
         <span>© {new Date().getFullYear()} {BRAND}</span>
         <span aria-hidden="true">·</span>
-        <LangButton locale={locale} rest={rest} />
+        <span className="flex items-center gap-1.5" dir="ltr">
+          Made in
+          {/* Drapeau du Maroc : fond rouge, étoile verte à cinq branches. */}
+          <svg role="img" aria-label="Maroc" viewBox="0 0 30 20" className="h-3.5 w-[1.3125rem] shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.1)]">
+            <rect width="30" height="20" fill="#c1272d" />
+            <path d="M15 4.6 L18.35 14.9 L9.6 8.55 L20.4 8.55 L11.65 14.9Z" fill="none" stroke="#006233" strokeWidth="1.3" strokeLinejoin="round" />
+          </svg>
+        </span>
       </div>
     </div>
   );
@@ -443,15 +430,16 @@ function MiniFooter({ locale }: { locale: Locale }) {
  * Une ligne de liens séparés par « · ». Chaque lien porte son point devant, et celui qui tombe
  * en début de ligne est masqué : la ligne peut se couper proprement.
  */
-function LinkRow({ locale, links, share }: { locale: Locale; links: (readonly [string, Record<Locale, string>])[]; share?: { href: string; label: string } }) {
+function LinkRow({ locale, links, share, extra }: { locale: Locale; links: (readonly [string, Record<Locale, string>])[]; share?: { href: string; label: string }; extra?: ReactNode }) {
   const cls = "before:inline-block before:w-[1.05rem] before:text-center before:content-['·'] hover:text-ink hover:underline";
   return (
-    <div className="mt-1.5 overflow-hidden first-of-type:mt-0">
+    <div className="mt-1.5 overflow-x-clip overflow-y-visible first-of-type:mt-0">
       <p className="-ms-[1.05rem] flex flex-wrap items-center gap-y-1">
         {links.map(([slug, label]) => (
           <Link key={slug} href={`/${locale}/${slug}`} className={cls}>{label[locale]}</Link>
         ))}
         {share && <a href={share.href} target="_blank" rel="noopener noreferrer" className={cls}>{share.label}</a>}
+        {extra}
       </p>
     </div>
   );
@@ -476,7 +464,7 @@ function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
         <Icon name="chevron" className={`size-3 transition ${open ? "" : "rotate-180"}`} />
       </button>
       {open && (
-        <div role="menu" className="absolute bottom-full start-0 z-40 mb-2 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-lg">
+        <div role="menu" className="absolute bottom-full end-0 z-40 mb-2 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-lg">
           {LOCALES.map((l) => (
             <Link key={l} role="menuitem" href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className="flex items-center justify-between px-4 py-2 text-[0.95rem] text-ink hover:bg-sand">
               {LANG_NAME[l]}

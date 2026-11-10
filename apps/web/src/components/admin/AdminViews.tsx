@@ -625,6 +625,9 @@ export function SettingsForm({ s }: { s: Settings }) {
     ["bank_holder", "Titulaire du compte", "Nom affiché aux familles"],
     ["bank_name", "Banque", "Ex. Attijariwafa bank"],
     ["bank_rib", "RIB (24 chiffres)", "Affiché à chaque personne qui réserve"],
+    ["pay_phone", "Téléphone pour les transferts", "Pour Cash Plus, Wafacash, Western Union… Vide = ces moyens sont cachés"],
+    ["pay_city", "Ville de retrait des transferts", "Ex. Casablanca"],
+    ["pay_wallet", "Numéro Inwi Money / Orange Money", "Vide = portefeuilles mobiles cachés"],
     ["reservation_hours", "Délai pour payer une réservation (heures)", "Après ce délai sans reçu, l'article redevient libre"],
     ["delivery_city", "Ville de livraison", "Ex. Casablanca"],
     ["delivery_note", "Note de livraison", "Ex. Livraison sous 3 jours ouvrés"],
@@ -634,7 +637,7 @@ export function SettingsForm({ s }: { s: Settings }) {
       {rows.map(([k, label, hint]) => (
         <label key={k} className="text-sm font-semibold">
           {label}
-          <input name={k} defaultValue={s[k]} dir={k === "bank_rib" ? "ltr" : undefined} className={`${input} mt-1 block w-full !py-2.5 !text-base`} />
+          <input name={k} defaultValue={s[k]} dir={k === "bank_rib" || k === "pay_phone" || k === "pay_wallet" ? "ltr" : undefined} className={`${input} mt-1 block w-full !py-2.5 !text-base`} />
           <span className="mt-1 block font-normal text-muted">{hint}</span>
         </label>
       ))}

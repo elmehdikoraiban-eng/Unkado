@@ -17,6 +17,9 @@ export const DEFAULT_SETTINGS: Settings = {
   reservation_hours: "48",
   delivery_city: "Casablanca",
   delivery_note: "",
+  pay_phone: "",
+  pay_city: "",
+  pay_wallet: "",
 };
 
 export function reservationHours(s: Settings): number {
