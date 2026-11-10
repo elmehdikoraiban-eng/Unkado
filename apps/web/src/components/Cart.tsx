@@ -23,6 +23,7 @@ const C = {
   forListNote: { fr: "Livré avec le reste de la liste", en: "Delivered with the rest of the list", ar: "كيوصل مع باقي الليستة" },
   forMe: { fr: "Pour moi", en: "For me", ar: "ليا أنا" },
   forMeNote: { fr: "Livré chez toi", en: "Delivered to you", ar: "كيوصلك لدارك" },
+  shipInfo: { fr: "Livraison partout au Maroc · paiement en banque, en agence ou par mobile", en: "Delivery across Morocco · pay by bank, agency or mobile", ar: "التوصيل فكل المغرب · الخلاص فالبنكة، فالوكالة ولا بالتيليفون" },
   empty: { fr: "Ton panier est vide.", en: "Your cart is empty.", ar: "السلة خاوية." },
   emptyText: { fr: "Les cadeaux que tu réserves sur une liste et ce que tu achètes pour toi arrivent ici.", en: "Gifts you reserve on a list and what you buy for yourself show up here.", ar: "الهدايا لي كتحجز فشي ليستة و الحوايج لي كتشري لراسك كيبانو هنا." },
   shop: { fr: "Acheter pour moi", en: "Buy for myself", ar: "نشري لراسي" },
@@ -309,6 +310,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                 </div>
                 <div className="mt-1 flex items-center justify-between text-xl font-bold"><span>{C.total[locale]}</span><span className="tabular-nums">{formatMad(total, locale)}</span></div>
                 <button type="button" disabled={pending} onClick={pay} className={`${PAY} mt-3 w-full disabled:opacity-50`}>{C.pay[locale]}</button>
+                <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-ink-soft"><Icon name="truck" className="size-4 shrink-0 text-muted" />{C.shipInfo[locale]}</p>
               </>
             ) : (
               <div className="flex gap-2">
