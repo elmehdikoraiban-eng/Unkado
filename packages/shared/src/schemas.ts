@@ -146,6 +146,12 @@ export const PhotoInput = z.object({ photo: z.union([z.null(), z.string().max(1_
 export const RejectInput = z.object({ note: z.string().trim().max(200).default("") });
 export const DossierStatusInput = z.object({ status: z.enum(DOSSIER_STATUSES) });
 export const GrantInput = z.object({ email: z.email() });
+export const PayoutInput = z.object({
+  userId: Uuid,
+  kind: z.enum(["supplier", "affiliate"]),
+  amount: z.coerce.number().int().min(1).max(1_000_000),
+  note: z.string().trim().max(200).default(""),
+});
 export const MessageDoneInput = z.object({ done: z.boolean() });
 
 // ——— Contact ———

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { AdminClaim, AdminDashboard, AdminDossier, AdminMember, AdminUser, AdminUserDetail, Dist, DossierStatus } from "@mamanona/shared";
+import type { AdminPayout, AdminClaim, AdminDashboard, AdminDossier, AdminMember, AdminUser, AdminUserDetail, Dist, DossierStatus } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
 import { isOwnerEmail } from "../../common/session";
@@ -12,7 +12,8 @@ import { isOwnerEmail } from "../../common/session";
 const USER_STATS = `u.id, u.name, u.role, u.email, u.phone, u.created_at,
   (select count(*)::int from mn_dossiers d where d.owner_id = u.id) as dossiers,
   (select count(*)::int from mn_claims c where c.user_id = u.id) as claims,
-  (select coalesce(sum(amount), 0)::int from mn_claims c where c.user_id = u.id and c.status = 'paid') as paid_amount`;
+  ((select coalesce(sum(amount), 0) from mn_claims c where c.user_id = u.id and c.status = 'paid')
+    + (select coalesce(sum(amount), 0) from mn_contributions k where k.user_id = u.id and k.status = 'paid'))::int as paid_amount`;
 
 @Injectable()
 export class AdminService {
@@ -21,8 +22,9 @@ export class AdminService {
     @Inject(Domain) private readonly domain: Domain,
   ) {}
 
-  /** Virements à vérifier, réservations en cours et paiements des 7 derniers jours. */
-  async claims(): Promise<AdminClaim[]> {
+  /** Virements à vérifier, réservations en cours et paiements récents (7 jours ; 90 jours pour l'historique de l'onglet Virements). */
+  async claims(paidDays = 7): Promise<AdminClaim[]> {
+    const since = new Date(Date.now() - paidDays * 86_400_000);
     await this.domain.releaseExpired();
     // Les participations à la cagnotte arrivent dans la même liste, avec « Cagnotte » à la place du produit.
     return this.sql<AdminClaim>`select * from (
@@ -31,15 +33,15 @@ export class AdminService {
         u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name
       from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
-      where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
+      where c.status <> 'paid' or c.paid_at > ${since}
       union all
       select 'pot' as kind, c.id, c.status, c.reference, null as batch_ref, c.gift_note, c.amount, 1 as qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone,
         '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name
       from mn_contributions c join mn_users u on u.id = c.user_id join mn_dossiers d on d.id = c.dossier_id
-      where c.status <> 'paid' or c.paid_at > now() - interval '7 days'
-    ) x order by (status = 'review') desc, batch_ref nulls last, created_at desc limit 300`;
+      where c.status <> 'paid' or c.paid_at > ${since}
+    ) x order by (status = 'review') desc, batch_ref nulls last, created_at desc limit 500`;
   }
 
   /** Capture d'un virement (cadeau ou participation), lue seulement depuis l'admin. */
@@ -59,10 +61,37 @@ export class AdminService {
         (coalesce(sum(c.amount) filter (where c.status = 'paid'), 0)
           + (select coalesce(sum(k.amount), 0) from mn_contributions k where k.dossier_id = d.id and k.status = 'paid'))::int as paid_amount,
         (select coalesce(sum(k.amount), 0) from mn_contributions k where k.dossier_id = d.id and k.status = 'review')::int as pot_review,
-        (select coalesce(sum(i2.qty * p2.price), 0) from mn_dossier_items i2 join mn_products p2 on p2.id = i2.product_id where i2.dossier_id = d.id)::int as pot_total
+        (select coalesce(sum(i2.qty * p2.price), 0) from mn_dossier_items i2 join mn_products p2 on p2.id = i2.product_id where i2.dossier_id = d.id)::int as pot_total,
+        -- Articles payés : ce qu'il faut préparer pour la livraison.
+        (select coalesce(jsonb_agg(jsonb_build_object('name', p3.name->>'fr', 'qty', c3.qty) order by c3.paid_at), '[]'::jsonb)
+           from mn_claims c3 join mn_dossier_items i3 on i3.id = c3.item_id join mn_products p3 on p3.id = i3.product_id
+           where i3.dossier_id = d.id and c3.status = 'paid') as paid_items
       from mn_dossiers d join mn_users u on u.id = d.owner_id
       left join mn_dossier_items i on i.dossier_id = d.id left join mn_claims c on c.item_id = i.id
       group by d.id, u.id order by d.created_at desc limit 300`;
+  }
+
+  /** Versements notés (boutiques et affiliés), du plus récent au plus ancien. */
+  payouts(): Promise<AdminPayout[]> {
+    return this.sql<AdminPayout>`select y.id, y.user_id as "userId", y.kind, y.amount, y.note, y.created_at as "createdAt",
+        coalesce(s.shop, u.name) as name
+      from mn_payouts y join mn_users u on u.id = y.user_id
+      left join mn_suppliers s on s.user_id = y.user_id and y.kind = 'supplier'
+      order by y.created_at desc limit 200`;
+  }
+
+  /** Note un versement fait à une boutique ou à un affilié. Refusé si le compte n'est pas un partenaire de ce type. */
+  async addPayout(userId: string, kind: "supplier" | "affiliate", amount: number, note: string, actorId: string): Promise<boolean> {
+    const rows = kind === "supplier"
+      ? await this.sql`select 1 from mn_suppliers where user_id = ${userId}`
+      : await this.sql`select 1 from mn_affiliates where user_id = ${userId}`;
+    if (!rows.length) return false;
+    await this.sql`insert into mn_payouts (user_id, kind, amount, note, created_by) values (${userId}, ${kind}, ${amount}, ${note}, ${actorId})`;
+    return true;
+  }
+
+  async deletePayout(id: string) {
+    await this.sql`delete from mn_payouts where id = ${id}`;
   }
 
   async setDossierStatus(code: string, status: DossierStatus) {
@@ -73,9 +102,9 @@ export class AdminService {
   async dashboard(days: number): Promise<AdminDashboard> {
     const sql = this.sql;
     const since = days > 0 ? new Date(Date.now() - days * 86400000).toISOString() : "2000-01-01T00:00:00Z";
-    type Kpis = Omit<AdminDashboard, "series" | "roles" | "topics" | "sex" | "babies" | "stage" | "langs" | "topProducts" | "latestUsers" | "latestDossiers">;
+    type Kpis = Omit<AdminDashboard, "series" | "roles" | "occasions" | "topics" | "sex" | "babies" | "stage" | "langs" | "topProducts" | "latestUsers" | "latestDossiers">;
     const dist = async (q: Promise<Dist>) => (await q).filter((r) => r.key);
-    const [[k], start, roles, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers] = await Promise.all([
+    const [[k], start, roles, occasions, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers] = await Promise.all([
       sql<Kpis>`select
         (select count(*)::int from mn_users) as users,
         (select count(*)::int from mn_users where created_at >= ${since}) as "newUsers",
@@ -84,21 +113,33 @@ export class AdminService {
         (select count(*)::int from mn_dossiers where created_at >= ${since} and shared) as "sharedDossiers",
         (select count(*)::int from mn_dossier_items where created_at >= ${since}) as items,
         (select count(*)::int from mn_claims where created_at >= ${since} and status = 'reserved') as reserved,
-        (select count(*)::int from mn_claims where status = 'review') as review,
-        (select count(*)::int from mn_claims where status = 'paid' and paid_at >= ${since}) as paid,
-        (select coalesce(sum(amount), 0)::int from mn_claims where status = 'paid' and paid_at >= ${since}) as "paidAmount",
-        (select coalesce(sum(amount), 0)::int from mn_claims where status = 'paid') as "paidAmountAll",
+        ((select count(*) from mn_claims where status = 'review') + (select count(*) from mn_contributions where status = 'review'))::int as review,
+        -- Cadeaux payés et argent encaissé : les participations aux cagnottes comptent aussi.
+        ((select count(*) from mn_claims where status = 'paid' and paid_at >= ${since})
+          + (select count(*) from mn_contributions where status = 'paid' and paid_at >= ${since}))::int as paid,
+        ((select coalesce(sum(amount), 0) from mn_claims where status = 'paid' and paid_at >= ${since})
+          + (select coalesce(sum(amount), 0) from mn_contributions where status = 'paid' and paid_at >= ${since}))::int as "paidAmount",
+        ((select coalesce(sum(amount), 0) from mn_claims where status = 'paid')
+          + (select coalesce(sum(amount), 0) from mn_contributions where status = 'paid'))::int as "paidAmountAll",
         (select count(distinct i.dossier_id)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id
-           join mn_dossiers d on d.id = i.dossier_id where d.created_at >= ${since}) as "dossiersWithGift"`,
+           join mn_dossiers d on d.id = i.dossier_id where d.created_at >= ${since}) as "dossiersWithGift",
+        -- « À faire » : ce qui attend une action de l'admin, quelle que soit la période.
+        (select count(*)::int from mn_dossiers d where d.status = 'open' and (
+           exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id and c.status = 'paid')
+           or exists(select 1 from mn_contributions k where k.dossier_id = d.id and k.status = 'paid'))) as "toPrepare",
+        ((select count(*) from mn_suppliers where status = 'pending') + (select count(*) from mn_affiliates where status = 'pending'))::int as "pendingPartners",
+        (select count(*)::int from mn_messages where not done) as "unreadMessages",
+        (select count(*)::int from mn_products where active and stock is null) as "toValidate"`,
       // Courbe : au plus 365 jours, à partir de la première donnée si la période est « depuis le début ».
       sql<{ d: string }>`select to_char(greatest(${since}::timestamptz,
           coalesce(least((select min(created_at) from mn_users), (select min(created_at) from mn_dossiers)), now()),
           now() - interval '365 days')::date, 'YYYY-MM-DD') as d`,
       dist(sql<Dist[number]>`select coalesce(owner_role, u.role) as key, count(*)::int as count from mn_dossiers d join mn_users u on u.id = d.owner_id where d.created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select occasion as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
       dist(sql<Dist[number]>`select t as key, count(*)::int as count from mn_dossiers, unnest(topics) t where created_at >= ${since} group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and answers ? 'sex' group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' and answers ? 'sex' group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' group by 1 order by 2 desc`),
       dist(sql<Dist[number]>`select lang as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
       sql<AdminDashboard["topProducts"][number]>`select p.id, p.name, count(*)::int as count from mn_claims c join mn_dossier_items i on i.id = c.item_id
         join mn_products p on p.id = i.product_id where c.created_at >= ${since} group by p.id order by 3 desc limit 10`,
@@ -111,9 +152,10 @@ export class AdminService {
         (select count(*)::int from mn_users where created_at::date = day) as signups,
         (select count(*)::int from mn_dossiers where created_at::date = day) as dossiers,
         (select count(*)::int from mn_claims where created_at::date = day) as claims,
-        (select count(*)::int from mn_claims where status = 'paid' and paid_at::date = day) as paid
+        ((select count(*) from mn_claims where status = 'paid' and paid_at::date = day)
+          + (select count(*) from mn_contributions where status = 'paid' and paid_at::date = day))::int as paid
       from generate_series(${start[0].d}::date, now()::date, interval '1 day') as day order by day`;
-    return { ...k, series, roles, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
+    return { ...k, series, roles, occasions, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
   }
 
   users(): Promise<AdminUser[]> {

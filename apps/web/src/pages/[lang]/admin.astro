@@ -1,9 +1,9 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import { AdminPhoto } from "@/components/AdminPhoto";
-import { btn, Claims, Dashboard, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
+import { btn, Claims, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, formatMad, type Product, type Result, type Settings } from "@mamanona/shared";
+import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings } from "@mamanona/shared";
 
 /**
  * Admin : rubriques dans la barre de gauche, contenu rendu sur le serveur.
@@ -58,7 +58,23 @@ if (Astro.request.method === "POST") {
         stock: f("stock") === "" ? null : Number(f("stock")),
         active: fd.get("active") === "on",
       });
-    else if (action === "deleteUser") {
+    else if (action === "stocks") {
+      // Saisie rapide : seuls les stocks modifiés sont enregistrés, un produit après l'autre.
+      const all = await api.get<Product[]>("catalogue/products");
+      let changed = 0;
+      r = { ok: true };
+      for (const p of all) {
+        if (!fd.has(`stock_${p.id}`)) continue;
+        const raw = f(`stock_${p.id}`);
+        const stock = raw === "" ? null : Math.max(0, Math.floor(Number(raw)));
+        if (stock !== null && !Number.isFinite(stock)) continue;
+        if (stock === p.stock) continue;
+        const one = await api.send<Result>("POST", "catalogue/products", { id: p.id, category: p.category, emoji: p.emoji, name: { fr: p.name.fr }, price: p.price, stock, active: p.active });
+        if (!one.ok) r = one;
+        else changed++;
+      }
+      msg = r.ok ? (changed > 0 ? "stocks" : "nostock") : "error";
+    } else if (action === "deleteUser") {
       r = await api.send<Result>("DELETE", `admin/users/${id}`);
       if (r.ok) back.searchParams.delete("id");
       msg = r.ok ? "deleted" : r.reason;
@@ -74,6 +90,12 @@ if (Astro.request.method === "POST") {
       r = await api.send<Result>("PUT", `catalogue/admin/fournisseurs/${id}`, { status: f("status"), commission: f("commission") || undefined });
     } else if (action === "affiliate") {
       r = await api.send<Result>("PUT", `dossiers/admin/affilies/${id}`, { active: f("active") !== "0", status: f("status") || undefined, rate: f("rate") || undefined });
+    } else if (action === "payout") {
+      r = await api.send<Result>("POST", "admin/payouts", { userId: f("id"), kind: f("kind"), amount: f("amount"), note: f("note") });
+      msg = r.ok ? "payout" : "error";
+    } else if (action === "payoutDelete") {
+      r = await api.send<Result>("DELETE", `admin/payouts/${id}`);
+      msg = "payoutRemoved";
     } else if (action === "revoke") {
       r = await api.send<Result>("DELETE", `admin/members/${id}`);
       msg = "revoked";
@@ -92,7 +114,7 @@ const msg = sp.get("msg") ?? undefined;
 let failure: string | null = null;
 const data: {
   dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; products?: Product[];
-  users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
+  users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; payouts?: AdminPayout[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
 } = {};
 const [review, unread, partners] = await Promise.all([
   api.get<AdminClaim[]>("admin/claims").then((c) => c.filter((x) => x.status === "review").length).catch(() => 0),
@@ -104,12 +126,12 @@ const [review, unread, partners] = await Promise.all([
   (async () => {
     try {
       if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?days=${days}`);
-      else if (tab === "virements") data.claims = await api.get("admin/claims");
+      else if (tab === "virements") data.claims = await api.get("admin/claims?jours=90");
       else if (tab === "dossiers") data.dossiers = await api.get("admin/dossiers");
       else if (tab === "produits") data.products = await api.get("catalogue/products");
       else if (tab === "utilisateurs" && sp.get("id")) data.user = /^[0-9a-f-]{36}$/.test(sp.get("id")!) ? await api.get(`admin/users/${sp.get("id")}`) : null;
       else if (tab === "utilisateurs") data.users = await api.get("admin/users");
-      else if (tab === "partenaires") [data.suppliers, data.affiliates] = await Promise.all([api.get<AdminSupplier[]>("catalogue/admin/fournisseurs"), api.get<AdminAffiliate[]>("dossiers/admin/affilies")]);
+      else if (tab === "partenaires") [data.suppliers, data.affiliates, data.payouts] = await Promise.all([api.get<AdminSupplier[]>("catalogue/admin/fournisseurs"), api.get<AdminAffiliate[]>("dossiers/admin/affilies"), api.get<AdminPayout[]>("admin/payouts")]);
       else if (tab === "roles") data.members = await api.get("admin/members");
       else if (tab === "reglages") data.settings = await api.settings();
       else if (tab === "messages") data.messages = await api.get("admin/messages");
@@ -119,16 +141,49 @@ const [review, unread, partners] = await Promise.all([
   })(),
 ]);
 
+const due = (base: number, percent: number) => Math.round((base * percent) / 100);
 const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : t.id === "messages" ? unread : t.id === "partenaires" ? partners : 0 }));
 const label = TABS.find((t) => t.id === tab)!.label;
-const products = data.products ?? [];
-const toValidate = products.filter((p) => p.active && p.stock === null).length;
+// Onglets qui ont un export Excel (fichier CSV) ; la fiche d'un seul compte n'en a pas.
+const exportType = (["virements", "dossiers", "produits"] as string[]).includes(tab) || (tab === "utilisateurs" && !sp.get("id")) ? tab : null;
+const allProducts = data.products ?? [];
+const toValidate = allProducts.filter((p) => p.active && p.stock === null).length;
+// Produits : recherche, sujet et état dans l'adresse (liens simples, sans JavaScript).
+const PRODUCT_STATES = [
+  { id: "", label: "Tous", keep: (_: Product) => true },
+  { id: "valider", label: "À valider", keep: (p: Product) => p.active && p.stock === null },
+  { id: "rupture", label: "Stock à 0", keep: (p: Product) => p.active && p.stock === 0 },
+  { id: "vente", label: "En vente", keep: (p: Product) => p.active && (p.stock ?? 0) > 0 },
+  { id: "hors", label: "Retirés", keep: (p: Product) => !p.active },
+];
+const pq = (sp.get("q") ?? "").trim();
+const pcat = CATEGORIES.some((c) => c.id === sp.get("sujet")) ? sp.get("sujet")! : "";
+const pstate = PRODUCT_STATES.find((s) => s.id === sp.get("etat")) ?? PRODUCT_STATES[0];
+const quick = sp.get("vue") === "stock";
+const inScope = allProducts.filter((p) => (!pcat || p.category === pcat) && (!pq || [p.name.fr, p.name.ar ?? "", p.name.en ?? ""].some((v) => v.toLowerCase().includes(pq.toLowerCase()))));
+const products = inScope.filter(pstate.keep);
+const productsHref = (o: { etat?: string; vue?: string }) => {
+  const u = new URLSearchParams({ onglet: "produits" });
+  if (pq) u.set("q", pq);
+  if (pcat) u.set("sujet", pcat);
+  const etat = o.etat ?? pstate.id;
+  if (etat) u.set("etat", etat);
+  if ((o.vue ?? (quick ? "stock" : "")) === "stock") u.set("vue", "stock");
+  return `/fr/admin?${u}`;
+};
 ---
 
 <Base lang="fr" title="Admin" noindex>
   <AppShell locale="fr" me={me} active="admin" title={`Admin · ${label}`} adminNav={adminNav}>
     <div class="mx-auto max-w-6xl px-4 pb-16 pt-2 lg:px-8">
       <h1 class="mb-5 text-2xl font-semibold tracking-tight lg:sr-only">{label}</h1>
+      {exportType && !failure && (
+        <p class="mb-3 flex justify-end">
+          <a href={`/fr/admin-export?type=${exportType}`} class="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
+            <span aria-hidden="true">↓</span> Exporter pour Excel
+          </a>
+        </p>
+      )}
       {failure ? (
         <p role="alert" class="rounded-[var(--radius-card)] bg-sun-soft p-4 text-sm">
           L'API ne répond pas : <code>{failure}</code>. Vérifie que le projet mamanona-api est bien déployé sur Vercel et que Neon y est connecté.
@@ -136,8 +191,8 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
       ) : (
         <>
           {tab === "tableau" && data.dashboard && <Dashboard days={days} d={data.dashboard} />}
-          {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} /></>}
-          {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} /></>}
+          {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
+          {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "utilisateurs" && data.users && <Users all={data.users} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
           {tab === "utilisateurs" && !data.users && <UserDetail u={data.user ?? null} msg={msg} />}
           {tab === "messages" && data.messages && <Messages list={data.messages} msg={msg} />}
@@ -155,6 +210,8 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
                           <p class="font-semibold">{x.shop}{x.city ? ` · ${x.city}` : ""} <span class={`ms-1 rounded-full px-2 py-0.5 text-xs ${x.status === "active" ? "bg-brand-soft" : x.status === "pending" ? "bg-sun-soft" : "bg-sand"}`}>{x.status === "active" ? "Validée" : x.status === "pending" ? "En attente" : "Refusée"}</span></p>
                           <p class="text-sm text-muted">{x.name} · {x.email ?? "sans e-mail"}{x.phone ? ` · ${x.phone}` : ""} · {x.products} produit(s) · ventes {formatMad(x.sales, "fr")}</p>
                           {x.about && <p class="mt-1 text-sm text-ink-soft">{x.about}</p>}
+                          {(due(x.sales, 100 - x.commission) > 0 || x.paidOut > 0) && <p class="mt-1 text-sm">Sa part {formatMad(due(x.sales, 100 - x.commission), "fr")} · déjà versé {formatMad(x.paidOut, "fr")} · <strong>reste à verser {formatMad(Math.max(0, due(x.sales, 100 - x.commission) - x.paidOut), "fr")}</strong></p>}
+                          {x.status === "active" && <PayoutForm id={x.userId} kind="supplier" rest={Math.max(0, due(x.sales, 100 - x.commission) - x.paidOut)} />}
                         </div>
                         <form method="post" class="flex items-center gap-2">
                           <input type="hidden" name="_action" value="supplier" /><input type="hidden" name="id" value={x.userId} />
@@ -176,7 +233,9 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
                       <li class="flex flex-wrap items-center gap-3 py-3">
                         <div class="min-w-0 flex-1">
                           <p class="font-semibold">{x.name} <code class="ms-1 rounded bg-sand px-1.5 text-xs">?ref={x.code}</code>{x.status === "pending" ? <span class="ms-1 rounded-full bg-sun-soft px-2 py-0.5 text-xs">En attente</span> : x.status === "refused" ? <span class="ms-1 rounded-full bg-sand px-2 py-0.5 text-xs">Refusé</span> : !x.active && <span class="ms-1 rounded-full bg-sand px-2 py-0.5 text-xs">En pause</span>}</p>
-                          <p class="text-sm text-muted">{x.email ?? "sans e-mail"}{x.channel ? ` · ${x.channel}` : ""} · {x.lists} liste(s) · payé {formatMad(x.paid, "fr")} · à verser {formatMad(Math.round((x.paid * x.rate) / 100), "fr")}</p>
+                          <p class="text-sm text-muted">{x.email ?? "sans e-mail"}{x.channel ? ` · ${x.channel}` : ""} · {x.lists} liste(s) · payé dans ses listes {formatMad(x.paid, "fr")}</p>
+                          {(due(x.paid, x.rate) > 0 || x.paidOut > 0) && <p class="mt-1 text-sm">Sa part {formatMad(due(x.paid, x.rate), "fr")} · déjà versé {formatMad(x.paidOut, "fr")} · <strong>reste à verser {formatMad(Math.max(0, due(x.paid, x.rate) - x.paidOut), "fr")}</strong></p>}
+                          {x.status === "approved" && <PayoutForm id={x.userId} kind="affiliate" rest={Math.max(0, due(x.paid, x.rate) - x.paidOut)} />}
                         </div>
                         <form method="post" class="flex items-center gap-2">
                           <input type="hidden" name="_action" value="affiliate" /><input type="hidden" name="id" value={x.userId} />
@@ -198,6 +257,21 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
                   </ul>
                 )}
               </section>
+              <section class="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+                <h2 class="font-semibold">Versements faits ({(data.payouts ?? []).length})</h2>
+                <p class="mt-1 text-sm text-ink-soft">Chaque virement que tu envoies à une boutique ou à un affilié, noté ici avec « Marquer comme versé ».</p>
+                {(data.payouts ?? []).length === 0 ? <p class="mt-3 text-sm text-muted">Aucun versement noté pour l'instant.</p> : (
+                  <ul class="mt-3 divide-y divide-line">
+                    {(data.payouts ?? []).map((y) => (
+                      <li class="flex flex-wrap items-center gap-3 py-2 text-sm">
+                        <span class="min-w-0 flex-1"><span class="font-semibold">{y.name}</span> <span class="text-muted">· {y.kind === "supplier" ? "boutique" : "affilié"} · {new Date(y.createdAt).toLocaleDateString("fr-FR")}{y.note ? ` · ${y.note}` : ""}</span></span>
+                        <span class="font-semibold tabular-nums">{formatMad(y.amount, "fr")}</span>
+                        <form method="post"><input type="hidden" name="_action" value="payoutDelete" /><input type="hidden" name="id" value={y.id} /><button class="text-xs font-semibold text-ink-soft underline-offset-4 hover:underline">Annuler</button></form>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
           )}
           {tab === "roles" && data.members && <Roles members={data.members} owner={me.owner} msg={msg} />}
@@ -209,6 +283,57 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
                 Un article ne peut être payé que si son stock est rempli et supérieur à 0. Stock vide = pas encore validé (« Bientôt disponible »). Clique sur 📷 pour mettre la vraie photo du produit : elle s'affiche tout de suite dans les dossiers.
                 {toValidate > 0 && <strong class="text-ink"> {toValidate} produits à valider.</strong>}
               </p>
+              <div class="mt-4 grid gap-3">
+                <Pills items={PRODUCT_STATES.map((s) => ({ href: productsHref({ etat: s.id }), label: s.label, count: inScope.filter(s.keep).length, on: s === pstate }))} />
+                <form method="get" class="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="onglet" value="produits" />
+                  {pstate.id && <input type="hidden" name="etat" value={pstate.id} />}
+                  {quick && <input type="hidden" name="vue" value="stock" />}
+                  <input name="q" value={pq} placeholder="Nom du produit" aria-label="Rechercher un produit" class={`${input} h-10 min-w-0 basis-full sm:basis-0 sm:flex-1`} />
+                  <select name="sujet" aria-label="Sujet" class={`${input} h-10`}>
+                    <option value="">Tous les sujets</option>
+                    {CATEGORIES.map((c) => <option value={c.id} selected={c.id === pcat}>{c.name.fr}</option>)}
+                  </select>
+                  <button class="rounded-[var(--radius-control)] border border-line-strong px-4 py-1.5 text-sm font-semibold">Filtrer</button>
+                  {(pq || pcat) && <a href={`/fr/admin?onglet=produits${pstate.id ? `&etat=${pstate.id}` : ""}${quick ? "&vue=stock" : ""}`} class="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Effacer</a>}
+                </form>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm text-muted">{products.length} produit{products.length > 1 ? "s" : ""} sur {allProducts.length}</p>
+                  <Pills items={[{ href: productsHref({ vue: "" }), label: "Fiches complètes", on: !quick }, { href: productsHref({ vue: "stock" }), label: "Saisie rapide du stock", on: quick }]} />
+                </div>
+              </div>
+              {products.length === 0 && <p class="mt-6 text-ink-soft">Aucun produit ne correspond.</p>}
+              {quick && products.length > 0 && (
+                <form method="post" class="mt-4">
+                  <input type="hidden" name="_action" value="stocks" />
+                  <div class="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+                    {CATEGORIES.map((c) => {
+                      const rows = products.filter((p) => p.category === c.id);
+                      return rows.length > 0 && (
+                        <>
+                          <h2 class="border-b border-line bg-canvas px-3 py-2 text-sm font-semibold">{c.name.fr} <span class="font-normal text-muted">({rows.length})</span></h2>
+                          <ul class="divide-y divide-line">
+                            {rows.map((p) => (
+                              <li class="flex items-center gap-3 px-3 py-2">
+                                <span class="w-6 shrink-0 text-center" aria-hidden="true">{p.emoji}</span>
+                                <label for={`stock_${p.id}`} class="min-w-0 flex-1 text-sm">
+                                  <span class="block truncate font-medium">{p.name.fr}</span>
+                                  <span class="text-xs text-muted">{formatMad(p.price, "fr")}{!p.active ? " · retiré de la vente" : ""}</span>
+                                </label>
+                                <input id={`stock_${p.id}`} name={`stock_${p.id}`} type="number" min="0" inputmode="numeric" value={p.stock ?? ""} placeholder="à valider" aria-label={`Stock de ${p.name.fr}`} class={`${input} w-24 text-end tabular-nums ${p.stock === null && p.active ? "border-sun" : ""}`} />
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      );
+                    })}
+                  </div>
+                  <div class="sticky bottom-0 -mx-4 mt-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur lg:-mx-8 lg:px-8">
+                    <button class={`${btn} w-full py-2.5 sm:w-auto`}>Enregistrer les stocks</button>
+                    <span class="ms-3 hidden text-sm text-muted sm:inline">Seuls les stocks modifiés sont enregistrés. Case vide = pas encore validé.</span>
+                  </div>
+                </form>
+              )}
               <details class="mt-4 rounded-[var(--radius-card)] border border-line bg-surface p-4">
                 <summary class="font-semibold">➕ Ajouter un produit</summary>
                 <form method="post" class="mt-3 grid gap-2 sm:grid-cols-3">
@@ -224,7 +349,7 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
                   <button class={`${btn} sm:col-span-2`}>Ajouter</button>
                 </form>
               </details>
-              {CATEGORIES.map((c) => {
+              {!quick && CATEGORIES.map((c) => {
                 const rows = products.filter((p) => p.category === c.id);
                 return rows.length > 0 && (
                   <section class="mt-6">

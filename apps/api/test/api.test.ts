@@ -258,6 +258,45 @@ run("API Mamanona", () => {
     expect((await owner.get("/api/admin/messages/unread")).body).toEqual({ count: 4 });
   });
 
+  it("admin : tableau de bord, cagnotte comptée, dossiers à préparer et versements aux partenaires", async () => {
+    // Une cagnotte payée compte dans « encaissé ».
+    const before = (await owner.get("/api/admin/dashboard?days=0")).body;
+    const pot = await mom.post("/api/dossiers").send({ lang: "fr", role: "maman", shared: true, babyName: "Cagnotte", mode: "pot", topics: ["valise"], answers: {} });
+    const view = await mom.get(`/api/dossiers/${pot.body.code}`);
+    expect((await aunt.post(`/api/dossiers/${pot.body.code}/unlock`).send({ password: view.body.dossier.accessCode })).body).toEqual({ ok: true });
+    const gift = await aunt.post("/api/paiements/contributions").send({ code: pot.body.code, amount: 100 });
+    expect(gift.body.ok).toBe(true);
+    expect((await aunt.put(`/api/paiements/contributions/${gift.body.id}/receipt`).send({ receipt: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" })).body).toEqual({ ok: true });
+    expect((await owner.get("/api/admin/dashboard?days=0")).body.review).toBe(before.review + 1);
+    expect((await owner.post(`/api/paiements/admin/${gift.body.id}/confirm`)).body).toEqual({ ok: true });
+    const after = (await owner.get("/api/admin/dashboard?days=0")).body;
+    expect(after.paidAmountAll).toBe(before.paidAmountAll + 100);
+    expect(after.paid).toBe(before.paid + 1);
+    expect(after.toPrepare).toBe(before.toPrepare + 1);
+    expect(after.occasions.find((o: { key: string }) => o.key === "naissance").count).toBeGreaterThan(0);
+    expect(typeof after.toValidate).toBe("number");
+
+    // Historique des paiements : 7 jours par défaut, 90 jours pour l'onglet Virements ; les dossiers listent les articles payés.
+    expect((await owner.get("/api/admin/claims?jours=90")).body.some((c: { id: string; status: string }) => c.id === gift.body.id && c.status === "paid")).toBe(true);
+    const dossiers = (await owner.get("/api/admin/dossiers")).body as { code: string; paid_items: unknown[] }[];
+    expect(dossiers.every((d) => Array.isArray(d.paid_items))).toBe(true);
+
+    // Versements : refusé pour un compte qui n'est pas partenaire, noté pour une boutique, puis annulé.
+    const users = (await owner.get("/api/admin/users")).body as { id: string; email: string }[];
+    const auntId = users.find((u) => u.email === AUNT.email)!.id;
+    expect((await mom.post("/api/admin/payouts").send({ userId: auntId, kind: "supplier", amount: 50 })).status).toBe(403);
+    expect((await owner.post("/api/admin/payouts").send({ userId: auntId, kind: "supplier", amount: 50 })).body).toEqual({ ok: false, reason: "missing" });
+    expect((await aunt.post("/api/catalogue/fournisseur").send({ shop: "Chez Nadia", city: "Fès", phone: "", about: "" })).body).toEqual({ ok: true });
+    expect((await owner.post("/api/admin/payouts").send({ userId: auntId, kind: "supplier", amount: 0 })).status).toBe(400);
+    expect((await owner.post("/api/admin/payouts").send({ userId: auntId, kind: "supplier", amount: 50, note: "Virement" })).body).toEqual({ ok: true });
+    const shop = ((await owner.get("/api/catalogue/admin/fournisseurs")).body as { userId: string; paidOut: number }[]).find((x) => x.userId === auntId)!;
+    expect(shop.paidOut).toBe(50);
+    const payouts = (await owner.get("/api/admin/payouts")).body as { id: string; name: string; amount: number }[];
+    expect(payouts[0]).toMatchObject({ name: "Chez Nadia", amount: 50 });
+    expect((await owner.delete(`/api/admin/payouts/${payouts[0].id}`)).body).toEqual({ ok: true });
+    expect((await owner.get("/api/admin/payouts")).body).toHaveLength(0);
+  });
+
   it("déconnecte", async () => {
     expect((await mom.post("/api/auth/logout")).body).toEqual({ ok: true });
     expect((await mom.get("/api/auth/me")).body).toEqual({ signedIn: false });

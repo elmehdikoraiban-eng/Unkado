@@ -48,8 +48,11 @@ export class AffiliationService {
     return this.sql<AdminAffiliate>`
       select a.user_id as "userId", u.name, u.email, a.code, a.channel, a.rate, a.active, a.status, a.created_at as "createdAt",
         (select count(*)::int from mn_dossiers d where d.ref_code = a.code) as lists,
-        (select coalesce(sum(c.amount), 0)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
-          where d.ref_code = a.code and c.status = 'paid') as paid
+        ((select coalesce(sum(c.amount), 0) from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
+          where d.ref_code = a.code and c.status = 'paid')
+         + (select coalesce(sum(t.amount), 0) from mn_contributions t join mn_dossiers d on d.id = t.dossier_id
+          where d.ref_code = a.code and t.status = 'paid'))::int as paid,
+        (select coalesce(sum(amount), 0)::int from mn_payouts y where y.user_id = a.user_id and y.kind = 'affiliate') as "paidOut"
       from mn_affiliates a join mn_users u on u.id = a.user_id order by (a.status = 'pending') desc, a.created_at desc`;
   }
 

@@ -56,8 +56,31 @@ const optionLabel = (q: string, v: string) => QUESTIONS.find((x) => x.id === q)?
 
 export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
   const named = (rows: { key: string; count: number }[], name: (k: string) => string) => rows.map((r) => ({ name: name(r.key), count: r.count }));
+  const todo = [
+    { n: d.review, label: "reçu à vérifier", plural: "reçus à vérifier", href: "/fr/admin?onglet=virements&statut=review" },
+    { n: d.toPrepare, label: "dossier payé à préparer", plural: "dossiers payés à préparer", href: "/fr/admin?onglet=dossiers&statut=todo" },
+    { n: d.pendingPartners, label: "demande de partenaire", plural: "demandes de partenaires", href: "/fr/admin?onglet=partenaires" },
+    { n: d.unreadMessages, label: "message à traiter", plural: "messages à traiter", href: "/fr/admin?onglet=messages" },
+    { n: d.toValidate, label: "produit sans stock validé", plural: "produits sans stock validé", href: "/fr/admin?onglet=produits&etat=valider&vue=stock" },
+  ].filter((t) => t.n > 0);
   return (
     <>
+      <section className={`${card} mb-6 p-4`}>
+        <h2 className="font-semibold">À faire</h2>
+        {todo.length === 0 ? <p className="mt-2 text-sm text-ink-soft">Rien en attente, tout est à jour.</p> : (
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {todo.map((t) => (
+              <li key={t.href}>
+                <a href={t.href} className="flex items-center gap-3 rounded-[var(--radius-control)] border border-line p-3 hover:border-line-strong hover:bg-canvas">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-pistache text-sm font-bold tabular-nums text-on-pistache">{t.n}</span>
+                  <span className="min-w-0 flex-1 text-sm font-medium">{t.n > 1 ? t.plural : t.label}</span>
+                  <span aria-hidden="true" className="text-muted">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <p className="mb-4 text-sm text-ink-soft">Chiffres calculés en temps réel depuis la base de données.</p>
       <form method="get" className={`${card} mb-6 flex flex-wrap items-end gap-3 p-3`}>
         <input type="hidden" name="onglet" value="tableau" />
@@ -106,13 +129,14 @@ export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Occasions</h2><Bars data={named(d.occasions, (k) => occasionOf(k).name.fr)} color="#f2477e" /></section>
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Qui crée les listes</h2><Bars data={named(d.roles, (k) => roleLabel(k)?.fr ?? k)} /></section>
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Sujets choisis</h2><Bars data={named(d.topics, (k) => CATEGORIES.find((c) => c.id === k)?.name.fr ?? k)} color="#22b573" /></section>
-        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Fille ou garçon</h2><Bars data={named(d.sex, (k) => optionLabel("sex", k))} color="#f2477e" /></section>
-        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Où en est la grossesse</h2><Bars data={named(d.stage, (k) => optionLabel("stage", k))} color="#ffc21a" /></section>
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Naissance : fille ou garçon</h2><Bars data={named(d.sex, (k) => optionLabel("sex", k))} color="#f2477e" /></section>
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Naissance : où en est la grossesse</h2><Bars data={named(d.stage, (k) => optionLabel("stage", k))} color="#ffc21a" /></section>
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Cadeaux les plus réservés</h2><Bars data={d.topProducts.map((p) => ({ name: p.name.fr, count: p.count }))} /></section>
         <section className={`${card} p-4`}>
-          <h2 className="mb-3 font-semibold">Langue et jumeaux</h2>
+          <h2 className="mb-3 font-semibold">Langue des listes, et jumeaux</h2>
           <Bars data={[...named(d.langs, (k) => ({ fr: "Français", ar: "Darija", en: "Anglais" })[k] ?? k), ...named(d.babies, (k) => optionLabel("babies", k))]} color="#22b573" />
         </section>
       </div>
@@ -171,6 +195,10 @@ const MSG: Record<string, [string, string]> = {
   email: ["Cet e-mail n'est pas valide.", "bg-sun-soft"],
   owner: ["Seul le propriétaire peut donner ou retirer l'accès.", "bg-sun-soft"],
   saved: ["Enregistré.", "bg-brand-soft"],
+  stocks: ["Stocks enregistrés.", "bg-brand-soft"],
+  payout: ["Versement noté.", "bg-brand-soft"],
+  payoutRemoved: ["Versement annulé.", "bg-brand-soft"],
+  nostock: ["Aucun stock modifié.", "bg-sun-soft"],
   removed: ["Message supprimé.", "bg-brand-soft"],
   error: ["L'action n'a pas abouti. Vérifie les champs puis réessaie.", "bg-sun-soft"],
 };
@@ -384,8 +412,69 @@ function ClaimInfo({ c, compact }: { c: AdminClaim; compact?: boolean }) {
   );
 }
 
-export function Claims({ claims }: { claims: AdminClaim[] }) {
-  if (!claims.length) return <p className="text-ink-soft">Aucune réservation en cours.</p>;
+/** Partenaires : noter un virement envoyé à une boutique ou à un affilié (montant prérempli avec ce qu'il reste à verser). */
+export function PayoutForm({ id, kind, rest }: { id: string; kind: "supplier" | "affiliate"; rest: number }) {
+  return (
+    <details className="mt-2 text-sm">
+      <summary className="font-semibold text-ink-soft">Marquer comme versé…</summary>
+      <form method="post" className="mt-2 flex flex-wrap items-end gap-2">
+        <input type="hidden" name="_action" value="payout" /><input type="hidden" name="id" value={id} /><input type="hidden" name="kind" value={kind} />
+        <label className="text-xs text-muted">Montant MAD<input name="amount" type="number" min={1} required defaultValue={rest > 0 ? rest : undefined} className={`${input} block w-28`} /></label>
+        <label className="min-w-40 flex-1 text-xs text-muted">Note (facultatif)<input name="note" maxLength={200} placeholder="Ex. virement du 10/11" className={`${input} block w-full`} /></label>
+        <button className={btn}>Enregistrer le versement</button>
+      </form>
+    </details>
+  );
+}
+
+/** Onglets des virements : ce qu'il reste à faire d'abord, l'historique des paiements à part. */
+const CLAIM_TABS = [
+  { id: "", label: "En cours", keep: (c: AdminClaim) => c.status !== "paid" },
+  { id: "review", label: "À vérifier", keep: (c: AdminClaim) => c.status === "review" },
+  { id: "reserved", label: "Sans reçu", keep: (c: AdminClaim) => c.status === "reserved" },
+  { id: "paid", label: "Payés (90 jours)", keep: (c: AdminClaim) => c.status === "paid" },
+] as const;
+
+/** Onglets à pastille (liens simples, sans JavaScript) : l'onglet actif est plein. */
+export function Pills({ items }: { items: { href: string; label: string; count?: number; on: boolean }[] }) {
+  return (
+    <nav className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      {items.map((t) => (
+        <a key={t.href} href={t.href} aria-current={t.on ? "page" : undefined}
+          className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${t.on ? "border-ink bg-ink text-canvas" : "border-line-strong bg-surface text-ink-soft hover:text-ink"}`}>
+          {t.label}{t.count !== undefined && <span className={`ms-1.5 tabular-nums ${t.on ? "opacity-80" : "text-muted"}`}>{t.count}</span>}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function Claims({ claims: all, status = "", q = "" }: { claims: AdminClaim[]; status?: string; q?: string }) {
+  const tab = CLAIM_TABS.find((t) => t.id === status) ?? CLAIM_TABS[0];
+  const needle = q.trim().toLowerCase();
+  const found = all.filter((c) => !needle || [c.reference, c.batch_ref ?? "", c.payer, c.payer_phone ?? "", c.baby_name, c.code, c.product.fr].some((v) => v.toLowerCase().includes(needle)));
+  const claims = found.filter(tab.keep);
+  const total = claims.reduce((sum, c) => sum + c.amount, 0);
+  const href = (id: string) => `/fr/admin?onglet=virements${id ? `&statut=${id}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  return (
+    <>
+      <div className="mb-4 grid gap-3">
+        <Pills items={CLAIM_TABS.map((t) => ({ href: href(t.id), label: t.label, count: found.filter(t.keep).length, on: t === tab }))} />
+        <form method="get" className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="onglet" value="virements" />
+          {tab.id && <input type="hidden" name="statut" value={tab.id} />}
+          <input name="q" defaultValue={q} placeholder="Référence, nom, téléphone ou liste" aria-label="Rechercher un virement" className={`${input} h-10 min-w-0 flex-1`} />
+          <button className={btnGhost}>Rechercher</button>
+          {q && <a href={href(tab.id).replace(/&q=.*/, "")} className="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Effacer</a>}
+        </form>
+        <p className="text-sm text-muted">{claims.length} ligne{claims.length > 1 ? "s" : ""} · {formatMad(total, "fr")}</p>
+      </div>
+      {claims.length === 0 ? <p className="text-ink-soft">{needle ? "Aucun virement ne correspond à cette recherche." : tab.id === "paid" ? "Aucun paiement confirmé sur les 90 derniers jours." : "Rien à traiter ici."}</p> : <ClaimList claims={claims} />}
+    </>
+  );
+}
+
+function ClaimList({ claims }: { claims: AdminClaim[] }) {
   return (
     <ul className="grid gap-3">
       {groupClaims(claims).map(({ key, batch, claims: list }) => {
@@ -414,6 +503,7 @@ export function Claims({ claims }: { claims: AdminClaim[] }) {
                 </>
               ) : <ClaimInfo c={c} />}
               {c.admin_note && <p className="mt-1 text-sm text-danger">Note envoyée : {c.admin_note}</p>}
+              {c.status === "paid" && c.payer_phone && <p className="mt-3"><a href={waLink(c.payer_phone)} target="_blank" rel="noopener noreferrer" className={btnGhost}>WhatsApp</a></p>}
               {c.status !== "paid" && (
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                   <form method="post"><input type="hidden" name="_action" value={batch ? "confirmBatch" : "confirm"} /><input type="hidden" name={batch ? "ref" : "id"} value={batch ?? c.id} /><button className={btn}>{batch ? "Confirmer tout le virement" : "Confirmer le paiement"}</button></form>
@@ -423,6 +513,7 @@ export function Claims({ claims }: { claims: AdminClaim[] }) {
                     <button className={btnGhost}>Refuser le reçu</button>
                   </form>
                   {!batch && <form method="post"><input type="hidden" name="_action" value="release" /><input type="hidden" name="id" value={c.id} /><button className={btnGhost}>Libérer l&apos;article</button></form>}
+                  {c.payer_phone && <a href={waLink(c.payer_phone)} target="_blank" rel="noopener noreferrer" className={btnGhost}>WhatsApp</a>}
                 </div>
               )}
             </div>
@@ -438,8 +529,41 @@ export function Claims({ claims }: { claims: AdminClaim[] }) {
   );
 }
 
-export function Dossiers({ list }: { list: AdminDossier[] }) {
-  if (!list.length) return <p className="text-ink-soft">Aucun dossier pour le moment.</p>;
+/** Onglets des dossiers : « À préparer » = de l'argent encaissé et la livraison pas encore commencée. */
+const hasMoney = (d: AdminDossier) => d.paid > 0 || d.paid_amount > 0;
+const DOSSIER_TABS = [
+  { id: "", label: "Tous", keep: (_: AdminDossier) => true },
+  { id: "todo", label: "À préparer", keep: (d: AdminDossier) => d.status === "open" && hasMoney(d) },
+  { id: "preparing", label: "En préparation", keep: (d: AdminDossier) => d.status === "preparing" },
+  { id: "shipped", label: "Envoyés", keep: (d: AdminDossier) => d.status === "shipped" },
+  { id: "delivered", label: "Livrés", keep: (d: AdminDossier) => d.status === "delivered" },
+] as const;
+
+export function Dossiers({ list: all, status = "", q = "" }: { list: AdminDossier[]; status?: string; q?: string }) {
+  if (!all.length) return <p className="text-ink-soft">Aucun dossier pour le moment.</p>;
+  const tab = DOSSIER_TABS.find((t) => t.id === status) ?? DOSSIER_TABS[0];
+  const needle = q.trim().toLowerCase();
+  const found = all.filter((d) => !needle || [d.baby_name, d.owner, d.owner_phone ?? "", d.code, d.delivery_city ?? "", d.delivery_phone ?? ""].some((v) => v.toLowerCase().includes(needle)));
+  const list = found.filter(tab.keep);
+  const href = (id: string) => `/fr/admin?onglet=dossiers${id ? `&statut=${id}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  return (
+    <>
+      <div className="mb-4 grid gap-3">
+        <Pills items={DOSSIER_TABS.map((t) => ({ href: href(t.id), label: t.label, count: found.filter(t.keep).length, on: t === tab }))} />
+        <form method="get" className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="onglet" value="dossiers" />
+          {tab.id && <input type="hidden" name="statut" value={tab.id} />}
+          <input name="q" defaultValue={q} placeholder="Prénom, téléphone, ville ou code de la liste" aria-label="Rechercher un dossier" className={`${input} h-10 min-w-0 flex-1`} />
+          <button className={btnGhost}>Rechercher</button>
+          {q && <a href={href(tab.id).replace(/&q=.*/, "")} className="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Effacer</a>}
+        </form>
+      </div>
+      {list.length === 0 ? <p className="text-ink-soft">{needle ? "Aucun dossier ne correspond à cette recherche." : "Aucun dossier ici."}</p> : <DossierList list={list} />}
+    </>
+  );
+}
+
+function DossierList({ list }: { list: AdminDossier[] }) {
   return (
     <ul className="grid gap-3">
       {list.map((d) => {
@@ -466,13 +590,22 @@ export function Dossiers({ list }: { list: AdminDossier[] }) {
                 <p className="mt-1 text-sm text-ink-soft">
                   Livraison : {[d.delivery_city, d.delivery_address, d.delivery_phone].filter(Boolean).join(" · ") || "adresse pas encore donnée"}
                 </p>
+                {d.paid_items.length > 0 && (
+                  <details className="mt-2 text-sm" open={d.status === "open" || d.status === "preparing"}>
+                    <summary className="font-semibold">Articles payés à préparer ({d.paid_items.reduce((n, x) => n + x.qty, 0)})</summary>
+                    <ul className="mt-1 list-disc ps-5 text-ink-soft">
+                      {d.paid_items.map((x, i) => <li key={i}>{x.name}{x.qty > 1 ? ` × ${x.qty}` : ""}</li>)}
+                    </ul>
+                  </details>
+                )}
               </div>
-              <form method="post" className="flex items-center gap-2"><input type="hidden" name="_action" value="status" />
+              <form method="post" className="flex flex-wrap items-center gap-2"><input type="hidden" name="_action" value="status" />
                 <input type="hidden" name="code" value={d.code} />
                 <select name="status" defaultValue={d.status} className={input}>
                   {Object.entries(DOSSIER_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 <button className={btn}>Mettre à jour</button>
+                {d.owner_phone && <a href={waLink(d.owner_phone)} target="_blank" rel="noopener noreferrer" className={btnGhost}>WhatsApp</a>}
               </form>
             </div>
           </li>
