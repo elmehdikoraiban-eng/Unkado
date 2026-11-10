@@ -142,8 +142,10 @@ export type AdminDashboard = {
   users: number; newUsers: number; dossiers: number; newDossiers: number; sharedDossiers: number;
   items: number; reserved: number; review: number; paid: number; paidAmount: number; paidAmountAll: number;
   dossiersWithGift: number;
+  /** « À faire » : dossiers payés à préparer, demandes de partenaires, messages non traités, produits sans stock validé. */
+  toPrepare: number; pendingPartners: number; unreadMessages: number; toValidate: number;
   series: { day: string; signups: number; dossiers: number; claims: number; paid: number }[];
-  roles: Dist; topics: Dist; sex: Dist; babies: Dist; stage: Dist; langs: Dist;
+  roles: Dist; occasions: Dist; topics: Dist; sex: Dist; babies: Dist; stage: Dist; langs: Dist;
   topProducts: { id: string; name: { fr: string }; count: number }[];
   latestUsers: { id: string; name: string; role: string; email: string | null; created_at: string }[];
   latestDossiers: { code: string; baby_name: string; owner: string; items: number; created_at: string }[];

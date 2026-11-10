@@ -56,8 +56,31 @@ const optionLabel = (q: string, v: string) => QUESTIONS.find((x) => x.id === q)?
 
 export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
   const named = (rows: { key: string; count: number }[], name: (k: string) => string) => rows.map((r) => ({ name: name(r.key), count: r.count }));
+  const todo = [
+    { n: d.review, label: "reçu à vérifier", plural: "reçus à vérifier", href: "/fr/admin?onglet=virements&statut=review" },
+    { n: d.toPrepare, label: "dossier payé à préparer", plural: "dossiers payés à préparer", href: "/fr/admin?onglet=dossiers&statut=todo" },
+    { n: d.pendingPartners, label: "demande de partenaire", plural: "demandes de partenaires", href: "/fr/admin?onglet=partenaires" },
+    { n: d.unreadMessages, label: "message à traiter", plural: "messages à traiter", href: "/fr/admin?onglet=messages" },
+    { n: d.toValidate, label: "produit sans stock validé", plural: "produits sans stock validé", href: "/fr/admin?onglet=produits&etat=valider&vue=stock" },
+  ].filter((t) => t.n > 0);
   return (
     <>
+      <section className={`${card} mb-6 p-4`}>
+        <h2 className="font-semibold">À faire</h2>
+        {todo.length === 0 ? <p className="mt-2 text-sm text-ink-soft">Rien en attente, tout est à jour.</p> : (
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {todo.map((t) => (
+              <li key={t.href}>
+                <a href={t.href} className="flex items-center gap-3 rounded-[var(--radius-control)] border border-line p-3 hover:border-line-strong hover:bg-canvas">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-pistache text-sm font-bold tabular-nums text-on-pistache">{t.n}</span>
+                  <span className="min-w-0 flex-1 text-sm font-medium">{t.n > 1 ? t.plural : t.label}</span>
+                  <span aria-hidden="true" className="text-muted">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <p className="mb-4 text-sm text-ink-soft">Chiffres calculés en temps réel depuis la base de données.</p>
       <form method="get" className={`${card} mb-6 flex flex-wrap items-end gap-3 p-3`}>
         <input type="hidden" name="onglet" value="tableau" />
@@ -106,13 +129,14 @@ export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Occasions</h2><Bars data={named(d.occasions, (k) => occasionOf(k).name.fr)} color="#f2477e" /></section>
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Qui crée les listes</h2><Bars data={named(d.roles, (k) => roleLabel(k)?.fr ?? k)} /></section>
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Sujets choisis</h2><Bars data={named(d.topics, (k) => CATEGORIES.find((c) => c.id === k)?.name.fr ?? k)} color="#22b573" /></section>
-        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Fille ou garçon</h2><Bars data={named(d.sex, (k) => optionLabel("sex", k))} color="#f2477e" /></section>
-        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Où en est la grossesse</h2><Bars data={named(d.stage, (k) => optionLabel("stage", k))} color="#ffc21a" /></section>
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Naissance : fille ou garçon</h2><Bars data={named(d.sex, (k) => optionLabel("sex", k))} color="#f2477e" /></section>
+        <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Naissance : où en est la grossesse</h2><Bars data={named(d.stage, (k) => optionLabel("stage", k))} color="#ffc21a" /></section>
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Cadeaux les plus réservés</h2><Bars data={d.topProducts.map((p) => ({ name: p.name.fr, count: p.count }))} /></section>
         <section className={`${card} p-4`}>
-          <h2 className="mb-3 font-semibold">Langue et jumeaux</h2>
+          <h2 className="mb-3 font-semibold">Langue des listes, et jumeaux</h2>
           <Bars data={[...named(d.langs, (k) => ({ fr: "Français", ar: "Darija", en: "Anglais" })[k] ?? k), ...named(d.babies, (k) => optionLabel("babies", k))]} color="#22b573" />
         </section>
       </div>

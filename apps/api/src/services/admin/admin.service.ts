@@ -79,9 +79,9 @@ export class AdminService {
   async dashboard(days: number): Promise<AdminDashboard> {
     const sql = this.sql;
     const since = days > 0 ? new Date(Date.now() - days * 86400000).toISOString() : "2000-01-01T00:00:00Z";
-    type Kpis = Omit<AdminDashboard, "series" | "roles" | "topics" | "sex" | "babies" | "stage" | "langs" | "topProducts" | "latestUsers" | "latestDossiers">;
+    type Kpis = Omit<AdminDashboard, "series" | "roles" | "occasions" | "topics" | "sex" | "babies" | "stage" | "langs" | "topProducts" | "latestUsers" | "latestDossiers">;
     const dist = async (q: Promise<Dist>) => (await q).filter((r) => r.key);
-    const [[k], start, roles, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers] = await Promise.all([
+    const [[k], start, roles, occasions, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers] = await Promise.all([
       sql<Kpis>`select
         (select count(*)::int from mn_users) as users,
         (select count(*)::int from mn_users where created_at >= ${since}) as "newUsers",
@@ -99,16 +99,24 @@ export class AdminService {
         ((select coalesce(sum(amount), 0) from mn_claims where status = 'paid')
           + (select coalesce(sum(amount), 0) from mn_contributions where status = 'paid'))::int as "paidAmountAll",
         (select count(distinct i.dossier_id)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id
-           join mn_dossiers d on d.id = i.dossier_id where d.created_at >= ${since}) as "dossiersWithGift"`,
+           join mn_dossiers d on d.id = i.dossier_id where d.created_at >= ${since}) as "dossiersWithGift",
+        -- « À faire » : ce qui attend une action de l'admin, quelle que soit la période.
+        (select count(*)::int from mn_dossiers d where d.status = 'open' and (
+           exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id and c.status = 'paid')
+           or exists(select 1 from mn_contributions k where k.dossier_id = d.id and k.status = 'paid'))) as "toPrepare",
+        ((select count(*) from mn_suppliers where status = 'pending') + (select count(*) from mn_affiliates where status = 'pending'))::int as "pendingPartners",
+        (select count(*)::int from mn_messages where not done) as "unreadMessages",
+        (select count(*)::int from mn_products where active and stock is null) as "toValidate"`,
       // Courbe : au plus 365 jours, à partir de la première donnée si la période est « depuis le début ».
       sql<{ d: string }>`select to_char(greatest(${since}::timestamptz,
           coalesce(least((select min(created_at) from mn_users), (select min(created_at) from mn_dossiers)), now()),
           now() - interval '365 days')::date, 'YYYY-MM-DD') as d`,
       dist(sql<Dist[number]>`select coalesce(owner_role, u.role) as key, count(*)::int as count from mn_dossiers d join mn_users u on u.id = d.owner_id where d.created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select occasion as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
       dist(sql<Dist[number]>`select t as key, count(*)::int as count from mn_dossiers, unnest(topics) t where created_at >= ${since} group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and answers ? 'sex' group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' and answers ? 'sex' group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' group by 1 order by 2 desc`),
       dist(sql<Dist[number]>`select lang as key, count(*)::int as count from mn_dossiers where created_at >= ${since} group by 1 order by 2 desc`),
       sql<AdminDashboard["topProducts"][number]>`select p.id, p.name, count(*)::int as count from mn_claims c join mn_dossier_items i on i.id = c.item_id
         join mn_products p on p.id = i.product_id where c.created_at >= ${since} group by p.id order by 3 desc limit 10`,
@@ -124,7 +132,7 @@ export class AdminService {
         ((select count(*) from mn_claims where status = 'paid' and paid_at::date = day)
           + (select count(*) from mn_contributions where status = 'paid' and paid_at::date = day))::int as paid
       from generate_series(${start[0].d}::date, now()::date, interval '1 day') as day order by day`;
-    return { ...k, series, roles, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
+    return { ...k, series, roles, occasions, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
   }
 
   users(): Promise<AdminUser[]> {
