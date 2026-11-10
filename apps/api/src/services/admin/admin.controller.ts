@@ -34,8 +34,9 @@ export class AdminController {
   }
 
   @Get("claims")
-  claims(): Promise<AdminClaim[]> {
-    return this.admin.claims();
+  claims(@Query("jours") days?: string): Promise<AdminClaim[]> {
+    // « jours=90 » : l'onglet Virements montre aussi l'historique des paiements confirmés.
+    return this.admin.claims(days === "90" ? 90 : 7);
   }
 
   /**

@@ -171,6 +171,8 @@ const MSG: Record<string, [string, string]> = {
   email: ["Cet e-mail n'est pas valide.", "bg-sun-soft"],
   owner: ["Seul le propriétaire peut donner ou retirer l'accès.", "bg-sun-soft"],
   saved: ["Enregistré.", "bg-brand-soft"],
+  stocks: ["Stocks enregistrés.", "bg-brand-soft"],
+  nostock: ["Aucun stock modifié.", "bg-sun-soft"],
   removed: ["Message supprimé.", "bg-brand-soft"],
   error: ["L'action n'a pas abouti. Vérifie les champs puis réessaie.", "bg-sun-soft"],
 };
@@ -384,8 +386,54 @@ function ClaimInfo({ c, compact }: { c: AdminClaim; compact?: boolean }) {
   );
 }
 
-export function Claims({ claims }: { claims: AdminClaim[] }) {
-  if (!claims.length) return <p className="text-ink-soft">Aucune réservation en cours.</p>;
+/** Onglets des virements : ce qu'il reste à faire d'abord, l'historique des paiements à part. */
+const CLAIM_TABS = [
+  { id: "", label: "En cours", keep: (c: AdminClaim) => c.status !== "paid" },
+  { id: "review", label: "À vérifier", keep: (c: AdminClaim) => c.status === "review" },
+  { id: "reserved", label: "Sans reçu", keep: (c: AdminClaim) => c.status === "reserved" },
+  { id: "paid", label: "Payés (90 jours)", keep: (c: AdminClaim) => c.status === "paid" },
+] as const;
+
+/** Onglets à pastille (liens simples, sans JavaScript) : l'onglet actif est plein. */
+export function Pills({ items }: { items: { href: string; label: string; count?: number; on: boolean }[] }) {
+  return (
+    <nav className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      {items.map((t) => (
+        <a key={t.href} href={t.href} aria-current={t.on ? "page" : undefined}
+          className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${t.on ? "border-ink bg-ink text-canvas" : "border-line-strong bg-surface text-ink-soft hover:text-ink"}`}>
+          {t.label}{t.count !== undefined && <span className={`ms-1.5 tabular-nums ${t.on ? "opacity-80" : "text-muted"}`}>{t.count}</span>}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function Claims({ claims: all, status = "", q = "" }: { claims: AdminClaim[]; status?: string; q?: string }) {
+  const tab = CLAIM_TABS.find((t) => t.id === status) ?? CLAIM_TABS[0];
+  const needle = q.trim().toLowerCase();
+  const found = all.filter((c) => !needle || [c.reference, c.batch_ref ?? "", c.payer, c.payer_phone ?? "", c.baby_name, c.code, c.product.fr].some((v) => v.toLowerCase().includes(needle)));
+  const claims = found.filter(tab.keep);
+  const total = claims.reduce((sum, c) => sum + c.amount, 0);
+  const href = (id: string) => `/fr/admin?onglet=virements${id ? `&statut=${id}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  return (
+    <>
+      <div className="mb-4 grid gap-3">
+        <Pills items={CLAIM_TABS.map((t) => ({ href: href(t.id), label: t.label, count: found.filter(t.keep).length, on: t === tab }))} />
+        <form method="get" className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="onglet" value="virements" />
+          {tab.id && <input type="hidden" name="statut" value={tab.id} />}
+          <input name="q" defaultValue={q} placeholder="Référence, nom, téléphone ou liste" aria-label="Rechercher un virement" className={`${input} h-10 min-w-0 flex-1`} />
+          <button className={btnGhost}>Rechercher</button>
+          {q && <a href={href(tab.id).replace(/&q=.*/, "")} className="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Effacer</a>}
+        </form>
+        <p className="text-sm text-muted">{claims.length} ligne{claims.length > 1 ? "s" : ""} · {formatMad(total, "fr")}</p>
+      </div>
+      {claims.length === 0 ? <p className="text-ink-soft">{needle ? "Aucun virement ne correspond à cette recherche." : tab.id === "paid" ? "Aucun paiement confirmé sur les 90 derniers jours." : "Rien à traiter ici."}</p> : <ClaimList claims={claims} />}
+    </>
+  );
+}
+
+function ClaimList({ claims }: { claims: AdminClaim[] }) {
   return (
     <ul className="grid gap-3">
       {groupClaims(claims).map(({ key, batch, claims: list }) => {
@@ -414,6 +462,7 @@ export function Claims({ claims }: { claims: AdminClaim[] }) {
                 </>
               ) : <ClaimInfo c={c} />}
               {c.admin_note && <p className="mt-1 text-sm text-danger">Note envoyée : {c.admin_note}</p>}
+              {c.status === "paid" && c.payer_phone && <p className="mt-3"><a href={waLink(c.payer_phone)} target="_blank" rel="noopener noreferrer" className={btnGhost}>WhatsApp</a></p>}
               {c.status !== "paid" && (
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                   <form method="post"><input type="hidden" name="_action" value={batch ? "confirmBatch" : "confirm"} /><input type="hidden" name={batch ? "ref" : "id"} value={batch ?? c.id} /><button className={btn}>{batch ? "Confirmer tout le virement" : "Confirmer le paiement"}</button></form>
@@ -423,6 +472,7 @@ export function Claims({ claims }: { claims: AdminClaim[] }) {
                     <button className={btnGhost}>Refuser le reçu</button>
                   </form>
                   {!batch && <form method="post"><input type="hidden" name="_action" value="release" /><input type="hidden" name="id" value={c.id} /><button className={btnGhost}>Libérer l&apos;article</button></form>}
+                  {c.payer_phone && <a href={waLink(c.payer_phone)} target="_blank" rel="noopener noreferrer" className={btnGhost}>WhatsApp</a>}
                 </div>
               )}
             </div>

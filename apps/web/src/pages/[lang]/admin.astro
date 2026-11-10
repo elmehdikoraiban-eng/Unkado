@@ -1,7 +1,7 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import { AdminPhoto } from "@/components/AdminPhoto";
-import { btn, Claims, Dashboard, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
+import { btn, Claims, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
 import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, formatMad, type Product, type Result, type Settings } from "@mamanona/shared";
 
@@ -58,7 +58,23 @@ if (Astro.request.method === "POST") {
         stock: f("stock") === "" ? null : Number(f("stock")),
         active: fd.get("active") === "on",
       });
-    else if (action === "deleteUser") {
+    else if (action === "stocks") {
+      // Saisie rapide : seuls les stocks modifiés sont enregistrés, un produit après l'autre.
+      const all = await api.get<Product[]>("catalogue/products");
+      let changed = 0;
+      r = { ok: true };
+      for (const p of all) {
+        if (!fd.has(`stock_${p.id}`)) continue;
+        const raw = f(`stock_${p.id}`);
+        const stock = raw === "" ? null : Math.max(0, Math.floor(Number(raw)));
+        if (stock !== null && !Number.isFinite(stock)) continue;
+        if (stock === p.stock) continue;
+        const one = await api.send<Result>("POST", "catalogue/products", { id: p.id, category: p.category, emoji: p.emoji, name: { fr: p.name.fr }, price: p.price, stock, active: p.active });
+        if (!one.ok) r = one;
+        else changed++;
+      }
+      msg = r.ok ? (changed > 0 ? "stocks" : "nostock") : "error";
+    } else if (action === "deleteUser") {
       r = await api.send<Result>("DELETE", `admin/users/${id}`);
       if (r.ok) back.searchParams.delete("id");
       msg = r.ok ? "deleted" : r.reason;
@@ -104,7 +120,7 @@ const [review, unread, partners] = await Promise.all([
   (async () => {
     try {
       if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?days=${days}`);
-      else if (tab === "virements") data.claims = await api.get("admin/claims");
+      else if (tab === "virements") data.claims = await api.get("admin/claims?jours=90");
       else if (tab === "dossiers") data.dossiers = await api.get("admin/dossiers");
       else if (tab === "produits") data.products = await api.get("catalogue/products");
       else if (tab === "utilisateurs" && sp.get("id")) data.user = /^[0-9a-f-]{36}$/.test(sp.get("id")!) ? await api.get(`admin/users/${sp.get("id")}`) : null;
@@ -121,8 +137,31 @@ const [review, unread, partners] = await Promise.all([
 
 const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : t.id === "messages" ? unread : t.id === "partenaires" ? partners : 0 }));
 const label = TABS.find((t) => t.id === tab)!.label;
-const products = data.products ?? [];
-const toValidate = products.filter((p) => p.active && p.stock === null).length;
+const allProducts = data.products ?? [];
+const toValidate = allProducts.filter((p) => p.active && p.stock === null).length;
+// Produits : recherche, sujet et état dans l'adresse (liens simples, sans JavaScript).
+const PRODUCT_STATES = [
+  { id: "", label: "Tous", keep: (_: Product) => true },
+  { id: "valider", label: "À valider", keep: (p: Product) => p.active && p.stock === null },
+  { id: "rupture", label: "Stock à 0", keep: (p: Product) => p.active && p.stock === 0 },
+  { id: "vente", label: "En vente", keep: (p: Product) => p.active && (p.stock ?? 0) > 0 },
+  { id: "hors", label: "Retirés", keep: (p: Product) => !p.active },
+];
+const pq = (sp.get("q") ?? "").trim();
+const pcat = CATEGORIES.some((c) => c.id === sp.get("sujet")) ? sp.get("sujet")! : "";
+const pstate = PRODUCT_STATES.find((s) => s.id === sp.get("etat")) ?? PRODUCT_STATES[0];
+const quick = sp.get("vue") === "stock";
+const inScope = allProducts.filter((p) => (!pcat || p.category === pcat) && (!pq || [p.name.fr, p.name.ar ?? "", p.name.en ?? ""].some((v) => v.toLowerCase().includes(pq.toLowerCase()))));
+const products = inScope.filter(pstate.keep);
+const productsHref = (o: { etat?: string; vue?: string }) => {
+  const u = new URLSearchParams({ onglet: "produits" });
+  if (pq) u.set("q", pq);
+  if (pcat) u.set("sujet", pcat);
+  const etat = o.etat ?? pstate.id;
+  if (etat) u.set("etat", etat);
+  if ((o.vue ?? (quick ? "stock" : "")) === "stock") u.set("vue", "stock");
+  return `/fr/admin?${u}`;
+};
 ---
 
 <Base lang="fr" title="Admin" noindex>
@@ -136,7 +175,7 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
       ) : (
         <>
           {tab === "tableau" && data.dashboard && <Dashboard days={days} d={data.dashboard} />}
-          {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} /></>}
+          {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} /></>}
           {tab === "utilisateurs" && data.users && <Users all={data.users} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
           {tab === "utilisateurs" && !data.users && <UserDetail u={data.user ?? null} msg={msg} />}
@@ -209,6 +248,57 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
                 Un article ne peut être payé que si son stock est rempli et supérieur à 0. Stock vide = pas encore validé (« Bientôt disponible »). Clique sur 📷 pour mettre la vraie photo du produit : elle s'affiche tout de suite dans les dossiers.
                 {toValidate > 0 && <strong class="text-ink"> {toValidate} produits à valider.</strong>}
               </p>
+              <div class="mt-4 grid gap-3">
+                <Pills items={PRODUCT_STATES.map((s) => ({ href: productsHref({ etat: s.id }), label: s.label, count: inScope.filter(s.keep).length, on: s === pstate }))} />
+                <form method="get" class="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="onglet" value="produits" />
+                  {pstate.id && <input type="hidden" name="etat" value={pstate.id} />}
+                  {quick && <input type="hidden" name="vue" value="stock" />}
+                  <input name="q" value={pq} placeholder="Nom du produit" aria-label="Rechercher un produit" class={`${input} h-10 min-w-0 basis-full sm:basis-0 sm:flex-1`} />
+                  <select name="sujet" aria-label="Sujet" class={`${input} h-10`}>
+                    <option value="">Tous les sujets</option>
+                    {CATEGORIES.map((c) => <option value={c.id} selected={c.id === pcat}>{c.name.fr}</option>)}
+                  </select>
+                  <button class="rounded-[var(--radius-control)] border border-line-strong px-4 py-1.5 text-sm font-semibold">Filtrer</button>
+                  {(pq || pcat) && <a href={`/fr/admin?onglet=produits${pstate.id ? `&etat=${pstate.id}` : ""}${quick ? "&vue=stock" : ""}`} class="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Effacer</a>}
+                </form>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm text-muted">{products.length} produit{products.length > 1 ? "s" : ""} sur {allProducts.length}</p>
+                  <Pills items={[{ href: productsHref({ vue: "" }), label: "Fiches complètes", on: !quick }, { href: productsHref({ vue: "stock" }), label: "Saisie rapide du stock", on: quick }]} />
+                </div>
+              </div>
+              {products.length === 0 && <p class="mt-6 text-ink-soft">Aucun produit ne correspond.</p>}
+              {quick && products.length > 0 && (
+                <form method="post" class="mt-4">
+                  <input type="hidden" name="_action" value="stocks" />
+                  <div class="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+                    {CATEGORIES.map((c) => {
+                      const rows = products.filter((p) => p.category === c.id);
+                      return rows.length > 0 && (
+                        <>
+                          <h2 class="border-b border-line bg-canvas px-3 py-2 text-sm font-semibold">{c.name.fr} <span class="font-normal text-muted">({rows.length})</span></h2>
+                          <ul class="divide-y divide-line">
+                            {rows.map((p) => (
+                              <li class="flex items-center gap-3 px-3 py-2">
+                                <span class="w-6 shrink-0 text-center" aria-hidden="true">{p.emoji}</span>
+                                <label for={`stock_${p.id}`} class="min-w-0 flex-1 text-sm">
+                                  <span class="block truncate font-medium">{p.name.fr}</span>
+                                  <span class="text-xs text-muted">{formatMad(p.price, "fr")}{!p.active ? " · retiré de la vente" : ""}</span>
+                                </label>
+                                <input id={`stock_${p.id}`} name={`stock_${p.id}`} type="number" min="0" inputmode="numeric" value={p.stock ?? ""} placeholder="à valider" aria-label={`Stock de ${p.name.fr}`} class={`${input} w-24 text-end tabular-nums ${p.stock === null && p.active ? "border-sun" : ""}`} />
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      );
+                    })}
+                  </div>
+                  <div class="sticky bottom-0 -mx-4 mt-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur lg:-mx-8 lg:px-8">
+                    <button class={`${btn} w-full py-2.5 sm:w-auto`}>Enregistrer les stocks</button>
+                    <span class="ms-3 hidden text-sm text-muted sm:inline">Seuls les stocks modifiés sont enregistrés. Case vide = pas encore validé.</span>
+                  </div>
+                </form>
+              )}
               <details class="mt-4 rounded-[var(--radius-card)] border border-line bg-surface p-4">
                 <summary class="font-semibold">➕ Ajouter un produit</summary>
                 <form method="post" class="mt-3 grid gap-2 sm:grid-cols-3">
@@ -224,7 +314,7 @@ const toValidate = products.filter((p) => p.active && p.stock === null).length;
                   <button class={`${btn} sm:col-span-2`}>Ajouter</button>
                 </form>
               </details>
-              {CATEGORIES.map((c) => {
+              {!quick && CATEGORIES.map((c) => {
                 const rows = products.filter((p) => p.category === c.id);
                 return rows.length > 0 && (
                   <section class="mt-6">
