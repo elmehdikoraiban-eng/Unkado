@@ -13,6 +13,8 @@
   --color-ink: #1f2430;
   --color-ink-soft: #474b55;
   --color-muted: #6f737b;
+  /* Petits textes sous les icônes : un gris plus foncé, lisible en petite taille (contraste 6:1 sur le fond). */
+  --color-hint: #5a5e67;
   --color-line: #e3e4e7;
   --color-line-strong: #d1d3d7;
   --color-canvas: #f6f7f9;
@@ -116,6 +118,9 @@ details[open] .faq-plus { transform: rotate(45deg); }
 /* Au survol (ordinateur), elle se rebalance : une copie de l'animation pour qu'elle reparte. */
 @keyframes mn-sway-again { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 60% { transform: rotate(4deg); } 85% { transform: rotate(-1.5deg); } }
 @media (hover: hover) { .group:hover .anim-sway:not(.anim-breathe), .group:focus-visible .anim-sway:not(.anim-breathe) { animation: mn-sway-again 1.2s ease-in-out; } }
+/* Au toucher, l'icône s'enfonce vite puis revient avec un petit rebond (propriété scale : ne gêne pas le balancement). */
+.anim-sway { transition: scale .34s var(--ease-pop); }
+.group:active .anim-sway { scale: .84; transition-duration: .08s; }
 /* 5. L'icône Sommeil respire très lentement, comme un bébé qui dort. */
 @keyframes mn-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.035); } }
 .anim-breathe { animation: mn-breathe 4.5s ease-in-out infinite; transform-origin: 50% 80%; }
@@ -151,7 +156,23 @@ details[open] .faq-plus { transform: rotate(45deg); }
 [dir="rtl"] .drawer-closing .drawer-panel { transform: translateX(100%); }
 .drawer-closing .drawer-backdrop { opacity: 0; transition: opacity .2s ease-in; }
 
+/* 7. D'une page à l'autre : le contenu sort en fondu et la nouvelle page glisse depuis le côté de lecture ; la barre de gauche ne bouge pas.
+   Navigateurs sans transitions de page (Firefox) : changement direct, comme avant. */
+@view-transition { navigation: auto; }
+.vt-page { view-transition-name: mn-page; }
+@keyframes mn-page-out { to { opacity: 0; } }
+/* La barre de gauche et la barre du haut passent d'un coup à la nouvelle page (elles sont identiques) : pas de fondu double. */
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+/* L'ancienne page s'efface d'abord, puis la nouvelle glisse : jamais deux pages lisibles l'une sur l'autre. Hauteur naturelle : pas d'image étirée. */
+::view-transition-old(mn-page), ::view-transition-new(mn-page) { height: auto; }
+::view-transition-old(mn-page) { animation: mn-page-out .14s ease-in both; }
+::view-transition-new(mn-page) { animation: mn-slide .3s var(--ease-out) .14s both; }
+:root[dir="rtl"]::view-transition-new(mn-page) { animation-name: mn-slide-rtl; }
+
 @media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .group:active .anim-sway { scale: none; }
   .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .skel-shimmer, .drawer-panel, .drawer-backdrop { animation: none !important; }
   .confetti-layer { display: none; }
   .anim-press:active { transform: none; }
