@@ -40,17 +40,17 @@ export function bankFrom(s: { bank_holder?: string; bank_name?: string; bank_rib
 
 type Group = "cash" | "intl" | "wallet" | "bank";
 
-/** Logos sur fond blanc (public/logos). Officiels, sauf Damane Cash, Barid Cash, Lana Cash, Chaabi Cash, CIH et Banque Populaire (sigles provisoires). */
+/** Logos officiels sur fond blanc (public/logos). */
 const LOGOS: Record<Group, Array<[string, string]>> = {
   cash: [
-    ["cashplus.png", "Cash Plus"], ["wafacash.png", "Wafacash"], ["damanecash.svg", "Damane Cash"], ["baridcash.svg", "Barid Cash"],
-    ["lanacash.svg", "Lana Cash"], ["alfilahicash.png", "Al Filahi Cash"], ["chaabicash.svg", "Chaabi Cash"],
+    ["cashplus.png", "Cash Plus"], ["wafacash.png", "Wafacash"], ["damanecash.png", "Damane Cash"], ["baridcash.png", "Barid Cash"],
+    ["lanacash.png", "Lana Cash"], ["alfilahicash.png", "Al Filahi Cash"], ["chaabicash.png", "Chaabi Cash"],
   ],
   intl: [["westernunion.svg", "Western Union"], ["moneygram.svg", "MoneyGram"], ["ria.svg", "Ria Money Transfer"], ["remitly.png", "Remitly"]],
   wallet: [["inwimoney.png", "Inwi Money"], ["orangemoney.svg", "Orange Money"]],
   bank: [
-    ["albaridbank.png", "Al Barid Bank"], ["cihbank.svg", "CIH Bank"], ["attijariwafa.png", "Attijariwafa Bank"], ["bankofafrica.png", "Bank of Africa"],
-    ["banquepopulaire.svg", "Banque Populaire"], ["creditagricole.png", "Crédit Agricole du Maroc"],
+    ["albaridbank.png", "Al Barid Bank"], ["cihbank.png", "CIH Bank"], ["attijariwafa.png", "Attijariwafa Bank"], ["bankofafrica.png", "Bank of Africa"],
+    ["banquepopulaire.png", "Banque Populaire"], ["creditagricole.png", "Crédit Agricole du Maroc"],
   ],
 };
 
