@@ -7,8 +7,12 @@ import { useVisibleOccasions } from "@/lib/occasions";
  * Recherche de la barre de gauche (comme « Rechercher » de ChatGPT) : une fenêtre en haut de l'écran,
  * qui cherche dans mes listes, les occasions, les articles de la boutique, les guides et les pages d'aide.
  */
+export const SEARCH_PLACEHOLDER = {
+  fr: "Rechercher une liste, un article, une page…", en: "Search a list, an item, a page…", ar: "قلّب على ليستة، هدية ولا صفحة…",
+} as const;
+
 const T = {
-  placeholder: { fr: "Rechercher une liste, un article, une page…", en: "Search a list, an item, a page…", ar: "قلّب على ليستة، هدية ولا صفحة…" },
+  placeholder: SEARCH_PLACEHOLDER,
   lists: { fr: "Mes listes", en: "My lists", ar: "الليستات ديالي" },
   occasions: { fr: "Occasions", en: "Occasions", ar: "المناسبات" },
   shop: { fr: "La boutique", en: "The shop", ar: "الحانوت" },
