@@ -4,7 +4,7 @@ import { BRAND } from "@mamanona/shared";
 /**
  * Logo : le mot « uneliste » en bleu, seul, d'une seule couleur. Le « u » est dessiné comme une bouche qui sourit,
  * les autres lettres viennent de Plus Jakarta Sans ExtraBold (tracés, donc aucune police à charger).
- * De temps en temps (à l'affichage de la page, puis toutes les 9 secondes environ), les quatre couleurs de la barre
+ * De temps en temps (à l'affichage de la page, puis toutes les 6 secondes environ), les quatre couleurs de la barre
  * de chargement traversent les lettres, puis le logo redevient bleu (voir .logo-wave dans globals.css).
  */
 const U = "M31 -547C31 -150 228 16 418 16S805 -150 805 -547H670C670 -312 548 -228 418 -228S166 -312 166 -547Z";
