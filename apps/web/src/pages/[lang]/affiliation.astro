@@ -1,5 +1,6 @@
 ---
 import AppShell from "@/components/AppShell.astro";
+import { AffiliateShare } from "@/components/AffiliateShare";
 import Base from "@/layouts/Base.astro";
 import { BRAND, formatMad, occasionOf, type AffiliateSpace, type Result } from "@mamanona/shared";
 import { SITE_URL } from "@/lib/site";
@@ -85,7 +86,7 @@ const kpis = a ? [
             <p class="text-sm font-semibold text-muted">Ton lien</p>
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <code dir="ltr" class="min-w-0 flex-1 truncate rounded-[var(--radius-control)] bg-sand px-3 py-2 text-sm">{link}</code>
-              <a class="btn btn-primary" href={`https://wa.me/?text=${encodeURIComponent(`Crée ta liste de cadeaux sur ${BRAND} : ${link}`)}`} target="_blank" rel="noopener">Partager sur WhatsApp</a>
+              <AffiliateShare client:load link={link} message={`Crée ta liste de cadeaux sur ${BRAND} : ${link}`} />
             </div>
             <p class="mt-2 text-xs text-muted">Le lien reste valable 30 jours sur le téléphone de la personne : si elle crée sa liste plus tard, elle compte quand même pour toi.</p>
           </section>
