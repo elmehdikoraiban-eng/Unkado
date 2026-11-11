@@ -14,6 +14,13 @@ import { QUESTIONS, type QuestionId } from "@mamanona/shared";
 import { NEW_LIST_KEY } from "@/lib/confetti";
 import { isBabyTopic, OCCASIONS, occasionOf, type Occasion, type OccasionId } from "@mamanona/shared";
 
+/** Étape « Choisis tes produits » : le nombre et le total au-dessus du bouton. */
+const PICK_T = {
+  count: { fr: "{n} cadeau choisi", en: "{n} gift chosen", ar: "{n} هدية مختارة" },
+  countMany: { fr: "{n} cadeaux choisis", en: "{n} gifts chosen", ar: "{n} هدايا مختارين" },
+  go: { fr: "Créer ma liste", en: "Create my list", ar: "نصاوب الليستة ديالي" },
+  none: { fr: "Ces articles arrivent bientôt. Reviens en arrière pour choisir un autre sujet.", en: "These items are coming soon. Go back to pick another topic.", ar: "هاد الحوايج غادي يوصلو قريبا. رجع اللور و ختار موضوع آخر." },
+} as const;
 /** Textes des étapes propres aux occasions (hors bébé). Darija au masculin, comme le reste du questionnaire. */
 const OCC_T = {
   occTitle: { fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "شنو كنحتافلو؟" },
@@ -358,28 +365,27 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               </ul>
             ) : (
               <>
-                {CATEGORIES.filter((c) => products.some((p) => p.category === c.id)).map((c) => (
+                {!products.some((p) => p.available) && <p className="mt-6 rounded-[var(--radius-control)] bg-surface p-4 text-ink-soft">{PICK_T.none[locale]}</p>}
+                {/* Seulement les articles en stock : ce que la personne choisit, ses proches peuvent vraiment l'offrir. */}
+                {CATEGORIES.filter((c) => products.some((p) => p.category === c.id && p.available)).map((c) => (
                   <section key={c.id} className="mt-6">
                     {topics.length > 1 && <h3 className="mb-2 section-title">{c.name[locale]}</h3>}
                     <ul className="grid gap-2">
-                      {products.filter((p) => p.category === c.id).map((p) => {
+                      {products.filter((p) => p.category === c.id && p.available).map((p) => {
                         const on = picked.has(p.id);
                         return (
                           <li key={p.id}>
-                            <label className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border-2 p-2.5 pe-4 transition ${on ? "border-brand bg-brand-soft/40" : "border-line bg-surface hover:border-line-strong"}`}>
-                              <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="sr-only" />
-                              <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand text-2xl">
+                            <label className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] p-2.5 pe-4 transition ${on ? "bg-blush-soft" : "bg-surface hover:bg-sand/60"}`}>
+                              <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="peer sr-only" />
+                              <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand text-3xl">
                                 {p.image ? <img src={p.image} alt="" className="size-full object-cover" /> : <span aria-hidden="true">{p.emoji}</span>}
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
-                                <span className="mt-0.5 flex items-center gap-2 text-sm text-muted">
-                                  <span className="whitespace-nowrap">{formatMad(p.price * p.qty, locale)}</span>
-                                  {p.must && <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-ink-soft">{t.pickMust}</span>}
-                                  {!p.available && <span title={t.soonHint} className="whitespace-nowrap rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-muted">⏳ {t.soon}</span>}
-                                </span>
+                                {p.must && <span className="mt-1 inline-block rounded-full bg-sun-soft px-2 py-0.5 text-xs font-semibold text-sun">★ {t.pickMust}</span>}
                               </span>
-                              <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold ${on ? "border-brand bg-brand text-white" : "border-line-strong"}`}>{on ? "✓" : ""}</span>
+                              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatMad(p.price * p.qty, locale)}</span>
+                              <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                             </label>
                           </li>
                         );
@@ -388,13 +394,19 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                   </section>
                 ))}
                 <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
+                  {picked.size > 0 && (
+                    <p className="mb-2.5 flex items-baseline justify-between">
+                      <span className="text-sm text-ink-soft">{fill(picked.size > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: picked.size })}</span>
+                      <span className="text-lg font-bold tabular-nums">{formatMad(products.filter((p) => picked.has(p.id)).reduce((sum, p) => sum + p.price * p.qty, 0), locale)}</span>
+                    </p>
+                  )}
                   <button
                     type="button"
                     disabled={picked.size === 0 || pending}
                     onClick={() => (user ? submit() : go())}
                     className="btn btn-primary w-full disabled:opacity-50"
                   >
-                    {pending ? t.creating : picked.size === 0 ? t.pickNone : fill(picked.size > 1 ? t.pickGoMany : t.pickGo, { n: picked.size })}
+                    {pending ? t.creating : picked.size === 0 ? t.pickNone : PICK_T.go[locale]}
                   </button>
                   {error && <p role="alert" className="mt-2 text-sm font-semibold text-danger">{error}</p>}
                 </div>
