@@ -51,7 +51,7 @@ import FaviconAnim from "@/components/FaviconAnim.astro";
     <meta property="og:locale" content={lang === "ar" ? "ar_MA" : lang === "en" ? "en_US" : "fr_MA"} />
     {image && <meta property="og:image" content={image.startsWith("http") ? image : `${SITE_URL}${image}`} />}
     {image && <meta name="twitter:card" content="summary_large_image" />}
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon.svg?v=u3" type="image/svg+xml" />
     <slot name="head" />
     {/* Lien d'affilié (?ref=code) : gardé 30 jours, puis lu par l'API à la création d'une liste. */}
     <script is:inline>/* iPhone : sans cet écouteur, :active (rebond au toucher) ne se déclenche pas. */document.addEventListener("touchstart",function(){},{passive:true});try{var r=new URLSearchParams(location.search).get("ref");if(r&&/^[a-z0-9-]{3,20}$/i.test(r))document.cookie="mn_ref="+r.toLowerCase()+";path=/;max-age=2592000;samesite=lax"}catch(e){}</script>
