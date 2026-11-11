@@ -64,7 +64,7 @@ export function AvatarPicker({ name, url, role, seed, label, removeLabel, onChan
         {pending && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70">…</span>}
       </button>
       <div className="grid gap-1 text-start">
-        <button type="button" onClick={() => input.current?.click()} disabled={pending} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">{label}</button>
+        <button type="button" onClick={() => input.current?.click()} disabled={pending} className="text-sm font-semibold text-pistache underline-offset-4 hover:underline">{label}</button>
         {current && <button type="button" onClick={() => send(null)} disabled={pending} className="text-sm text-muted underline-offset-4 hover:underline">{removeLabel}</button>}
         {error && <span className="text-xs font-semibold text-danger">⚠️</span>}
       </div>

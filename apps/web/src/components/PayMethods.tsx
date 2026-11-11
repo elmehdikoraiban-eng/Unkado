@@ -146,11 +146,11 @@ export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Ban
         {groups.map((g) => {
           const on = g === sel;
           return (
-            <div key={g} className={`min-w-0 rounded-[var(--radius-control)] border-2 transition ${on ? "border-brand bg-brand-soft/40" : "border-line"}`}>
+            <div key={g} className={`min-w-0 rounded-[var(--radius-control)] border-2 transition ${on ? "border-pistache bg-blush-soft/40" : "border-line"}`}>
               <button type="button" aria-expanded={on} onClick={() => setSel(on ? null : g)} className="flex w-full items-center gap-2.5 px-3 pt-2 text-start">
-                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${on ? "bg-brand text-white" : "bg-sand text-ink-soft"}`}>{LETTER[g]}</span>
+                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${on ? "bg-pistache text-white" : "bg-sand text-ink-soft"}`}>{LETTER[g]}</span>
                 <span className="flex-1 text-[0.95rem] font-semibold">{title[g]}</span>
-                <span aria-hidden="true" className={`size-4 shrink-0 rounded-full border-2 ${on ? "border-brand bg-brand shadow-[inset_0_0_0_2px_var(--color-surface)]" : "border-line-strong"}`} />
+                <span aria-hidden="true" className={`size-4 shrink-0 rounded-full border-2 ${on ? "border-pistache bg-pistache shadow-[inset_0_0_0_2px_var(--color-surface)]" : "border-line-strong"}`} />
               </button>
               <button type="button" tabIndex={-1} onClick={() => setSel(g)} className="flex w-full flex-wrap gap-x-0.5 gap-y-1.5 px-2.5 pb-2 pt-1.5">
                 {LOGOS[g].map(([slug, name]) => <Logo key={slug} slug={slug} name={name} />)}

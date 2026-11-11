@@ -26,14 +26,14 @@ const articles = ideaArticles(lang);
       <ul class="mt-8 grid gap-4">
         {articles.map((a) => (
           <li>
-            <a href={`/${lang}/idees-cadeaux/${a.id}`} class="flex gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 hover:border-brand">
+            <a href={`/${lang}/idees-cadeaux/${a.id}`} class="flex gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 hover:border-pistache">
               <span class="flex size-20 shrink-0 items-center justify-center rounded-xl bg-sand sm:size-24">
                 <img src={a.icon} alt="" width="64" height="64" class="size-14 sm:size-16" />
               </span>
               <span class="min-w-0">
                 <h2 class="text-lg font-bold">{fill(t.articleTitle[lang], { n: a.count, name: a.name })}</h2>
                 <p class="mt-1 text-sm text-ink-soft">{a.intro}</p>
-                <p class="mt-3 text-sm font-bold text-brand">{t.read[lang]} · {fill(m.readingTime, { n: a.minutes })}</p>
+                <p class="mt-3 text-sm font-bold text-pistache">{t.read[lang]} · {fill(m.readingTime, { n: a.minutes })}</p>
               </span>
             </a>
           </li>

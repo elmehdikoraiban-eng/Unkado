@@ -178,7 +178,7 @@ const title = "Espace fournisseur";
                 <label class="text-sm font-semibold">Photos
                   {/* Le champ fichier natif affiche le texte du navigateur (souvent en anglais) : on le cache et on montre notre propre zone. */}
                   <input type="file" multiple accept="image/jpeg,image/png,image/webp" class="peer sr-only" data-photo />
-                  <span class="mt-1 flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-surface px-3 py-2.5 font-normal hover:border-brand peer-focus-visible:border-brand">
+                  <span class="mt-1 flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-surface px-3 py-2.5 font-normal hover:border-pistache peer-focus-visible:border-pistache">
                     <span class="btn btn-secondary btn-sm shrink-0">Choisir des photos</span>
                     <span data-photo-name class="min-w-0 text-sm text-muted">Jusqu'à 4 photos. La première est la photo principale, les autres défilent en carrousel.</span>
                   </span>
@@ -210,7 +210,7 @@ const title = "Espace fournisseur";
       for (const [i, file] of files.entries()) {
         const data = await compressImage(file, 1000, 0.8);
         const hidden = Object.assign(document.createElement("input"), { type: "hidden", name: "photos", value: data });
-        const img = Object.assign(document.createElement("img"), { src: data, alt: "", className: `size-16 rounded-lg object-cover ${i === 0 ? "ring-2 ring-brand" : ""}` });
+        const img = Object.assign(document.createElement("img"), { src: data, alt: "", className: `size-16 rounded-lg object-cover ${i === 0 ? "ring-2 ring-pistache" : ""}` });
         list.append(hidden, img);
       }
       name.textContent = files.length > 1 ? `${files.length} photos choisies. La première est la photo principale.` : "1 photo choisie.";

@@ -18,7 +18,7 @@ export function LanguageSwitch({ current }: { current: Locale }) {
           hrefLang={l}
           lang={l}
           aria-current={l === current ? "true" : undefined}
-          className={`rounded-full px-2 py-1 font-semibold sm:px-2.5 ${l === current ? "bg-brand-soft text-brand" : "text-muted hover:text-ink"}`}
+          className={`rounded-full px-2 py-1 font-semibold sm:px-2.5 ${l === current ? "bg-blush-soft text-ink" : "text-muted hover:text-ink"}`}
         >
           {LABEL[l]}
         </Link>

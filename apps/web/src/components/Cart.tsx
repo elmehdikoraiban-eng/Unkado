@@ -3,9 +3,11 @@ import { createPortal } from "react-dom";
 import { formatMad, type CartGroup, type CartItem, type Locale } from "@mamanona/shared";
 import Link from "@/components/Link";
 import { Icon } from "@/components/Icon";
+import { CitySelect } from "@/components/CitySelect";
 import { bankFrom, PayMethods, type Bank } from "@/components/PayMethods";
 import { addSelfAction, cancelClaimAction, cartBatchAction, removeOneSelfAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
 import { cartCount, refreshCart, useCart, FREE_SHIPPING } from "@/lib/cart";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { compressImage } from "@/lib/compress";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -87,6 +89,7 @@ function Thumb({ item }: { item: CartItem }) {
 
 function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void }) {
   const t = v2(locale);
+  const box = useDialogFocus<HTMLDivElement>(true);
   const cart = useCart();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -189,7 +192,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   }
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={C.cart[locale]}>
+    <div ref={box} className="fixed inset-0 z-50 outline-none" role="dialog" aria-modal="true" aria-label={C.cart[locale]}>
       <button type="button" aria-label={t.close} onClick={close} className="drawer-backdrop absolute inset-0 bg-ink/35 backdrop-blur-[2px]" />
       <div className="absolute inset-y-0 end-0 flex w-full flex-col bg-surface shadow-2xl sm:max-w-md">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
@@ -253,13 +256,13 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                               <span className="text-xs text-muted tabular-nums">{i.qty > 1 ? `${i.qty} × ${formatMad(i.amount / i.qty, locale)}` : formatMad(i.amount, locale)}</span>
                             </p>
                             {mine && !paying && (
-                              <span className="flex shrink-0 items-center rounded-full border border-line-strong bg-surface" dir="ltr">
-                                <button type="button" aria-label={C.less[locale]} disabled={pending || i.qty <= 1} onClick={() => changeQty(i, -1)} className="grid size-8 place-items-center rounded-full text-lg leading-none text-ink hover:bg-sand disabled:opacity-30">−</button>
-                                <span className="min-w-[1.75rem] text-center text-sm font-semibold tabular-nums">×{i.qty}</span>
-                                <button type="button" aria-label={C.more[locale]} disabled={pending} onClick={() => changeQty(i, 1)} className="grid size-8 place-items-center rounded-full text-lg leading-none text-ink hover:bg-sand disabled:opacity-50">+</button>
+                              <span className="flex shrink-0 items-center gap-1 rounded-full bg-pistache/10 p-1" dir="ltr">
+                                <button type="button" aria-label={C.less[locale]} disabled={pending || i.qty <= 1} onClick={() => changeQty(i, -1)} className="anim-press grid size-7 place-items-center rounded-full bg-surface text-lg font-semibold leading-none text-pistache shadow-sm disabled:opacity-40">−</button>
+                                <span className="min-w-[1.5rem] text-center text-sm font-semibold tabular-nums text-pistache">{i.qty}</span>
+                                <button type="button" aria-label={C.more[locale]} disabled={pending} onClick={() => changeQty(i, 1)} className="anim-press grid size-7 place-items-center rounded-full bg-pistache text-lg font-semibold leading-none text-on-pistache shadow-sm disabled:opacity-50">+</button>
                               </span>
                             )}
-                            <button type="button" disabled={pending} onClick={() => cancel(g, i)} className="shrink-0 text-xs font-semibold text-danger underline-offset-4 hover:underline disabled:opacity-50">{t.cancel}</button>
+                            <button type="button" disabled={pending} onClick={() => cancel(g, i)} className="shrink-0 text-xs font-semibold text-danger underline-offset-4 hover:underline disabled:opacity-50">{t.removeItem}</button>
                           </li>
                         ))}
                       </ul>
@@ -278,7 +281,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
               <ol className="mt-4 grid gap-1 rounded-[var(--radius-control)] bg-sand p-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
                 {steps.map((s, n) => (
                   <li key={s} aria-current={s === step ? "step" : undefined} className={`flex items-center justify-center gap-1.5 rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold ${s === step ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>
-                    <span className={`flex size-5 items-center justify-center rounded-full text-xs ${s === step ? "bg-brand text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
+                    <span className={`flex size-5 items-center justify-center rounded-full text-xs ${s === step ? "bg-pistache text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
                     {stepLabel(s)}
                   </li>
                 ))}
@@ -287,7 +290,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
               {step === "delivery" && (
                 <div className="mt-4">
                   <p className="text-sm text-ink-soft">{C.deliveryText[locale]}</p>
-                  <label className="mt-3 block text-sm font-semibold">{C.city[locale]}<input value={delivery.city} onChange={(e) => setDelivery({ ...delivery, city: e.target.value })} maxLength={60} autoComplete="address-level2" className={field} /></label>
+                  <label className="mt-3 block text-sm font-semibold">{C.city[locale]}<CitySelect locale={locale} value={delivery.city} onChange={(city) => setDelivery({ ...delivery, city })} className={field} /></label>
                   <label className="mt-3 block text-sm font-semibold">{C.address[locale]}<input value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} maxLength={300} autoComplete="street-address" className={field} /></label>
                   <label className="mt-3 block text-sm font-semibold">{C.phone[locale]}<input value={delivery.phone} onChange={(e) => setDelivery({ ...delivery, phone: e.target.value })} maxLength={20} inputMode="tel" autoComplete="tel" dir="ltr" className={field} /></label>
                   {hasList && <p className="mt-3 text-xs text-muted">{C.deliveryNote[locale]}</p>}
@@ -323,7 +326,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                     </div>
                   ) : (
                     <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files?.[0]); }}
-                      className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-brand hover:bg-brand-soft">
+                      className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-pistache hover:bg-blush-soft">
                       <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="clip" /></span>
                       <span className="text-sm font-semibold">{t.receiptPick}</span>
                       <span className="text-xs text-muted">{t.receiptHint}</span>
