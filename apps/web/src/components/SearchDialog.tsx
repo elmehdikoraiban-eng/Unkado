@@ -22,6 +22,8 @@ const T = {
   pages: { fr: "Pages", en: "Pages", ar: "الصفحات" },
   none: { fr: "Aucun résultat pour « {q} »", en: "No results for “{q}”", ar: "ما لقينا والو على « {q} »" },
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
+  clear: { fr: "Effacer", en: "Clear", ar: "مسح" },
+  count: { fr: "{n} résultat(s)", en: "{n} result(s)", ar: "{n} نتيجة" },
   seeAll: { fr: "Voir les {n} articles dans la boutique", en: "See all {n} items in the shop", ar: "شوف {n} ديال الحوايج فالحانوت" },
   noneHelp: { fr: "Essaie un autre mot, ou :", en: "Try another word, or:", ar: "جرب كلمة أخرى، ولا:" },
   browseShop: { fr: "Voir toute la boutique", en: "Browse the shop", ar: "شوف الحانوت كامل" },
@@ -109,12 +111,17 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
         className="anim-rise flex max-h-[75vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_16px_48px_rgb(0_0_0/0.2)]">
         <form className="flex items-center gap-3 border-b border-line px-4" onSubmit={(e) => { e.preventDefault(); if (first) window.location.href = first.href; }}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0 text-ink"><path d="M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.3-4.3" /></svg>
-          <input ref={input} data-bare value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.placeholder[locale]} aria-label={T.placeholder[locale]}
-            className="min-w-0 flex-1 bg-transparent py-4 text-base text-ink outline-none placeholder:text-muted" />
+          <input ref={input} type="search" data-bare value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.placeholder[locale]} aria-label={T.placeholder[locale]}
+            enterKeyHint="go" autoComplete="off" maxLength={60}
+            className="min-w-0 flex-1 bg-transparent py-4 text-base text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
+          {/* La croix ferme la fenêtre : pour vider le champ, un « Effacer » à part, comme dans La boutique. */}
+          {q && <button type="button" onClick={() => { setQ(""); input.current?.focus(); }} className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink">{T.clear[locale]}</button>}
           <button type="button" onClick={onClose} aria-label={T.close[locale]} className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" className="size-5"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
         </form>
+        {/* Annonce discrète pour les lecteurs d'écran : combien de résultats. */}
+        <p aria-live="polite" className="sr-only">{q.trim() ? T.count[locale].replace("{n}", String(shown.reduce((n, g) => n + g.hits.length, 0))) : ""}</p>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {shown.length === 0 && (
             <div className="px-3 py-6 text-center text-sm text-muted">
