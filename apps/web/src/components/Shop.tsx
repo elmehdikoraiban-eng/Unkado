@@ -383,11 +383,11 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
         const on = o.id === value;
         return (
           <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} aria-label={o.label} title={o.label} onClick={() => onChange(o.id)}
-            className={`anim-press group grid size-10 shrink-0 place-items-center rounded-full transition sm:size-12 ${on ? "bg-surface shadow-sm ring-2 ring-pistache" : "hover:bg-surface/70"}`}>
+            className="anim-press group grid size-10 shrink-0 place-items-center rounded-full sm:size-12">
             {o.icon ? (
-              <img src={o.icon} alt="" width={48} height={48} className={`size-7 transition-transform duration-300 sm:size-9 ${on ? "scale-110" : "group-hover:scale-105"}`} />
+              <img src={o.icon} alt="" width={48} height={48} className={`size-7 transition duration-300 sm:size-9 ${on ? "scale-110" : "opacity-60 grayscale group-hover:opacity-100 group-hover:grayscale-0"}`} />
             ) : (
-              <span aria-hidden="true" className="grid size-7 grid-cols-2 place-content-center gap-1">
+              <span aria-hidden="true" className={`grid size-7 grid-cols-2 place-content-center gap-1 transition ${on ? "" : "opacity-60 grayscale"}`}>
                 <i className="size-2 rounded-full bg-logo-blue" /><i className="size-2 rounded-full bg-logo-pink" />
                 <i className="size-2 rounded-full bg-logo-yellow" /><i className="size-2 rounded-full bg-logo-green" />
               </span>
@@ -396,8 +396,6 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
         );
       })}
       </div>
-      {/* Icônes seules (choix d'El Mehdi) : le nom de l'occasion choisie s'affiche dessous. */}
-      <p aria-hidden="true" className="mt-1.5 text-center text-sm font-semibold text-ink">{options.find((o) => o.id === value)?.label}</p>
     </div>
   );
 }
