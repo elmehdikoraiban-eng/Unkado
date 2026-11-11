@@ -1,4 +1,4 @@
-import { BRAND, cityKey, FREE_SHIPPING, occasionOf, type ShippingRate } from "@mamanona/shared";
+import { BRAND, cityKey, FREE_SHIPPING, OCCASIONS, occasionOf, type ShippingRate } from "@mamanona/shared";
 import Link from "@/components/Link";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
 import {
@@ -197,6 +197,8 @@ const MSG: Record<string, [string, string]> = {
   owner: ["Seul le propriétaire peut donner ou retirer l'accès.", "bg-sun-soft"],
   saved: ["Enregistré.", "bg-brand-soft"],
   shipping: ["Prix de livraison enregistrés.", "bg-brand-soft"],
+  occasions: ["Occasions enregistrées. Le site les montre tout de suite.", "bg-brand-soft"],
+  occasionsNone: ["Garde au moins une occasion visible.", "bg-sun-soft"],
   stocks: ["Stocks enregistrés.", "bg-brand-soft"],
   payout: ["Versement noté.", "bg-brand-soft"],
   payoutRemoved: ["Versement annulé.", "bg-brand-soft"],
@@ -788,7 +790,31 @@ const SETTINGS_PARTS: Array<{ id: string; label: string; intro: string; rows: Se
 const LTR_KEYS = new Set<SettingKey>(["bank_rib", "pay_phone", "pay_intl_phone", "pay_inwi", "pay_orange"]);
 
 /** Réglages : un onglet par moyen de paiement, chacun enregistré à part. */
+/** Réglages → Occasions : chaque occasion cochée est proposée sur le site (accueil, quiz, boutique). */
+function OccasionsForm({ hidden }: { hidden: string }) {
+  const off = new Set(hidden.split(","));
+  const shown = OCCASIONS.filter((o) => !off.has(o.id)).length || OCCASIONS.length;
+  return (
+    <form method="post" className="grid gap-4"><input type="hidden" name="_action" value="occasions" />
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {OCCASIONS.map((o) => (
+          <li key={o.id}>
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 has-[:checked]:border-ink">
+              <img src={o.icon} alt="" width={40} height={40} className="size-10 shrink-0" />
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{o.name.fr}</span><span className="block text-xs text-muted">{o.hint.fr}</span></span>
+              <input type="checkbox" name="occ_show" value={o.id} defaultChecked={!off.has(o.id) || shown === OCCASIONS.length} className="size-5 accent-[var(--color-ink)]" />
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted">S'il ne reste qu'une occasion, l'accueil et le quiz entrent directement dedans. Les listes déjà créées pour une occasion cachée continuent de marcher.</p>
+      <button className={`${btn} !py-2.5`}>Enregistrer les occasions</button>
+    </form>
+  );
+}
+
 export function SettingsForm({ s, part }: { s: Settings; part?: string | null }) {
+  const occ = part === "occasions";
   const cur = SETTINGS_PARTS.find((p) => p.id === part) ?? SETTINGS_PARTS[0];
   const filled = (p: (typeof SETTINGS_PARTS)[number]) => {
     if (p.id === "agence") return !!s.pay_phone;
@@ -801,7 +827,7 @@ export function SettingsForm({ s, part }: { s: Settings; part?: string | null })
     <div className="max-w-xl">
       <nav className="mb-4 flex flex-wrap gap-2" aria-label="Réglages">
         {SETTINGS_PARTS.map((p) => {
-          const on = p.id === cur.id;
+          const on = !occ && p.id === cur.id;
           return (
             <a key={p.id} href={`?onglet=reglages&moyen=${p.id}`} aria-current={on ? "page" : undefined}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line-strong bg-surface"}`}>
@@ -810,7 +836,10 @@ export function SettingsForm({ s, part }: { s: Settings; part?: string | null })
             </a>
           );
         })}
+        <a href="?onglet=reglages&moyen=occasions" aria-current={occ ? "page" : undefined}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${occ ? "border-brand bg-brand text-white" : "border-line-strong bg-surface"}`}>Occasions</a>
       </nav>
+      {occ ? <><p className="mb-4 text-sm text-ink-soft">Coche les occasions à montrer sur le site, décoche celles à cacher.</p><OccasionsForm hidden={s.occasions_hidden ?? ""} /></> : <>
       <p className="mb-4 text-sm text-ink-soft">{cur.intro}</p>
       <form method="post" className="grid gap-4"><input type="hidden" name="_action" value="settings" />
         {cur.rows.map(([k, label, hint]) => (
@@ -821,7 +850,7 @@ export function SettingsForm({ s, part }: { s: Settings; part?: string | null })
           </label>
         ))}
         <button className={`${btn} !py-2.5`}>Enregistrer « {cur.label} »</button>
-      </form>
+      </form></>}
     </div>
   );
 }

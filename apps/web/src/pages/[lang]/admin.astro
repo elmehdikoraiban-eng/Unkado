@@ -3,7 +3,7 @@ import AppShell from "@/components/AppShell.astro";
 import { AdminPhoto } from "@/components/AdminPhoto";
 import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
+import { CATEGORIES, OCCASION_IDS, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
 
 /**
  * Admin : rubriques dans la barre de gauche, contenu rendu sur le serveur.
@@ -53,6 +53,15 @@ if (Astro.request.method === "POST") {
         .filter((r) => r.city && (r.price === null || Number.isFinite(r.price)));
       r = await api.send<Result>("PUT", "admin/shipping", { rates, other: f("ship_other") === "" ? null : Math.max(0, Math.round(Number(f("ship_other")))) });
       if (r?.ok) msg = "shipping";
+    }
+    else if (action === "occasions") {
+      // Cases cochées = occasions montrées sur le site ; au moins une doit rester.
+      const show = new Set(fd.getAll("occ_show").map(String));
+      if (!show.size) { r = { ok: true }; msg = "occasionsNone"; }
+      else {
+        r = await api.send<Result>("PUT", "catalogue/settings", { occasions_hidden: OCCASION_IDS.filter((o) => !show.has(o)).join(",") });
+        if (r?.ok) msg = "occasions";
+      }
     }
     else if (action === "status") r = await api.send<Result>("PUT", `admin/dossiers/${encodeURIComponent(f("code"))}/status`, { status: f("status") });
     else if (action === "settings") r = await api.send<Result>("PUT", "catalogue/settings", Object.fromEntries(SETTING_KEYS.filter((k) => fd.has(k)).map((k) => [k, f(k).slice(0, 300)])));

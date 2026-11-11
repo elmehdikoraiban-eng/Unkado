@@ -27,6 +27,8 @@ export const DEFAULT_SETTINGS: Settings = {
   pay_inwi: "",
   pay_orange: "",
   pay_wallet_holder: "",
+  /** Occasions cachées par l'admin, séparées par des virgules (ex. « aid,diplome »). */
+  occasions_hidden: "",
 };
 
 export function reservationHours(s: Settings): number {

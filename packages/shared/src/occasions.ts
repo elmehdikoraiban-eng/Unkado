@@ -126,3 +126,14 @@ export const occasionOf = (id: string | null | undefined): Occasion => OCCASIONS
 export const isOccasion = (id: unknown): id is OccasionId => typeof id === "string" && (OCCASION_IDS as readonly string[]).includes(id);
 /** Occasion d'une liste créée avant les occasions : d'après ses sujets. */
 export const isBabyTopic = (t: CategoryId) => BABY_TOPICS.includes(t);
+
+/**
+ * Occasions montrées sur le site : l'admin peut en cacher (réglage « occasions_hidden », ids séparés par des virgules).
+ * Au moins une reste toujours visible : si tout est caché, on montre tout.
+ * Les listes déjà créées pour une occasion cachée continuent de marcher.
+ */
+export function visibleOccasions(hidden: string | null | undefined): Occasion[] {
+  const off = new Set((hidden ?? "").split(",").map((s) => s.trim()));
+  const out = OCCASIONS.filter((o) => !off.has(o.id));
+  return out.length ? out : OCCASIONS;
+}
