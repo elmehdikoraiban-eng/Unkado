@@ -2,7 +2,7 @@
 /**
  * Favicon animé : le « u » du logo, sans cadre, se transforme en boucle dans l'onglet
  * (sourire, berceau, voiture, maison, lune de l'Aïd, cadeau), avec les 4 couleurs du site.
- * Chaque image est un petit SVG envoyé au favicon, environ 12 fois par seconde, seulement quand l'onglet est visible.
+ * Chaque image est un petit SVG envoyé au favicon, environ 12 fois par seconde, même quand l'onglet est en arrière-plan.
  * Navigateurs qui ne suivent pas (Safari) ou moins de mouvement demandé : le « u » bleu fixe de icon.svg.
  */
 ---
@@ -10,7 +10,7 @@
 (function () {
   var link = document.querySelector('link[rel="icon"]');
   if (!link || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var still = link.href, timer = 0, start = performance.now(), first = 0;
+  var still = link.href, start = performance.now(), first = 0;
   var CX = 418, CY = -265, D = 1.25;
   var COL = { blue: [47, 123, 245], pink: [242, 71, 126], yellow: [245, 180, 0], green: [23, 156, 96] };
   var heart=(x,y,s)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 36C-40 8-50-10-50-25A25 25 0 0 1 0-32 25 25 0 0 1 50-25C50-10 40 8 0 36z"/>`;
@@ -66,16 +66,22 @@
   }
   var ser = new XMLSerializer();
   function tick() {
-    if (document.visibilityState === "visible") {
-      render((performance.now() - start) / 1000);
-      /* La couleur passe par l'attribut color : on la fige dans le SVG envoyé. */
-      var c = all.getAttribute("color"); all.setAttribute("fill", c);
-      link.href = "data:image/svg+xml," + encodeURIComponent(ser.serializeToString(svg));
-      all.setAttribute("fill", "currentColor");
-    }
-    timer = setTimeout(tick, 80);
+    render((performance.now() - start) / 1000);
+    /* La couleur passe par l'attribut color : on la fige dans le SVG envoyé. */
+    var c = all.getAttribute("color"); all.setAttribute("fill", c);
+    link.href = "data:image/svg+xml," + encodeURIComponent(ser.serializeToString(svg));
+    all.setAttribute("fill", "currentColor");
   }
-  timer = setTimeout(tick, 600);
-  addEventListener("pagehide", function () { clearTimeout(timer); link.href = still; });
+  /* Le favicon bouge aussi quand l'onglet n'est pas affiché (demande d'El Mehdi).
+     Les navigateurs ralentissent les minuteries d'un onglet en arrière-plan ; une petite minuterie
+     dans un « worker » ne l'est presque pas, elle donne donc le rythme. Sans worker : minuterie normale. */
+  var worker = null;
+  try {
+    var url = URL.createObjectURL(new Blob(["setInterval(function(){postMessage(0)},80)"], { type: "text/javascript" }));
+    worker = new Worker(url);
+    worker.onmessage = tick;
+  } catch (e) { worker = null; }
+  if (!worker) setInterval(tick, 80);
+  addEventListener("pagehide", function () { if (worker) worker.terminate(); link.href = still; });
 })();
 </script>
