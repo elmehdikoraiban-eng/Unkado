@@ -24,7 +24,7 @@ const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale,
   },
   account: {
     title: { fr: "Ton compte", en: "Your account", ar: "الحساب ديالك" },
-    text: { fr: "Ton profil et ton historique d'achats sont ici.", en: "Your profile and purchase history are here.", ar: "البروفيل و تاريخ المشتريات ديالك هنا." },
+    text: { fr: "Nouvelle liste, ton profil et ton historique d'achats sont ici.", en: "New list, your profile and purchase history are here.", ar: "ليستة جديدة، البروفيل و تاريخ المشتريات ديالك هنا." },
   },
   ideas: {
     title: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" },
@@ -32,7 +32,7 @@ const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale,
   },
   menu: {
     title: { fr: "Le menu", en: "The menu", ar: "القائمة" },
-    text: { fr: "Ici : nouvelle liste, la boutique, tes listes et les idées de cadeaux.", en: "Here: new list, the shop, your lists and gift ideas.", ar: "هنا: ليستة جديدة، المحل، الليستات ديالك و أفكار الهدايا." },
+    text: { fr: "Ici : la boutique, tes listes et les idées de cadeaux.", en: "Here: the shop, your lists and gift ideas.", ar: "هنا: المحل، الليستات ديالك و أفكار الهدايا." },
   },
 };
 const UI = {
