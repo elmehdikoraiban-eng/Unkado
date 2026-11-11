@@ -26,6 +26,11 @@ const T = {
     desc: { fr: "Prix décroissant", en: "Price: high to low", ar: "الثمن من الغالي" },
   },
   must: { fr: "Essentiel", en: "Essential", ar: "ضروري" },
+  search: { fr: "Chercher un article", en: "Search an item", ar: "قلّب على شي حاجة" },
+  clear: { fr: "Effacer", en: "Clear", ar: "مسح" },
+  onPromo: { fr: "En promo", en: "On sale", ar: "فالبروموسيون" },
+  sortBy: { fr: "Trier :", en: "Sort:", ar: "رتّب:" },
+  noMatch: { fr: "Aucun article ne correspond à « {q} ».", en: "No item matches “{q}”.", ar: "ما لقينا حتى حاجة فيها « {q} »." },
   products: { fr: "articles", en: "items", ar: "حوايج" },
   product: { fr: "article", en: "item", ar: "حاجة" },
   add: { fr: "Ajouter", en: "Add", ar: "زيد" },
@@ -66,6 +71,7 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
   const [occ, setOcc] = useState("all");
   const [cat, setCat] = useState("all");
   const [sort, setSort] = useState<Sort>("must");
+  const [q, setQ] = useState("");
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<{ id: string; text: string; ok: boolean } | null>(null);
@@ -76,15 +82,26 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
   const occasion = occasions.find((o) => o.id === occ);
   const inOcc = useMemo(() => (occasion ? products.filter((p) => occasion.topics.includes(p.category)) : products), [products, occasion]);
   const occCats = useMemo(() => cats.filter((c) => inOcc.some((p) => p.category === c.id)), [cats, inOcc]);
+  // Recherche sans accents ni majuscules, dans le nom (toutes langues) et le thème.
+  const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const found = useMemo(() => {
+    const words = norm(q).split(/\s+/).filter(Boolean);
+    if (!words.length) return inOcc;
+    return inOcc.filter((p) => {
+      const hay = norm([p.name.fr, p.name.ar, p.name.en, cats.find((c) => c.id === p.category)?.name ?? ""].join(" "));
+      return words.every((w) => hay.includes(w));
+    });
+  }, [inOcc, q, cats]);
+  const promoCount = found.filter((p) => p.oldPrice).length;
+  const chipCats = useMemo(() => occCats.map((c) => ({ ...c, n: found.filter((p) => p.category === c.id).length })).filter((c) => c.n > 0), [occCats, found]);
   const items = useMemo(() => {
-    const list = inOcc.filter((p) => (cat === "all" || p.category === cat));
+    const list = found.filter((p) => (cat === "all" || (cat === "promo" ? !!p.oldPrice : p.category === cat)));
     // Ce qu'on peut acheter tout de suite passe avant « Bientôt disponible ».
     return [...list].sort((a, b) => Number(b.available) - Number(a.available)
       || (sort === "asc" ? a.price - b.price : sort === "desc" ? b.price - a.price : Number(b.must) - Number(a.must) || a.price - b.price));
-  }, [inOcc, cat, sort]);
+  }, [found, cat, sort]);
   const count = useTween(items.length);
-  const animKey = `${occ}|${cat}|${sort}`;
-  const select = "h-9 appearance-none rounded-full border border-line bg-surface ps-3.5 pe-8 text-sm font-semibold text-ink-soft hover:border-line-strong";
+  const animKey = `${occ}|${cat}|${sort}|${q.trim() ? "q" : ""}`;
   const dateFmt = (iso: string) => new Intl.DateTimeFormat(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" }).format(new Date(iso));
 
   function add(p: ShopProduct) {
@@ -180,27 +197,39 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
           options={[{ id: "all", label: T.all[lang], icon: "/illus/perso.webp" }, ...occasions.map((o) => ({ id: o.id, label: o.name, icon: o.icon }))]} />
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <p className="text-sm font-semibold text-muted" aria-live="polite">
-          <span className="tabular-nums text-ink">{count}</span> {items.length === 1 ? T.product[lang] : T.products[lang]}
-        </p>
-        <div className="ms-auto flex items-center gap-2">
-          {occCats.length > 1 && (
-            <label className="relative">
-              <span className="sr-only">{T.theme[lang]}</span>
-              <select value={cat} onChange={(e) => setCat(e.target.value)} className={select}>
-                <option value="all">{T.allThemes[lang]}</option>
-                {occCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <span aria-hidden="true" className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted">▾</span>
-            </label>
-          )}
-          <label className="relative">
-            <span className="sr-only">{T.sort[lang]}</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={select}>
+      <div className="mt-8">
+        <label className="flex h-12 items-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[18px] shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <span className="sr-only">{T.search[lang]}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.search[lang]} maxLength={60}
+            className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none focus-visible:outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
+          {q && <button type="button" onClick={() => setQ("")} className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink">{T.clear[lang]}</button>}
+        </label>
+        {(promoCount > 0 || chipCats.length > 1) && <nav aria-label={T.theme[lang]} className="no-scrollbar -mx-1 mt-3.5 flex gap-2 overflow-x-auto px-1 pb-1">
+          {[
+            { id: "all", label: T.all[lang], n: found.length },
+            ...(promoCount ? [{ id: "promo", label: `% ${T.onPromo[lang]}`, n: promoCount }] : []),
+            ...(chipCats.length > 1 ? chipCats.map((c) => ({ id: c.id, label: c.name, n: c.n })) : []),
+          ].map((c) => {
+            const on = cat === c.id;
+            return (
+              <button key={c.id} type="button" aria-pressed={on} onClick={() => setCat(c.id)}
+                className={`anim-press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-semibold ${on ? "border-ink bg-ink text-canvas" : c.id === "promo" ? "border-brand/30 bg-surface text-brand hover:border-brand" : "border-line-strong bg-surface text-ink-soft hover:text-ink"}`}>
+                {c.label}<span className={`font-medium tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{c.n}</span>
+              </button>
+            );
+          })}
+        </nav>}
+        <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+          <p className="font-semibold text-muted" aria-live="polite">
+            <span className="tabular-nums text-ink">{count}</span> {items.length === 1 ? T.product[lang] : T.products[lang]}
+          </p>
+          <label className="relative flex items-center gap-1 font-semibold text-ink-soft">
+            <span>{T.sortBy[lang]}</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="appearance-none bg-transparent pe-4 font-semibold text-ink outline-none">
               {(Object.keys(T.sorts) as Sort[]).map((s) => <option key={s} value={s}>{T.sorts[s][lang]}</option>)}
             </select>
-            <span aria-hidden="true" className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted">▾</span>
+            <span aria-hidden="true" className="pointer-events-none absolute end-0 top-1/2 -translate-y-1/2 text-xs text-ink">▾</span>
           </label>
         </div>
       </div>
@@ -208,8 +237,8 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
 
       {items.length === 0 ? (
         <div key={animKey} className="anim-rise mt-4 rounded-[var(--radius-card)] border border-dashed border-line-strong bg-surface p-8 text-center">
-          <p className="text-ink-soft">{T.none[lang]}</p>
-          <button type="button" onClick={() => { setCat("all"); setOcc("all"); }} className="btn btn-secondary btn-sm mt-4">{T.reset[lang]}</button>
+          <p className="text-ink-soft">{q.trim() ? fill(T.noMatch[lang], { q: q.trim() }) : T.none[lang]}</p>
+          <button type="button" onClick={() => { setCat("all"); setOcc("all"); setQ(""); }} className="btn btn-secondary btn-sm mt-4">{T.reset[lang]}</button>
         </div>
       ) : (
         <ul key={animKey} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
