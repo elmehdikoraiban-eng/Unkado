@@ -31,6 +31,7 @@ const PAGES: { href: string; label: Record<Locale, string> }[] = [
   { href: "faq", label: { fr: "Questions fréquentes", en: "FAQ", ar: "الأسئلة" } },
   { href: "contact", label: { fr: "Contact", en: "Contact", ar: "تواصل معانا" } },
   { href: "a-propos", label: { fr: "À propos", en: "About", ar: "علينا" } },
+  { href: "presse", label: { fr: "Presse", en: "Press", ar: "الصحافة" } },
 ];
 
 const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

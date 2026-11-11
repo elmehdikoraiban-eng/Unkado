@@ -49,13 +49,12 @@ const L = {
   shipping: { fr: "Livraison", en: "Delivery", ar: "التوصيل" },
   howItWorks: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" },
   contact: { fr: "Contact", en: "Contact", ar: "تواصل معانا" },
-  share: { fr: "Partager", en: "Share", ar: "بارطاج" },
+  press: { fr: "Presse", en: "Press", ar: "الصحافة" },
   supplierSpace: { fr: "Ma boutique", en: "My shop", ar: "المحل ديالي" },
   affiliateSpace: { fr: "Mon affiliation", en: "My affiliate space", ar: "الأفلييشن ديالي" },
   ideas: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" },
   suppliers: { fr: "Boutiques partenaires", en: "Partner shops", ar: "المحلات الشريكة" },
   affiliates: { fr: "Affiliation", en: "Affiliates", ar: "الأفلييشن" },
-  shareMsg: { fr: `Regarde ${BRAND} : tu crées ta liste de cadeaux en 3 minutes, pour une naissance, un mariage ou un anniversaire, et tes proches offrent.`, en: `Look at ${BRAND}: you make your gift list in 3 minutes, for a baby, a wedding or a birthday, and your loved ones give.`, ar: "شوفي هاد الموقع، كتصاوبي فيه ليستة الهدايا فـ 3 دقايق، للزيادة، العرس ولا عيد الميلاد:" },
   login: { fr: "Se connecter", en: "Sign in", ar: "دخل للحساب" },
   signup: { fr: "S’inscrire", en: "Sign up", ar: "تسجّل" },
   showAll: { fr: "Afficher tout", en: "Show all", ar: "شوف كلشي" },
@@ -433,8 +432,6 @@ export function TopBar({ locale, user, loading = false, active, title, greeting,
 function MiniFooter({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const rest = (pathname ?? "").replace(/^\/(fr|ar|en)(?=\/|$)/, "");
-  const [share, setShare] = useState<string>("https://wa.me/");
-  useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
   return (
     <div className="px-5 pb-4 pt-2 text-xs text-muted">
       <p className="-ms-1 mb-5 flex items-center gap-2">
@@ -446,7 +443,7 @@ function MiniFooter({ locale }: { locale: Locale }) {
       </p>
       {/* Une ligne par thème : aide, la plateforme, légal, partenaires. */}
       <LinkRow locale={locale} links={[["comment-ca-marche", L.howItWorks], ["livraison-paiement", L.shipping], ["faq", L.faq]]} />
-      <LinkRow locale={locale} links={[["a-propos", L.about], ["guides", L.guides], ["idees-cadeaux", L.ideas], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} extra={<span className="inline-flex items-center before:inline-block before:w-[1.05rem] before:text-center before:content-['·']"><LangButton locale={locale} rest={rest} /></span>} />
+      <LinkRow locale={locale} links={[["a-propos", L.about], ["guides", L.guides], ["idees-cadeaux", L.ideas], ["contact", L.contact], ["presse", L.press]]} extra={<span className="inline-flex items-center before:inline-block before:w-[1.05rem] before:text-center before:content-['·']"><LangButton locale={locale} rest={rest} /></span>} />
       <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
       <LinkRow locale={locale} links={[["fournisseur", L.suppliers], ["affiliation", L.affiliates]]} />
       <div className="mt-1 flex items-center gap-1.5">
@@ -462,7 +459,7 @@ function MiniFooter({ locale }: { locale: Locale }) {
  * Une ligne de liens séparés par « · ». Chaque lien porte son point devant, et celui qui tombe
  * en début de ligne est masqué : la ligne peut se couper proprement.
  */
-function LinkRow({ locale, links, share, extra }: { locale: Locale; links: (readonly [string, Record<Locale, string>])[]; share?: { href: string; label: string }; extra?: ReactNode }) {
+function LinkRow({ locale, links, extra }: { locale: Locale; links: (readonly [string, Record<Locale, string>])[]; extra?: ReactNode }) {
   // min-h-6 : chaque lien fait au moins 24 px de haut, la taille minimale d'une zone à toucher (WCAG 2.2).
   const cls = "inline-flex min-h-6 items-center before:inline-block before:w-[1.05rem] before:text-center before:content-['·'] hover:text-ink hover:underline";
   return (
@@ -471,7 +468,6 @@ function LinkRow({ locale, links, share, extra }: { locale: Locale; links: (read
         {links.map(([slug, label]) => (
           <Link key={slug} href={`/${locale}/${slug}`} data-tour={slug === "idees-cadeaux" ? "ideas" : undefined} className={cls}>{label[locale]}</Link>
         ))}
-        {share && <a href={share.href} target="_blank" rel="noopener noreferrer" className={cls}>{share.label}</a>}
         {extra}
       </div>
     </div>
