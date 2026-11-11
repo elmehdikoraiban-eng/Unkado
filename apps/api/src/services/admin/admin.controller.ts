@@ -5,6 +5,8 @@ import {
   DossierStatusInput,
   GrantInput,
   PayoutInput,
+  ShippingRatesInput,
+  type ShippingRate,
   Uuid,
   type AdminClaim,
   type AdminDashboard,
@@ -53,6 +55,17 @@ export class AdminController {
   @Get("dossiers")
   dossiers(): Promise<AdminDossier[]> {
     return this.admin.dossiers();
+  }
+
+  @Get("shipping")
+  shipping(): Promise<ShippingRate[]> {
+    return this.admin.shippingRates();
+  }
+
+  @Put("shipping")
+  async saveShipping(@Body(new Zod(ShippingRatesInput)) v: z.infer<typeof ShippingRatesInput>): Promise<Result> {
+    await this.admin.saveShippingRates(v.rates, v.other);
+    return { ok: true };
   }
 
   @Put("dossiers/:code/status")

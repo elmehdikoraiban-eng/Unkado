@@ -128,6 +128,8 @@ export type AdminClaim = {
   product: Text; code: string; baby_name: string;
   /** « self » : achat pour soi, sans liste. */
   dossier_kind: DossierKind;
+  /** Frais de livraison de la commande pour soi (0 sinon), à ajouter une fois au total du virement. */
+  shipping: number;
 };
 
 export type AdminDossier = {
@@ -185,7 +187,11 @@ export type CartView = {
   delivery: { city: string; address: string; phone: string };
   /** Code de la commande pour soi en cours, null s'il n'y en a pas. */
   selfCode: string | null;
+  /** Frais de livraison des achats pour soi pour la ville enregistrée (0 = offerte), déjà compris dans total. */
+  shipping: number;
 };
+/** Prix de livraison d'une ville ; key '*' = autres villes. */
+export type ShippingRate = { key: string; city: string; price: number };
 
 /** Commande pour soi déjà payée ou en vérification, montrée dans « Mes commandes ». pay : « review » tant qu'un article attend la vérification. */
 export type SelfOrder = { code: string; createdAt: string; status: DossierStatus; pay: ClaimStatus; items: { name: Text; emoji: string; qty: number }[]; amount: number; city: string | null };

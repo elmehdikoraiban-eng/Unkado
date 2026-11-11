@@ -346,6 +346,14 @@ run("API Mamanona", () => {
     expect(grouped.every((c) => c.status === "review")).toBe(true);
     expect(grouped.find((c) => c.dossier_kind === "self")!.gift_note).toBeNull();
     expect(grouped.find((c) => c.code === code)!.gift_note).toBe("Pour bébé");
+    // Prix de livraison par ville (admin) : « casa » et « Casablanca » donnent la même ville.
+    expect((await mom.put("/api/admin/shipping").send({ rates: [], other: 1 })).status).toBe(403);
+    expect((await owner.put("/api/admin/shipping").send({ rates: [{ city: "Rabat", price: 30 }, { city: "casa", price: 20 }, { city: "Fès", price: null }], other: 40 })).body).toEqual({ ok: true });
+    expect((await owner.get("/api/admin/shipping")).body).toEqual(expect.arrayContaining([
+      { key: "rabat", city: "Rabat", price: 30 }, { key: "casablanca", city: "casa", price: 20 }, { key: "*", city: "Autres villes", price: 40 }]));
+    expect((await owner.get("/api/admin/shipping")).body).toHaveLength(3);
+    await owner.put("/api/admin/shipping").send({ rates: [], other: null });
+    expect((await owner.get("/api/admin/shipping")).body).toEqual([]);
     const adminDossiers = (await owner.get("/api/admin/dossiers")).body as { code: string; kind: string; delivery_city: string }[];
     expect(adminDossiers.find((d) => d.code === self.code)).toMatchObject({ kind: "self", delivery_city: "Rabat" });
 

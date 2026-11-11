@@ -31,6 +31,8 @@ const C = {
   emptyText: { fr: "Les cadeaux que tu réserves sur une liste et ce que tu achètes pour toi arrivent ici.", en: "Gifts you reserve on a list and what you buy for yourself show up here.", ar: "الهدايا لي كتحجز فشي ليستة و الحوايج لي كتشري لراسك كيبانو هنا." },
   shop: { fr: "La boutique", en: "The shop", ar: "الحانوت" },
   total: { fr: "Total", en: "Total", ar: "المجموع" },
+  shipping: { fr: "Livraison", en: "Delivery", ar: "التوصيل" },
+  inclShipping: { fr: "dont livraison {n}", en: "incl. delivery {n}", ar: "فيهم التوصيل {n}" },
   freeDelivery: { fr: "Livraison offerte", en: "Free delivery", ar: "التوصيل فابور" },
   toFree: { fr: "Plus que {n} pour la livraison gratuite", en: "{n} more for free delivery", ar: "باقي {n} و التوصيل فابور" },
   pay: { fr: "Payer en une seule fois", en: "Pay all at once", ar: "خلّص مرة وحدة" },
@@ -96,7 +98,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   const [receipt, setReceipt] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Ce qu'on paie : figé au moment de « Payer », pour que le total ne bouge pas pendant le virement.
-  const [paying, setPaying] = useState<{ groups: CartGroup[]; total: number } | null>(null);
+  const [paying, setPaying] = useState<{ groups: CartGroup[]; total: number; shipping: number } | null>(null);
 
   useEffect(() => {
     fetchBank().then((s) => s && setBank(bankFrom(s)));
@@ -114,6 +116,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
 
   const groups = paying?.groups ?? cart?.groups ?? [];
   const total = paying?.total ?? cart?.total ?? 0;
+  const shipping = paying?.shipping ?? cart?.shipping ?? 0;
   const self = groups.find((g) => g.kind === "self");
   const hasList = groups.some((g) => g.kind === "list");
   const bankReady = !!(bank?.rib && bank.holder);
@@ -140,13 +143,14 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   const batch = () => start(async () => {
     setError(null);
     const res = await cartBatchAction();
-    if (res.ok) { setReference(res.reference); setStep("bank"); }
+    // Le total revient du serveur : il compte la livraison de la ville qu'on vient d'écrire.
+    if (res.ok) { setReference(res.reference); setPaying((p) => p && { ...p, total: res.total, shipping: res.shipping }); setStep("bank"); }
     else setError(res.reason === "delivery" ? C.deliveryMissing[locale] : t.errorGeneric);
   });
 
   function pay() {
     if (!cart?.groups.length) return;
-    setPaying({ groups: cart.groups, total: cart.total });
+    setPaying({ groups: cart.groups, total: cart.total, shipping: cart.shipping });
     setError(null);
     if (cart.groups.some((g) => g.kind === "self")) setStep("delivery");
     else batch();
@@ -255,6 +259,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
               <div className="rounded-[var(--radius-control)] bg-brand-soft px-4 py-3">
                 <p className="text-xs font-semibold text-brand">{(() => { const n = groups.reduce((s, g) => s + g.items.reduce((m, i) => m + i.qty, 0), 0); return n > 1 ? fill(C.items[locale], { n }) : C.item[locale]; })()}</p>
                 <p className="text-2xl font-bold tabular-nums">{formatMad(total, locale)}</p>
+                {shipping > 0 && <p className="text-xs text-ink-soft">{fill(C.inclShipping[locale], { n: formatMad(shipping, locale) })}</p>}
               </div>
               <ol className="mt-4 grid gap-1 rounded-[var(--radius-control)] bg-sand p-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
                 {steps.map((s, n) => (
@@ -330,6 +335,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                     return mine >= FREE_SHIPPING ? <span>{C.freeDelivery[locale]}</span> : <span className="font-semibold text-brand">{fill(C.toFree[locale], { n: formatMad(FREE_SHIPPING - mine, locale) })}</span>;
                   })()}
                 </div>
+                {shipping > 0 && <div className="mt-1 flex items-center justify-between text-sm text-ink-soft"><span>{C.shipping[locale]}{delivery.city ? ` · ${delivery.city}` : ""}</span><span className="tabular-nums">{formatMad(shipping, locale)}</span></div>}
                 <div className="mt-1 flex items-center justify-between text-xl font-bold"><span>{C.total[locale]}</span><span className="tabular-nums">{formatMad(total, locale)}</span></div>
                 <button type="button" disabled={pending} onClick={pay} className={`${PAY} mt-3 w-full disabled:opacity-50`}>{C.pay[locale]}</button>
                 <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-ink-soft"><Icon name="truck" className="size-4 shrink-0 text-muted" />{C.shipInfo[locale]}</p>

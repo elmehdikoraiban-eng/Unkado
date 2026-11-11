@@ -1,9 +1,9 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import { AdminPhoto } from "@/components/AdminPhoto";
-import { btn, Claims, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
+import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings } from "@mamanona/shared";
+import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
 
 /**
  * Admin : rubriques dans la barre de gauche, contenu rendu sur le serveur.
@@ -12,7 +12,8 @@ import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type Ad
 const TABS = [
   { id: "tableau", label: "Tableau de bord", icon: "chart" },
   { id: "virements", label: "Virements", icon: "clip" },
-  { id: "dossiers", label: "Dossiers et livraison", icon: "truck" },
+  { id: "dossiers", label: "Dossiers", icon: "gift" },
+  { id: "livraison", label: "Livraison par ville", icon: "truck" },
   { id: "produits", label: "Produits et stock", icon: "box" },
   { id: "utilisateurs", label: "Utilisateurs", icon: "users" },
   { id: "partenaires", label: "Partenaires", icon: "box" },
@@ -46,6 +47,13 @@ if (Astro.request.method === "POST") {
     else if (action === "confirmBatch") r = await api.send<Result>("POST", `paiements/admin/batch/${encodeURIComponent(f("ref"))}/confirm`);
     else if (action === "rejectBatch") r = await api.send<Result>("POST", `paiements/admin/batch/${encodeURIComponent(f("ref"))}/reject`, { note: f("note") });
     else if (action === "release") r = await api.send<Result>("POST", `paiements/admin/${id}/release`);
+    else if (action === "shipping") {
+      const prices = fd.getAll("ship_price").map((v) => String(v).trim());
+      const rates = fd.getAll("ship_city").map((c, i) => ({ city: String(c).trim().slice(0, 60), price: prices[i] ? Math.max(0, Math.round(Number(prices[i]))) : null }))
+        .filter((r) => r.city && (r.price === null || Number.isFinite(r.price)));
+      r = await api.send<Result>("PUT", "admin/shipping", { rates, other: f("ship_other") === "" ? null : Math.max(0, Math.round(Number(f("ship_other")))) });
+      if (r?.ok) msg = "shipping";
+    }
     else if (action === "status") r = await api.send<Result>("PUT", `admin/dossiers/${encodeURIComponent(f("code"))}/status`, { status: f("status") });
     else if (action === "settings") r = await api.send<Result>("PUT", "catalogue/settings", Object.fromEntries(SETTING_KEYS.filter((k) => fd.has(k)).map((k) => [k, f(k).slice(0, 300)])));
     else if (action === "product")
@@ -115,7 +123,7 @@ const days = PERIODS.find((p) => String(p.days) === sp.get("periode"))?.days ?? 
 const msg = sp.get("msg") ?? undefined;
 let failure: string | null = null;
 const data: {
-  dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; products?: Product[];
+  dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; shipping?: ShippingRate[]; products?: Product[];
   users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; payouts?: AdminPayout[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
 } = {};
 const [review, unread, partners] = await Promise.all([
@@ -130,6 +138,7 @@ const [review, unread, partners] = await Promise.all([
       if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?days=${days}`);
       else if (tab === "virements") data.claims = await api.get("admin/claims?jours=90");
       else if (tab === "dossiers") data.dossiers = await api.get("admin/dossiers");
+      else if (tab === "livraison") [data.dossiers, data.shipping] = await Promise.all([api.get<AdminDossier[]>("admin/dossiers"), api.get<ShippingRate[]>("admin/shipping")]);
       else if (tab === "produits") data.products = await api.get("catalogue/products");
       else if (tab === "utilisateurs" && sp.get("id")) data.user = /^[0-9a-f-]{36}$/.test(sp.get("id")!) ? await api.get(`admin/users/${sp.get("id")}`) : null;
       else if (tab === "utilisateurs") data.users = await api.get("admin/users");
@@ -195,6 +204,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
           {tab === "tableau" && data.dashboard && <Dashboard days={days} d={data.dashboard} />}
           {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
+          {tab === "livraison" && data.dossiers && <><Flash msg={msg} /><DeliveryByCity list={data.dossiers} rates={data.shipping ?? []} city={sp.get("ville") === "-" ? "" : sp.get("ville")} /></>}
           {tab === "utilisateurs" && data.users && <Users all={data.users} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
           {tab === "utilisateurs" && !data.users && <UserDetail u={data.user ?? null} msg={msg} />}
           {tab === "messages" && data.messages && <Messages list={data.messages} msg={msg} />}

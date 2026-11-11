@@ -1,13 +1,13 @@
 import { randomInt } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { SQL, type Sql } from "../../common/db";
-import type { CartGroup, CartView, ClaimStatus, DossierKind, DossierStatus, PotContribution, SelfOrder, Text } from "@mamanona/shared";
+import { shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
 import { Domain, newCode, reservationHours } from "../../common/domain";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
 
 export type ClaimResult = { ok: true } | { ok: false; reason: "taken" | "unavailable" | "notfound" | "private" | "limit" };
-export type CartBatchResult = { ok: true; reference: string } | { ok: false; reason: "notfound" | "delivery" };
+export type CartBatchResult = { ok: true; reference: string; total: number; shipping: number } | { ok: false; reason: "notfound" | "delivery" };
 
 /** Quantité maximale d'un même article dans une commande pour soi (comme dans une liste). */
 export const MAX_SELF_QTY = 30;
@@ -214,11 +214,14 @@ export class PaiementsService {
     const d = (await this.sql<{ city: string | null; address: string | null; phone: string | null; user_phone: string | null }>`
       select d.delivery_city as city, d.delivery_address as address, d.delivery_phone as phone, u.phone as user_phone from mn_users u
       left join mn_dossiers d on d.id = ${self?.id ?? null} where u.id = ${userId}`)[0];
+    const mine = rows.filter((r) => r.kind === "self").reduce((sum, r) => sum + r.amount, 0);
+    const shipping = shippingFee(mine, d?.city, await this.shippingRates());
     return {
       groups: [...groups.values()],
-      total: rows.reduce((sum, r) => sum + r.amount, 0),
+      total: rows.reduce((sum, r) => sum + r.amount, 0) + shipping,
       delivery: { city: d?.city ?? "", address: d?.address ?? "", phone: d?.phone ?? d?.user_phone ?? "" },
       selfCode: self?.code ?? null,
+      shipping,
     };
   }
 
@@ -228,18 +231,28 @@ export class PaiementsService {
    */
   async cartBatch(userId: string): Promise<CartBatchResult> {
     await this.domain.releaseExpired();
-    const rows = await this.sql<{ id: string; batch_ref: string | null; code: string; kind: DossierKind; address: string | null; phone: string | null }>`
-      select c.id, c.batch_ref, d.code, d.kind, d.delivery_address as address, d.delivery_phone as phone from mn_claims c
+    const rows = await this.sql<{ id: string; batch_ref: string | null; code: string; kind: DossierKind; city: string | null; address: string | null; phone: string | null; amount: number }>`
+      select c.id, c.batch_ref, d.code, d.kind, d.delivery_city as city, d.delivery_address as address, d.delivery_phone as phone, c.amount from mn_claims c
       join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
       where c.user_id = ${userId} and c.status = 'reserved' and c.receipt is null order by c.created_at`;
     if (!rows.length) return { ok: false, reason: "notfound" };
     if (rows.some((r) => r.kind === "self" && (!r.address || !r.phone))) return { ok: false, reason: "delivery" };
+    // Frais de livraison des achats pour soi : retenus sur la commande au moment de payer (la ville a pu changer).
+    const self = rows.filter((r) => r.kind === "self");
+    const shipping = shippingFee(self.reduce((n, r) => n + r.amount, 0), self[0]?.city, await this.shippingRates());
+    if (self.length) await this.sql`update mn_dossiers set shipping_fee = ${shipping} where code = ${self[0].code}`;
+    const total = rows.reduce((n, r) => n + r.amount, 0) + shipping;
     const refs = new Set(rows.map((r) => r.batch_ref));
     const kept = refs.size === 1 ? rows[0].batch_ref : null;
-    if (kept) return { ok: true, reference: kept };
+    if (kept) return { ok: true, reference: kept, total, shipping };
     const reference = newReference(rows[0].code);
     await this.sql`update mn_claims set batch_ref = ${reference} where id = any(${rows.map((r) => r.id)}::uuid[])`;
-    return { ok: true, reference };
+    return { ok: true, reference, total, shipping };
+  }
+
+  /** Prix de livraison réglés dans l'admin (clé de ville, '*' = autres villes). */
+  async shippingRates(): Promise<ShippingRate[]> {
+    return this.sql<ShippingRate>`select city_key as key, city, price from mn_shipping_rates order by city`;
   }
 
   /** Une seule capture pour tout le panier. Le petit mot va sur les cadeaux de chaque liste, jamais sur les achats pour soi. */

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { AdminPayout, AdminClaim, AdminDashboard, AdminDossier, AdminMember, AdminUser, AdminUserDetail, Dist, DossierStatus } from "@mamanona/shared";
+import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Dist, type DossierStatus, type ShippingRate } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
 import { isOwnerEmail } from "../../common/session";
@@ -30,7 +30,8 @@ export class AdminService {
     return this.sql<AdminClaim>`select * from (
       select 'item' as kind, c.id, c.status, c.reference, c.batch_ref, c.gift_note, c.amount, c.qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
-        u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name, d.kind as dossier_kind
+        u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name, d.kind as dossier_kind,
+        case when d.kind = 'self' then d.shipping_fee else 0 end as shipping
       from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
       where c.status <> 'paid' or c.paid_at > ${since}
@@ -38,7 +39,7 @@ export class AdminService {
       select 'pot' as kind, c.id, c.status, c.reference, null as batch_ref, c.gift_note, c.amount, 1 as qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone,
-        '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name, d.kind as dossier_kind
+        '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name, d.kind as dossier_kind, 0 as shipping
       from mn_contributions c join mn_users u on u.id = c.user_id join mn_dossiers d on d.id = c.dossier_id
       where c.status <> 'paid' or c.paid_at > ${since}
     ) x order by (status = 'review') desc, batch_ref nulls last, created_at desc limit 500`;
@@ -94,6 +95,27 @@ export class AdminService {
 
   async deletePayout(id: string) {
     await this.sql`delete from mn_payouts where id = ${id}`;
+  }
+
+  /** Prix de livraison par ville (Admin → Livraison par ville). */
+  shippingRates(): Promise<ShippingRate[]> {
+    return this.sql<ShippingRate>`select city_key as key, city, price from mn_shipping_rates order by city`;
+  }
+
+  /** Remplace tous les prix : une ville sans prix suit « autres villes » ; other = null retire le prix des autres villes. */
+  async saveShippingRates(rates: { city: string; price: number | null }[], other: number | null) {
+    const rows = new Map<string, { city_key: string; city: string; price: number }>();
+    for (const r of rates) {
+      const key = cityKey(r.city);
+      if (key && r.price !== null) rows.set(key, { city_key: key, city: r.city.trim(), price: r.price });
+    }
+    if (other !== null) rows.set("*", { city_key: "*", city: "Autres villes", price: other });
+    const list = [...rows.values()];
+    const keys = list.map((r) => r.city_key);
+    await this.sql`delete from mn_shipping_rates where not (city_key = any(${keys}::text[]))`;
+    if (list.length) await this.sql`insert into mn_shipping_rates (city_key, city, price)
+      select * from unnest(${keys}::text[], ${list.map((r) => r.city)}::text[], ${list.map((r) => r.price)}::int[])
+      on conflict (city_key) do update set city = excluded.city, price = excluded.price`;
   }
 
   async setDossierStatus(code: string, status: DossierStatus) {

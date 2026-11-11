@@ -1,4 +1,4 @@
-import { BRAND, occasionOf } from "@mamanona/shared";
+import { BRAND, cityKey, FREE_SHIPPING, occasionOf, type ShippingRate } from "@mamanona/shared";
 import Link from "@/components/Link";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
 import {
@@ -196,6 +196,7 @@ const MSG: Record<string, [string, string]> = {
   email: ["Cet e-mail n'est pas valide.", "bg-sun-soft"],
   owner: ["Seul le propriétaire peut donner ou retirer l'accès.", "bg-sun-soft"],
   saved: ["Enregistré.", "bg-brand-soft"],
+  shipping: ["Prix de livraison enregistrés.", "bg-brand-soft"],
   stocks: ["Stocks enregistrés.", "bg-brand-soft"],
   payout: ["Versement noté.", "bg-brand-soft"],
   payoutRemoved: ["Versement annulé.", "bg-brand-soft"],
@@ -481,13 +482,16 @@ function ClaimList({ claims }: { claims: AdminClaim[] }) {
       {groupClaims(claims).map(({ key, batch, claims: list }) => {
         const c = list[0];
         const receipt = list.find((x) => x.receipt)?.receipt ?? null;
-        const total = list.reduce((sum, x) => sum + x.amount, 0);
+        // Livraison d'une commande pour soi : comptée une seule fois dans le virement.
+        const shipping = Math.max(0, ...list.map((x) => x.shipping ?? 0));
+        const total = list.reduce((sum, x) => sum + x.amount, 0) + shipping;
         const statuses = [...new Set(list.map((x) => x.status))];
         return (
           <li key={key} className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 md:grid-cols-[1fr_auto]">
             <div className="min-w-0">
               <p className="text-sm font-semibold">{statuses.map((st) => CLAIM_LABEL[st]).join(" · ")}{batch && list.length > 1 ? ` · virement groupé (${list.length} articles)` : ""}</p>
               <p className="mt-1 text-lg font-semibold">{formatMad(total, "fr")} · <span dir="ltr" className="font-mono">{batch ?? c.reference}</span></p>
+              {shipping > 0 && <p className="text-sm text-ink-soft">dont livraison {formatMad(shipping, "fr")}</p>}
               {batch ? (
                 <>
                   <ul className="mt-1 grid gap-1 border-s-2 border-line ps-3">
@@ -561,6 +565,123 @@ export function Dossiers({ list: all, status = "", q = "" }: { list: AdminDossie
       </div>
       {list.length === 0 ? <p className="text-ink-soft">{needle ? "Aucun dossier ne correspond à cette recherche." : "Aucun dossier ici."}</p> : <DossierList list={list} />}
     </>
+  );
+}
+
+const cap = (k: string) => k.replace(/(^|[ -])\p{L}/gu, (m) => m.toUpperCase());
+const qtyOf = (d: AdminDossier) => d.paid_items.reduce((n, x) => n + x.qty, 0);
+
+/** Livraison par ville : chiffres des commandes payées (listes, cagnottes, achats directs), puis le détail d'une ville. */
+export function DeliveryByCity({ list: all, city, rates }: { list: AdminDossier[]; city?: string | null; rates: ShippingRate[] }) {
+  const orders = all.filter(hasMoney);
+  if (!orders.length) return <ShippingPrices rates={rates} seen={[]} />;
+  type Row = { key: string; name: string; n: number; todo: number; preparing: number; shipped: number; delivered: number; qty: number; amount: number };
+  const by = new Map<string, Row>();
+  for (const d of orders) {
+    const key = cityKey(d.delivery_city);
+    const r = by.get(key) ?? { key, name: key ? (cityKey(d.delivery_city) === (d.delivery_city ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") ? cap((d.delivery_city ?? "").trim()) : cap(key)) : "Ville pas encore donnée", n: 0, todo: 0, preparing: 0, shipped: 0, delivered: 0, qty: 0, amount: 0 };
+    r.n++; r.qty += qtyOf(d); r.amount += d.paid_amount;
+    if (d.status === "open") r.todo++; else if (d.status === "preparing") r.preparing++; else if (d.status === "shipped") r.shipped++; else r.delivered++;
+    by.set(key, r);
+  }
+  const rows = [...by.values()].sort((a, b) => (!a.key ? 1 : !b.key ? -1 : b.n - a.n || b.amount - a.amount));
+  const sum = (f: (r: Row) => number) => rows.reduce((n, r) => n + f(r), 0);
+  const max = Math.max(...rows.map((r) => r.n));
+  const sel = city === undefined || city === null ? null : rows.find((r) => r.key === cityKey(city)) ?? null;
+  const priceOf = (k: string) => rates.find((x) => x.key === k)?.price;
+  const other = priceOf("*");
+  const href = (k: string) => `/fr/admin?onglet=livraison&ville=${encodeURIComponent(k || "-")}`;
+  const th = "px-2 py-2 text-end font-medium sm:px-3";
+  const td = "whitespace-nowrap px-2 py-2.5 text-end tabular-nums sm:px-3";
+  const wide = "hidden md:table-cell";
+  return (
+    <>
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="À préparer" value={sum((r) => r.todo + r.preparing)} hint={`${sum((r) => r.preparing)} déjà en préparation`} />
+        <Kpi label="Envoyées" value={sum((r) => r.shipped)} hint="En route" />
+        <Kpi label="Livrées" value={sum((r) => r.delivered)} />
+        <Kpi label="Villes" value={rows.filter((r) => r.key).length} hint={`${formatMad(sum((r) => r.amount), "fr")} encaissés`} />
+      </div>
+      <div className={`${card} overflow-x-auto`}>
+        <table className="w-full text-sm">
+          <thead className="border-b border-line text-muted">
+            <tr><th className="px-3 py-2 text-start font-medium">Ville</th><th className={th}>Commandes</th><th className={th}>À préparer</th><th className={`${th} ${wide}`}>En préparation</th><th className={`${th} ${wide}`}>Envoyées</th><th className={`${th} ${wide}`}>Livrées</th><th className={`${th} ${wide}`}>Articles</th><th className={th}>Encaissé</th><th className={`${th} ${wide}`}>Prix livraison</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className={`border-b border-line last:border-0 ${sel?.key === r.key ? "bg-sand" : "hover:bg-sand/60"}`}>
+                <td className="px-3 py-2.5">
+                  <a href={href(r.key)} className={`font-semibold underline-offset-4 hover:underline ${r.key ? "" : "text-ink-soft"}`}>{r.name}</a>
+                  <span className="mt-1 block h-1 rounded-full bg-ink/80" style={{ width: `${Math.max(6, (r.n / max) * 100)}%` }} />
+                </td>
+                <td className={`${td} font-semibold`}>{r.n}</td>
+                <td className={td}>{r.todo || <span className="text-muted">0</span>}</td>
+                <td className={`${td} ${wide}`}>{r.preparing || <span className="text-muted">0</span>}</td>
+                <td className={`${td} ${wide}`}>{r.shipped || <span className="text-muted">0</span>}</td>
+                <td className={`${td} ${wide}`}>{r.delivered || <span className="text-muted">0</span>}</td>
+                <td className={`${td} ${wide}`}>{r.qty}</td>
+                <td className={td}>{formatMad(r.amount, "fr")}</td>
+                <td className={`${td} ${wide}`}>{r.key && priceOf(r.key) !== undefined ? formatMad(priceOf(r.key)!, "fr") : <span className="text-muted">{other !== undefined ? formatMad(other, "fr") : "—"}</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t border-line-strong font-semibold">
+            <tr><td className="px-3 py-2.5">Total</td><td className={td}>{sum((r) => r.n)}</td><td className={td}>{sum((r) => r.todo)}</td><td className={`${td} ${wide}`}>{sum((r) => r.preparing)}</td><td className={`${td} ${wide}`}>{sum((r) => r.shipped)}</td><td className={`${td} ${wide}`}>{sum((r) => r.delivered)}</td><td className={`${td} ${wide}`}>{sum((r) => r.qty)}</td><td className={td}>{formatMad(sum((r) => r.amount), "fr")}</td><td className={`${td} ${wide}`} /></tr>
+          </tfoot>
+        </table>
+      </div>
+      <ShippingPrices rates={rates} seen={rows.filter((r) => r.key).map((r) => r.name)} />
+      {city != null && (
+        <section className="mt-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">{sel ? `${sel.name} · ${sel.n} commande${sel.n > 1 ? "s" : ""}` : "Aucune commande pour cette ville"}</h2>
+            <a href="/fr/admin?onglet=livraison" className="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Fermer</a>
+          </div>
+          {sel && <DossierList list={orders.filter((d) => cityKey(d.delivery_city) === sel.key).sort((a, b) => ["open", "preparing", "shipped", "delivered"].indexOf(a.status) - ["open", "preparing", "shipped", "delivered"].indexOf(b.status))} />}
+        </section>
+      )}
+    </>
+  );
+}
+
+/**
+ * Prix de livraison par ville : une ligne par ville déjà livrée ou déjà réglée, des lignes vides pour en ajouter,
+ * et « Autres villes ». Prix vide = la ville suit « Autres villes ».
+ */
+function ShippingPrices({ rates, seen }: { rates: ShippingRate[]; seen: string[] }) {
+  const cities = new Map<string, string>();
+  for (const r of rates) if (r.key !== "*") cities.set(r.key, r.city);
+  for (const c of seen) if (!cities.has(cityKey(c))) cities.set(cityKey(c), c);
+  const other = rates.find((r) => r.key === "*")?.price;
+  const price = "w-24 text-end tabular-nums";
+  return (
+    <section className={`${card} mt-6 p-4`}>
+      <h2 className="text-lg font-semibold">Prix de livraison</h2>
+      <p className="mt-0.5 text-sm text-ink-soft">Pour les achats « Pour moi » sous {FREE_SHIPPING} DH (à partir de {FREE_SHIPPING} DH, c'est offert). Prix vide = la ville suit « Autres villes ».</p>
+      <form method="post" className="mt-4">
+        <input type="hidden" name="_action" value="shipping" />
+        <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          {[...cities.entries()].map(([k, name]) => (
+            <label key={k} className="flex items-center justify-between gap-3 border-b border-line py-1.5 text-sm">
+              <span className="font-semibold">{name}</span>
+              <input type="hidden" name="ship_city" value={name} />
+              <span className="flex items-center gap-1.5"><input name="ship_price" type="number" min={0} max={10000} inputMode="numeric" defaultValue={rates.find((r) => r.key === k)?.price ?? ""} placeholder={other !== undefined ? String(other) : ""} aria-label={`Prix de livraison ${name}`} className={`${input} ${price}`} />DH</span>
+            </label>
+          ))}
+          {[0, 1].map((n) => (
+            <div key={`new${n}`} className="flex items-center justify-between gap-3 border-b border-line py-1.5 text-sm">
+              <input name="ship_city" maxLength={60} placeholder="Ajouter une ville" aria-label="Nouvelle ville" className={`${input} min-w-0 flex-1`} />
+              <span className="flex items-center gap-1.5"><input name="ship_price" type="number" min={0} max={10000} inputMode="numeric" aria-label="Prix de livraison de la nouvelle ville" className={`${input} ${price}`} />DH</span>
+            </div>
+          ))}
+          <label className="flex items-center justify-between gap-3 py-1.5 text-sm sm:col-span-2">
+            <span className="font-semibold">Autres villes</span>
+            <span className="flex items-center gap-1.5"><input name="ship_other" type="number" min={0} max={10000} inputMode="numeric" defaultValue={other ?? ""} placeholder="Gratuit" aria-label="Prix de livraison des autres villes" className={`${input} ${price}`} />DH</span>
+          </label>
+        </div>
+        <button className={`${btn} mt-4`}>Enregistrer les prix</button>
+      </form>
+    </section>
   );
 }
 

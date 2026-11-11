@@ -122,3 +122,21 @@ export const DOSSIER_KINDS = ["list", "self"] as const;
 export type DossierKind = (typeof DOSSIER_KINDS)[number];
 /** Plus petite participation à la cagnotte, en dirhams. */
 export const POT_MIN = 50;
+
+/** Livraison gratuite partout au Maroc à partir de ce montant d'achats pour soi (choix d'El Mehdi, 2026-11-11). */
+export const FREE_SHIPPING = 399;
+
+const CITY_ALIASES: Record<string, string> = { casa: "casablanca", rbat: "rabat", tangier: "tanger", fez: "fes", marrakesh: "marrakech" };
+/** Ville saisie à la main ramenée à une clé : « casa », « Casablanca » et « CASABLANCA » donnent la même. */
+export function cityKey(c: string | null | undefined): string {
+  const k = (c ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z؀-ۿ ]+/g, " ").replace(/\s+/g, " ").trim();
+  return CITY_ALIASES[k] ?? k;
+}
+
+/** Prix de livraison : offerte dès FREE_SHIPPING, sinon le prix de la ville, sinon celui des « autres villes », sinon 0. */
+export function shippingFee(subtotal: number, city: string | null | undefined, rates: { key: string; price: number }[]): number {
+  if (subtotal <= 0 || subtotal >= FREE_SHIPPING) return 0;
+  const k = cityKey(city);
+  const own = k ? rates.find((r) => r.key === k) : undefined;
+  return own?.price ?? rates.find((r) => r.key === "*")?.price ?? 0;
+}
