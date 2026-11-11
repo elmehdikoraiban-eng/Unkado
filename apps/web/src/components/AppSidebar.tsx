@@ -139,7 +139,8 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
 
   return (
     <>
-      {user && !adminNav && !loading && <GuideTour locale={locale} />}
+      {/* Le guide part tout seul seulement pour qui a déjà créé sa liste : jamais chez une invitée en train d'offrir un cadeau. */}
+      {user && !adminNav && !loading && <GuideTour locale={locale} auto={lists.some((d) => d.owner)} />}
       {/* Ordinateur : barre fixe à gauche, repliable. z-40 : ses menus (Langue…) passent au-dessus de la barre « à payer » du bas (z-30), sous les fenêtres (z-50). */}
       <aside
         style={{ width: collapsed ? NARROW : WIDE }}
@@ -436,9 +437,9 @@ function MiniFooter({ locale }: { locale: Locale }) {
   useEffect(() => setShare(`https://wa.me/?text=${encodeURIComponent(`${L.shareMsg[locale]} ${window.location.origin}/${locale}`)}`), [locale]);
   return (
     <div className="px-5 pb-4 pt-2 text-xs text-muted">
-      <p className="-ms-0.5 mb-6 flex items-center gap-3">
+      <p className="-ms-1 mb-5 flex items-center gap-2">
         {SOCIAL_LINKS.map((s) => (
-          <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="transition-colors hover:text-ink">
+          <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="inline-flex size-6 items-center justify-center transition-colors hover:text-ink">
             <SocialIcon name={s.name} className="size-5" />
           </a>
         ))}
@@ -448,7 +449,7 @@ function MiniFooter({ locale }: { locale: Locale }) {
       <LinkRow locale={locale} links={[["a-propos", L.about], ["guides", L.guides], ["idees-cadeaux", L.ideas], ["contact", L.contact]]} share={{ href: share, label: L.share[locale] }} extra={<span className="inline-flex items-center before:inline-block before:w-[1.05rem] before:text-center before:content-['·']"><LangButton locale={locale} rest={rest} /></span>} />
       <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
       <LinkRow locale={locale} links={[["fournisseur", L.suppliers], ["affiliation", L.affiliates]]} />
-      <div className="mt-1.5 flex items-center gap-1.5">
+      <div className="mt-1 flex items-center gap-1.5">
         <span>© {new Date().getFullYear()} {BRAND}</span>
         <span aria-hidden="true">·</span>
         <span dir="ltr">Made in <span className="font-semibold text-[#c1272d]">Morocco</span></span>
@@ -462,10 +463,11 @@ function MiniFooter({ locale }: { locale: Locale }) {
  * en début de ligne est masqué : la ligne peut se couper proprement.
  */
 function LinkRow({ locale, links, share, extra }: { locale: Locale; links: (readonly [string, Record<Locale, string>])[]; share?: { href: string; label: string }; extra?: ReactNode }) {
-  const cls = "before:inline-block before:w-[1.05rem] before:text-center before:content-['·'] hover:text-ink hover:underline";
+  // min-h-6 : chaque lien fait au moins 24 px de haut, la taille minimale d'une zone à toucher (WCAG 2.2).
+  const cls = "inline-flex min-h-6 items-center before:inline-block before:w-[1.05rem] before:text-center before:content-['·'] hover:text-ink hover:underline";
   return (
-    <div className="mt-1.5 overflow-x-clip overflow-y-visible first-of-type:mt-0">
-      <div className="-ms-[1.05rem] flex flex-wrap items-center gap-y-1">
+    <div className="overflow-x-clip overflow-y-visible">
+      <div className="-ms-[1.05rem] flex flex-wrap items-center">
         {links.map(([slug, label]) => (
           <Link key={slug} href={`/${locale}/${slug}`} data-tour={slug === "idees-cadeaux" ? "ideas" : undefined} className={cls}>{label[locale]}</Link>
         ))}

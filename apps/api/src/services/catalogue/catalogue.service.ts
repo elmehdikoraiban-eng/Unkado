@@ -56,20 +56,20 @@ export class CatalogueService {
     const full = completeAnswers(answers, topics);
     const lines = buildList(full, "confort").lines.filter((l) => topics.includes(l.category));
     const ids = lines.map((l) => l.id);
-    type Row = { id: string; emoji: string; name: Text; price: number; image_url: string | null };
-    const rows = ids.length ? await this.sql<Row>`select id, emoji, name, price, image_url from mn_products where active and id = any(${ids})` : [];
+    type Row = { id: string; emoji: string; name: Text; price: number; image_url: string | null; available: boolean };
+    const rows = ids.length ? await this.sql<Row>`select id, emoji, name, price, image_url, (stock is not null and stock > 0) as available from mn_products where active and id = any(${ids})` : [];
     const byId = new Map(rows.map((r) => [r.id, r]));
     const suggested = lines.flatMap((l) => {
       const p = byId.get(l.id);
-      // Déjà des enfants : le lit, la poussette… sont proposés mais pas cochés d'avance.
-      return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" && !l.maybeOwned }] : [];
+      // Déjà des enfants : le lit, la poussette… sont proposés mais pas cochés d'avance. Sans stock non plus (« Bientôt disponible »).
+      return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" && !l.maybeOwned && p.available, available: p.available }] : [];
     });
     // Produits des boutiques partenaires validés par l'admin : proposés en plus, jamais cochés d'avance.
-    const shops = await this.sql<Row & { category: CategoryId }>`select p.id, p.category, p.emoji, p.name, p.price, p.image_url from mn_products p
+    const shops = await this.sql<Row & { category: CategoryId }>`select p.id, p.category, p.emoji, p.name, p.price, p.image_url, (p.stock is not null and p.stock > 0) as available from mn_products p
       where p.supplier_id is not null and p.active and p.category = any(${topics})
         and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')
       order by p.sort, p.updated_at desc limit 40`;
-    return [...suggested, ...shops.map((p) => ({ id: p.id, category: p.category, emoji: p.emoji, name: p.name, price: p.price, qty: 1, image: p.image_url, must: false }))];
+    return [...suggested, ...shops.map((p) => ({ id: p.id, category: p.category, emoji: p.emoji, name: p.name, price: p.price, qty: 1, image: p.image_url, must: false, available: p.available }))];
   }
 
   /**

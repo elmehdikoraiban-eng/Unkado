@@ -217,7 +217,7 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
             return (
               <button key={c.id} type="button" aria-pressed={on} onClick={() => setCat(c.id)}
                 className={`anim-press flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-semibold ${on ? "border-ink bg-ink text-canvas" : c.id === "promo" ? "border-brand/30 bg-surface text-brand hover:border-brand" : "border-line-strong bg-surface text-ink-soft hover:text-ink"}`}>
-                {c.label}<span className={`font-medium tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{c.n}</span>
+                {c.label}<span className={`font-medium tabular-nums ${on ? "opacity-70" : "text-muted"}`}>{c.n}</span>
               </button>
             );
           })}

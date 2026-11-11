@@ -5,7 +5,7 @@ import type { Locale } from "@mamanona/shared";
 /**
  * Guide de la plateforme : 5 bulles, une par grande zone (nouvelle liste, boutique, panier, compte, idées de cadeaux).
  * Le reste de l'écran s'assombrit, la bulle arrive avec un petit rebond et un « pop » joué par le navigateur (Web Audio).
- * Montré une seule fois après la connexion ; « Revoir le guide » dans le menu du compte le relance (événement mn:guide).
+ * Montré une seule fois, après la création de sa première liste ; « Revoir le guide » dans le menu du compte le relance (événement mn:guide).
  * Darija au masculin, comme dans l'espace connecté.
  */
 type StepId = "new" | "shop" | "cart" | "account" | "ideas" | "menu";
@@ -86,7 +86,7 @@ function pop() {
   }
 }
 
-export function GuideTour({ locale }: { locale: Locale }) {
+export function GuideTour({ locale, auto = true }: { locale: Locale; auto?: boolean }) {
   const [steps, setSteps] = useState<StepId[] | null>(null);
   const [i, setI] = useState(0);
   const [box, setBox] = useState<{ hole: DOMRect; side: "end" | "below"; x: number; y: number; arrow: number } | null>(null);
@@ -105,15 +105,16 @@ export function GuideTour({ locale }: { locale: Locale }) {
     try { localStorage.setItem(KEY, "done"); } catch { /* navigation privée */ }
   }, []);
 
-  // Première visite connectée : le guide part tout seul, une fois la page posée.
+  // Première visite après la création de sa première liste : le guide part tout seul, une fois la page posée.
+  // Pas pendant une fenêtre (réservation, paiement) ; une invitée sans liste à elle ne le voit pas.
   useEffect(() => {
     let seen = "done";
     try { seen = localStorage.getItem(KEY) ?? ""; } catch { /* rien */ }
-    const t = seen ? 0 : window.setTimeout(() => { if (!document.querySelector('[role="dialog"][aria-modal="true"]')) start(); }, 1200);
+    const t = seen || !auto ? 0 : window.setTimeout(() => { if (!document.querySelector('[role="dialog"][aria-modal="true"]')) start(); }, 1200);
     const again = () => start();
     window.addEventListener("mn:guide", again);
     return () => { window.clearTimeout(t); window.removeEventListener("mn:guide", again); };
-  }, [start]);
+  }, [start, auto]);
 
   const id = steps?.[i];
   // Place la bulle : à côté de la zone (barre de gauche sur ordinateur), sinon dessous, toujours dans l'écran.

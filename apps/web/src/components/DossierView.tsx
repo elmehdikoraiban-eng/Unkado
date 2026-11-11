@@ -255,7 +255,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         )}
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
-            {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
+            {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> {t.accessTitle} <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
             <button type="button" onClick={() => setShareOpen(true)} className="rounded-[var(--radius-control)] bg-whatsapp/15 px-4 py-2 text-sm font-bold text-whatsapp hover:bg-whatsapp/25"><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
           </div>
         )}
