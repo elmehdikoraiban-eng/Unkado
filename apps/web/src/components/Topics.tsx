@@ -17,8 +17,8 @@ export function Topics({ lang, occasion = "naissance", as: H = "h2", children }:
   const subtitle = occ.intro[lang];
   const topics = occ.topics.map((id) => CATEGORIES.find((c) => c.id === id)!);
   return (
-    // Centré dans la hauteur de l'écran (moins la barre du haut), tailles fixes.
-    <section className={`flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center lg:min-h-[calc(100dvh-4rem)] lg:pb-[20vh] ${topics.length > 6 ? "py-3 sm:pt-4" : "pt-4 pb-[26vh]"}`}>
+    // Sur téléphone, beaucoup de sujets : le titre descend vers le milieu de l'écran (comme la page d'accueil de Google), la grille continue en dessous. Ailleurs : centré dans la hauteur.
+    <section className={`flex min-h-[calc(100dvh-3.5rem)] flex-col lg:min-h-[calc(100dvh-4rem)] lg:pb-[20vh] ${topics.length > 6 ? "justify-start pb-8 pt-[12vh] sm:justify-center sm:py-3 sm:pt-4" : "justify-center pt-4 pb-[26vh]"}`}>
       <div className="mx-auto max-w-3xl text-center">
         <H className="page-title whitespace-pre-line">{title}</H>
         <p className="page-sub mx-auto max-w-xl text-balance">{subtitle}</p>
