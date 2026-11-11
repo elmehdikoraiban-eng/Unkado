@@ -202,6 +202,11 @@ details[open] .faq-plus { transform: rotate(45deg); }
 [dir="rtl"] .mn-loader::before { animation-direction: reverse; }
 @media (prefers-reduced-motion: reduce) { .mn-loader::before { animation: none; width: 100%; } }
 
+/* Logo : de temps en temps, les 4 couleurs de la barre de chargement traversent les lettres, puis le logo redevient bleu. */
+.logo-wave { transform: translateX(-2700px); animation: mn-logo-wave 6s cubic-bezier(.4,0,.2,1) .3s infinite; }
+@keyframes mn-logo-wave { 0% { transform: translateX(-2700px); } 14%, 100% { transform: translateX(3900px); } }
+@media (prefers-reduced-motion: reduce) { .logo-wave { animation: none; } }
+
 /* Guide de la plateforme : la bulle arrive avec un petit rebond. */
 @keyframes mn-guide-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .guide-pop { animation: mn-guide-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: top center; }
