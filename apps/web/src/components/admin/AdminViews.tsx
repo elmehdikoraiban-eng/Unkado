@@ -96,11 +96,11 @@ export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
 
       <section className={`${card} mb-6 p-4`}>
         <h2 className="font-semibold">Parcours des familles</h2>
-        <p className="mt-1 text-xs text-muted">Sur la période : des inscriptions jusqu&apos;aux cadeaux payés. Les taux sont calculés par rapport à l&apos;étape d&apos;avant.</p>
+        <p className="mt-1 text-xs text-muted">Sur la période : des inscriptions jusqu&apos;aux cadeaux payés. Chaque taux compte des comptes ou des listes de la période, jamais plus de 100 %.</p>
         <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Nouveaux comptes", d.newUsers, null],
-            ["Listes créées", d.newDossiers, `${pct(d.newDossiers, d.newUsers)} des nouveaux comptes`],
+            ["Listes créées", d.newDossiers, `${pct(d.newUsersWithList, d.newUsers)} des nouveaux comptes ont une liste`],
             ["Listes avec un cadeau réservé", d.dossiersWithGift, `${pct(d.dossiersWithGift, d.newDossiers)} des listes`],
             ["Cadeaux payés", d.paid, `${formatMad(d.paidAmount, "fr")} encaissés`],
           ].map(([label, value, hint]) => (
@@ -118,8 +118,8 @@ export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
         <Kpi label="Listes (total)" value={d.dossiers} />
         <Kpi label="Listes partagées en famille" value={pct(d.sharedDossiers, d.newDossiers)} hint="Sur les listes de la période" />
         <Kpi label="Produits par liste" value={d.newDossiers ? (d.items / d.newDossiers).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : "—"} hint={`${d.items} produits ajoutés`} />
-        <Kpi label="Réservés, sans reçu" value={d.reserved} hint="En attente du virement" />
-        <Kpi label="Reçus à vérifier" value={d.review} hint="À confirmer dans Virements" />
+        <Kpi label="Réservés, sans reçu" value={d.reserved} hint="En attente du paiement" />
+        <Kpi label="Reçus à vérifier" value={d.review} hint="À confirmer dans Paiements" />
         <Kpi label="Encaissé sur la période" value={formatMad(d.paidAmount, "fr")} />
         <Kpi label="Encaissé (total)" value={formatMad(d.paidAmountAll, "fr")} />
       </div>
@@ -342,7 +342,7 @@ export function Roles({ msg, members, owner }: { msg?: string; members: AdminMem
     <>
       <Flash msg={msg} />
       <p className="mb-4 max-w-2xl text-sm text-ink-soft">
-        Les comptes listés ici ont accès à tout l&apos;admin : virements, dossiers, produits, utilisateurs et réglages. Ils se connectent avec leur propre e-mail et mot de passe.
+        Les comptes listés ici ont accès à tout l&apos;admin : paiements, dossiers, produits, utilisateurs et réglages. Ils se connectent avec leur propre e-mail et mot de passe.
       </p>
       <section className={`${card} p-4`}>
         <h2 className="mb-2 font-semibold">Accès à l&apos;admin</h2>
@@ -467,13 +467,13 @@ export function Claims({ claims: all, status = "", q = "" }: { claims: AdminClai
         <form method="get" className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="onglet" value="virements" />
           {tab.id && <input type="hidden" name="statut" value={tab.id} />}
-          <input name="q" defaultValue={q} placeholder="Référence, nom, téléphone ou liste" aria-label="Rechercher un virement" className={`${input} h-10 min-w-0 flex-1`} />
+          <input name="q" defaultValue={q} placeholder="Référence, nom, téléphone ou liste" aria-label="Rechercher un paiement" className={`${input} h-10 min-w-0 flex-1`} />
           <button className={btnGhost}>Rechercher</button>
           {q && <a href={href(tab.id).replace(/&q=.*/, "")} className="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Effacer</a>}
         </form>
         <p className="text-sm text-muted">{claims.length} ligne{claims.length > 1 ? "s" : ""} · {formatMad(total, "fr")}</p>
       </div>
-      {claims.length === 0 ? <p className="text-ink-soft">{needle ? "Aucun virement ne correspond à cette recherche." : tab.id === "paid" ? "Aucun paiement confirmé sur les 90 derniers jours." : "Rien à traiter ici."}</p> : <ClaimList claims={claims} />}
+      {claims.length === 0 ? <p className="text-ink-soft">{needle ? "Aucun paiement ne correspond à cette recherche." : tab.id === "paid" ? "Aucun paiement confirmé sur les 90 derniers jours." : "Rien à traiter ici."}</p> : <ClaimList claims={claims} />}
     </>
   );
 }
@@ -491,7 +491,7 @@ function ClaimList({ claims }: { claims: AdminClaim[] }) {
         return (
           <li key={key} className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 md:grid-cols-[1fr_auto]">
             <div className="min-w-0">
-              <p className="text-sm font-semibold">{statuses.map((st) => CLAIM_LABEL[st]).join(" · ")}{batch && list.length > 1 ? ` · virement groupé (${list.length} articles)` : ""}</p>
+              <p className="text-sm font-semibold">{statuses.map((st) => CLAIM_LABEL[st]).join(" · ")}{batch && list.length > 1 ? ` · paiement groupé (${list.length} articles)` : ""}</p>
               <p className="mt-1 text-lg font-semibold">{formatMad(total, "fr")} · <span dir="ltr" className="font-mono">{batch ?? c.reference}</span></p>
               {shipping > 0 && <p className="text-sm text-ink-soft">dont livraison {formatMad(shipping, "fr")}</p>}
               {batch ? (
@@ -513,10 +513,10 @@ function ClaimList({ claims }: { claims: AdminClaim[] }) {
               {c.status === "paid" && c.payer_phone && <p className="mt-3"><a href={waLink(c.payer_phone)} target="_blank" rel="noopener noreferrer" className={btnGhost}>WhatsApp</a></p>}
               {c.status !== "paid" && (
                 <div className="mt-3 flex flex-wrap items-end gap-2">
-                  <form method="post"><input type="hidden" name="_action" value={batch ? "confirmBatch" : "confirm"} /><input type="hidden" name={batch ? "ref" : "id"} value={batch ?? c.id} /><button className={btn}>{batch ? "Confirmer tout le virement" : "Confirmer le paiement"}</button></form>
+                  <form method="post"><input type="hidden" name="_action" value={batch ? "confirmBatch" : "confirm"} /><input type="hidden" name={batch ? "ref" : "id"} value={batch ?? c.id} /><button className={btn}>{batch ? "Confirmer tout le paiement" : "Confirmer le paiement"}</button></form>
                   <form method="post" className="flex flex-wrap items-end gap-2"><input type="hidden" name="_action" value={batch ? "rejectBatch" : "reject"} />
                     <input type="hidden" name={batch ? "ref" : "id"} value={batch ?? c.id} />
-                    <input name="note" maxLength={200} placeholder="Motif (ex. virement introuvable)" className={input} />
+                    <input name="note" maxLength={200} placeholder="Motif (ex. paiement introuvable)" className={input} />
                     <button className={btnGhost}>Refuser le reçu</button>
                   </form>
                   {!batch && <form method="post"><input type="hidden" name="_action" value="release" /><input type="hidden" name="id" value={c.id} /><button className={btnGhost}>Libérer l&apos;article</button></form>}
@@ -856,7 +856,7 @@ export function SettingsForm({ s, part }: { s: Settings; part?: string | null })
 }
 
 const TOPIC_LABEL: Record<string, string> = {
-  question: "Question", gift: "Cadeau ou virement", delivery: "Livraison", account: "Compte ou données", other: "Autre",
+  question: "Question", gift: "Cadeau ou paiement", delivery: "Livraison", account: "Compte ou données", other: "Autre",
 };
 
 /** Messages de la page Contact : les nouveaux en haut, puis ceux déjà traités. */

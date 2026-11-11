@@ -3,10 +3,10 @@ import { BRAND } from "@mamanona/shared";
 
 const fr = {
   siteName: `${BRAND}`,
-  tagline: "La liste de naissance pensée pour le Maroc",
-  metaTitle: `${BRAND} : la liste de naissance que toute la famille offre`,
+  tagline: "La liste de cadeaux pensée pour le Maroc",
+  metaTitle: `${BRAND} : la liste de cadeaux que tes proches offrent`,
   metaDescription:
-    "Choisis un sujet (valise maternité, Sbou3, sommeil…), garde les bons produits en dirhams, puis invite la famille sur WhatsApp : chacun offre un article, sans doublon.",
+    "Naissance, mariage, anniversaire, crémaillère… Crée ta liste de cadeaux en 3 minutes, avec des prix en dirhams, puis partage-la sur WhatsApp : chacun offre un cadeau, sans doublon.",
   navQuiz: "Créer ma liste",
   navGuides: "Guides",
   navList: "Mes listes",
@@ -31,7 +31,7 @@ const fr = {
   feat5: "En français, en darija et en anglais",
   feat6: "Ce que vous avez déjà pour un premier enfant est mis à part",
   disclaimer: `Prix indicatifs, à vérifier en magasin. ${BRAND} ne remplace pas l'avis de votre médecin, de votre sage-femme ou du pédiatre.`,
-  footerAbout: `${BRAND} aide les futures mamans au Maroc à préparer l'arrivée de bébé, sans dépenser plus que nécessaire.`,
+  footerAbout: `${BRAND} aide les familles au Maroc à préparer leurs fêtes, sans dépenser plus que nécessaire.`,
   privacy: "Confidentialité",
   about: "À propos",
   faq: "Questions fréquentes",
@@ -97,7 +97,7 @@ const fr = {
   sharedNotFound: "Cette liste n'existe pas ou a été supprimée.",
   makeMine: "Créer ma propre liste",
   // Guides
-  guidesTitle: "Guides pour préparer l'arrivée de bébé",
+  guidesTitle: "Guides et conseils",
   guidesIntro: "Des conseils concrets, pensés pour les familles au Maroc.",
   guidesOnlyFr: "Les guides sont pour l'instant disponibles en français.",
   readGuide: "Lire le guide",
@@ -112,10 +112,10 @@ export type Messages = typeof fr;
 
 const en: Messages = {
   siteName: `${BRAND}`,
-  tagline: "The baby registry made for Morocco",
-  metaTitle: `${BRAND}: the baby registry the whole family gives`,
+  tagline: "The gift list made for Morocco",
+  metaTitle: `${BRAND}: the gift list your loved ones give`,
   metaDescription:
-    "Pick a topic (hospital bag, Sbou3, sleep…), keep the right products in dirhams, then invite the family on WhatsApp: everyone gives one item, no duplicates.",
+    "Birth, wedding, birthday, housewarming… Make your gift list in 3 minutes, with prices in dirhams, then share it on WhatsApp: everyone gives one gift, no duplicates.",
   navQuiz: "Create my list",
   navGuides: "Guides",
   navList: "My lists",
@@ -140,7 +140,7 @@ const en: Messages = {
   feat5: "In French, Darija and English",
   feat6: "What you already own from an older child is set aside",
   disclaimer: `Indicative prices, check in store. ${BRAND} does not replace advice from your doctor, midwife or paediatrician.`,
-  footerAbout: `${BRAND} helps mums-to-be in Morocco get ready for baby without spending more than needed.`,
+  footerAbout: `${BRAND} helps families in Morocco get ready for their celebrations without spending more than needed.`,
   privacy: "Privacy",
   about: "About",
   faq: "FAQ",
@@ -201,7 +201,7 @@ const en: Messages = {
   remaining: "{n} gifts still available",
   sharedNotFound: "This list doesn't exist or has been deleted.",
   makeMine: "Create my own list",
-  guidesTitle: "Guides to get ready for baby",
+  guidesTitle: "Guides and tips",
   guidesIntro: "Practical advice for families in Morocco.",
   guidesOnlyFr: "Guides are available in French for now.",
   readGuide: "Read the guide",
@@ -214,10 +214,10 @@ const en: Messages = {
 
 const ar: Messages = {
   siteName: `${BRAND}`,
-  tagline: "ليستة الزيادة اللي مفكّرة للمغرب",
-  metaTitle: `${BRAND} : ليستة الزيادة اللي كتهديها العائلة كاملة`,
+  tagline: "ليستة الهدايا اللي مفكّرة للمغرب",
+  metaTitle: `${BRAND} : ليستة الهدايا اللي كيهديوها ليك حبابك`,
   metaDescription:
-    "ختاري موضوع (صاك الولادة، السبوع، النعاس…)، خلّي المنتوجات المزيانين بالدرهم، ومن بعد عرضي العائلة فالواتساب: كل واحد كيهدي حاجة، بلا ما تتعاود.",
+    "زيادة، عرس، عيد ميلاد، دار جديدة… صاوبي ليستة الهدايا ديالك ف 3 دقايق، بالأثمنة بالدرهم، ومن بعد شاركيها فالواتساب: كل واحد كيهدي هدية، بلا ما تتعاود.",
   navQuiz: "نصاوب الليستة ديالي",
   navGuides: "النصائح",
   navList: "الليستات ديالي",
@@ -242,7 +242,7 @@ const ar: Messages = {
   feat5: "بالفرنسية، بالدارجة وبالإنجليزية",
   feat6: "الحوايج اللي عندك ديجا من الولد اللول كيتحطو بوحدهم",
   disclaimer: `الأثمنة تقريبية، تأكدي منها فالمحل. ${BRAND} ما كيعوّضش رأي الطبيب، القابلة ولا طبيب الأطفال.`,
-  footerAbout: `${BRAND} كيعاون الماماوات فالمغرب يوجدو لجية البيبي، بلا ما يصرفو كثر من اللازم.`,
+  footerAbout: `${BRAND} كيعاون العائلات فالمغرب يوجدو للمناسبات ديالهم، بلا ما يصرفو كثر من اللازم.`,
   privacy: "الخصوصية",
   about: "علينا",
   faq: "الأسئلة المتكررة",
@@ -303,7 +303,7 @@ const ar: Messages = {
   remaining: "{n} هدية باقة خاوية",
   sharedNotFound: "هاد الليستة ما كايناش ولا تمسحات.",
   makeMine: "صاوبي الليستة ديالك",
-  guidesTitle: "نصائح باش توجدي لجية البيبي",
+  guidesTitle: "نصائح وأفكار",
   guidesIntro: "نصائح عملية، مفكّرة للعائلات فالمغرب.",
   guidesOnlyFr: "النصائح متوفرة دابا غير بالفرنسية.",
   readGuide: "قراي",

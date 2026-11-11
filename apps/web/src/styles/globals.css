@@ -12,7 +12,7 @@
 @theme {
   --color-ink: #1f2430;
   --color-ink-soft: #474b55;
-  --color-muted: #6f737b;
+  --color-muted: #666a72;
   /* Petits textes sous les icônes : un gris plus foncé, lisible en petite taille (contraste 6:1 sur le fond). */
   --color-hint: #5a5e67;
   --color-line: #e3e4e7;
@@ -22,10 +22,10 @@
   --color-sand: #ebecef;
   --color-blush: #2f7bf5;
   --color-blush-soft: #deeafd;
-  --color-brand: #179c60;
-  --color-brand-strong: #127d4d;
+  --color-brand: #127d4d;
+  --color-brand-strong: #0e6640;
   --color-brand-soft: #e2f5ed;
-  --color-sage: #179c60;
+  --color-sage: #127d4d;
   --color-sage-soft: #e2f5ed;
   --color-sun: #8a5a00;
   --color-sun-soft: #fff4d6;
