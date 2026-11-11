@@ -47,5 +47,4 @@ export function useCart(): CartView | null {
 
 export const cartCount = (c: CartView | null) => c?.groups.reduce((n, g) => n + g.items.reduce((m, i) => m + i.qty, 0), 0) ?? 0;
 
-/** Livraison gratuite partout au Maroc à partir de ce montant d’achats pour soi (choix d’El Mehdi, 2026-11-11). */
-export const FREE_SHIPPING = 399;
+export { FREE_SHIPPING } from "@mamanona/shared";

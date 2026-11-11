@@ -178,3 +178,9 @@ export const ContactInput = z.object({
 
 /** Réponse commune de l'API : « ok » ou une raison courte que le site traduit. */
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
+
+/** Admin → Livraison par ville : prix par ville (prix vide = la ville suit « autres villes ») et prix des autres villes. */
+export const ShippingRatesInput = z.object({
+  rates: z.array(z.object({ city: z.string().trim().min(1).max(60), price: z.number().int().min(0).max(10000).nullable() })).max(200),
+  other: z.number().int().min(0).max(10000).nullable(),
+});

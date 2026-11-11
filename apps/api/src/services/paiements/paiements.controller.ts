@@ -73,7 +73,7 @@ export class PaiementsController {
   @Post("cart/batch")
   @HttpCode(200)
   @UseGuards(SignedIn)
-  cartBatch(@CurrentUser() user: User): Promise<Result<{ reference: string }>> {
+  cartBatch(@CurrentUser() user: User): Promise<Result<{ reference: string; total: number; shipping: number }>> {
     return this.paiements.cartBatch(user.id);
   }
 
