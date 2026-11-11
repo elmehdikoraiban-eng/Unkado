@@ -215,6 +215,20 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
               </div>
             ) : (
               <div className="grid gap-3">
+                {/* Livraison gratuite : bien visible en haut du panier, avec la progression vers 399 DH. */}
+                {self && (() => {
+                  const mine = self.items.reduce((n, i) => n + i.amount, 0);
+                  const done = mine >= FREE_SHIPPING;
+                  return (
+                    <div className="rounded-xl border border-line px-4 py-3 text-center">
+                      <p className="flex items-center justify-center gap-2 text-sm font-semibold text-brand">
+                        <Icon name={done ? "check" : "truck"} className="size-4 shrink-0" />
+                        {done ? C.freeDelivery[locale] : fill(C.toFree[locale], { n: formatMad(FREE_SHIPPING - mine, locale) })}
+                      </p>
+                      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sand"><span className="block h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${Math.min(100, (mine / FREE_SHIPPING) * 100)}%` }} /></span>
+                    </div>
+                  );
+                })()}
                 {groups.map((g) => {
                   const mine = g.kind === "self";
                   const sum = g.items.reduce((s, i) => s + i.amount, 0);
@@ -328,13 +342,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
           <div className="border-t border-line px-5 py-4">
             {step === "cart" ? (
               <>
-                <div className="flex items-center justify-between text-sm text-ink-soft">
-                  <span className="tabular-nums" dir="ltr">{groups.length > 1 ? groups.map((g) => g.items.reduce((s, i) => s + i.amount, 0)).join(" + ") : ""}</span>
-                  {self && (() => {
-                    const mine = self.items.reduce((n, i) => n + i.amount, 0);
-                    return mine >= FREE_SHIPPING ? <span>{C.freeDelivery[locale]}</span> : <span className="font-semibold text-brand">{fill(C.toFree[locale], { n: formatMad(FREE_SHIPPING - mine, locale) })}</span>;
-                  })()}
-                </div>
+                {groups.length > 1 && <p className="text-sm tabular-nums text-ink-soft" dir="ltr">{groups.map((g) => g.items.reduce((s, i) => s + i.amount, 0)).join(" + ")}</p>}
                 {shipping > 0 && <div className="mt-1 flex items-center justify-between text-sm text-ink-soft"><span>{C.shipping[locale]}{delivery.city ? ` · ${delivery.city}` : ""}</span><span className="tabular-nums">{formatMad(shipping, locale)}</span></div>}
                 <div className="mt-1 flex items-center justify-between text-xl font-bold"><span>{C.total[locale]}</span><span className="tabular-nums">{formatMad(total, locale)}</span></div>
                 <button type="button" disabled={pending} onClick={pay} className={`${PAY} mt-3 w-full disabled:opacity-50`}>{C.pay[locale]}</button>
