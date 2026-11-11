@@ -107,9 +107,9 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
     [topics, topic, user, given, isBaby, occInfo.direct],
   );
   const step = steps[Math.min(index, steps.length - 1)];
-  // La barre commence en vert, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
+  // La barre commence en bleu, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
   const PINK = "#f59ab5", BLUE = "#5fb0ea";
-  const barColor = ({ girl: PINK, girls: PINK, boy: BLUE, boys: BLUE, mixed: `linear-gradient(90deg, ${PINK}, ${BLUE})` } as Record<string, string>)[answers.sex ?? ""] ?? "var(--color-brand)";
+  const barColor = ({ girl: PINK, girls: PINK, boy: BLUE, boys: BLUE, mixed: `linear-gradient(90deg, ${PINK}, ${BLUE})` } as Record<string, string>)[answers.sex ?? ""] ?? "var(--color-pistache)";
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const go = () => setIndex((i) => Math.min(i + 1, steps.length - 1));
   const productsKey = JSON.stringify([topics, answers]);

@@ -103,8 +103,10 @@ export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Ban
     wallet: !!(bank.inwi || bank.orange),
     bank: !!(bank.rib && bank.holder),
   };
-  const groups = ORDER;
-  const [sel, setSel] = useState<Group | null>(null);
+  // On ne montre que les moyens remplis dans l'admin : la cliente ne tombe jamais sur un moyen vide.
+  const filled = ORDER.filter((g) => has[g]);
+  const groups = filled.length ? filled : ORDER;
+  const [sel, setSel] = useState<Group | null>(filled.length === 1 ? filled[0] : null);
   const detail = useRef<HTMLDivElement>(null);
   useEffect(() => { if (sel) detail.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [sel]);
   const title: Record<Group, string> = { cash: t.payGroupCash, intl: t.payGroupIntl, wallet: t.payGroupWallet, bank: t.payGroupBank };
