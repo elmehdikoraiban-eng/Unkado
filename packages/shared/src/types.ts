@@ -194,4 +194,9 @@ export type CartView = {
 export type ShippingRate = { key: string; city: string; price: number };
 
 /** Commande pour soi déjà payée ou en vérification, montrée dans « Mes commandes ». pay : « review » tant qu'un article attend la vérification. */
+/** Historique d'achats : une commande pour soi, ou des cadeaux offerts sur une liste (articles ou cagnotte), payés ou en vérification. */
+export type PurchaseEntry = {
+  kind: "self" | "gift"; code: string; title: string; occasion: string; date: string; pay: ClaimStatus; status: DossierStatus;
+  items: { name: Text; emoji: string; qty: number }[]; amount: number; shipping: number; city: string | null;
+};
 export type SelfOrder = { code: string; createdAt: string; status: DossierStatus; pay: ClaimStatus; items: { name: Text; emoji: string; qty: number }[]; amount: number; city: string | null };

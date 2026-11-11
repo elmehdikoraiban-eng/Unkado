@@ -63,6 +63,10 @@ html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
 :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+/* Champs de saisie : pas de contour vert au clic, seulement le bord qui fonce et un léger halo gris.
+   data-bare = champ sans bord propre (ex. recherche dans une pilule) : rien du tout, c'est son cadre qui réagit. */
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus-visible { outline: none; border-radius: revert-layer; }
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):not([data-bare]):focus { border-color: var(--color-ink); box-shadow: 0 0 0 3px rgb(31 36 48 / 0.08); }
 
 .prose-guide h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; margin: 2.25rem 0 0.75rem; line-height: 1.25; }
 .prose-guide h3 { font-size: 1.05rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }

@@ -359,6 +359,11 @@ run("API Mamanona", () => {
 
     // Commande envoyée : visible dans « Mes commandes », et le prochain achat ouvre une nouvelle commande.
     expect((await aunt.get("/api/paiements/orders")).body[0]).toMatchObject({ code: self.code, pay: "review", amount: own.price * 2, city: "Rabat" });
+    // Historique d'achats : la commande pour soi et le cadeau offert sur la liste, chacun sur sa ligne.
+    const history = (await aunt.get("/api/paiements/history")).body as { kind: string; code: string; pay: string; amount: number }[];
+    expect(history.find((h) => h.kind === "self")).toMatchObject({ code: self.code, pay: "review", amount: own.price * 2 });
+    expect(history.some((h) => h.kind === "gift" && h.code === code)).toBe(true);
+    expect((await request(app.getHttpServer()).get("/api/paiements/history")).status).toBe(401);
     expect((await owner.post(`/api/paiements/admin/batch/${batch.reference}/confirm`)).body).toEqual({ ok: true });
     expect((await aunt.get("/api/paiements/orders")).body[0]).toMatchObject({ code: self.code, pay: "paid" });
     expect((await aunt.post("/api/paiements/self").send({ productId: own.id })).body).toEqual({ ok: true });
