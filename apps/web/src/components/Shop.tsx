@@ -200,11 +200,13 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
 
 
       {/* Même pilule de recherche que sur l'accueil. */}
-      <label className="mx-auto mt-8 flex h-12 w-full max-w-md items-center gap-3 rounded-full border border-line bg-surface px-4 shadow-sm focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10">
+      <label className="mx-auto mt-8 flex h-12 w-full max-w-md items-center gap-3 rounded-full border border-line bg-surface px-4 shadow-sm focus-within:border-pistache focus-within:ring-2 focus-within:ring-pistache/20">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[18px] shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <span className="sr-only">{T.search[lang]}</span>
+        {/* 16 px : sous cette taille, l'iPhone zoome la page quand on touche le champ. Entrée ferme le clavier, les résultats sont déjà là. */}
         <input type="search" data-bare value={q} onChange={(e) => typeQuery(e.target.value)} placeholder={T.search[lang]} maxLength={60}
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
+          enterKeyHint="search" autoComplete="off" onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+          className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
         {q && <button type="button" onClick={() => setQ("")} className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink">{T.clear[lang]}</button>}
       </label>
 
@@ -217,7 +219,7 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
       {/* Thème et tri : deux menus discrets sur la ligne du nombre d'articles (choix d'El Mehdi, à la place des pastilles). */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
         <p className="font-semibold text-muted" aria-live="polite">
-          <span className="tabular-nums text-ink">{count}</span> {items.length === 1 ? T.product[lang] : T.products[lang]}
+          <span className="tabular-nums text-ink">{count}</span> {items.length === 1 || (lang === "fr" && items.length === 0) ? T.product[lang] : T.products[lang]}
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {(promoCount > 0 || chipCats.length > 1) && <label className="relative flex cursor-pointer items-center gap-1 font-semibold text-ink-soft">

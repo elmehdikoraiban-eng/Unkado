@@ -33,7 +33,7 @@ export function ResumeList({ lang, occasion }: { lang: Locale; occasion: Occasio
   return (
     <>
       <button type="button" onClick={() => setSearch(true)}
-        className="anim-rise mx-auto mt-4 flex h-12 w-full max-w-md items-center gap-3 rounded-full border border-line bg-surface px-4 text-start text-muted shadow-sm transition hover:shadow-md">
+        className="anim-rise mx-auto mt-4 flex h-12 w-full max-w-md items-center gap-3 rounded-full border border-line bg-surface px-4 text-start text-muted shadow-sm transition hover:shadow-md focus-visible:!rounded-full">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0 text-ink-soft"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <span className="truncate text-[0.95rem]">{SEARCH_PLACEHOLDER[lang]}</span>
       </button>
