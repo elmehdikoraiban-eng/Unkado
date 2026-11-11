@@ -130,7 +130,8 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   const self = groups.find((g) => g.kind === "self");
   const hasList = groups.some((g) => g.kind === "list");
   const bankReady = !!(bank?.rib && bank.holder);
-  const deadline = groups.flatMap((g) => g.items.map((i) => i.expiresAt)).filter((d): d is string => !!d).sort()[0];
+  // « Réservé pour toi jusqu'au … » ne concerne que les cadeaux d'une liste : un achat pour soi dans La boutique n'affiche pas ce délai.
+  const deadline = groups.filter((g) => g.kind === "list").flatMap((g) => g.items.map((i) => i.expiresAt)).filter((d): d is string => !!d).sort()[0];
   const dateFmt = (iso: string) =>
     new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const steps: Step[] = self ? ["delivery", "bank", "receipt"] : ["bank", "receipt"];
