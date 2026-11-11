@@ -12,7 +12,7 @@ import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { QUESTIONS, type QuestionId } from "@mamanona/shared";
 import { NEW_LIST_KEY } from "@/lib/confetti";
-import { isBabyTopic, OCCASIONS, occasionOf, type OccasionId } from "@mamanona/shared";
+import { isBabyTopic, OCCASIONS, occasionOf, type Occasion, type OccasionId } from "@mamanona/shared";
 
 /** Textes des étapes propres aux occasions (hors bébé). Darija au masculin, comme le reste du questionnaire. */
 const OCC_T = {
@@ -53,7 +53,7 @@ const choice = (selected: boolean) =>
     selected ? "anim-pop border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
   }`;
 
-export function NewDossier({ locale, user, topic, occasion, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; occasion?: OccasionId; loading?: boolean }) {
+export function NewDossier({ locale, user, topic, occasion, occasions = OCCASIONS, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; occasion?: OccasionId; occasions?: readonly Occasion[]; loading?: boolean }) {
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -181,7 +181,7 @@ export function NewDossier({ locale, user, topic, occasion, loading = false }: {
             <legend className="page-title">{OCC_T.occTitle[locale]}</legend>
             <p className="page-sub">{OCC_T.occHelp[locale]}</p>
             <div className="mt-5 grid grid-cols-2 gap-2.5">
-              {OCCASIONS.map((o) => (
+              {occasions.map((o) => (
                 <button key={o.id} type="button" aria-pressed={occ === o.id} className={choice(occ === o.id)} onClick={() => {
                   // Changer d'occasion repart de zéro pour les sujets et les réponses.
                   if (occ !== o.id) { setTopics(o.direct ? o.topics : []); setAnswers({}); setRole(null); }

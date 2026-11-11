@@ -1,6 +1,7 @@
 import type React from "react";
 import Link from "@/components/Link";
 import { OCCASIONS, occasionHref, type Locale } from "@mamanona/shared";
+import { OCC_KEY } from "@/lib/occasions";
 
 const TEXT = {
   title: { fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "شنو كنحتافلو؟" },
@@ -11,6 +12,13 @@ const TEXT = {
   },
 } as const;
 
+const HIDE_SCRIPT = `(function(){var s=document.currentScript,u=s&&s.previousElementSibling;if(!u)return;
+function apply(h){var off=(h||"").split(","),lis=[].slice.call(u.children),vis=lis.filter(function(li){return off.indexOf(li.getAttribute("data-occ"))<0});
+if(!vis.length)vis=lis;lis.forEach(function(li){li.hidden=vis.indexOf(li)<0});
+if(vis.length===1){var a=vis[0].querySelector("a");if(a){u.parentNode.style.visibility="hidden";location.replace(a.href)}}}
+try{var c=localStorage.getItem("${OCC_KEY}");if(c!==null)apply(c)}catch(e){}
+fetch("/api/catalogue/settings",{headers:{accept:"application/json"}}).then(function(r){return r.ok?r.json():null}).then(function(v){if(!v)return;var h=v.occasions_hidden||"";try{localStorage.setItem("${OCC_KEY}",h)}catch(e){}apply(h)}).catch(function(){})})()`;
+
 /** Accueil : on choisit d'abord l'occasion. Chaque carte ouvre la page de l'occasion, avec ses sujets. */
 export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" }) {
   return (
@@ -20,9 +28,10 @@ export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h
         <H className="page-title">{TEXT.title[lang]}</H>
         <p className="page-sub mx-auto max-w-xl text-balance">{TEXT.subtitle[lang]}</p>
       </div>
-      <ul className="mt-8 grid grid-cols-4 gap-x-1 gap-y-3 sm:mt-10 sm:gap-x-3 sm:gap-y-5">
+      {/* Rangées de 4, centrées : quand l'admin cache des occasions, celles qui restent restent au milieu. */}
+      <ul className="mt-8 flex flex-wrap justify-center gap-y-3 sm:mt-10 sm:gap-y-5">
         {OCCASIONS.map((o, i) => (
-          <li key={o.id} className="anim-rise" style={{ "--i": i } as React.CSSProperties}>
+          <li key={o.id} data-occ={o.id} className="anim-rise w-1/4 px-0.5 sm:px-1.5" style={{ "--i": i } as React.CSSProperties}>
             <Link
               href={occasionHref(o, lang)}
               className="group relative flex h-full flex-col items-center rounded-[var(--radius-card)] px-1 py-3 text-center transition hover:bg-surface/70"
@@ -34,6 +43,8 @@ export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h
           </li>
         ))}
       </ul>
+      {/* Lancé tout de suite sous la liste (avant l'affichage) : cache les occasions retirées dans l'admin ; s'il n'en reste qu'une, on entre directement dedans. */}
+      <script dangerouslySetInnerHTML={{ __html: HIDE_SCRIPT }} />
     </section>
   );
 }

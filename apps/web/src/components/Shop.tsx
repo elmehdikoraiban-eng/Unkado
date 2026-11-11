@@ -192,10 +192,11 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
       <p className="page-sub text-center">{T.intro[lang]}</p>
 
 
-      <div className="mt-8">
+      {/* Une seule occasion (les autres cachées dans l'admin) : pas de choix à faire, on montre directement ses articles. */}
+      {occasions.length > 1 && <div className="mt-8">
         <OccasionTiles label={T.title[lang]} value={occ} onChange={(v) => { setOcc(v); setCat("all"); }}
           options={[{ id: "all", label: T.all[lang], icon: "/illus/perso.webp" }, ...occasions.map((o) => ({ id: o.id, label: o.name, icon: o.icon }))]} />
-      </div>
+      </div>}
 
       <div className="mt-8">
         <label className="flex h-12 items-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10">

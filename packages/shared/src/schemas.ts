@@ -116,7 +116,7 @@ export const CartReceiptInput = ReceiptInput.extend({ reference: z.string().min(
 
 // ——— Admin ———
 
-export const SETTING_KEYS = ["bank_holder", "bank_name", "bank_rib", "reservation_hours", "delivery_city", "delivery_note", "pay_phone", "pay_city", "pay_wallet", "pay_cash_holder", "pay_intl_holder", "pay_intl_phone", "pay_intl_city", "pay_inwi", "pay_orange", "pay_wallet_holder"] as const;
+export const SETTING_KEYS = ["bank_holder", "bank_name", "bank_rib", "reservation_hours", "delivery_city", "delivery_note", "pay_phone", "pay_city", "pay_wallet", "pay_cash_holder", "pay_intl_holder", "pay_intl_phone", "pay_intl_city", "pay_inwi", "pay_orange", "pay_wallet_holder", "occasions_hidden"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type Settings = Record<SettingKey, string>;
 

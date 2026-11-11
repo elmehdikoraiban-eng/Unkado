@@ -2,7 +2,7 @@
 import AppShell from "@/components/AppShell.astro";
 import { Shop } from "@/components/Shop";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, formatMad, isLocale, OCCASIONS, type ShopProduct } from "@mamanona/shared";
+import { CATEGORIES, formatMad, isLocale, OCCASIONS, visibleOccasions, type ShopProduct } from "@mamanona/shared";
 
 /**
  * « Acheter pour moi » : la boutique, sans liste ni partage. Rendue à chaque visite pour montrer le stock à jour.
@@ -17,7 +17,11 @@ const DESC = {
   ar: "شري لراسك بلا ليستة: كتختار، كتخلّص كيف بغيتي، و كنوصلو فكل المغرب.",
 } as const;
 const api = Astro.locals.api;
-const [me, products] = await Promise.all([api.me(), api.get<ShopProduct[]>("catalogue/shop").catch((): ShopProduct[] => [])]);
+const [me, all, settings] = await Promise.all([api.me(), api.get<ShopProduct[]>("catalogue/shop").catch((): ShopProduct[] => []), api.settings().catch(() => null)]);
+// Occasions cachées dans l'admin : leurs tuiles disparaissent, et les articles qui ne vont qu'avec elles aussi.
+const shown = visibleOccasions(settings?.occasions_hidden);
+const shownTopics = new Set<string>(shown.flatMap((o) => o.topics));
+const products = shown.length === OCCASIONS.length ? all : all.filter((p) => shownTopics.has(p.category));
 // Lien partagé d'un produit : la fenêtre s'ouvre, et l'aperçu WhatsApp montre ce produit (photo, nom, prix).
 const wanted = Astro.url.searchParams.get("produit");
 const shared = products.find((p) => p.id === wanted) ?? null;
@@ -25,7 +29,7 @@ const autoAdd = !!shared && Astro.url.searchParams.get("ajouter") === "1" && me.
 const PRICE = { fr: "{now} au lieu de {old}", en: "{now} instead of {old}", ar: "{now} عوض {old}" } as const;
 const shareTitle = shared ? `${shared.name[lang]} · ${shared.oldPrice ? PRICE[lang].replace("{now}", formatMad(shared.price, lang)).replace("{old}", formatMad(shared.oldPrice, lang)) : formatMad(shared.price, lang)}` : null;
 const shareDesc = shared ? (shared.why[lang] || shared.why.fr || DESC[lang]) : DESC[lang];
-const occasions = OCCASIONS.filter((o) => products.some((p) => (o.topics as readonly string[]).includes(p.category)))
+const occasions = shown.filter((o) => products.some((p) => (o.topics as readonly string[]).includes(p.category)))
   .map((o) => ({ id: o.id, name: o.name[lang], icon: o.icon, topics: [...o.topics] as string[] }));
 ---
 

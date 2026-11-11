@@ -4,6 +4,7 @@ import { AccountLink } from "@/components/AccountLink";
 import { AppSidebar, TopBar } from "@/components/AppSidebar";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NewDossier } from "@/components/NewDossier";
+import { useVisibleOccasions } from "@/lib/occasions";
 import { greetingFor } from "@/lib/greeting";
 import { WithUrl, type PageUrl } from "@/lib/router";
 import { useSession } from "@/lib/session";
@@ -57,10 +58,14 @@ export const QuizIsland = ({ locale }: { locale: ComponentProps<typeof NewDossie
     const sujet = new URLSearchParams(location.search).get("sujet");
     if (CATEGORIES.some((c) => c.id === sujet)) setTopic(sujet as typeof topic);
   }, []);
+  // Occasions cachées dans l'admin : le quiz ne propose que les autres ; s'il n'en reste qu'une, on la prend sans demander.
+  const occs = useVisibleOccasions();
+  const only = occs.ready && occs.list.length === 1 ? occs.list[0].id : undefined;
+  const occasionOrOnly = occasion ?? (topic ? undefined : only);
   const user = session?.me.signedIn ? { name: session.me.name, role: session.me.role } : null;
   // Nouveau départ quand le compte ou le sujet est connu : l'ordre des étapes en dépend.
   // Tant qu'on ne sait pas qui est connecté, les rôles restent masqués : sinon un homme voit d'abord les rôles de femme.
-  return <NewDossier key={`${user?.name ?? ""}|${occasion ?? ""}|${topic ?? ""}`} locale={locale} user={user} topic={topic} occasion={occasion} loading={!session} />;
+  return <NewDossier key={`${user?.name ?? ""}|${occasionOrOnly ?? ""}|${topic ?? ""}`} locale={locale} user={user} topic={topic} occasion={occasionOrOnly} occasions={occs.list} loading={!session} />;
 };
 
 export const AccountLinkIsland = ({ url, ...p }: ComponentProps<typeof AccountLink> & { url: PageUrl }) => (
