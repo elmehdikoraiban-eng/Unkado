@@ -63,6 +63,8 @@ html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
 :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+/* Une fenêtre reçoit le focus à l'ouverture (clavier, lecteur d'écran) sans cadre autour d'elle. */
+[role="dialog"]:focus-visible { outline: none; border-radius: revert-layer; }
 /* Champs de saisie : pas de contour vert au clic, seulement le bord qui fonce et un léger halo gris.
    data-bare = champ sans bord propre (ex. recherche dans une pilule) : rien du tout, c'est son cadre qui réagit. */
 :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus-visible { outline: none; border-radius: revert-layer; }

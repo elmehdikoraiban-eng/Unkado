@@ -1,4 +1,5 @@
 import type React from "react";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
@@ -288,6 +289,7 @@ function ProductSheet({ lang, p, cat, buy, dateFmt, onClose }: { lang: Locale; p
   const [shot, setShot] = useState(0);
   const [copied, setCopied] = useState(false);
   const why = p.why[lang] || p.why.fr || "";
+  const box = useDialogFocus<HTMLDivElement>(true);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -307,8 +309,8 @@ function ProductSheet({ lang, p, cat, buy, dateFmt, onClose }: { lang: Locale; p
   // Portail dans <body> : la fenêtre couvre tout l'écran, barre de gauche comprise.
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 md:items-center md:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={p.name[lang]} onClick={(e) => e.stopPropagation()}
-        className="anim-rise relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-surface shadow-2xl md:grid md:max-w-3xl md:grid-cols-2 md:overflow-hidden md:rounded-3xl">
+      <div ref={box} role="dialog" aria-modal="true" aria-label={p.name[lang]} onClick={(e) => e.stopPropagation()}
+        className="outline-none anim-rise relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-surface shadow-2xl md:grid md:max-w-3xl md:grid-cols-2 md:overflow-hidden md:rounded-3xl">
         <span aria-hidden="true" className="mx-auto mt-2.5 block h-1 w-10 rounded-full bg-line-strong md:hidden" />
         <button type="button" onClick={onClose} aria-label={T.close[lang]} className="absolute end-3 top-3 z-10 grid size-9 place-items-center rounded-full bg-surface/95 text-ink shadow-sm hover:bg-sand">
           <Icon name="close" className="size-4" />

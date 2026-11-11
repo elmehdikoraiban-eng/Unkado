@@ -17,6 +17,8 @@ import { POT_MIN, type DossierView as View, type PotContribution, type ViewItem 
 import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 import { PayMethods, type Bank } from "@/components/PayMethods";
 import { ShareGrid, ShareSheet } from "@/components/ShareSheet";
+import { createPortal } from "react-dom";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 type T = ReturnType<typeof v2>;
 type Step = "detail" | "auth" | "pay" | "thanks";
@@ -89,6 +91,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
   useEffect(() => setShareUrl(`${window.location.origin}/${locale}/d/${view.code}`), [locale, view.code]);
   const modal = !!open || !!batch;
+  const itemBox = useDialogFocus<HTMLDivElement>(!!open);
+  const batchBox = useDialogFocus<HTMLDivElement>(!!batch);
   // Après l'envoi du reçu, on recharge la page en fermant, pour voir les articles « en vérification ».
   const closeBatch = () => setBatch((b) => { if (b?.step === "thanks") router.refresh(); return null; });
   useEffect(() => {
@@ -413,14 +417,16 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} {...shareProps} />
 
       {/* ——— Fenêtre produit / paiement ——— */}
-      {open && current && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={() => setOpen(null)}>
+      {/* Portail dans <body> : le voile couvre tout l'écran, barre de gauche comprise. */}
+      {open && current && createPortal(
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={() => setOpen(null)}>
           <div
+            ref={itemBox}
             role="dialog"
             aria-modal="true"
             aria-label={current.name[locale]}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]"
+            className="outline-none max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
               {open.step === "detail" ? (
@@ -556,17 +562,19 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             {open.step === "thanks" && thanks(() => setOpen(null))}
           </div>
         </div>
-      )}
+      , document.body)}
 
       {/* ——— Fenêtre « un seul virement » pour plusieurs articles ——— */}
-      {batch && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={closeBatch}>
+      {/* Portail dans <body> : le voile couvre tout l'écran, barre de gauche comprise. */}
+      {batch && createPortal(
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={closeBatch}>
           <div
+            ref={batchBox}
             role="dialog"
             aria-modal="true"
             aria-label={t.payAllTitle}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]"
+            className="outline-none max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
               <span className="text-sm font-semibold">{toTransfer.length > 1 ? t.payAllTitle : t.payTitle}</span>
@@ -659,7 +667,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             )}
           </div>
         </div>
-      )}
+      , document.body)}
     </div>
     </div>
   );
@@ -692,6 +700,7 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
   const [fresh, setFresh] = useState<PotContribution | null>(null);
   const current: PotContribution | undefined = step?.kind === "pay" ? (pot.mine.find((c) => c.id === step.id) ?? (fresh?.id === step.id ? fresh : undefined)) : undefined;
   const close = () => { if (step?.kind === "thanks" || fresh) router.refresh(); setFresh(null); setStep(null); };
+  const potBox = useDialogFocus<HTMLDivElement>(!!step);
 
   useEffect(() => {
     if (!step) return;
@@ -779,9 +788,10 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
         )}
       </div>
 
-      {step && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={close}>
-          <div role="dialog" aria-modal="true" aria-label={t.potTitle} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]">
+      {/* Portail dans <body> : le voile couvre tout l'écran, barre de gauche comprise. */}
+      {step && createPortal(
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={close}>
+          <div ref={potBox} role="dialog" aria-modal="true" aria-label={t.potTitle} onClick={(e) => e.stopPropagation()} className="outline-none max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]">
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
               <span className="text-sm font-semibold">{step.kind === "pay" ? t.potMine : t.potTitle}</span>
               <button type="button" onClick={close} aria-label={t.close} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg">×</button>
@@ -859,7 +869,7 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
             {step.kind === "thanks" && thanks(close, true)}
           </div>
         </div>
-      )}
+      , document.body)}
     </section>
   );
 }

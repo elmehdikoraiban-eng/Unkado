@@ -12,6 +12,14 @@ const label = "text-sm font-semibold";
 const MIN = 8;
 
 type T = ReturnType<typeof v2>;
+type Field = "name" | "role" | "email" | "phone" | "password" | "identifier";
+type Errs = Partial<Record<Field, string>>;
+const bad = (on: boolean) => (on ? " !border-danger" : "");
+
+/** Erreur sous le champ, dans la langue du site (remplace la bulle du navigateur). */
+function Err({ text }: { text?: string }) {
+  return text ? <span role="alert" className="mt-1 block text-xs font-semibold text-danger">{text}</span> : null;
+}
 
 function errorText(t: T, reason: string): string {
   switch (reason) {
@@ -63,7 +71,9 @@ export function AuthPanel({
   const [identifier, setIdentifier] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errs, setErrs] = useState<Errs>({});
   const [pending, start] = useTransition();
+  const clear = (f: Field) => setErrs((v) => (v[f] ? { ...v, [f]: undefined } : v));
 
   function done() {
     // Le menu passe de « Connexion » à « Mes dossiers » sans recharger la page.
@@ -78,16 +88,34 @@ export function AuthPanel({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const found: Errs = {};
     if (tab === "signup") {
-      if (password.length < MIN) return setError(errorText(t, "short"));
-      if (!role && !myRole) return setError(t.genderAsk);
+      if (name.trim().length < 2) found.name = t.authNameBad;
+      if (!role && !myRole) found.role = t.genderAsk;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) found.email = t.authEmailBad;
+      if (phone.replace(/\D/g, "").length < 9) found.phone = t.authPhoneBad;
+      if (password.length < MIN) found.password = t.authShort;
+    } else {
+      if (!identifier.trim()) found.identifier = t.authRequired;
+      if (!password) found.password = t.authRequired;
+    }
+    setErrs(found);
+    const first = (Object.keys(found) as Field[])[0];
+    if (first) {
+      // Le curseur va dans le premier champ à corriger.
+      (e.currentTarget as HTMLFormElement).querySelector<HTMLElement>(`[name="${first === "role" ? "gender" : first}"]`)?.focus();
+      return;
     }
     start(async () => {
       const res =
         tab === "signup"
           ? await signupAction({ name, email, phone, password, role: role ?? myRole })
           : await loginAction({ identifier, password });
-      if (res.ok) done();
+      if (res.ok) return done();
+      // Quand le serveur désigne un champ, le message s'affiche sous ce champ.
+      const at: Record<string, Field> = { email: "email", emailTaken: "email", phone: "phone", phoneTaken: "phone", short: "password" };
+      const f = at[res.reason];
+      if (f && tab === "signup") setErrs({ [f]: errorText(t, res.reason) });
       else setError(errorText(t, res.reason));
     });
   }
@@ -97,7 +125,7 @@ export function AuthPanel({
       type="button"
       role="tab"
       aria-selected={tab === id}
-      onClick={() => { setTab(id); setError(null); setPassword(""); }}
+      onClick={() => { setTab(id); setError(null); setErrs({}); setPassword(""); }}
       className={`flex-1 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
     >
       {text}
@@ -112,10 +140,10 @@ export function AuthPanel({
           {tabBtn("login", t.authLogin)}
         </div>
       )}
-      <form onSubmit={submit} className="grid gap-3">
+      <form onSubmit={submit} noValidate className="grid gap-3">
         {tab === "signup" ? (
           <>
-            <label className={label}>{t.authFullName}<input required minLength={2} maxLength={40} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
+            <label className={label}>{t.authFullName}<input name="name" required minLength={2} maxLength={40} autoComplete="name" aria-invalid={!!errs.name} value={name} onChange={(e) => { setName(e.target.value); clear("name"); }} className={field + bad(!!errs.name)} /><Err text={errs.name} /></label>
             {!role && (
               <div className="grid gap-2">
                 <p className={label}>{t.joinRole}</p>
@@ -124,7 +152,7 @@ export function AuthPanel({
                 <div role="radiogroup" aria-label={t.joinRole} className="flex flex-wrap gap-x-8 gap-y-2">
                   {(["f", "m"] as const).map((g) => (
                     <label key={g} className="flex cursor-pointer items-center gap-2.5 py-1 text-[0.95rem] font-normal text-ink">
-                      <input type="radio" name="gender" value={g} checked={gender === g} onChange={() => { setGender(g); setMyRole(g === "f" ? "femme" : "homme"); }} className="peer sr-only" />
+                      <input type="radio" name="gender" value={g} checked={gender === g} onChange={() => { setGender(g); setMyRole(g === "f" ? "femme" : "homme"); clear("role"); }} className="peer sr-only" />
                       <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border-2 border-line-strong transition peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 [&>span]:scale-0 peer-checked:[&>span]:scale-100">
                         <span className="size-2.5 rounded-full bg-brand transition-transform" />
                       </span>
@@ -132,22 +160,24 @@ export function AuthPanel({
                     </label>
                   ))}
                 </div>
+                <Err text={errs.role} />
               </div>
             )}
-            <label className={label}>{t.authEmail}<input type="email" required maxLength={120} dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
-              <label className={label}>{t.authPhone}<input type="tel" required maxLength={24} dir="ltr" autoComplete="tel" placeholder="06 12 34 56 78" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} /></label>
+            <label className={label}>{t.authEmail}<input name="email" type="email" required maxLength={120} dir="ltr" autoComplete="email" aria-invalid={!!errs.email} value={email} onChange={(e) => { setEmail(e.target.value); clear("email"); }} className={field + bad(!!errs.email)} /><Err text={errs.email} /></label>
+            <label className={label}>{t.authPhone}<input name="phone" type="tel" required maxLength={24} dir="ltr" autoComplete="tel" placeholder="06 12 34 56 78" aria-invalid={!!errs.phone} value={phone} onChange={(e) => { setPhone(e.target.value); clear("phone"); }} className={field + bad(!!errs.phone)} /><Err text={errs.phone} /></label>
             <div>
               <label className={label}>
                 {t.authPassword}
-                <PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} required minLength={MIN} autoComplete="new-password" aria-describedby="pw-hint" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} name="password" invalid={!!errs.password} required minLength={MIN} autoComplete="new-password" aria-describedby="pw-hint" value={password} onChange={(e) => { setPassword(e.target.value); clear("password"); }} />
               </label>
               <p id="pw-hint" className="mt-1 text-xs text-muted">{t.authPasswordHint}</p>
+              <Err text={errs.password} />
             </div>
           </>
         ) : (
           <>
-            <label className={label}>{t.authIdentifier}<input required maxLength={120} dir="ltr" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={field} /></label>
-            <label className={label}>{t.authPassword}<PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+            <label className={label}>{t.authIdentifier}<input name="identifier" required maxLength={120} dir="ltr" autoComplete="username" aria-invalid={!!errs.identifier} value={identifier} onChange={(e) => { setIdentifier(e.target.value); clear("identifier"); }} className={field + bad(!!errs.identifier)} /><Err text={errs.identifier} /></label>
+            <label className={label}>{t.authPassword}<PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} name="password" invalid={!!errs.password} required autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); clear("password"); }} /><Err text={errs.password} /></label>
             {/* En attendant la vraie réinitialisation : un message à l'équipe, sujet « Mon compte » déjà choisi. */}
             <a href={`/${locale}/contact?sujet=account`} className="-mt-1 justify-self-end text-sm font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline">{t.authForgot}</a>
           </>
@@ -158,7 +188,7 @@ export function AuthPanel({
         </button>
         <p className="text-center text-sm text-muted">
           {tab === "signup" ? t.authHaveAccount : t.authNoAccount}{" "}
-          <button type="button" onClick={() => { if (!tabs && !onDone) { router.push(tab === "signup" ? `/${locale}/connexion` : `/${locale}/moi`); return; } setTab(tab === "signup" ? "login" : "signup"); setError(null); }} className="font-semibold text-brand underline-offset-4 hover:underline">
+          <button type="button" onClick={() => { if (!tabs && !onDone) { router.push(tab === "signup" ? `/${locale}/connexion` : `/${locale}/moi`); return; } setTab(tab === "signup" ? "login" : "signup"); setError(null); setErrs({}); }} className="font-semibold text-brand underline-offset-4 hover:underline">
             {tab === "signup" ? t.authLogin : t.authSignup}
           </button>
         </p>
@@ -170,10 +200,10 @@ export function AuthPanel({
 const SHOW = { fr: ["Afficher", "Masquer"], en: ["Show", "Hide"], ar: ["بيّن", "خبّي"] } as const;
 
 /** Mot de passe avec « Afficher / Masquer » (remplace la répétition du mot de passe). */
-function PasswordInput({ show, onToggle, locale, ...rest }: { show: boolean; onToggle: () => void; locale: Locale } & React.InputHTMLAttributes<HTMLInputElement>) {
+function PasswordInput({ show, onToggle, locale, invalid, ...rest }: { show: boolean; onToggle: () => void; locale: Locale; invalid?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <span className="relative mt-1 block">
-      <input {...rest} type={show ? "text" : "password"} maxLength={100} className={`${field} !mt-0 pe-24`} />
+      <input {...rest} type={show ? "text" : "password"} maxLength={100} aria-invalid={!!invalid} className={`${field} !mt-0 pe-24${bad(!!invalid)}`} />
       <button type="button" onClick={onToggle} aria-pressed={show} className="absolute inset-y-0 end-2 my-auto h-9 rounded-[var(--radius-small)] px-3 text-sm font-semibold text-muted hover:bg-sand hover:text-ink">
         {SHOW[locale][show ? 1 : 0]}
       </button>

@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { bankFrom, PayMethods, type Bank } from "@/components/PayMethods";
 import { addSelfAction, cancelClaimAction, cartBatchAction, removeOneSelfAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
 import { cartCount, refreshCart, useCart, FREE_SHIPPING } from "@/lib/cart";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { compressImage } from "@/lib/compress";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -87,6 +88,7 @@ function Thumb({ item }: { item: CartItem }) {
 
 function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void }) {
   const t = v2(locale);
+  const box = useDialogFocus<HTMLDivElement>(true);
   const cart = useCart();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -189,7 +191,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   }
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={C.cart[locale]}>
+    <div ref={box} className="fixed inset-0 z-50 outline-none" role="dialog" aria-modal="true" aria-label={C.cart[locale]}>
       <button type="button" aria-label={t.close} onClick={close} className="drawer-backdrop absolute inset-0 bg-ink/35 backdrop-blur-[2px]" />
       <div className="absolute inset-y-0 end-0 flex w-full flex-col bg-surface shadow-2xl sm:max-w-md">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
@@ -253,13 +255,13 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                               <span className="text-xs text-muted tabular-nums">{i.qty > 1 ? `${i.qty} × ${formatMad(i.amount / i.qty, locale)}` : formatMad(i.amount, locale)}</span>
                             </p>
                             {mine && !paying && (
-                              <span className="flex shrink-0 items-center rounded-full border border-line-strong bg-surface" dir="ltr">
-                                <button type="button" aria-label={C.less[locale]} disabled={pending || i.qty <= 1} onClick={() => changeQty(i, -1)} className="grid size-8 place-items-center rounded-full text-lg leading-none text-ink hover:bg-sand disabled:opacity-30">−</button>
-                                <span className="min-w-[1.75rem] text-center text-sm font-semibold tabular-nums">×{i.qty}</span>
-                                <button type="button" aria-label={C.more[locale]} disabled={pending} onClick={() => changeQty(i, 1)} className="grid size-8 place-items-center rounded-full text-lg leading-none text-ink hover:bg-sand disabled:opacity-50">+</button>
+                              <span className="flex shrink-0 items-center gap-1 rounded-full bg-pistache/10 p-1" dir="ltr">
+                                <button type="button" aria-label={C.less[locale]} disabled={pending || i.qty <= 1} onClick={() => changeQty(i, -1)} className="anim-press grid size-7 place-items-center rounded-full bg-surface text-lg font-semibold leading-none text-pistache shadow-sm disabled:opacity-40">−</button>
+                                <span className="min-w-[1.5rem] text-center text-sm font-semibold tabular-nums text-pistache">{i.qty}</span>
+                                <button type="button" aria-label={C.more[locale]} disabled={pending} onClick={() => changeQty(i, 1)} className="anim-press grid size-7 place-items-center rounded-full bg-pistache text-lg font-semibold leading-none text-on-pistache shadow-sm disabled:opacity-50">+</button>
                               </span>
                             )}
-                            <button type="button" disabled={pending} onClick={() => cancel(g, i)} className="shrink-0 text-xs font-semibold text-danger underline-offset-4 hover:underline disabled:opacity-50">{t.cancel}</button>
+                            <button type="button" disabled={pending} onClick={() => cancel(g, i)} className="shrink-0 text-xs font-semibold text-danger underline-offset-4 hover:underline disabled:opacity-50">{t.removeItem}</button>
                           </li>
                         ))}
                       </ul>

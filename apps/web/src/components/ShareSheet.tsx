@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { Icon } from "@/components/Icon";
 import { fill } from "@/lib/i18n/messages";
 import type { v2 } from "@/lib/i18n/v2";
@@ -100,19 +102,22 @@ export function ShareGrid({ t, url, message, publicText, hasCode }: { t: T; url:
 
 /** Même grille dans une fenêtre (boutons « Inviter » de la liste). */
 export function ShareSheet({ open, onClose, t, ...rest }: { open: boolean; onClose: () => void; t: T; url: string; message: string; publicText: string; hasCode: boolean }) {
+  const box = useDialogFocus<HTMLDivElement>(open, onClose);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={t.shareSheetTitle} onClick={(ev) => ev.stopPropagation()} className="w-full max-w-lg rounded-t-[var(--radius-card)] bg-surface p-5 pb-8 sm:rounded-[var(--radius-card)] sm:pb-5">
+  // Portail dans <body> : le voile couvre tout l'écran, barre de gauche comprise.
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={onClose}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={t.shareSheetTitle} onClick={(ev) => ev.stopPropagation()} className="outline-none w-full max-w-lg rounded-t-[var(--radius-card)] bg-surface p-5 pb-8 sm:rounded-[var(--radius-card)] sm:pb-5">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">{t.shareSheetTitle}</h2>
             <p className="text-sm text-ink-soft">{t.shareSheetText}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="×" className="rounded-full p-1.5 text-muted hover:bg-sand"><Icon name="close" /></button>
+          <button type="button" onClick={onClose} aria-label={t.close} className="rounded-full p-1.5 text-muted hover:bg-sand"><Icon name="close" /></button>
         </div>
         <ShareGrid t={t} {...rest} />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
