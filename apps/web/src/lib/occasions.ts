@@ -25,15 +25,16 @@ export function loadHidden(): Promise<string | null> {
   return pending;
 }
 
-/** Occasions visibles ; `ready` passe à vrai quand on sait (cache du navigateur ou réponse du serveur). */
-export function useVisibleOccasions(): { list: Occasion[]; ready: boolean } {
+/** Occasions visibles ; `ready` : on sait (cache du navigateur ou serveur) ; `fresh` : la réponse vient du serveur. */
+export function useVisibleOccasions(): { list: Occasion[]; ready: boolean; fresh: boolean } {
   const [hidden, setHidden] = useState<string | null>(null);
+  const [fresh, setFresh] = useState(false);
   useEffect(() => {
     const c = cachedHidden();
     if (c !== null) setHidden(c);
     let live = true;
-    void loadHidden().then((v) => { if (live) setHidden(v ?? c ?? ""); });
+    void loadHidden().then((v) => { if (live) { setHidden(v ?? c ?? ""); setFresh(v !== null); } });
     return () => { live = false; };
   }, []);
-  return { list: visibleOccasions(hidden), ready: hidden !== null };
+  return { list: visibleOccasions(hidden), ready: hidden !== null, fresh };
 }
