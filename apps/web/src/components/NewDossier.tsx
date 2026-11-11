@@ -56,7 +56,7 @@ type Step = { kind: "occasion" } | { kind: "for" } | { kind: "role" } | { kind: 
 
 const choice = (selected: boolean) =>
   `anim-press flex w-full items-center gap-2.5 rounded-[var(--radius-control)] border-2 px-3 py-2.5 text-start sm:gap-3 sm:px-3.5 ${
-    selected ? "anim-pop border-brand bg-brand-soft" : "border-transparent bg-surface hover:border-line-strong"
+    selected ? "anim-pop border-pistache bg-blush-soft" : "border-transparent bg-surface hover:border-line-strong"
   }`;
 
 export function NewDossier({ locale, user, topic, occasion, occasions = OCCASIONS, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; occasion?: OccasionId; occasions?: readonly Occasion[]; loading?: boolean }) {
@@ -233,8 +233,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 {(["f", "m"] as const).map((g) => (
                   <label key={g} className="flex cursor-pointer items-center gap-2.5 py-1 text-[0.95rem] text-ink">
                     <input type="radio" name="quiz-gender" value={g} checked={gender === g} onChange={() => setGender(g)} className="peer sr-only" />
-                    <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border-2 border-line-strong transition peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 [&>span]:scale-0 peer-checked:[&>span]:scale-100">
-                      <span className="size-2.5 rounded-full bg-brand transition-transform" />
+                    <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border-2 border-line-strong transition peer-checked:border-pistache peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 [&>span]:scale-0 peer-checked:[&>span]:scale-100">
+                      <span className="size-2.5 rounded-full bg-pistache transition-transform" />
                     </span>
                     {(g === "f" ? t.genderF : t.genderM).replace(/^\p{Extended_Pictographic}\s*/u, "")}
                   </label>

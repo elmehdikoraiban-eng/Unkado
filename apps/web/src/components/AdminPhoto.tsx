@@ -26,7 +26,7 @@ export function AdminPhoto({ id, url, emoji }: { id: string; url: string | null;
         onClick={() => input.current?.click()}
         disabled={pending}
         title={current ? "Changer la photo" : "Ajouter une photo"}
-        className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-line-strong bg-sand text-xs font-semibold text-muted hover:border-brand"
+        className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-line-strong bg-sand text-xs font-semibold text-muted hover:border-pistache"
       >
         {current ? (
           <img src={current} alt="" className="size-full object-cover" />

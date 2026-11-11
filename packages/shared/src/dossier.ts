@@ -133,6 +133,23 @@ export function cityKey(c: string | null | undefined): string {
   return CITY_ALIASES[k] ?? k;
 }
 
+/** Villes proposées dans la liste « Ville » (livraison). La valeur enregistrée est le nom français ; « Autre ville » garde la saisie libre. */
+export const CITIES: { fr: string; ar: string }[] = [
+  { fr: "Casablanca", ar: "الدار البيضاء" }, { fr: "Rabat", ar: "الرباط" }, { fr: "Salé", ar: "سلا" }, { fr: "Témara", ar: "تمارة" },
+  { fr: "Marrakech", ar: "مراكش" }, { fr: "Fès", ar: "فاس" }, { fr: "Meknès", ar: "مكناس" }, { fr: "Tanger", ar: "طنجة" },
+  { fr: "Tétouan", ar: "تطوان" }, { fr: "Agadir", ar: "أكادير" }, { fr: "Oujda", ar: "وجدة" }, { fr: "Kénitra", ar: "القنيطرة" },
+  { fr: "Mohammedia", ar: "المحمدية" }, { fr: "El Jadida", ar: "الجديدة" }, { fr: "Safi", ar: "آسفي" }, { fr: "Béni Mellal", ar: "بني ملال" },
+  { fr: "Nador", ar: "الناظور" }, { fr: "Khouribga", ar: "خريبكة" }, { fr: "Settat", ar: "سطات" }, { fr: "Berrechid", ar: "برشيد" },
+  { fr: "Larache", ar: "العرائش" }, { fr: "Khémisset", ar: "الخميسات" }, { fr: "Taza", ar: "تازة" }, { fr: "Essaouira", ar: "الصويرة" },
+  { fr: "Al Hoceïma", ar: "الحسيمة" }, { fr: "Errachidia", ar: "الرشيدية" }, { fr: "Ouarzazate", ar: "ورزازات" }, { fr: "Guelmim", ar: "كلميم" },
+  { fr: "Laâyoune", ar: "العيون" }, { fr: "Dakhla", ar: "الداخلة" },
+];
+/** Ville de la liste qui correspond à une saisie (« casa » → « Casablanca »), sinon rien. */
+export function knownCity(c: string | null | undefined): string | undefined {
+  const k = cityKey(c);
+  return k ? CITIES.find((x) => cityKey(x.fr) === k || cityKey(x.ar) === k)?.fr : undefined;
+}
+
 /** Prix de livraison : offerte dès FREE_SHIPPING, sinon le prix de la ville, sinon celui des « autres villes », sinon 0. */
 export function shippingFee(subtotal: number, city: string | null | undefined, rates: { key: string; price: number }[]): number {
   if (subtotal <= 0 || subtotal >= FREE_SHIPPING) return 0;

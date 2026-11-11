@@ -363,7 +363,7 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
         title={pinned ? L.unpin[locale] : L.pin[locale]}
         aria-label={`${pinned ? L.unpin[locale] : L.pin[locale]} : ${name}`}
         aria-pressed={pinned}
-        className={`absolute end-1 flex size-7 items-center justify-center rounded-lg hover:bg-surface ${pinned ? "text-brand" : "text-muted"} ${pinned || touch ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
+        className={`absolute end-1 flex size-7 items-center justify-center rounded-lg hover:bg-surface ${pinned ? "text-pistache" : "text-muted"} ${pinned || touch ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill={pinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="size-4"><path d={ICONS.pin} /></svg>
       </button>
@@ -501,7 +501,7 @@ function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
           {LOCALES.map((l) => (
             <Link key={l} role="menuitem" href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className="flex items-center justify-between px-4 py-2 text-[0.95rem] text-ink hover:bg-sand">
               {LANG_NAME[l]}
-              {l === locale && <UiIcon name="check" className="size-4 text-brand" />}
+              {l === locale && <UiIcon name="check" className="size-4 text-pistache" />}
             </Link>
           ))}
         </div>
@@ -570,5 +570,5 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
 }
 
 function IconCheck() {
-  return <UiIcon name="check" className="size-4 text-brand" />;
+  return <UiIcon name="check" className="size-4 text-pistache" />;
 }

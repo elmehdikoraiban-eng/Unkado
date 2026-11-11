@@ -153,8 +153,8 @@ export function AuthPanel({
                   {(["f", "m"] as const).map((g) => (
                     <label key={g} className="flex cursor-pointer items-center gap-2.5 py-1 text-[0.95rem] font-normal text-ink">
                       <input type="radio" name="gender" value={g} checked={gender === g} onChange={() => { setGender(g); setMyRole(g === "f" ? "femme" : "homme"); clear("role"); }} className="peer sr-only" />
-                      <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border-2 border-line-strong transition peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 [&>span]:scale-0 peer-checked:[&>span]:scale-100">
-                        <span className="size-2.5 rounded-full bg-brand transition-transform" />
+                      <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full border-2 border-line-strong transition peer-checked:border-pistache peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 [&>span]:scale-0 peer-checked:[&>span]:scale-100">
+                        <span className="size-2.5 rounded-full bg-pistache transition-transform" />
                       </span>
                       {(g === "f" ? t.genderF : t.genderM).replace(/^\p{Extended_Pictographic}\s*/u, "")}
                     </label>
@@ -188,7 +188,7 @@ export function AuthPanel({
         </button>
         <p className="text-center text-sm text-muted">
           {tab === "signup" ? t.authHaveAccount : t.authNoAccount}{" "}
-          <button type="button" onClick={() => { if (!tabs && !onDone) { router.push(tab === "signup" ? `/${locale}/connexion` : `/${locale}/moi`); return; } setTab(tab === "signup" ? "login" : "signup"); setError(null); setErrs({}); }} className="font-semibold text-brand underline-offset-4 hover:underline">
+          <button type="button" onClick={() => { if (!tabs && !onDone) { router.push(tab === "signup" ? `/${locale}/connexion` : `/${locale}/moi`); return; } setTab(tab === "signup" ? "login" : "signup"); setError(null); setErrs({}); }} className="font-semibold text-pistache underline-offset-4 hover:underline">
             {tab === "signup" ? t.authLogin : t.authSignup}
           </button>
         </p>

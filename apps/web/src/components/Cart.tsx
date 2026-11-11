@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { formatMad, type CartGroup, type CartItem, type Locale } from "@mamanona/shared";
 import Link from "@/components/Link";
 import { Icon } from "@/components/Icon";
+import { CitySelect } from "@/components/CitySelect";
 import { bankFrom, PayMethods, type Bank } from "@/components/PayMethods";
 import { addSelfAction, cancelClaimAction, cartBatchAction, removeOneSelfAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
 import { cartCount, refreshCart, useCart, FREE_SHIPPING } from "@/lib/cart";
@@ -280,7 +281,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
               <ol className="mt-4 grid gap-1 rounded-[var(--radius-control)] bg-sand p-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
                 {steps.map((s, n) => (
                   <li key={s} aria-current={s === step ? "step" : undefined} className={`flex items-center justify-center gap-1.5 rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold ${s === step ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>
-                    <span className={`flex size-5 items-center justify-center rounded-full text-xs ${s === step ? "bg-brand text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
+                    <span className={`flex size-5 items-center justify-center rounded-full text-xs ${s === step ? "bg-pistache text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
                     {stepLabel(s)}
                   </li>
                 ))}
@@ -289,7 +290,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
               {step === "delivery" && (
                 <div className="mt-4">
                   <p className="text-sm text-ink-soft">{C.deliveryText[locale]}</p>
-                  <label className="mt-3 block text-sm font-semibold">{C.city[locale]}<input value={delivery.city} onChange={(e) => setDelivery({ ...delivery, city: e.target.value })} maxLength={60} autoComplete="address-level2" className={field} /></label>
+                  <label className="mt-3 block text-sm font-semibold">{C.city[locale]}<CitySelect locale={locale} value={delivery.city} onChange={(city) => setDelivery({ ...delivery, city })} className={field} /></label>
                   <label className="mt-3 block text-sm font-semibold">{C.address[locale]}<input value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} maxLength={300} autoComplete="street-address" className={field} /></label>
                   <label className="mt-3 block text-sm font-semibold">{C.phone[locale]}<input value={delivery.phone} onChange={(e) => setDelivery({ ...delivery, phone: e.target.value })} maxLength={20} inputMode="tel" autoComplete="tel" dir="ltr" className={field} /></label>
                   {hasList && <p className="mt-3 text-xs text-muted">{C.deliveryNote[locale]}</p>}
@@ -325,7 +326,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                     </div>
                   ) : (
                     <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files?.[0]); }}
-                      className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-brand hover:bg-brand-soft">
+                      className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-pistache hover:bg-blush-soft">
                       <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="clip" /></span>
                       <span className="text-sm font-semibold">{t.receiptPick}</span>
                       <span className="text-xs text-muted">{t.receiptHint}</span>

@@ -26,7 +26,7 @@ export function PhotoCarousel({ photos, className }: { photos: string[]; classNa
       <button type="button" aria-label="›" onClick={() => go(index + 1)} className={`${arrow} end-2`}><span className="rtl:rotate-180">›</span></button>
       <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
         {photos.map((src, i) => (
-          <button key={src} type="button" aria-label={`${i + 1} / ${photos.length}`} onClick={() => go(i)} className={`size-2 rounded-full transition ${i === index ? "bg-brand" : "bg-ink/25"}`} />
+          <button key={src} type="button" aria-label={`${i + 1} / ${photos.length}`} onClick={() => go(i)} className={`size-2 rounded-full transition ${i === index ? "bg-pistache" : "bg-ink/25"}`} />
         ))}
       </div>
     </div>

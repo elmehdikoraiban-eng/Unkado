@@ -18,6 +18,7 @@ import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 import { PayMethods, type Bank } from "@/components/PayMethods";
 import { ShareGrid, ShareSheet } from "@/components/ShareSheet";
 import { createPortal } from "react-dom";
+import { CitySelect } from "@/components/CitySelect";
 import { useDialogFocus } from "@/lib/useDialogFocus";
 
 type T = ReturnType<typeof v2>;
@@ -316,7 +317,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             onSubmit={(e) => { e.preventDefault(); setDeliverySaved(false); run(async () => { const r = await setDeliveryAction({ code: view.code, ...delivery }); setDeliverySaved(r.ok); }); }}
           >
             <h2 className="text-lg font-semibold"><Icon name="box" className="me-1.5 text-muted" />{t.deliveryTitle}</h2>
-            <label className="text-sm font-semibold">{t.deliveryCity}<input maxLength={60} value={delivery.city} onChange={(e) => setDelivery({ ...delivery, city: e.target.value })} className={field} /></label>
+            <label className="text-sm font-semibold">{t.deliveryCity}<CitySelect locale={locale} value={delivery.city} onChange={(city) => setDelivery({ ...delivery, city })} className={field} /></label>
             <label className="text-sm font-semibold">{t.deliveryAddress}<textarea maxLength={300} rows={2} value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} className={field} /></label>
             <label className="text-sm font-semibold">{t.deliveryPhone}<input type="tel" dir="ltr" maxLength={20} value={delivery.phone} onChange={(e) => setDelivery({ ...delivery, phone: e.target.value })} className={field} /></label>
             <div className="flex items-center gap-3">
@@ -592,7 +593,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 <div role="tablist" className="mt-4 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
                   {(["items", "bank", "receipt"] as const).map((id, n) => (
                     <button key={id} type="button" role="tab" aria-selected={batchTab === id} onClick={() => setBatchTab(id)} className={`flex items-center justify-center gap-1.5 rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold transition ${batchTab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                      <span className={`flex size-5 items-center justify-center rounded-full text-xs ${batchTab === id ? "bg-brand text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
+                      <span className={`flex size-5 items-center justify-center rounded-full text-xs ${batchTab === id ? "bg-pistache text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
                       {id === "items" ? t.payTabItems : id === "bank" ? t.payTabBank : t.payTabReceipt}
                     </button>
                   ))}
@@ -649,7 +650,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                     <label
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => { e.preventDefault(); pickReceipt(e.dataTransfer.files?.[0]); }}
-                      className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-brand hover:bg-brand-soft"
+                      className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-pistache hover:bg-blush-soft"
                     >
                       <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="clip" /></span>
                       <span className="text-sm font-semibold">{t.receiptPick}</span>
@@ -810,9 +811,9 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
                 <p className="mt-1 text-sm text-ink-soft">{fill(t.potAmountHint, { min: mad(min) })} {fill(t.potOpen, { open: mad(pot.open) })}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {quick.map((n) => (
-                    <button key={n} type="button" onClick={() => setAmount(String(n))} className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold tabular-nums ${value === n ? "border-brand bg-brand-soft text-brand" : "border-line-strong"}`}>{mad(n)}</button>
+                    <button key={n} type="button" onClick={() => setAmount(String(n))} className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold tabular-nums ${value === n ? "border-pistache bg-blush-soft text-ink" : "border-line-strong"}`}>{mad(n)}</button>
                   ))}
-                  <button type="button" onClick={() => setAmount(String(pot.open))} className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold ${value === pot.open ? "border-brand bg-brand-soft text-brand" : "border-line-strong"}`}>{t.potRest} · {mad(pot.open)}</button>
+                  <button type="button" onClick={() => setAmount(String(pot.open))} className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold ${value === pot.open ? "border-pistache bg-blush-soft text-ink" : "border-line-strong"}`}>{t.potRest} · {mad(pot.open)}</button>
                 </div>
                 <div className="relative mt-4">
                   <input id="pot-amount" inputMode="numeric" pattern="[0-9]*" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder={String(Math.min(200, pot.open))} className={`${field} !pe-14 text-2xl font-semibold tabular-nums`} dir="ltr" />
