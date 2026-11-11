@@ -54,6 +54,8 @@ const choice = (selected: boolean) =>
   }`;
 
 export function NewDossier({ locale, user, topic, occasion, occasions = OCCASIONS, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; occasion?: OccasionId; occasions?: readonly Occasion[]; loading?: boolean }) {
+  // Une seule occasion visible : rien à choisir avant, donc pas de « Retour » vers l'accueil depuis la première étape.
+  const single = occasions.length === 1;
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -148,7 +150,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
     });
   }
 
-  const canBack = index > 0 || given;
+  const canBack = index > 0 || (!!given && !(single && occasionOf(given).direct));
   function goBack() {
     // Première étape, venue d'un sujet ou d'une occasion : on revient à la page de l'occasion pour choisir un autre sujet.
     if (index === 0) router.push(occInfo.direct ? `/${locale}` : `/${locale}/${occInfo.slug}`);

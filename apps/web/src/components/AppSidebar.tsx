@@ -1,4 +1,5 @@
 
+import { useVisibleOccasions } from "@/lib/occasions";
 import { GuideTour } from "@/components/GuideTour";
 import { Skel } from "@/components/Skel";
 import Link from "@/components/Link";
@@ -356,6 +357,8 @@ function Row({ d, locale, on, pinned, collapsed, touch, onPin }: { d: DossierSum
  */
 function BackLink({ locale, back, fallback = null }: { locale: Locale; back: string; fallback?: ReactNode }) {
   const [enabled, setEnabled] = useState(true);
+  // Une seule occasion visible : l'accueil renvoie dedans, donc « Retour » vers l'accueil ne mènerait nulle part.
+  const occs = useVisibleOccasions();
   useEffect(() => {
     if (back !== "event") return;
     const on = (e: Event) => setEnabled((e as CustomEvent<boolean>).detail);
@@ -365,7 +368,7 @@ function BackLink({ locale, back, fallback = null }: { locale: Locale; back: str
   }, [back]);
   const cls = "-ms-2 flex items-center gap-1.5 rounded-[var(--radius-control)] px-2 py-1 text-[0.95rem] font-semibold text-muted transition-colors hover:bg-sand hover:text-ink";
   const inner = <><span aria-hidden="true" className="inline-block rtl:rotate-180">←</span>{v2(locale).back}</>;
-  if (back !== "event") return <Link href={back} className={cls}>{inner}</Link>;
+  if (back !== "event") return back === `/${locale}` && occs.list.length === 1 ? <>{fallback}</> : <Link href={back} className={cls}>{inner}</Link>;
   if (!enabled) return <>{fallback}</>;
   return <button type="button" onClick={() => window.dispatchEvent(new Event("mn:back"))} className={cls}>{inner}</button>;
 }
