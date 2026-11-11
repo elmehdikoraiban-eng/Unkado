@@ -214,7 +214,7 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
         {(promoCount > 0 || chipCats.length > 1) && <ThemeChips label={T.theme[lang]} value={cat} onChange={setCat} moreLabel={T.seeMore[lang]} lessLabel={T.seeLess[lang]} chips={[
           { id: "all", label: T.all[lang], n: found.length },
           ...(promoCount ? [{ id: "promo", label: `% ${T.onPromo[lang]}`, n: promoCount }] : []),
-          ...(chipCats.length > 1 ? chipCats.map((c) => ({ id: c.id, label: c.name, n: c.n })) : []),
+          ...(chipCats.length > 1 ? chipCats.map((c) => ({ id: c.id, label: c.name, n: c.n, icon: `/illus/${c.id}.webp` })) : []),
         ]} />}
         <div className="mt-3 flex items-center justify-between gap-3 text-sm">
           <p className="font-semibold text-muted" aria-live="polite">
@@ -371,30 +371,31 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
   return (
     <div ref={row} style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined} className="-mx-4 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] rtl:[--fade-dir:left] [&::-webkit-scrollbar]:hidden">
       {/* w-max + mx-auto : centrées quand elles tiennent, défilement quand elles débordent. */}
-      <div role="radiogroup" aria-label={label} className="mx-auto flex w-max gap-0.5 sm:gap-1.5">
+      <div role="radiogroup" aria-label={label} className="mx-auto flex w-max gap-1 sm:gap-2">
       {options.map((o) => {
         const on = o.id === value;
         return (
-          <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-            className={`anim-press group flex min-w-[4.25rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-2 py-2 sm:min-w-[5rem] sm:px-3 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+          <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} aria-label={o.label} title={o.label} onClick={() => onChange(o.id)}
+            className={`anim-press group grid size-10 shrink-0 place-items-center rounded-full transition sm:size-12 ${on ? "bg-surface shadow-sm ring-2 ring-pistache" : "hover:bg-surface/70"}`}>
             {o.icon ? (
-              <img src={o.icon} alt="" width={48} height={48} className={`size-12 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
+              <img src={o.icon} alt="" width={48} height={48} className={`size-7 transition-transform duration-300 sm:size-9 ${on ? "scale-110" : "group-hover:scale-105"}`} />
             ) : (
-              <span aria-hidden="true" className="grid size-9 grid-cols-2 place-content-center gap-1">
-                <i className="size-2.5 rounded-full bg-logo-blue" /><i className="size-2.5 rounded-full bg-logo-pink" />
-                <i className="size-2.5 rounded-full bg-logo-yellow" /><i className="size-2.5 rounded-full bg-logo-green" />
+              <span aria-hidden="true" className="grid size-7 grid-cols-2 place-content-center gap-1">
+                <i className="size-2 rounded-full bg-logo-blue" /><i className="size-2 rounded-full bg-logo-pink" />
+                <i className="size-2 rounded-full bg-logo-yellow" /><i className="size-2 rounded-full bg-logo-green" />
               </span>
             )}
-            <span className={`whitespace-nowrap text-sm leading-tight ${on ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>{o.label}</span>
           </button>
         );
       })}
       </div>
+      {/* Icônes seules (choix d'El Mehdi) : le nom de l'occasion choisie s'affiche dessous. */}
+      <p aria-hidden="true" className="mt-1.5 text-center text-sm font-semibold text-ink">{options.find((o) => o.id === value)?.label}</p>
     </div>
   );
 }
 
-type Chip = { id: string; label: string; n: number };
+type Chip = { id: string; label: string; n: number; icon?: string };
 
 /**
  * Pastilles des thèmes : petites, toutes de la même hauteur. Fermées, seules celles qui tiennent sur une ligne
@@ -444,7 +445,7 @@ function ThemeChips({ label, chips, value, onChange, moreLabel, lessLabel }: {
   return (
     <nav aria-label={label} className="relative mx-auto mt-3.5 max-w-md">
       <div ref={probe} aria-hidden="true" className="pointer-events-none invisible absolute start-0 top-0 flex gap-1.5">
-        {chips.map((c) => <span key={c.id} className={chip(false, false)}>{c.label}<span className="font-medium">{c.n}</span></span>)}
+        {chips.map((c) => <span key={c.id} className={chip(false, false)}>{c.icon && <span className="size-5 shrink-0" />}{c.label}<span className="font-medium">{c.n}</span></span>)}
         <span className={toggle}>{moreLabel}</span>
       </div>
       <div ref={row} className={`flex justify-center gap-1.5 ${open ? "flex-wrap" : "overflow-hidden"}`}>
@@ -452,7 +453,7 @@ function ThemeChips({ label, chips, value, onChange, moreLabel, lessLabel }: {
           const on = value === c.id;
           return (
             <button key={c.id} type="button" aria-pressed={on} onClick={() => onChange(c.id)} className={chip(on, c.id === "promo")}>
-              {c.label}<span className={`font-medium tabular-nums ${on ? "opacity-70" : "text-muted"}`}>{c.n}</span>
+              {c.icon && <img src={c.icon} alt="" width={40} height={40} className="-ms-1 size-5 shrink-0 object-contain" />}{c.label}<span className={`font-medium tabular-nums ${on ? "opacity-70" : "text-muted"}`}>{c.n}</span>
             </button>
           );
         })}
