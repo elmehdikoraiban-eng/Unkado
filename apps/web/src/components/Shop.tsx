@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
 import { Icon } from "@/components/Icon";
+import { ShareSheet } from "@/components/ShareSheet";
+import { v2 } from "@/lib/i18n/v2";
 import { useTween } from "@/components/useTween";
 import { addSelfAction, cancelClaimAction, removeOneSelfAction } from "@/lib/actions";
 import { refreshCart, useCart } from "@/lib/cart";
@@ -53,6 +55,7 @@ const T = {
   promo: { fr: "-{p} %", en: "-{p}%", ar: "-{p}%" },
   ship: { fr: "Livraison gratuite partout au Maroc à partir de 399 DH", en: "Free delivery across Morocco from 399 DH", ar: "التوصيل فابور فكل المغرب من 399 درهم" },
   share: { fr: "Partager ce produit", en: "Share this product", ar: "بارطاجي هاد المنتوج" },
+  shareText: { fr: "Choisis où envoyer ce produit.", en: "Choose where to send this product.", ar: "ختار فين تصيفط هاد المنتوج." },
   copied: { fr: "Lien copié", en: "Link copied", ar: "تنسخ الرابط" },
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
   open: { fr: "Voir {name}", en: "See {name}", ar: "شوف {name}" },
@@ -293,27 +296,25 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
 function ProductSheet({ lang, p, cat, buy, dateFmt, onClose }: { lang: Locale; p: ShopProduct; cat: string; buy: React.ReactNode; dateFmt: (iso: string) => string; onClose: () => void }) {
   const photos = [p.image, ...p.gallery].filter((x): x is string => !!x);
   const [shot, setShot] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const sharingRef = useRef(false);
+  sharingRef.current = sharing;
   const why = p.why[lang] || p.why.fr || "";
-  const box = useDialogFocus<HTMLDivElement>(true);
+  // Pendant le partage, la fenêtre de partage prend le clavier (Tab, Échap) à sa place.
+  const box = useDialogFocus<HTMLDivElement>(!sharing);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !sharingRef.current) onClose(); };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [onClose]);
-  async function share() {
-    const url = `${window.location.origin}/${lang}/acheter?produit=${p.id}`;
-    try {
-      if (navigator.share) { await navigator.share({ title: p.name[lang], url }); return; }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch { /* partage annulé */ }
-  }
+  const shareUrl = typeof window === "undefined" ? "" : `${window.location.origin}/${lang}/acheter?produit=${p.id}`;
+  const shareMsg = `${p.name[lang]} · ${formatMad(p.price, lang)}\n${shareUrl}`;
+  const shareT = { ...v2(lang), shareSheetTitle: T.share[lang], shareSheetText: T.shareText[lang] };
   // Portail dans <body> : la fenêtre couvre tout l'écran, barre de gauche comprise.
   return createPortal(
+    <>
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 md:items-center md:p-6" onClick={onClose}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={p.name[lang]} onClick={(e) => e.stopPropagation()}
         className="outline-none anim-rise relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-surface shadow-2xl md:grid md:max-w-3xl md:grid-cols-2 md:overflow-hidden md:rounded-3xl">
@@ -349,11 +350,14 @@ function ProductSheet({ lang, p, cat, buy, dateFmt, onClose }: { lang: Locale; p
           <div className="mt-5 md:mt-auto md:pt-6">
             {buy}
             <p className="mt-3 text-center text-xs text-muted">{T.ship[lang]}</p>
-            <button type="button" onClick={share} className="mx-auto mt-1.5 block text-sm font-semibold text-ink-soft hover:text-ink">{copied ? T.copied[lang] : T.share[lang]}</button>
+            <button type="button" onClick={() => setSharing(true)} className="mx-auto mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink"><Icon name="share" className="size-4" />{T.share[lang]}</button>
           </div>
         </div>
       </div>
-    </div>,
+    </div>
+    {/* À côté de la fenêtre produit, pas dedans : un clic sur son voile ne doit pas fermer le produit. */}
+    <ShareSheet open={sharing} onClose={() => setSharing(false)} t={shareT} url={shareUrl} message={shareMsg} publicText={shareMsg} hasCode={false} />
+    </>,
     document.body,
   );
 }

@@ -476,7 +476,21 @@ function LinkRow({ locale, links, extra }: { locale: Locale; links: (readonly [s
 /** Un bouton « Langue » : au clic, les trois langues en entier, au-dessus du bouton. */
 function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
   const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<{ x: number; bottom: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // Le menu est en position fixe, posé au-dessus du bouton : la ligne de liens coupe ce qui dépasse (overflow-x-clip),
+  // il ne doit donc pas être dedans. Il reste dans la barre de gauche (12 px du bord), même quand le bouton est au milieu de la ligne.
+  const toggle = () => {
+    const r = box.current?.getBoundingClientRect();
+    const bar = box.current?.closest("aside, [role=dialog]")?.getBoundingClientRect();
+    if (r) {
+      const rtl = document.documentElement.dir === "rtl";
+      const w = 192, min = (bar?.left ?? 0) + 12, max = (bar?.right ?? window.innerWidth) - 12 - w;
+      const x = Math.min(Math.max(rtl ? r.right - w : r.left - 6, min), Math.max(min, max));
+      setAt({ x, bottom: window.innerHeight - r.top + 8 });
+    }
+    setOpen((o) => !o);
+  };
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -487,12 +501,12 @@ function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
   }, [open]);
   return (
     <div ref={box} className="relative">
-      <button type="button" data-tour="account" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
+      <button type="button" data-tour="account" onClick={toggle} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
         <Icon name="globe" className="size-3.5" />{L.language[locale]}
         <Icon name="chevron" className={`size-3 transition ${open ? "" : "rotate-180"}`} />
       </button>
       {open && (
-        <div role="menu" className="absolute bottom-full end-0 z-40 mb-2 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-lg">
+        <div role="menu" style={at ? { left: at.x, bottom: at.bottom } : undefined} className="fixed z-50 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-lg">
           {LOCALES.map((l) => (
             <Link key={l} role="menuitem" href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined} className="flex items-center justify-between px-4 py-2 text-[0.95rem] text-ink hover:bg-sand">
               {LANG_NAME[l]}
