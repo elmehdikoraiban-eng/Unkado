@@ -19,7 +19,6 @@ const PICK_T = {
   count: { fr: "{n} cadeau choisi", en: "{n} gift chosen", ar: "{n} هدية مختارة" },
   countMany: { fr: "{n} cadeaux choisis", en: "{n} gifts chosen", ar: "{n} هدايا مختارين" },
   go: { fr: "Créer ma liste", en: "Create my list", ar: "نصاوب الليستة ديالي" },
-  none: { fr: "Ces articles arrivent bientôt. Reviens en arrière pour choisir un autre sujet.", en: "These items are coming soon. Go back to pick another topic.", ar: "هاد الحوايج غادي يوصلو قريبا. رجع اللور و ختار موضوع آخر." },
 } as const;
 /** Textes des étapes propres aux occasions (hors bébé). Darija au masculin, comme le reste du questionnaire. */
 const OCC_T = {
@@ -114,6 +113,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const go = () => setIndex((i) => Math.min(i + 1, steps.length - 1));
   const productsKey = JSON.stringify([topics, answers]);
+  const shown = products?.some((p) => p.available) ? products.filter((p) => p.available) : products ?? [];
   // À chaque étape, on remonte en haut : sinon la nouvelle question s'ouvre à moitié cachée sous la barre.
   useEffect(() => { window.scrollTo({ top: 0 }); }, [index]);
   useEffect(() => {
@@ -365,13 +365,13 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               </ul>
             ) : (
               <>
-                {!products.some((p) => p.available) && <p className="mt-6 rounded-[var(--radius-control)] bg-surface p-4 text-ink-soft">{PICK_T.none[locale]}</p>}
-                {/* Seulement les articles en stock : ce que la personne choisit, ses proches peuvent vraiment l'offrir. */}
-                {CATEGORIES.filter((c) => products.some((p) => p.category === c.id && p.available)).map((c) => (
+                {/* Seulement les articles en stock : ce que la personne choisit, ses proches peuvent vraiment l'offrir.
+                    Rien en stock pour ce sujet : on montre tout, marqué « Bientôt disponible », pour ne jamais bloquer la création. */}
+                {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => (
                   <section key={c.id} className="mt-6">
                     {topics.length > 1 && <h3 className="mb-2 section-title">{c.name[locale]}</h3>}
                     <ul className="grid gap-2">
-                      {products.filter((p) => p.category === c.id && p.available).map((p) => {
+                      {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
                         return (
                           <li key={p.id}>
@@ -383,6 +383,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                               <span className="min-w-0 flex-1">
                                 <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
                                 {p.must && <span className="mt-1 inline-block rounded-full bg-sun-soft px-2 py-0.5 text-xs font-semibold text-sun">★ {t.pickMust}</span>}
+                                {!p.available && <span title={t.soonHint} className="mt-1 inline-block rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-muted">⏳ {t.soon}</span>}
                               </span>
                               <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatMad(p.price * p.qty, locale)}</span>
                               <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
