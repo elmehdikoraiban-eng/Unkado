@@ -12,12 +12,13 @@ const TEXT = {
   },
 } as const;
 
-const HIDE_SCRIPT = `(function(){var s=document.currentScript,u=s&&s.previousElementSibling;if(!u)return;
-function apply(h){var off=(h||"").split(","),lis=[].slice.call(u.children),vis=lis.filter(function(li){return off.indexOf(li.getAttribute("data-occ"))<0});
+const HIDE_SCRIPT = `(function(){var s=document.currentScript,u=s&&s.previousElementSibling;if(!u)return;var box=u.parentNode;
+function apply(h,fresh){var off=(h||"").split(","),lis=[].slice.call(u.children),vis=lis.filter(function(li){return off.indexOf(li.getAttribute("data-occ"))<0});
 if(!vis.length)vis=lis;lis.forEach(function(li){li.hidden=vis.indexOf(li)<0});
-if(vis.length===1){var a=vis[0].querySelector("a");if(a){u.parentNode.style.visibility="hidden";location.replace(a.href)}}}
-try{var c=localStorage.getItem("${OCC_KEY}");if(c!==null)apply(c)}catch(e){}
-fetch("/api/catalogue/settings",{headers:{accept:"application/json"}}).then(function(r){return r.ok?r.json():null}).then(function(v){if(!v)return;var h=v.occasions_hidden||"";try{localStorage.setItem("${OCC_KEY}",h)}catch(e){}apply(h)}).catch(function(){})})()`;
+var one=vis.length===1&&vis[0].querySelector("a");box.style.visibility=one?"hidden":"";
+if(one&&fresh)location.replace(one.href)}
+try{var c=localStorage.getItem("${OCC_KEY}");if(c!==null)apply(c,false)}catch(e){}
+fetch("/api/catalogue/settings",{headers:{accept:"application/json"}}).then(function(r){return r.ok?r.json():null}).then(function(v){if(!v){box.style.visibility="";return}var h=v.occasions_hidden||"";try{localStorage.setItem("${OCC_KEY}",h)}catch(e){}apply(h,true)}).catch(function(){box.style.visibility=""})})()`;
 
 /** Accueil : on choisit d'abord l'occasion. Chaque carte ouvre la page de l'occasion, avec ses sujets. */
 export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" }) {
@@ -43,7 +44,7 @@ export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h
           </li>
         ))}
       </ul>
-      {/* Lancé tout de suite sous la liste (avant l'affichage) : cache les occasions retirées dans l'admin ; s'il n'en reste qu'une, on entre directement dedans. */}
+      {/* Lancé tout de suite sous la liste (avant l'affichage) : cache les occasions retirées dans l'admin (d'après le navigateur, puis le serveur) ; s'il n'en reste qu'une selon le serveur, on entre directement dedans. Le cache seul ne redirige jamais : sinon un cache périmé bloquerait l'accueil. */}
       <script dangerouslySetInnerHTML={{ __html: HIDE_SCRIPT }} />
     </section>
   );

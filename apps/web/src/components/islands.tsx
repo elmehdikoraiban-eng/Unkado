@@ -60,7 +60,8 @@ export const QuizIsland = ({ locale }: { locale: ComponentProps<typeof NewDossie
   }, []);
   // Occasions cachées dans l'admin : le quiz ne propose que les autres ; s'il n'en reste qu'une, on la prend sans demander.
   const occs = useVisibleOccasions();
-  const only = occs.ready && occs.list.length === 1 ? occs.list[0].id : undefined;
+  // Seulement d'après le serveur : un cache périmé ne doit pas choisir l'occasion à la place de l'utilisateur.
+  const only = occs.fresh && occs.list.length === 1 ? occs.list[0].id : undefined;
   const occasionOrOnly = occasion ?? (topic ? undefined : only);
   const user = session?.me.signedIn ? { name: session.me.name, role: session.me.role } : null;
   // Nouveau départ quand le compte ou le sujet est connu : l'ordre des étapes en dépend.
