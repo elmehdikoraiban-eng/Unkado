@@ -194,13 +194,12 @@ details[open] .faq-plus { transform: rotate(45deg); }
 .confetti-piece { position: absolute; top: -12px; left: var(--x); width: 8px; height: 12px; border-radius: 2px; animation: mn-confetti var(--d) cubic-bezier(.2,.6,.4,1) var(--delay) forwards; }
 @keyframes mn-confetti { to { transform: translate(var(--dx), 105vh) rotate(var(--r)); opacity: .9; } }
 
-/* Chargement d'une page : fine barre en haut, dégradé des 4 couleurs du logo qui glisse (voir Base.astro). */
-.mn-loader { position: fixed; inset: 0 0 auto; z-index: 70; height: 3px; overflow: hidden; opacity: 0; transition: opacity .2s; pointer-events: none; }
+/* Chargement d'une page : le « u » du logo au centre, sans cadre, qui se transforme (sourire, berceau, voiture, maison, lune, cadeau).
+   Un voile clair couvre la page pour que le dessin reste lisible. Voir PageLoader.astro. */
+.mn-loader { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgb(246 247 249 / 0.82); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .mn-loader.on { opacity: 1; }
-.mn-loader::before { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, var(--color-logo-blue), var(--color-logo-pink), var(--color-logo-yellow), var(--color-logo-green)); animation: mn-loader-run 1.1s cubic-bezier(.4,0,.2,1) infinite; }
-@keyframes mn-loader-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-[dir="rtl"] .mn-loader::before { animation-direction: reverse; }
-@media (prefers-reduced-motion: reduce) { .mn-loader::before { animation: none; width: 100%; } }
+.mn-loader svg { width: 150px; height: 150px; overflow: visible; transform: scale(0.85); transition: transform .2s; }
+.mn-loader.on svg { transform: none; }
 
 /* Logo : de temps en temps, les 4 couleurs de la barre de chargement traversent les lettres, puis le logo redevient bleu. */
 .logo-wave { transform: translateX(-2700px); animation: mn-logo-wave 6s cubic-bezier(.4,0,.2,1) .3s infinite; }
