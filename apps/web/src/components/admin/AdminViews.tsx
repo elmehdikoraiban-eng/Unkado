@@ -591,8 +591,8 @@ export function DeliveryByCity({ list: all, city }: { list: AdminDossier[]; city
   const max = Math.max(...rows.map((r) => r.n));
   const sel = city === undefined || city === null ? null : rows.find((r) => r.key === cityKey(city)) ?? null;
   const href = (k: string) => `/fr/admin?onglet=livraison&ville=${encodeURIComponent(k || "-")}`;
-  const th = "whitespace-nowrap px-3 py-2 text-end font-medium";
-  const td = "whitespace-nowrap px-3 py-2.5 text-end tabular-nums";
+  const th = "px-2 py-2 text-end font-medium sm:px-3";
+  const td = "whitespace-nowrap px-2 py-2.5 text-end tabular-nums sm:px-3";
   const wide = "hidden md:table-cell";
   return (
     <>
