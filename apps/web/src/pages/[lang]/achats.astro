@@ -1,0 +1,71 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import Base from "@/layouts/Base.astro";
+import { formatMad, isLocale, occasionOf, type PurchaseEntry } from "@mamanona/shared";
+
+/** Historique d'achats : commandes pour soi et cadeaux offerts, payés ou en vérification. Darija au masculin (espace connecté). */
+const { lang } = Astro.params;
+if (!isLocale(lang)) return Astro.rewrite("/404");
+const me = await Astro.locals.api.me();
+if (!me.signedIn) return Astro.redirect(`/${lang}/connexion?retour=/${lang}/achats`);
+const list = await Astro.locals.api.get<PurchaseEntry[]>("paiements/history").catch((): PurchaseEntry[] => []);
+
+const T = {
+  title: { fr: "Historique d'achats", en: "Purchase history", ar: "تاريخ المشتريات" },
+  sub: { fr: "Tes commandes et les cadeaux que tu as offerts.", en: "Your orders and the gifts you gave.", ar: "الطلبيات ديالك و الهدايا لي هديتي." },
+  empty: { fr: "Tu n'as encore rien acheté.", en: "You haven't bought anything yet.", ar: "مازال ما شريتي والو." },
+  shop: { fr: "Voir la boutique", en: "See the shop", ar: "شوف المحل" },
+  forMe: { fr: "Pour moi", en: "For me", ar: "ليا أنا" },
+  giftFor: { fr: "Cadeau · liste de {name}", en: "Gift · {name}'s list", ar: "هدية · ليستة {name}" },
+  shipping: { fr: "dont livraison {n}", en: "incl. delivery {n}", ar: "فيهم التوصيل {n}" },
+  review: { fr: "Paiement en vérification", en: "Payment being checked", ar: "الخلاص كيتراجع" },
+  paid: { fr: "Payé", en: "Paid", ar: "تخلص" },
+  open: { fr: "Payée · bientôt préparée", en: "Paid · being prepared soon", ar: "تخلصات · غادي توجد قريب" },
+  preparing: { fr: "En préparation", en: "Being prepared", ar: "كتوجد" },
+  shipped: { fr: "Envoyée", en: "Shipped", ar: "تصيفطات" },
+  delivered: { fr: "Livrée", en: "Delivered", ar: "وصلات" },
+} as const;
+const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+const dateFmt = new Intl.DateTimeFormat(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca" });
+const state = (e: PurchaseEntry) => (e.pay !== "paid" ? T.review[lang] : e.kind === "gift" ? T.paid[lang] : T[e.status][lang]);
+const tone = (e: PurchaseEntry) => (e.pay !== "paid" ? "bg-sun-soft text-ink" : e.kind === "self" && e.status === "delivered" ? "bg-sand text-ink-soft" : "bg-brand-soft text-brand");
+---
+
+<Base app lang={lang} title={T.title[lang]} noindex>
+  <AppShell locale={lang} me={me} active="account" title={T.title[lang]}>
+    <div class="mx-auto max-w-2xl px-4 pb-10 pt-2 lg:pt-4">
+      <h1 class="page-title">{T.title[lang]}</h1>
+      <p class="page-sub">{T.sub[lang]}</p>
+      {list.length === 0 ? (
+        <div class="mt-6 rounded-[var(--radius-card)] border border-dashed border-line-strong bg-surface p-8 text-center">
+          <p class="text-ink-soft">{T.empty[lang]}</p>
+          <a href={`/${lang}/acheter`} class="btn btn-primary mt-4">{T.shop[lang]}</a>
+        </div>
+      ) : (
+        <ul class="mt-6 grid grid-cols-1 gap-3">
+          {list.map((e) => (
+            <li class="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm text-muted">{dateFmt.format(new Date(e.date))}</p>
+                  <p class="mt-0.5 font-semibold">
+                    {e.kind === "self" ? <>{T.forMe[lang]}{e.city ? <span class="font-normal text-ink-soft"> · {e.city}</span> : null}</>
+                      : <a href={`/${lang}/d/${e.code}`} class="underline-offset-4 hover:underline">{fill(T.giftFor[lang], { name: e.title })}<span class="font-normal text-ink-soft"> · {occasionOf(e.occasion).name[lang]}</span></a>}
+                  </p>
+                </div>
+                <div class="shrink-0 text-end">
+                  <p class="font-semibold tabular-nums">{formatMad(e.amount, lang)}</p>
+                  {e.shipping > 0 && <p class="text-xs text-muted">{fill(T.shipping[lang], { n: formatMad(e.shipping, lang) })}</p>}
+                </div>
+              </div>
+              <ul class="mt-3 grid min-w-0 grid-cols-1 gap-1.5 text-sm text-ink-soft">
+                {e.items.map((i) => <li class="flex min-w-0 items-center gap-2"><span aria-hidden="true">{i.emoji}</span><span class="min-w-0 truncate">{i.name[lang] ?? i.name.fr}</span>{i.qty > 1 && <span class="tabular-nums text-muted">×{i.qty}</span>}</li>)}
+              </ul>
+              <p class={`mt-3 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${tone(e)}`}>{state(e)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </AppShell>
+</Base>

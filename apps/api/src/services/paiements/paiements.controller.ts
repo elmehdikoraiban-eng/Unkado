@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
-import { BatchInput, BatchReceiptInput, CartReceiptInput, ClaimInput, ContributeInput, ReceiptInput, RejectInput, SelfAddInput, Uuid, type CartView, type PotContribution, type Result, type SelfOrder, type User } from "@mamanona/shared";
+import { BatchInput, BatchReceiptInput, CartReceiptInput, ClaimInput, ContributeInput, ReceiptInput, RejectInput, SelfAddInput, Uuid, type CartView, type PotContribution, type Result, type PurchaseEntry, type SelfOrder, type User } from "@mamanona/shared";
 import type { z } from "zod";
 import { Domain } from "../../common/domain";
 import { AdminOnly, CurrentUser, SignedIn } from "../../common/guards";
@@ -87,6 +87,12 @@ export class PaiementsController {
   @UseGuards(SignedIn)
   orders(@CurrentUser() user: User): Promise<SelfOrder[]> {
     return this.paiements.orders(user.id);
+  }
+
+  @Get("history")
+  @UseGuards(SignedIn)
+  history(@CurrentUser() user: User): Promise<PurchaseEntry[]> {
+    return this.paiements.history(user.id);
   }
 
   // ——— Cagnotte ———

@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { SQL, type Sql } from "../../common/db";
-import { shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
+import { shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type PurchaseEntry, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
 import { Domain, newCode, reservationHours } from "../../common/domain";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
@@ -280,6 +280,31 @@ export class PaiementsService {
       group by d.id order by d.created_at desc limit 50`;
     return rows.map((r) => ({ code: r.code, createdAt: new Date(r.created_at).toISOString(), status: r.status, pay: (r.review ? "review" : "paid") as ClaimStatus,
       items: r.items, amount: r.amount, city: r.city }));
+  }
+
+  /**
+   * Historique d'achats : commandes pour soi et cadeaux offerts (un virement = une ligne), du plus récent au plus ancien.
+   * Seulement ce qui a un reçu (en vérification) ou est payé ; le panier en cours n'y est pas.
+   */
+  async history(userId: string): Promise<PurchaseEntry[]> {
+    type Row = { kind: "self" | "gift"; code: string; title: string; occasion: string; date: string; review: boolean; status: DossierStatus;
+      items: PurchaseEntry["items"]; amount: number; shipping: number; city: string | null };
+    const rows = await this.sql<Row>`select * from (
+      select case when d.kind = 'self' then 'self' else 'gift' end as kind, d.code, d.baby_name as title, d.occasion, d.status,
+        max(coalesce(c.paid_at, c.created_at)) as date, bool_or(c.status <> 'paid') as review, coalesce(sum(c.amount), 0)::int as amount,
+        case when d.kind = 'self' then d.shipping_fee else 0 end as shipping, case when d.kind = 'self' then d.delivery_city end as city,
+        jsonb_agg(jsonb_build_object('name', p.name, 'emoji', p.emoji, 'qty', c.qty) order by c.created_at) as items
+      from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id join mn_products p on p.id = i.product_id
+      where c.user_id = ${userId} and c.status in ('review', 'paid')
+      group by d.id, case when d.kind = 'self' then '' else coalesce(c.batch_ref, c.reference) end
+      union all
+      select 'gift', d.code, d.baby_name, d.occasion, d.status, coalesce(k.paid_at, k.created_at), k.status <> 'paid', k.amount, 0, null,
+        jsonb_build_array(jsonb_build_object('name', '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة فالكاغنوط"}'::jsonb, 'emoji', '💝', 'qty', 1))
+      from mn_contributions k join mn_dossiers d on d.id = k.dossier_id
+      where k.user_id = ${userId} and k.status in ('review', 'paid')
+    ) x order by date desc limit 100`;
+    return rows.map((r) => ({ kind: r.kind, code: r.code, title: r.title, occasion: r.occasion, date: new Date(r.date).toISOString(),
+      pay: (r.review ? "review" : "paid") as ClaimStatus, status: r.status, items: r.items, amount: r.amount + r.shipping, shipping: r.shipping, city: r.city }));
   }
 
   // ——— Cagnotte : chaque proche donne le montant qu'il veut ———

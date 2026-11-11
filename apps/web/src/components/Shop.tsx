@@ -201,8 +201,8 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
         <label className="flex h-12 items-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[18px] shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <span className="sr-only">{T.search[lang]}</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.search[lang]} maxLength={60}
-            className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none focus-visible:outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
+          <input type="search" data-bare value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.search[lang]} maxLength={60}
+            className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
           {q && <button type="button" onClick={() => setQ("")} className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink">{T.clear[lang]}</button>}
         </label>
         {(promoCount > 0 || chipCats.length > 1) && <nav aria-label={T.theme[lang]} className="no-scrollbar -mx-1 mt-3.5 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -226,7 +226,7 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
           </p>
           <label className="relative flex items-center gap-1 font-semibold text-ink-soft">
             <span>{T.sortBy[lang]}</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="appearance-none bg-transparent pe-4 font-semibold text-ink outline-none">
+            <select data-bare value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="appearance-none bg-transparent pe-4 font-semibold text-ink outline-none">
               {(Object.keys(T.sorts) as Sort[]).map((s) => <option key={s} value={s}>{T.sorts[s][lang]}</option>)}
             </select>
             <span aria-hidden="true" className="pointer-events-none absolute end-0 top-1/2 -translate-y-1/2 text-xs text-ink">▾</span>

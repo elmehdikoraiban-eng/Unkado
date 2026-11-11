@@ -28,6 +28,7 @@ const L = {
   pin: { fr: "Épingler", en: "Pin", ar: "ثبّت" },
   unpin: { fr: "Retirer des épinglées", en: "Unpin", ar: "حيّد من المثبّتة" },
   account: { fr: "Mon compte", en: "My account", ar: "حسابي" },
+  history: { fr: "Historique d'achats", en: "Purchase history", ar: "تاريخ المشتريات" },
   language: { fr: "Langue", en: "Language", ar: "اللغة" },
   logout: { fr: "Se déconnecter", en: "Sign out", ar: "خروج" },
   collapse: { fr: "Réduire la barre", en: "Collapse sidebar", ar: "صغّر الشريط" },
@@ -521,6 +522,7 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
+          <Link role="menuitem" href={`/${locale}/achats`} className={item}><UiIcon name="bag" className="size-[1.1rem] text-muted" />{L.history[locale]}</Link>
           {/* Espaces partenaires : visibles dès que la personne les a ouverts. */}
           {user.partner && <Link role="menuitem" href="/fr/fournisseur" className={item}><UiIcon name="box" className="size-[1.1rem] text-muted" />{L.supplierSpace[locale]}</Link>}
           {user.affiliate && <Link role="menuitem" href="/fr/affiliation" className={item}><UiIcon name="chart" className="size-[1.1rem] text-muted" />{L.affiliateSpace[locale]}</Link>}
