@@ -1,0 +1,85 @@
+---
+import { BRAND } from "@mamanona/shared";
+import AppShell from "@/components/AppShell.astro";
+import Base from "@/layouts/Base.astro";
+import { LOCALES, type Locale, type Me } from "@mamanona/shared";
+
+/** Page préparée au déploiement pour chaque langue, servie depuis le cache. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+/**
+ * Page « Presse » : les articles, vidéos et podcasts qui parlent de la plateforme.
+ * Pour en ajouter un, l'écrire ici (le plus récent en premier).
+ */
+type Article = { media: string; title: string; url: string; date: string };
+const ARTICLES: Article[] = [];
+
+const TEXT: Record<Locale, { title: string; sub: string; empty: string; read: string; pressH: string; pressP: string; pressLink: string }> = {
+  fr: {
+    title: "Presse",
+    sub: `Ils parlent de ${BRAND}.`,
+    empty: "Les premiers articles arrivent bientôt ici.",
+    read: "Lire",
+    pressH: "Vous êtes journaliste ?",
+    pressP: `Pour une interview, des chiffres ou des images de ${BRAND}, écrivez-nous. Nous répondons vite.`,
+    pressLink: "Contacter l'équipe",
+  },
+  en: {
+    title: "Press",
+    sub: `They talk about ${BRAND}.`,
+    empty: "The first articles will appear here soon.",
+    read: "Read",
+    pressH: "Are you a journalist?",
+    pressP: `For an interview, figures or images of ${BRAND}, write to us. We reply quickly.`,
+    pressLink: "Contact the team",
+  },
+  ar: {
+    title: "الصحافة",
+    sub: `هادو اللي هضرو على ${BRAND}.`,
+    empty: "المقالات الأولى غادي يبانو هنا قريب.",
+    read: "قرا",
+    pressH: "صحفي ولا صحفية؟",
+    pressP: `باش ديرو معانا حوار، ولا بغيتو أرقام ولا تصاور ديال ${BRAND}، كتبو لينا. كنجاوبو بسرعة.`,
+    pressLink: "تواصل معانا",
+  },
+};
+
+const lang = Astro.params.lang as Locale;
+const me: Me = { signedIn: false };
+const t = TEXT[lang];
+const fmt = new Intl.DateTimeFormat(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
+---
+
+<Base app lang={lang} title={t.title} canonical={`/${lang}/presse`}>
+  <AppShell locale={lang} me={me} active="home" title={t.title}>
+    <div class="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
+      <h1 class="page-title">{t.title}</h1>
+      <p class="page-sub">{t.sub}</p>
+      {ARTICLES.length ? (
+        <ul class="mt-6 divide-y divide-line">
+          {ARTICLES.map((a) => (
+            <li>
+              <a href={a.url} target="_blank" rel="noopener noreferrer" class="group flex items-center gap-4 py-4">
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-semibold text-muted">{a.media} · {fmt.format(new Date(a.date))}</span>
+                  <span class="mt-0.5 block font-semibold group-hover:underline">{a.title}</span>
+                </span>
+                <span class="shrink-0 text-sm font-semibold text-pistache-strong">{t.read} →</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="mt-6 rounded-[var(--radius-card)] bg-surface px-5 py-6 text-center text-muted">{t.empty}</p>
+      )}
+      <section class="mt-8 rounded-[var(--radius-card)] bg-blush-soft p-5 sm:p-6">
+        <h2 class="text-lg font-semibold">{t.pressH}</h2>
+        <p class="mt-1 text-muted">{t.pressP}</p>
+        <a href={`/${lang}/contact`} class="btn btn-primary btn-sm mt-4">{t.pressLink}</a>
+      </section>
+    </div>
+  </AppShell>
+</Base>

@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/site";
 export const prerender = true;
 
 export const GET: APIRoute = () => {
-  const pages = ["", ...OCCASIONS.filter((o) => !o.direct).map((o) => `/${o.slug}`), "/quiz", "/guides", "/idees-cadeaux", ...OCCASIONS.map((o) => `/idees-cadeaux/${o.id}`), "/acheter", "/a-propos", "/comment-ca-marche", "/faq", "/livraison-paiement", "/confidentialite", "/cgu", "/mentions-legales"].flatMap((p) =>
+  const pages = ["", ...OCCASIONS.filter((o) => !o.direct).map((o) => `/${o.slug}`), "/quiz", "/guides", "/idees-cadeaux", ...OCCASIONS.map((o) => `/idees-cadeaux/${o.id}`), "/acheter", "/a-propos", "/presse", "/comment-ca-marche", "/faq", "/livraison-paiement", "/confidentialite", "/cgu", "/mentions-legales"].flatMap((p) =>
     LOCALES.map((l) => {
       const alt = LOCALES.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${SITE_URL}/${x}${p}"/>`).join("");
       return `<url><loc>${SITE_URL}/${l}${p}</loc>${alt}</url>`;
