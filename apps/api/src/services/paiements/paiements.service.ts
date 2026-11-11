@@ -37,12 +37,13 @@ export class PaiementsService {
   /** « Moi je prends ça » : réserve l'article, retire le stock, et donne une référence de virement. */
   async claim(code: string, itemId: string, userId: string): Promise<ClaimResult> {
     await this.domain.releaseExpired();
-    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string }>`select id, owner_id, shared, mode from mn_dossiers where code = ${code}`)[0];
+    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; kind: string }>`select id, owner_id, shared, mode, kind from mn_dossiers where code = ${code}`)[0];
     // Une cagnotte se paie par participations, jamais article par article.
     if (!d || d.mode === "pot") return { ok: false, reason: "notfound" };
     if (!d.shared && d.owner_id !== userId) return { ok: false, reason: "private" };
     const item = (await this.sql<{ id: string; qty: number; product_id: string; price: number }>`
-      select i.id, i.qty, p.id as product_id, p.price from mn_dossier_items i join mn_products p on p.id = i.product_id
+      select i.id, i.qty, p.id as product_id, case when ${d.kind} = 'self' then mn_price(p) else p.price end as price
+      from mn_dossier_items i join mn_products p on p.id = i.product_id
       where i.id = ${itemId} and i.dossier_id = ${d.id} and p.active
         and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))`)[0];
     if (!item) return { ok: false, reason: "notfound" };
@@ -155,7 +156,7 @@ export class PaiementsService {
   /** « Acheter pour moi » : ajoute un article à sa commande (ou un de plus s'il y est déjà), et le réserve comme un cadeau. */
   async addSelf(userId: string, productId: string, lang: string): Promise<ClaimResult> {
     await this.domain.releaseExpired();
-    const p = (await this.sql<{ id: string; price: number }>`select p.id, p.price from mn_products p where p.id = ${productId} and p.active and p.price > 0
+    const p = (await this.sql<{ id: string; price: number }>`select p.id, mn_price(p) as price from mn_products p where p.id = ${productId} and p.active and p.price > 0
       and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))`)[0];
     if (!p) return { ok: false, reason: "notfound" };
     const self = await this.ensureSelf(userId, lang);
@@ -181,7 +182,7 @@ export class PaiementsService {
 
   /** Panier, achat pour soi : un exemplaire de moins (le dernier ne s'enlève qu'avec « Annuler »). */
   async removeOneSelf(userId: string, itemId: string): Promise<boolean> {
-    const rows = await this.sql<{ product_id: string }>`update mn_claims c set qty = c.qty - 1, amount = c.amount - p.price, batch_ref = null
+    const rows = await this.sql<{ product_id: string }>`update mn_claims c set qty = c.qty - 1, amount = c.amount - c.amount / c.qty, batch_ref = null
       from mn_dossier_items i, mn_dossiers d, mn_products p
       where c.item_id = i.id and i.dossier_id = d.id and p.id = i.product_id and c.item_id = ${itemId} and c.user_id = ${userId}
         and d.kind = 'self' and d.owner_id = ${userId} and c.status = 'reserved' and c.receipt is null and c.qty > 1

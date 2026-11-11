@@ -17,11 +17,13 @@ type Props = {
   /** Pages privées (compte, listes, admin) : jamais dans Google. */
   noindex?: boolean;
   ogType?: "website" | "article";
+  /** Image de l'aperçu (WhatsApp, Facebook…), adresse du site ou complète. */
+  image?: string | null;
   /** Page de l'espace connecté (barre de gauche) : ni en-tête ni pied de page du site, même un instant pendant le chargement. */
   app?: boolean;
 };
 
-const { lang, title, description, canonical, noindex = false, ogType = "website", app = false } = Astro.props;
+const { lang, title, description, canonical, noindex = false, ogType = "website", app = false, image = null } = Astro.props;
 const t = messages(lang);
 const fullTitle = title ? `${title} · ${BRAND}` : t.metaTitle;
 const desc = description ?? t.metaDescription;
@@ -46,6 +48,8 @@ const rest = canonical?.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
     <meta property="og:title" content={title ?? t.metaTitle} />
     <meta property="og:description" content={desc} />
     <meta property="og:locale" content={lang === "ar" ? "ar_MA" : lang === "en" ? "en_US" : "fr_MA"} />
+    {image && <meta property="og:image" content={image.startsWith("http") ? image : `${SITE_URL}${image}`} />}
+    {image && <meta name="twitter:card" content="summary_large_image" />}
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <slot name="head" />
     {/* Lien d'affilié (?ref=code) : gardé 30 jours, puis lu par l'API à la création d'une liste. */}

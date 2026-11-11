@@ -40,6 +40,9 @@ export type ProductEdit = {
   name: { fr: string; ar?: string; en?: string };
   price?: number | null;
   stock?: number | null;
+  /** Promo : undefined = on garde l'ancienne, null = plus de promo. Date au format AAAA-MM-JJ (fin de journée, heure du Maroc). */
+  promoPrice?: number | null;
+  promoUntil?: string | null;
   active: boolean;
   imageUrl?: string;
 };
@@ -75,16 +78,26 @@ export class CatalogueService {
    */
   async shop(): Promise<ShopProduct[]> {
     const must = new Set(ITEMS.filter((i) => i.priority === "must").map((i) => i.id));
-    const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; available: boolean }>`
-      select p.id, p.category, p.emoji, p.name, p.price, p.image_url, (p.stock is not null and p.stock > 0) as available from mn_products p
+    const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; why: Partial<Text>; price: number; base: number; promo_until: string | null;
+      image_url: string | null; gallery: string[] | null; available: boolean }>`
+      select p.id, p.category, p.emoji, p.name, p.why, mn_price(p) as price, p.price as base, p.promo_until, p.image_url, p.gallery,
+        (p.stock is not null and p.stock > 0) as available from mn_products p
       where p.active and p.price > 0
         and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))
       order by p.sort, p.id`;
-    return rows.map((r) => ({ id: r.id, category: r.category, emoji: r.emoji, name: r.name, price: r.price, image: r.image_url, available: r.available, must: must.has(r.id) }));
+    return rows.map((r) => {
+      const promo = r.price < r.base;
+      return {
+        id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: r.why ?? {}, price: r.price, oldPrice: promo ? r.base : null,
+        promoUntil: promo && r.promo_until ? new Date(r.promo_until).toISOString() : null,
+        image: r.image_url, gallery: r.gallery ?? [], available: r.available, must: must.has(r.id),
+      };
+    });
   }
 
   async list(): Promise<Product[]> {
-    return this.sql<Product>`select id, category, emoji, name, why, price, stock, active, image_url, sort from mn_products order by sort, id`;
+    return this.sql<Product>`select id, category, emoji, name, why, price, stock, active, image_url, sort, promo_price,
+      to_char(promo_until at time zone 'Africa/Casablanca', 'YYYY-MM-DD') as promo_until from mn_products order by sort, id`;
   }
 
   /** Crée ou modifie un produit depuis l'admin. Un champ laissé vide garde l'ancienne valeur. */
@@ -100,11 +113,17 @@ export class CatalogueService {
       en: edit.name.en || prev?.name.en || edit.name.fr || id,
     };
     const imageUrl = edit.imageUrl === undefined ? (prev?.image_url ?? null) : edit.imageUrl || null;
-    await this.sql`insert into mn_products (id, category, emoji, name, why, price, stock, active, image_url, sort)
+    const promoPrice = edit.promoPrice === undefined ? (prev?.promo_price ?? null) : edit.promoPrice || null;
+    // Fin de la promo : la date choisie, à 23 h 59 heure du Maroc.
+    const day = edit.promoUntil && /^\d{4}-\d{2}-\d{2}$/.test(edit.promoUntil) ? edit.promoUntil : null;
+    const promoUntil = edit.promoUntil === undefined ? (prev?.promo_until ?? null)
+      : day ? (await this.sql<{ t: Date }>`select ((${day}::date + time '23:59:59') at time zone 'Africa/Casablanca') as t`)[0].t : null;
+    await this.sql`insert into mn_products (id, category, emoji, name, why, price, stock, active, image_url, sort, promo_price, promo_until)
       values (${id}, ${category}, ${edit.emoji || prev?.emoji || "🎁"}, ${JSON.stringify(name)}::jsonb, ${JSON.stringify(prev?.why ?? {})}::jsonb,
-              ${edit.price ?? prev?.price ?? 0}, ${edit.stock ?? null}, ${edit.active}, ${imageUrl}, ${prev?.sort ?? 1000})
+              ${edit.price ?? prev?.price ?? 0}, ${edit.stock ?? null}, ${edit.active}, ${imageUrl}, ${prev?.sort ?? 1000}, ${promoPrice}, ${promoUntil})
       on conflict (id) do update set category = excluded.category, emoji = excluded.emoji, name = excluded.name,
-        price = excluded.price, stock = excluded.stock, active = excluded.active, image_url = excluded.image_url, updated_at = now()`;
+        price = excluded.price, stock = excluded.stock, active = excluded.active, image_url = excluded.image_url,
+        promo_price = excluded.promo_price, promo_until = excluded.promo_until, updated_at = now()`;
     return id;
   }
 

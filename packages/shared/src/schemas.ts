@@ -136,6 +136,8 @@ export const ProductInput = z.object({
   name: z.object({ fr: z.string().trim().max(120), ar: z.string().trim().max(120).optional(), en: z.string().trim().max(120).optional() }),
   price: intOrNull.optional(),
   stock: intOrNull.optional(),
+  promoPrice: intOrNull.optional(),
+  promoUntil: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal(""), z.null()]).optional(),
   active: z.boolean(),
   imageUrl: z
     .string()
