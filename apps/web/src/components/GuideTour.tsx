@@ -12,10 +12,10 @@ type StepId = "new" | "shop" | "cart" | "account" | "ideas" | "menu";
 const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale, string> }> = {
   new: {
     title: { fr: "Crée ta liste", en: "Create your list", ar: "صاوب الليستة ديالك" },
-    text: { fr: "Sur l'accueil, choisis un sujet et réponds à quelques questions : ta liste de cadeaux est prête. Tu la partages ensuite sur WhatsApp.", en: "On the home page, pick a topic and answer a few questions: your gift list is ready. Then share it on WhatsApp.", ar: "فالصفحة الرئيسية، ختار موضوع و جاوب على شي أسئلة و الليستة ديال الهدايا كتوجد. من بعد بارطاجيها فواتساب." },
+    text: { fr: "Choisis un sujet et réponds à quelques questions : ta liste de cadeaux est prête. Tu la partages ensuite sur WhatsApp.", en: "Pick a topic and answer a few questions: your gift list is ready. Then share it on WhatsApp.", ar: "ختار موضوع و جاوب على شي أسئلة و الليستة ديال الهدايا كتوجد. من بعد بارطاجيها فواتساب." },
   },
   shop: {
-    title: { fr: "La boutique", en: "The shop", ar: "المحل" },
+    title: { fr: "Acheter pour moi", en: "Buy for myself", ar: "شري لراسي" },
     text: { fr: "Achète pour toi, sans liste. Livraison gratuite dès 399 DH.", en: "Buy for yourself, no list needed. Free delivery from 399 DH.", ar: "شري لراسك بلا ليستة. التوصيل فابور من 399 درهم." },
   },
   cart: {

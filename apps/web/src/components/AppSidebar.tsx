@@ -23,7 +23,8 @@ const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية
 
 const L = {
   home: { fr: "Accueil", en: "Home", ar: "الرئيسية" },
-  buyForMe: { fr: "La boutique", en: "The shop", ar: "الحانوت" },
+  createList: { fr: "Créer une liste", en: "Create a list", ar: "صايبي ليستة" },
+  buyProduct: { fr: "Acheter pour moi", en: "Buy for myself", ar: "شري لراسي" },
   guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
   pinned: { fr: "Épinglées", en: "Pinned", ar: "المثبّتة" },
   recents: { fr: "Récentes", en: "Recent", ar: "الأخيرة" },
@@ -252,8 +253,9 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
         {/* Comme la barre de ChatGPT (choix d'El Mehdi) : icône fine noire, texte noir, fond gris sur la page ouverte. */}
         {[
           // Plus de « Nouvelle liste » (choix d'El Mehdi, 2026-11-11) : on crée sa liste depuis l'accueil, en choisissant un sujet.
-          { href: `/${locale}`, label: L.home[locale], icon: "home" as const, on: onHome, tour: "new" },
-          { href: `/${locale}/acheter`, label: L.buyForMe[locale], icon: "bag" as const, on: active === "shop", tour: "shop" },
+          // Deux verbes, les deux choses qu'on fait sur le site (choix d'El Mehdi, 2026-11-11). Le logo en haut ramène à l'accueil.
+          { href: `/${locale}`, label: L.createList[locale], icon: "plus" as const, on: onHome, tour: "new" },
+          { href: `/${locale}/acheter`, label: L.buyProduct[locale], icon: "bag" as const, on: active === "shop", tour: "shop" },
         ].map((a) => {
           // Style ChatGPT : icônes au trait, noires, un peu plus grandes ; seul le fond gris marque la page ouverte.
           const ic = "size-5 shrink-0 text-ink";
