@@ -26,7 +26,7 @@ const C = {
   more: { fr: "Un de plus", en: "One more", ar: "وحدة زايدة" },
   noMore: { fr: "Il n’y en a plus en stock pour l’instant.", en: "No more in stock for now.", ar: "ما بقاش فالستوك دابا." },
   forMeNote: { fr: "Livré chez toi", en: "Delivered to you", ar: "كيوصلك لدارك" },
-  shipInfo: { fr: "Livraison gratuite partout au Maroc à partir de 399 DH · paiement en banque, en agence ou par mobile", en: "Free delivery across Morocco from 399 DH · pay by bank, agency or mobile", ar: "التوصيل فابور فكل المغرب من 399 درهم · الخلاص فالبنكة، فالوكالة ولا بالتيليفون" },
+  shipInfo: { fr: "Livraison gratuite partout au Maroc à partir de 399 DH", en: "Free delivery across Morocco from 399 DH", ar: "التوصيل فابور فكل المغرب من 399 درهم" },
   empty: { fr: "Ton panier est vide.", en: "Your cart is empty.", ar: "السلة خاوية." },
   emptyText: { fr: "Les cadeaux que tu réserves sur une liste et ce que tu achètes pour toi arrivent ici.", en: "Gifts you reserve on a list and what you buy for yourself show up here.", ar: "الهدايا لي كتحجز فشي ليستة و الحوايج لي كتشري لراسك كيبانو هنا." },
   shop: { fr: "La boutique", en: "The shop", ar: "الحانوت" },
