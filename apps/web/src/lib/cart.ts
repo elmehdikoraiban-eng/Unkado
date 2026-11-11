@@ -45,6 +45,7 @@ export function useCart(): CartView | null {
   return cart;
 }
 
-export const cartCount = (c: CartView | null) => c?.groups.reduce((n, g) => n + g.items.reduce((m, i) => m + i.qty, 0), 0) ?? 0;
+// Un cadeau d'une liste compte pour 1, même s'il contient plusieurs pièces (« × 3 ») ; un achat pour soi compte ses unités.
+export const cartCount = (c: CartView | null) => c?.groups.reduce((n, g) => n + g.items.reduce((m, i) => m + (g.kind === "self" ? i.qty : 1), 0), 0) ?? 0;
 
 export { FREE_SHIPPING } from "@mamanona/shared";
