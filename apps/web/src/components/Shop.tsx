@@ -8,6 +8,7 @@ import { useTween } from "@/components/useTween";
 import { addSelfAction, cancelClaimAction, removeOneSelfAction } from "@/lib/actions";
 import { refreshCart, useCart } from "@/lib/cart";
 import { fill } from "@/lib/i18n/messages";
+import { matches, searchWords } from "@/lib/searchText";
 
 /**
  * Boutique « Acheter pour moi » : on achète pour soi, sans liste ni partage. « Ajouter » met l'article dans le panier
@@ -85,16 +86,19 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
   const occasion = occasions.find((o) => o.id === occ);
   const inOcc = useMemo(() => (occasion ? products.filter((p) => occasion.topics.includes(p.category)) : products), [products, occasion]);
   const occCats = useMemo(() => cats.filter((c) => inOcc.some((p) => p.category === c.id)), [cats, inOcc]);
-  // Recherche sans accents ni majuscules, dans le nom (toutes langues) et le thème.
-  const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // Recherche sans accents, majuscules ni pluriel, dans le nom (toutes langues) et le thème.
   const found = useMemo(() => {
-    const words = norm(q).split(/\s+/).filter(Boolean);
+    const words = searchWords(q);
     if (!words.length) return inOcc;
-    return inOcc.filter((p) => {
-      const hay = norm([p.name.fr, p.name.ar, p.name.en, cats.find((c) => c.id === p.category)?.name ?? ""].join(" "));
-      return words.every((w) => hay.includes(w));
-    });
+    return inOcc.filter((p) => matches(words, p.name.fr, p.name.ar, p.name.en, cats.find((c) => c.id === p.category)?.name));
   }, [inOcc, q, cats]);
+  // Lien « Voir tout dans la boutique » de la barre de recherche du site : /acheter?q=…
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("q");
+    if (asked) setQ(asked.slice(0, 60));
+  }, []);
+  // Taper une recherche cherche dans tous les thèmes : sinon « biberon » dans « Sommeil » ne trouve rien.
+  const typeQuery = (v: string) => { if (!q.trim() && v.trim()) setCat("all"); setQ(v); };
   const promoCount = found.filter((p) => p.oldPrice).length;
   const chipCats = useMemo(() => occCats.map((c) => ({ ...c, n: found.filter((p) => p.category === c.id).length })).filter((c) => c.n > 0), [occCats, found]);
   const items = useMemo(() => {
@@ -199,7 +203,7 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
       <label className="mx-auto mt-8 flex h-12 w-full max-w-md items-center gap-3 rounded-full border border-line bg-surface px-4 shadow-sm focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[18px] shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <span className="sr-only">{T.search[lang]}</span>
-        <input type="search" data-bare value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.search[lang]} maxLength={60}
+        <input type="search" data-bare value={q} onChange={(e) => typeQuery(e.target.value)} placeholder={T.search[lang]} maxLength={60}
           className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
         {q && <button type="button" onClick={() => setQ("")} className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink">{T.clear[lang]}</button>}
       </label>
