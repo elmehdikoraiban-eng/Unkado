@@ -146,7 +146,7 @@ export type AdminDossier = {
 export type Dist = { key: string; count: number }[];
 
 export type AdminDashboard = {
-  users: number; newUsers: number; dossiers: number; newDossiers: number; sharedDossiers: number;
+  users: number; newUsers: number; dossiers: number; newDossiers: number; sharedDossiers: number; newUsersWithList: number;
   items: number; reserved: number; review: number; paid: number; paidAmount: number; paidAmountAll: number;
   dossiersWithGift: number;
   /** « À faire » : dossiers payés à préparer, demandes de partenaires, messages non traités, produits sans stock validé. */

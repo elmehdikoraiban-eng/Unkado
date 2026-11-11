@@ -166,9 +166,9 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
       <>
         {p.available && q > 0 ? (
           <span className={`flex w-full items-center justify-between rounded-full bg-pistache/10 p-1 ${h}`} dir="ltr">
-            <button type="button" aria-label={T.less[lang]} disabled={pending && busy === p.id} onClick={() => remove(p)} className="anim-press grid aspect-square h-full place-items-center rounded-full bg-surface text-lg font-semibold leading-none text-pistache shadow-sm disabled:opacity-50">−</button>
+            <button type="button" aria-label={T.less[lang]} disabled={pending && busy === p.id} onClick={() => remove(p)} className="anim-press relative grid aspect-square h-full place-items-center rounded-full after:absolute after:-inset-2 bg-surface text-lg font-semibold leading-none text-pistache shadow-sm disabled:opacity-50">−</button>
             <span className={`font-semibold tabular-nums text-pistache ${big ? "text-base" : "text-sm"}`}>{busy === p.id ? "…" : big ? fill(T.inCart[lang], { n: q }) : q}</span>
-            <button type="button" aria-label={T.more[lang]} disabled={pending && busy === p.id} onClick={() => add(p)} className="anim-press grid aspect-square h-full place-items-center rounded-full bg-pistache text-lg font-semibold leading-none text-on-pistache shadow-sm disabled:opacity-50">+</button>
+            <button type="button" aria-label={T.more[lang]} disabled={pending && busy === p.id} onClick={() => add(p)} className="anim-press relative grid aspect-square h-full place-items-center rounded-full after:absolute after:-inset-2 bg-pistache text-lg font-semibold leading-none text-on-pistache shadow-sm disabled:opacity-50">+</button>
           </span>
         ) : p.available ? (
           <button type="button" disabled={pending && busy === p.id} onClick={() => add(p)}
@@ -353,18 +353,35 @@ function ProductSheet({ lang, p, cat, buy, dateFmt, onClose }: { lang: Locale; p
 /** Occasions : petite icône sans cadre, nom en dessous ; celle choisie est sur fond blanc, nom en gras. */
 function OccasionTiles<V extends string>({ value, options, onChange, label }: { value: V; options: { id: V; label: string; icon?: string }[]; onChange: (v: V) => void; label: string }) {
   const row = useRef<HTMLDivElement>(null);
+  // Bord estompé du côté où il reste des occasions à faire défiler : on voit que la rangée continue.
+  const [fade, setFade] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const check = () => {
+      const x = Math.abs(el.scrollLeft), max = el.scrollWidth - el.clientWidth;
+      setFade((f) => { const n = { start: x > 4, end: x < max - 4 }; return n.start === f.start && n.end === f.end ? f : n; });
+    };
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => { el.removeEventListener("scroll", check); window.removeEventListener("resize", check); };
+  }, [options.length]);
+  const mask = fade.start || fade.end
+    ? `linear-gradient(to var(--fade-dir, right), ${fade.start ? "transparent, #000 2rem" : "#000, #000"}, ${fade.end ? "#000 calc(100% - 2rem), transparent" : "#000"})`
+    : undefined;
   useEffect(() => {
     row.current?.querySelector<HTMLElement>(`[data-id="${value}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [value]);
   return (
-    <div ref={row} className="-mx-4 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div ref={row} style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined} className="-mx-4 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] rtl:[--fade-dir:left] [&::-webkit-scrollbar]:hidden">
       {/* w-max + mx-auto : centrées quand elles tiennent, défilement quand elles débordent. */}
-      <div role="radiogroup" aria-label={label} className="mx-auto flex w-max gap-1.5">
+      <div role="radiogroup" aria-label={label} className="mx-auto flex w-max gap-0.5 sm:gap-1.5">
       {options.map((o) => {
         const on = o.id === value;
         return (
           <button key={o.id} data-id={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-            className={`anim-press group flex min-w-[5rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-3 py-2 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+            className={`anim-press group flex min-w-[4.25rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-2 py-2 sm:min-w-[5rem] sm:px-3 text-center transition ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
             {o.icon ? (
               <img src={o.icon} alt="" width={48} height={48} className={`size-12 transition-transform duration-300 ${on ? "scale-110" : "group-hover:scale-105"}`} />
             ) : (

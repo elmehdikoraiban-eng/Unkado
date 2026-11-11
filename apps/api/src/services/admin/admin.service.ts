@@ -134,7 +134,10 @@ export class AdminService {
         (select count(*)::int from mn_users where created_at >= ${since}) as "newUsers",
         (select count(*)::int from mn_dossiers where kind = 'list') as dossiers,
         (select count(*)::int from mn_dossiers where kind = 'list' and created_at >= ${since}) as "newDossiers",
-        (select count(*)::int from mn_dossiers where created_at >= ${since} and shared) as "sharedDossiers",
+        -- Mêmes listes que « newDossiers » (pas les achats pour soi), pour que les taux restent sous 100 %.
+        (select count(*)::int from mn_dossiers where kind = 'list' and created_at >= ${since} and shared) as "sharedDossiers",
+        (select count(*)::int from mn_users u where u.created_at >= ${since}
+           and exists(select 1 from mn_dossiers d where d.owner_id = u.id and d.kind = 'list')) as "newUsersWithList",
         (select count(*)::int from mn_dossier_items where created_at >= ${since}) as items,
         (select count(*)::int from mn_claims where created_at >= ${since} and status = 'reserved') as reserved,
         ((select count(*) from mn_claims where status = 'review') + (select count(*) from mn_contributions where status = 'review'))::int as review,
@@ -145,8 +148,9 @@ export class AdminService {
           + (select coalesce(sum(amount), 0) from mn_contributions where status = 'paid' and paid_at >= ${since}))::int as "paidAmount",
         ((select coalesce(sum(amount), 0) from mn_claims where status = 'paid')
           + (select coalesce(sum(amount), 0) from mn_contributions where status = 'paid'))::int as "paidAmountAll",
-        (select count(distinct i.dossier_id)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id
-           join mn_dossiers d on d.id = i.dossier_id where d.created_at >= ${since}) as "dossiersWithGift",
+        (select count(*)::int from mn_dossiers d where d.kind = 'list' and d.created_at >= ${since} and (
+           exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id)
+           or exists(select 1 from mn_contributions k where k.dossier_id = d.id))) as "dossiersWithGift",
         -- « À faire » : ce qui attend une action de l'admin, quelle que soit la période.
         (select count(*)::int from mn_dossiers d where d.status = 'open' and (
            exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id and c.status = 'paid')

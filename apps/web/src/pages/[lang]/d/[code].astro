@@ -18,12 +18,14 @@ const toPay = !!view?.items.some((i) => i.claim?.mine && i.claim.status !== "pai
 const s = toPay ? await Astro.locals.api.settings() : null;
 const bank = bankFrom(s);
 const viewer = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUrl: me.avatarUrl } : null;
+// Titre de l'onglet : « Liste protégée » seulement tant que le code n'est pas saisi (rien du dossier ne sort avant).
+const pageTitle = page.state === "locked" ? t.lockedTitle : page.state === "private" ? t.privateTitle : page.state === "missing" ? t.notFound : t.listTabTitle;
 Astro.response.headers.set("cache-control", "private, no-store");
 ---
 
 <!-- Aperçu WhatsApp : rien du dossier (pas même le prénom du bébé) avant le mot de passe. -->
 <!-- Toutes les vues (verrouillée, privée, visiteur, connecté) dans la même mise en page que le reste du site : barre de gauche. -->
-<Base app lang={lang} title={t.lockedTitle} description={t.lockedText} noindex>
+<Base app lang={lang} title={pageTitle} description={t.lockedText} noindex>
   <AppShell locale={lang} me={me} active="list" current={view && viewer ? code : undefined}>
     {page.state === "locked" && (
       <div class="mx-auto max-w-md px-4 py-16">

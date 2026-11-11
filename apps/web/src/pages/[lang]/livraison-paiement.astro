@@ -13,7 +13,7 @@ export function getStaticPaths() {
 /** Livraison et paiement : étapes réelles du virement et de la livraison. */
 const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }> = {
   "fr": {
-    "intro": "Comment payer un cadeau (banque, agence, transfert international ou portefeuille mobile), et comment il arrive chez la maman.",
+    "intro": "Comment payer un cadeau (banque, agence, transfert international ou portefeuille mobile), et comment il arrive chez la personne fêtée.",
     "blocks": [
       {
         "h": "1. Réserver",
@@ -36,7 +36,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "Livraison",
         "p": [
-          "Les cadeaux payés sont livrés au Maroc, à l'adresse que la maman a indiquée dans sa liste. La ville et le délai de livraison sont affichés au moment de la réservation."
+          "Les cadeaux payés sont livrés au Maroc, à l'adresse indiquée dans la liste. La ville et le délai de livraison sont affichés au moment de la réservation."
         ]
       },
       {
@@ -52,7 +52,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
     ]
   },
   "en": {
-    "intro": "How to pay for a gift (bank, agency, international transfer or mobile wallet), and how it reaches the mum.",
+    "intro": "How to pay for a gift (bank, agency, international transfer or mobile wallet), and how it reaches the person being celebrated.",
     "blocks": [
       {
         "h": "1. Reserve",
@@ -75,7 +75,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "Delivery",
         "p": [
-          "Paid gifts are delivered in Morocco, to the address the mum gave in her list. The city and delivery time are shown when you reserve."
+          "Paid gifts are delivered in Morocco, to the address given in the list. The city and delivery time are shown when you reserve."
         ]
       },
       {
@@ -91,7 +91,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
     ]
   },
   "ar": {
-    "intro": "كيفاش تخلصي هدية (بنكة، وكالة، تحويل من الخارج ولا محفظة التيليفون)، وكيفاش كتوصل للماما.",
+    "intro": "كيفاش تخلصي هدية (بنكة، وكالة، تحويل من الخارج ولا محفظة التيليفون)، وكيفاش كتوصل لمولات الليستة.",
     "blocks": [
       {
         "h": "1. الحجز",
@@ -114,7 +114,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
       {
         "h": "التوصيل",
         "p": [
-          "الهدايا المخلصة كتوصل فالمغرب، للعنوان اللي كتبات الماما فالليستة ديالها. المدينة ومدة التوصيل كيبانو ملي كتحجزي."
+          "الهدايا المخلصة كتوصل فالمغرب، للعنوان اللي مكتوب فالليستة. المدينة ومدة التوصيل كيبانو ملي كتحجزي."
         ]
       },
       {

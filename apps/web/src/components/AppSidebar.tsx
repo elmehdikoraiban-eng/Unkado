@@ -465,13 +465,13 @@ function LinkRow({ locale, links, share, extra }: { locale: Locale; links: (read
   const cls = "before:inline-block before:w-[1.05rem] before:text-center before:content-['·'] hover:text-ink hover:underline";
   return (
     <div className="mt-1.5 overflow-x-clip overflow-y-visible first-of-type:mt-0">
-      <p className="-ms-[1.05rem] flex flex-wrap items-center gap-y-1">
+      <div className="-ms-[1.05rem] flex flex-wrap items-center gap-y-1">
         {links.map(([slug, label]) => (
           <Link key={slug} href={`/${locale}/${slug}`} data-tour={slug === "idees-cadeaux" ? "ideas" : undefined} className={cls}>{label[locale]}</Link>
         ))}
         {share && <a href={share.href} target="_blank" rel="noopener noreferrer" className={cls}>{share.label}</a>}
         {extra}
-      </p>
+      </div>
     </div>
   );
 }
@@ -540,7 +540,7 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
   const item = "flex w-full items-center gap-3 px-4 py-2.5 text-start text-[0.95rem] text-ink hover:bg-sand";
   return (
     <div ref={box} className="relative">
-      <button type="button" data-tour="account" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`flex items-center gap-2 rounded-full py-1 pe-2 ps-1 transition ${open || active ? "bg-sand" : "hover:bg-sand/70"}`}>
+      <button type="button" data-tour="account" aria-label={L.account[locale]} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`flex items-center gap-2 rounded-full py-1 pe-2 ps-1 transition ${open || active ? "bg-sand" : "hover:bg-sand/70"}`}>
         <Avatar name={user.name} url={user.avatarUrl} role={user.role} seed={user.id} className="size-9 text-xs" />
         <span className="hidden max-w-[8rem] truncate font-semibold text-ink lg:inline">{first}</span>
         <Icon name="chevron" className={`size-4 text-muted transition ${open ? "rotate-180" : ""}`} />
