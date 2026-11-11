@@ -46,6 +46,7 @@ const T = {
   errGeneric: { fr: "Ça n’a pas marché. Réessaie.", en: "That didn’t work. Try again.", ar: "ما خدماتش. عاود جرب." },
   addCart: { fr: "Ajouter au panier", en: "Add to cart", ar: "زيد للسلة" },
   promoUntil: { fr: "-{p} % jusqu’au {d}", en: "-{p}% until {d}", ar: "-{p}% حتى {d}" },
+  promoEnds: { fr: "Promo jusqu’au {d}", en: "Sale until {d}", ar: "البروموسيون حتى {d}" },
   promo: { fr: "-{p} %", en: "-{p}%", ar: "-{p}%" },
   ship: { fr: "Livraison gratuite partout au Maroc à partir de 399 DH", en: "Free delivery across Morocco from 399 DH", ar: "التوصيل فابور فكل المغرب من 399 درهم" },
   share: { fr: "Partager ce produit", en: "Share this product", ar: "بارطاجي هاد المنتوج" },
@@ -164,18 +165,18 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
     return (
       <>
         {p.available && q > 0 ? (
-          <span className={`flex w-full items-center justify-between rounded-[var(--radius-control)] border-2 border-brand bg-brand-soft ${h}`} dir="ltr">
-            <button type="button" aria-label={T.less[lang]} disabled={pending && busy === p.id} onClick={() => remove(p)} className="anim-press grid h-full w-11 place-items-center text-xl font-bold leading-none text-brand disabled:opacity-50">−</button>
-            <span className="text-sm font-bold tabular-nums text-brand">{busy === p.id ? "…" : `×${q}`}</span>
-            <button type="button" aria-label={T.more[lang]} disabled={pending && busy === p.id} onClick={() => add(p)} className="anim-press grid h-full w-11 place-items-center text-xl font-bold leading-none text-brand disabled:opacity-50">+</button>
+          <span className={`flex w-full items-center justify-between rounded-full bg-pistache/10 p-1 ${h}`} dir="ltr">
+            <button type="button" aria-label={T.less[lang]} disabled={pending && busy === p.id} onClick={() => remove(p)} className="anim-press grid aspect-square h-full place-items-center rounded-full bg-surface text-lg font-semibold leading-none text-pistache shadow-sm disabled:opacity-50">−</button>
+            <span className={`font-semibold tabular-nums text-pistache ${big ? "text-base" : "text-sm"}`}>{busy === p.id ? "…" : big ? fill(T.inCart[lang], { n: q }) : q}</span>
+            <button type="button" aria-label={T.more[lang]} disabled={pending && busy === p.id} onClick={() => add(p)} className="anim-press grid aspect-square h-full place-items-center rounded-full bg-pistache text-lg font-semibold leading-none text-on-pistache shadow-sm disabled:opacity-50">+</button>
           </span>
         ) : p.available ? (
           <button type="button" disabled={pending && busy === p.id} onClick={() => add(p)}
-            className={`anim-press flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-brand px-3 font-bold text-white transition hover:bg-brand-strong disabled:opacity-60 ${h} ${big ? "text-base" : "text-sm"}`}>
+            className={`btn btn-primary anim-press w-full !gap-1.5 !py-0 ${h} ${big ? "text-base" : "!px-3 text-sm"}`}>
             <Icon name={f?.ok ? "check" : "bag"} className="size-4" />{busy === p.id ? "…" : f?.ok ? f.text : big ? T.addCart[lang] : T.add[lang]}
           </button>
         ) : (
-          <span className={`flex w-full items-center justify-center rounded-[var(--radius-control)] bg-sand px-3 text-sm font-semibold text-muted ${h}`}>{T.soon[lang]}</span>
+          <span className={`flex w-full items-center justify-center rounded-full bg-sand px-3 text-sm font-medium text-muted ${h}`}>{T.soon[lang]}</span>
         )}
         {f && !f.ok && <span role="alert" className="mt-1.5 block text-xs font-semibold text-danger">{f.text}</span>}
       </>
@@ -247,22 +248,21 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
             const q = qtyOf(p.id);
             return (
               <li key={p.id} className="anim-rise" style={{ "--i": Math.min(k, 12) } as React.CSSProperties}>
-                <div className={`flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface transition ${q ? "border-brand" : "border-line"}`}>
+                <div className={`flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface transition ${q ? "border-pistache" : "border-line"}`}>
                   <button type="button" onClick={() => openProduct(p.id)} aria-label={fill(T.open[lang], { name: p.name[lang] })} className="group relative flex aspect-square items-center justify-center overflow-hidden bg-sand">
                     {p.image ? <img src={p.image} alt="" loading="lazy" className={`size-full object-cover ${p.available ? "" : "opacity-60"}`} />
                       : <span aria-hidden="true" className={`text-6xl ${p.available ? "" : "opacity-60"}`}>{p.emoji}</span>}
                     {p.must && <span className="absolute start-2 top-2 rounded-full bg-surface/95 px-2 py-0.5 text-xs font-semibold text-brand shadow-sm">★ {T.must[lang]}</span>}
                     <span className="absolute end-2 top-2 flex flex-col items-end gap-1">
                       {p.oldPrice && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white shadow-sm">{fill(T.promo[lang], { p: off(p) })}</span>}
-                      {q > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white shadow-sm">{fill(T.inCart[lang], { n: q })}</span>}
                     </span>
                     <span className="absolute bottom-2 end-2 flex items-baseline gap-1.5 rounded-full bg-ink/85 px-2.5 py-1 text-sm font-semibold tabular-nums text-white backdrop-blur">
                       {p.oldPrice && <s className="text-xs font-normal opacity-75">{formatMad(p.oldPrice, lang)}</s>}{formatMad(p.price, lang)}
                     </span>
                   </button>
                   <span className="flex flex-1 flex-col p-3">
-                    <button type="button" onClick={() => openProduct(p.id)} className="text-start font-semibold leading-snug hover:underline">{p.name[lang]}</button>
-                    {p.oldPrice && p.promoUntil && <span className="mt-0.5 text-xs font-semibold text-brand">{fill(T.promoUntil[lang], { p: off(p), d: dateFmt(p.promoUntil) })}</span>}
+                    <button type="button" onClick={() => openProduct(p.id)} title={p.name[lang]} className="line-clamp-2 text-start font-semibold leading-snug hover:underline">{p.name[lang]}</button>
+                    {p.oldPrice && p.promoUntil && <span className="mt-0.5 text-xs font-semibold text-brand">{fill(T.promoEnds[lang], { d: dateFmt(p.promoUntil) })}</span>}
                     <span className="mt-0.5 text-xs text-muted">{cats.find((c) => c.id === p.category)?.name}</span>
                     <span className="mt-auto pt-3">{buy(p)}
                     </span>
