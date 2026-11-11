@@ -173,7 +173,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
       <div className="flex items-center justify-between text-sm text-muted">
         <span aria-live="polite" className="ms-auto">{fill(t.stepOf, { n: index + 1, total: steps.length })}</span>
       </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-label={fill(t.stepOf, { n: index + 1, total: steps.length })} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%`, background: barColor }} />
       </div>
 
@@ -376,6 +376,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                                 <span className="mt-0.5 flex items-center gap-2 text-sm text-muted">
                                   <span className="whitespace-nowrap">{formatMad(p.price * p.qty, locale)}</span>
                                   {p.must && <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-ink-soft">{t.pickMust}</span>}
+                                  {!p.available && <span title={t.soonHint} className="whitespace-nowrap rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-muted">⏳ {t.soon}</span>}
                                 </span>
                               </span>
                               <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold ${on ? "border-brand bg-brand text-white" : "border-line-strong"}`}>{on ? "✓" : ""}</span>

@@ -75,6 +75,9 @@ if (Astro.request.method === "POST") {
 
 const me = await api.me();
 const state = Astro.url.searchParams.get("etat");
+// ?sujet=account : sujet choisi d'avance (lien « Mot de passe oublié ? » de la connexion).
+const asked = Astro.url.searchParams.get("sujet");
+const topic = (CONTACT_TOPICS as readonly string[]).includes(asked ?? "") ? asked : null;
 const sent = state === "sent";
 const alert = state === "limit" ? t.limit : state === "invalid" ? t.invalid : state === "error" ? t.error : null;
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-2.5 text-base font-normal";
@@ -108,7 +111,7 @@ const label = "block text-sm font-semibold";
             </div>
             <label class={label}>{t.topic}
               <select name="topic" class={field}>
-                {CONTACT_TOPICS.map((k) => <option value={k}>{t.topics[k]}</option>)}
+                {CONTACT_TOPICS.map((k) => <option value={k} selected={k === topic}>{t.topics[k]}</option>)}
               </select>
             </label>
             <label class={label}>{t.message}

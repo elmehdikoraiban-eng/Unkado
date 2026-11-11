@@ -148,6 +148,8 @@ export function AuthPanel({
           <>
             <label className={label}>{t.authIdentifier}<input required maxLength={120} dir="ltr" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={field} /></label>
             <label className={label}>{t.authPassword}<PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+            {/* En attendant la vraie réinitialisation : un message à l'équipe, sujet « Mon compte » déjà choisi. */}
+            <a href={`/${locale}/contact?sujet=account`} className="-mt-1 justify-self-end text-sm font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline">{t.authForgot}</a>
           </>
         )}
         {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
