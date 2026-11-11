@@ -12,7 +12,7 @@ type StepId = "new" | "shop" | "cart" | "account" | "ideas" | "menu";
 const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale, string> }> = {
   new: {
     title: { fr: "Crée ta liste", en: "Create your list", ar: "صاوب الليستة ديالك" },
-    text: { fr: "Réponds à quelques questions et ta liste de cadeaux est prête. Tu la partages ensuite sur WhatsApp.", en: "Answer a few questions and your gift list is ready. Then share it on WhatsApp.", ar: "جاوب على شي أسئلة و الليستة ديال الهدايا كتوجد. من بعد بارطاجيها فواتساب." },
+    text: { fr: "Sur l'accueil, choisis un sujet et réponds à quelques questions : ta liste de cadeaux est prête. Tu la partages ensuite sur WhatsApp.", en: "On the home page, pick a topic and answer a few questions: your gift list is ready. Then share it on WhatsApp.", ar: "فالصفحة الرئيسية، ختار موضوع و جاوب على شي أسئلة و الليستة ديال الهدايا كتوجد. من بعد بارطاجيها فواتساب." },
   },
   shop: {
     title: { fr: "La boutique", en: "The shop", ar: "المحل" },
@@ -32,7 +32,7 @@ const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale,
   },
   menu: {
     title: { fr: "Le menu", en: "The menu", ar: "القائمة" },
-    text: { fr: "Ici : nouvelle liste, la boutique, tes listes et les idées de cadeaux.", en: "Here: new list, the shop, your lists and gift ideas.", ar: "هنا: ليستة جديدة، المحل، الليستات ديالك و أفكار الهدايا." },
+    text: { fr: "Ici : la boutique, tes listes et les idées de cadeaux.", en: "Here: the shop, your lists and gift ideas.", ar: "هنا: المحل، الليستات ديالك و أفكار الهدايا." },
   },
 };
 const UI = {
