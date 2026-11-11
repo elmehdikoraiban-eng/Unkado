@@ -261,7 +261,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
             {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> {t.accessTitle} <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <button type="button" onClick={() => setShareOpen(true)} className="rounded-[var(--radius-control)] bg-whatsapp/15 px-4 py-2 text-sm font-bold text-whatsapp hover:bg-whatsapp/25"><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
+            <button type="button" onClick={() => setShareOpen(true)} className="btn btn-sm bg-blush-soft !font-semibold text-pistache-strong hover:bg-blush-soft/70"><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
           </div>
         )}
       </div>
@@ -341,13 +341,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   const soldOut = !cl && !item.available;
                   const bought = cl?.status === "paid";
                   return (
-                    <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status === "reserved" ? "border-brand" : "border-line"}`}>
+                    <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status === "reserved" ? "border-pistache" : "border-line"}`}>
                       <button type="button" onClick={() => openItem(item)} className="group relative block text-start" aria-label={item.name[locale]}>
                         <span className={`block bg-sand ${soldOut && !pot ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && (
-                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? `bg-brand text-white ${freshPaid.has(item.id) ? "anim-stamp" : ""}` : cl.mine ? (cl.status === "review" ? "bg-brand-soft text-brand" : "bg-brand text-white") : "bg-sun-soft text-sun"}`}>
+                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? `bg-brand text-white ${freshPaid.has(item.id) ? "anim-stamp" : ""}` : cl.mine ? (cl.status === "review" ? "bg-blush-soft text-pistache-strong" : "bg-pistache text-white") : "bg-sun-soft text-sun"}`}>
                             {cl.status === "paid" ? t.badgePaid : cl.mine ? (cl.status === "review" ? t.badgeReview : t.badgeMine) : t.badgeReserved}
                           </span>
                         )}
@@ -374,12 +374,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                           {cl?.mine && cl.status === "reserved" && (
                             /* Réservé : on paie avec « Payer » en bas ; sur la carte, seulement l'annulation tant que le reçu n'est pas envoyé. */
                             !cl.hasReceipt && (
-                              <button type="button" disabled={pending} onClick={() => run(() => cancelClaimAction({ code: view.code, itemId: item.id }))} className="w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm font-bold text-ink-soft hover:bg-sand disabled:opacity-60">{t.cancel}</button>
+                              <button type="button" disabled={pending} onClick={() => run(() => cancelClaimAction({ code: view.code, itemId: item.id }))} className="btn btn-secondary btn-sm w-full !font-semibold disabled:opacity-60">{t.cancel}</button>
                             )
                           )}
                           {/* Reçu envoyé : plus rien à payer, Mamanona vérifie le virement. */}
                           {cl?.mine && cl.status === "review" && (
-                            <button type="button" onClick={() => openItem(item)} className="w-full rounded-[var(--radius-control)] bg-brand-soft px-3 py-2 text-sm font-bold text-brand">⏳ {t.badgeReview}</button>
+                            <button type="button" onClick={() => openItem(item)} className="btn btn-sm w-full bg-blush-soft !font-semibold text-pistache-strong">⏳ {t.badgeReview}</button>
                           )}
                         </div>
                       </div>
@@ -403,13 +403,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <p className="text-sm font-semibold">{fill(toTransfer.length > 1 ? t.toPayMany : t.toPay, { n: toTransfer.length })}</p>
-            <button type="button" disabled={pending} onClick={() => (toTransfer.length > 1 ? payAll() : openItem(toTransfer[0]))} className="rounded-[var(--radius-control)] bg-brand px-6 py-2.5 font-bold text-white hover:bg-brand-strong disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
+            <button type="button" disabled={pending} onClick={() => (toTransfer.length > 1 ? payAll() : openItem(toTransfer[0]))} className="btn btn-primary !font-semibold disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
-            <button type="button" onClick={() => setShareOpen(true)} className="block w-full rounded-[var(--radius-control)] bg-whatsapp/15 px-6 py-3.5 text-center font-bold text-whatsapp hover:bg-whatsapp/25"><Icon name="share" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</button>
+            <button type="button" onClick={() => setShareOpen(true)} className="btn w-full bg-blush-soft !py-3.5 !font-semibold text-pistache-strong hover:bg-blush-soft/70"><Icon name="share" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</button>
             {password && <p className="mt-1.5 text-center text-xs text-muted"><Icon name="lock" /> {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
         </div>
@@ -584,9 +584,9 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             {batch.step === "thanks" ? thanks(closeBatch) : (
               <div className="p-5">
                 {/* Total toujours visible en haut, puis le détail rangé en trois onglets. */}
-                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3">
+                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-blush-soft px-4 py-3">
                   <div>
-                    <p className="text-xs font-semibold text-brand">{toTransfer.length > 1 ? fill(t.payAllCount, { n: toTransfer.length }) : t.payOneCount}</p>
+                    <p className="text-xs font-semibold text-ink-soft">{toTransfer.length > 1 ? fill(t.payAllCount, { n: toTransfer.length }) : t.payOneCount}</p>
                     <p className="text-2xl font-bold tabular-nums">{formatMad(transferTotal, locale)}</p>
                   </div>
                 </div>
@@ -652,7 +652,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                       onDrop={(e) => { e.preventDefault(); pickReceipt(e.dataTransfer.files?.[0]); }}
                       className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-pistache hover:bg-blush-soft"
                     >
-                      <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="clip" /></span>
+                      <span className="flex size-11 items-center justify-center rounded-full bg-blush-soft text-pistache"><Icon name="clip" /></span>
                       <span className="text-sm font-semibold">{t.receiptPick}</span>
                       <span className="text-xs text-muted">{t.receiptHint}</span>
                       <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => { pickReceipt(e.target.files?.[0]); e.target.value = ""; }} />
@@ -760,10 +760,10 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
       {pot.mine.length > 0 && (
         <ul className="mt-4 grid gap-2">
           {pot.mine.map((c) => (
-            <li key={c.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] px-4 py-3 text-sm font-semibold ${c.status === "paid" ? "bg-brand-soft text-brand" : c.status === "review" ? "bg-brand-soft text-brand" : "border border-brand"}`}>
+            <li key={c.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] px-4 py-3 text-sm font-semibold ${c.status === "paid" ? "bg-brand-soft text-brand" : c.status === "review" ? "bg-blush-soft text-pistache-strong" : "border border-pistache"}`}>
               <span>{fill(c.status === "paid" ? t.potPaid : c.status === "review" ? t.potReview : t.potToPay, { amount: mad(c.amount) })}</span>
               {c.status === "reserved" && (
-                <button type="button" onClick={() => { setError(null); setNote(""); setStep({ kind: "pay", id: c.id }); }} className="rounded-[var(--radius-control)] bg-brand px-4 py-2 font-bold text-white hover:bg-brand-strong">{t.toPayGo}</button>
+                <button type="button" onClick={() => { setError(null); setNote(""); setStep({ kind: "pay", id: c.id }); }} className="btn btn-primary btn-sm !font-semibold">{t.toPayGo}</button>
               )}
             </li>
           ))}
@@ -811,9 +811,9 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
                 <p className="mt-1 text-sm text-ink-soft">{fill(t.potAmountHint, { min: mad(min) })} {fill(t.potOpen, { open: mad(pot.open) })}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {quick.map((n) => (
-                    <button key={n} type="button" onClick={() => setAmount(String(n))} className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold tabular-nums ${value === n ? "border-pistache bg-blush-soft text-ink" : "border-line-strong"}`}>{mad(n)}</button>
+                    <button key={n} type="button" onClick={() => setAmount(String(n))} className={`rounded-full border px-4 py-2 text-sm font-semibold tabular-nums ${value === n ? "border-pistache bg-blush-soft text-ink" : "border-line-strong"}`}>{mad(n)}</button>
                   ))}
-                  <button type="button" onClick={() => setAmount(String(pot.open))} className={`rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold ${value === pot.open ? "border-pistache bg-blush-soft text-ink" : "border-line-strong"}`}>{t.potRest} · {mad(pot.open)}</button>
+                  <button type="button" onClick={() => setAmount(String(pot.open))} className={`rounded-full border px-4 py-2 text-sm font-semibold ${value === pot.open ? "border-pistache bg-blush-soft text-ink" : "border-line-strong"}`}>{t.potRest} · {mad(pot.open)}</button>
                 </div>
                 <div className="relative mt-4">
                   <input id="pot-amount" inputMode="numeric" pattern="[0-9]*" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder={String(Math.min(200, pot.open))} className={`${field} !pe-14 text-2xl font-semibold tabular-nums`} dir="ltr" />
@@ -827,9 +827,9 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
 
             {step.kind === "pay" && current && (
               <div className="p-5">
-                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-brand-soft px-4 py-3">
+                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-blush-soft px-4 py-3">
                   <div>
-                    <p className="text-xs font-semibold text-brand">{t.potMine}</p>
+                    <p className="text-xs font-semibold text-ink-soft">{t.potMine}</p>
                     <p className="text-2xl font-bold tabular-nums">{mad(current.amount)}</p>
                   </div>
                 </div>
@@ -901,11 +901,11 @@ function DeleteZone({ locale, code, locked }: { locale: Locale; code: string; lo
                 if (r.ok) router.push(`/${locale}/moi`);
                 else setRefused(true);
               })}
-              className="rounded-[var(--radius-control)] bg-danger px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+              className="btn btn-danger btn-sm !font-semibold disabled:opacity-50"
             >
               {t.deleteConfirm}
             </button>
-            <button type="button" onClick={() => setAsk(false)} className="rounded-[var(--radius-control)] border border-line-strong px-5 py-2.5 text-sm font-bold">{t.deleteCancel}</button>
+            <button type="button" onClick={() => setAsk(false)} className="btn btn-secondary btn-sm !font-semibold">{t.deleteCancel}</button>
           </div>
         </div>
       )}

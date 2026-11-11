@@ -53,7 +53,9 @@ const C = {
 
 type Step = "cart" | "delivery" | "bank" | "receipt" | "thanks";
 /** Bouton vert « Payer », le même que dans la barre du bas des listes. */
-const PAY = "rounded-[var(--radius-control)] bg-brand px-6 py-3 font-bold text-white hover:bg-brand-strong";
+/** Posé avant un rechargement de page pour rouvrir le panier juste après. */
+const REOPEN = "mn-cart-reopen";
+const PAY = "btn btn-primary !py-3.5 !font-semibold";
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal";
 
 export function CartButton({ locale }: { locale: Locale }) {
@@ -66,6 +68,11 @@ export function CartButton({ locale }: { locale: Locale }) {
     window.addEventListener("mn:cart-open", onOpen);
     return () => window.removeEventListener("mn:cart-open", onOpen);
   }, []);
+  const loaded = !!cart;
+  useEffect(() => {
+    if (!loaded || !btn.current?.offsetParent) return;
+    try { if (sessionStorage.getItem(REOPEN)) { sessionStorage.removeItem(REOPEN); setOpen(true); } } catch { /* navigation privée */ }
+  }, [loaded]);
   if (!cart) return null;
   const n = cartCount(cart);
   return (
@@ -132,7 +139,12 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   const cancel = (g: CartGroup, i: CartItem) => start(async () => {
     await cancelClaimAction({ code: g.code, itemId: i.itemId });
     await refreshCart();
-    router.refresh();
+    // Sur une page de liste, la page se recharge pour libérer l'article : le panier se rouvre ensuite.
+    // Ailleurs, pas de rechargement : le panier reste ouvert.
+    if (/\/d\//.test(window.location.pathname)) {
+      try { sessionStorage.setItem(REOPEN, "1"); } catch { /* navigation privée */ }
+      router.refresh();
+    }
   });
 
   // Achats pour soi : quantité réglable (x2, x3…) directement dans le panier.
@@ -224,11 +236,11 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                   const done = mine >= FREE_SHIPPING;
                   return (
                     <div className="rounded-xl border border-line px-4 py-3 text-center">
-                      <p className="flex items-center justify-center gap-2 text-sm font-semibold text-brand">
+                      <p className="flex items-center justify-center gap-2 text-sm font-semibold text-pistache">
                         <Icon name={done ? "check" : "truck"} className="size-4 shrink-0" />
                         {done ? C.freeDelivery[locale] : fill(C.toFree[locale], { n: formatMad(FREE_SHIPPING - mine, locale) })}
                       </p>
-                      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sand"><span className="block h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${Math.min(100, (mine / FREE_SHIPPING) * 100)}%` }} /></span>
+                      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sand"><span className="block h-full rounded-full bg-pistache transition-[width] duration-500" style={{ width: `${Math.min(100, (mine / FREE_SHIPPING) * 100)}%` }} /></span>
                     </div>
                   );
                 })()}
@@ -236,11 +248,11 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                   const mine = g.kind === "self";
                   const sum = g.items.reduce((s, i) => s + i.amount, 0);
                   return (
-                    <section key={g.code} className={`rounded-xl px-4 py-3 ${mine ? "bg-brand-soft" : "bg-lilac-soft"}`}>
+                    <section key={g.code} className={`rounded-xl px-4 py-3 ${mine ? "bg-blush-soft" : "bg-lilac-soft"}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="flex items-center gap-1.5 font-semibold">
-                            <Icon name={mine ? "bag" : "gift"} className={`size-[1.1rem] shrink-0 ${mine ? "text-brand" : "text-lilac"}`} />
+                            <Icon name={mine ? "bag" : "gift"} className={`size-[1.1rem] shrink-0 ${mine ? "text-pistache" : "text-lilac"}`} />
                             <span className="truncate">{mine ? C.forMe[locale] : fill(C.forList[locale], { name: g.title })}</span>
                           </p>
                           <p className="mt-0.5 text-xs text-muted">{mine ? `${C.forMeNote[locale]}${delivery.city ? ` · ${delivery.city}` : ""}` : C.forListNote[locale]}</p>
@@ -273,8 +285,8 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
             )
           ) : (
             <>
-              <div className="rounded-[var(--radius-control)] bg-brand-soft px-4 py-3">
-                <p className="text-xs font-semibold text-brand">{(() => { const n = groups.reduce((s, g) => s + g.items.reduce((m, i) => m + i.qty, 0), 0); return n > 1 ? fill(C.items[locale], { n }) : C.item[locale]; })()}</p>
+              <div className="rounded-[var(--radius-control)] bg-blush-soft px-4 py-3">
+                <p className="text-xs font-semibold text-ink-soft">{(() => { const n = groups.reduce((s, g) => s + g.items.reduce((m, i) => m + i.qty, 0), 0); return n > 1 ? fill(C.items[locale], { n }) : C.item[locale]; })()}</p>
                 <p className="text-2xl font-bold tabular-nums">{formatMad(total, locale)}</p>
                 {shipping > 0 && <p className="text-xs text-ink-soft">{fill(C.inclShipping[locale], { n: formatMad(shipping, locale) })}</p>}
               </div>
@@ -327,7 +339,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                   ) : (
                     <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files?.[0]); }}
                       className="mt-1.5 flex cursor-pointer flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-sand/50 px-4 py-6 text-center transition hover:border-pistache hover:bg-blush-soft">
-                      <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="clip" /></span>
+                      <span className="flex size-11 items-center justify-center rounded-full bg-blush-soft text-pistache"><Icon name="clip" /></span>
                       <span className="text-sm font-semibold">{t.receiptPick}</span>
                       <span className="text-xs text-muted">{t.receiptHint}</span>
                       <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
