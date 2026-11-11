@@ -11,7 +11,7 @@ function fromPrice(categoryId: string): number {
 }
 
 /** Les sujets d'une occasion (bébé par défaut) : un clic lance une nouvelle liste avec cette occasion et ce sujet déjà choisis. */
-export function Topics({ lang, occasion = "naissance", as: H = "h2" }: { lang: Locale; occasion?: OccasionId; as?: "h1" | "h2" }) {
+export function Topics({ lang, occasion = "naissance", as: H = "h2", children }: { lang: Locale; occasion?: OccasionId; as?: "h1" | "h2"; children?: React.ReactNode }) {
   const occ = occasionOf(occasion);
   const title = occ.title[lang];
   const subtitle = occ.intro[lang];
@@ -22,6 +22,7 @@ export function Topics({ lang, occasion = "naissance", as: H = "h2" }: { lang: L
       <div className="mx-auto max-w-3xl text-center">
         <H className="page-title whitespace-pre-line">{title}</H>
         <p className="page-sub mx-auto max-w-xl text-balance">{subtitle}</p>
+        {children}
       </div>
       <ul className={`${topics.length > 6 ? "mt-5 gap-x-0" : "mt-8 gap-x-1"} gap-y-2 sm:mt-10 sm:gap-x-2 sm:gap-y-4 ${topics.length > 6 ? "flex flex-wrap justify-center gap-y-0 [&>li]:w-1/3 sm:grid sm:grid-cols-4 sm:[&>li]:w-auto lg:grid-cols-6" : `flex flex-wrap justify-center [&>li]:w-1/3 sm:[&>li]:w-40 ${topics.length === 6 ? "sm:mx-auto sm:max-w-[31rem]" : ""}`}`}>
         {topics.map((c, i) => {
