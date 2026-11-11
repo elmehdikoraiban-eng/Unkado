@@ -86,8 +86,8 @@ body { background: var(--color-canvas); color: var(--color-ink); font-family: va
 @media (min-width: 640px) { .page-title { font-size: 1.875rem; } }
 /* Titres éditoriaux : grands, poids moyen, lettres resserrées. */
 .display { font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
-/* Boutons : un seul gabarit, trois variantes (principal, secondaire, danger) + WhatsApp. */
-.btn, .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--radius-control); padding: 0.75rem 1.4rem; font-weight: 600; font-size: 0.95rem; line-height: 1.2; transition: background-color .2s, opacity .2s; }
+/* Boutons : un seul gabarit, trois variantes (principal, secondaire, danger) + WhatsApp. Forme pilule, sans ombre, texte de graisse moyenne (choix « A » d'El Mehdi, 2026-11-11). */
+.btn, .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 999px; padding: 0.75rem 1.4rem; font-weight: 500; font-size: 0.95rem; line-height: 1.2; transition: background-color .2s, opacity .2s; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-sm { padding: 0.5rem 1rem; font-size: 0.875rem; }
 .btn-primary, .btn-sage { background: var(--color-pistache); color: var(--color-on-pistache); }
@@ -98,7 +98,7 @@ body { background: var(--color-canvas); color: var(--color-ink); font-family: va
 .btn-danger:hover { opacity: .9; }
 .btn-whatsapp { background: var(--color-whatsapp); color: #fff; }
 .btn-whatsapp:hover { opacity: .9; }
-.btn-ghost { border: 1px solid var(--color-ink); color: var(--color-ink); border-radius: var(--radius-small); }
+.btn-ghost { border: 1px solid var(--color-ink); color: var(--color-ink); }
 .btn-ghost:hover { background: var(--color-ink); color: var(--color-canvas); }
 /* Titre de section : petit, gris, en minuscules comme dans la barre de gauche. */
 .section-title { font-size: 0.875rem; font-weight: 600; color: var(--color-muted); }

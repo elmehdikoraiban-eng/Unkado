@@ -150,9 +150,9 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
             <Icon name="menu" className="size-6" />
           </button>
           {/* Mobile : « ← Retour » à la place du logo quand la page en a un (choix d'El Mehdi) ;
-              sinon « Bonjour, prénom » sans le cœur, ou le logo pour un visiteur. */}
+              sinon le logo, pour un visiteur comme pour une personne connectée (« Bonjour, prénom » reste dans le tiroir). */}
           {(() => {
-            const brand = <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Brand user={user} greeting={greeting} />}</Link>;
+            const brand = <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-32" /> : <Logo className="text-[1.45rem]" />}</Link>;
             return back ? <BackLink locale={locale} back={back} fallback={brand} /> : brand;
           })()}
         </div>
