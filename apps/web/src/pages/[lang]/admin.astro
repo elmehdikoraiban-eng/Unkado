@@ -1,7 +1,7 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import { AdminPhoto } from "@/components/AdminPhoto";
-import { btn, Claims, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
+import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
 import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings } from "@mamanona/shared";
 
@@ -12,7 +12,8 @@ import { CATEGORIES, SETTING_KEYS, type AdminClaim, type AdminDashboard, type Ad
 const TABS = [
   { id: "tableau", label: "Tableau de bord", icon: "chart" },
   { id: "virements", label: "Virements", icon: "clip" },
-  { id: "dossiers", label: "Dossiers et livraison", icon: "truck" },
+  { id: "dossiers", label: "Dossiers", icon: "gift" },
+  { id: "livraison", label: "Livraison par ville", icon: "truck" },
   { id: "produits", label: "Produits et stock", icon: "box" },
   { id: "utilisateurs", label: "Utilisateurs", icon: "users" },
   { id: "partenaires", label: "Partenaires", icon: "box" },
@@ -129,7 +130,7 @@ const [review, unread, partners] = await Promise.all([
     try {
       if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?days=${days}`);
       else if (tab === "virements") data.claims = await api.get("admin/claims?jours=90");
-      else if (tab === "dossiers") data.dossiers = await api.get("admin/dossiers");
+      else if (tab === "dossiers" || tab === "livraison") data.dossiers = await api.get("admin/dossiers");
       else if (tab === "produits") data.products = await api.get("catalogue/products");
       else if (tab === "utilisateurs" && sp.get("id")) data.user = /^[0-9a-f-]{36}$/.test(sp.get("id")!) ? await api.get(`admin/users/${sp.get("id")}`) : null;
       else if (tab === "utilisateurs") data.users = await api.get("admin/users");
@@ -195,6 +196,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
           {tab === "tableau" && data.dashboard && <Dashboard days={days} d={data.dashboard} />}
           {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
+          {tab === "livraison" && data.dossiers && <><Flash msg={msg} /><DeliveryByCity list={data.dossiers} city={sp.get("ville") === "-" ? "" : sp.get("ville")} /></>}
           {tab === "utilisateurs" && data.users && <Users all={data.users} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
           {tab === "utilisateurs" && !data.users && <UserDetail u={data.user ?? null} msg={msg} />}
           {tab === "messages" && data.messages && <Messages list={data.messages} msg={msg} />}
