@@ -1,6 +1,6 @@
 import type React from "react";
 import { useDialogFocus } from "@/lib/useDialogFocus";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
 import { Icon } from "@/components/Icon";
@@ -28,11 +28,10 @@ const T = {
   },
   must: { fr: "Essentiel", en: "Essential", ar: "ضروري" },
   search: { fr: "Chercher un article", en: "Search an item", ar: "قلّب على شي حاجة" },
-  seeMore: { fr: "Voir plus", en: "See more", ar: "شوف كثر" },
-  seeLess: { fr: "Voir moins", en: "See less", ar: "شوف قل" },
   clear: { fr: "Effacer", en: "Clear", ar: "مسح" },
   onPromo: { fr: "En promo", en: "On sale", ar: "فالبروموسيون" },
   sortBy: { fr: "Trier :", en: "Sort:", ar: "رتّب:" },
+  themeBy: { fr: "Thème :", en: "Theme:", ar: "الموضوع:" },
   noMatch: { fr: "Aucun article ne correspond à « {q} ».", en: "No item matches “{q}”.", ar: "ما لقينا حتى حاجة فيها « {q} »." },
   products: { fr: "articles", en: "items", ar: "حوايج" },
   product: { fr: "article", en: "item", ar: "حاجة" },
@@ -196,30 +195,38 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
       <p className="page-sub text-center">{T.intro[lang]}</p>
 
 
-      {/* Une seule occasion (les autres cachées dans l'admin) : pas de choix à faire, on montre directement ses articles. */}
-      {occasions.length > 1 && <div className="mt-8">
+      {/* Même pilule de recherche que sur l'accueil. */}
+      <label className="mx-auto mt-8 flex h-12 w-full max-w-md items-center gap-3 rounded-full border border-line bg-surface px-4 shadow-sm focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[18px] shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <span className="sr-only">{T.search[lang]}</span>
+        <input type="search" data-bare value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.search[lang]} maxLength={60}
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
+        {q && <button type="button" onClick={() => setQ("")} className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink">{T.clear[lang]}</button>}
+      </label>
+
+      {/* Occasions en icônes sous la recherche. Une seule occasion (les autres cachées dans l'admin) : pas de choix à faire. */}
+      {occasions.length > 1 && <div className="mt-4">
         <OccasionTiles label={T.title[lang]} value={occ} onChange={(v) => { setOcc(v); setCat("all"); }}
           options={[{ id: "all", label: T.all[lang], icon: "/illus/perso.webp" }, ...occasions.map((o) => ({ id: o.id, label: o.name, icon: o.icon }))]} />
       </div>}
 
-      <div className="mt-8">
-        {/* Même pilule de recherche que sur l'accueil. */}
-        <label className="mx-auto flex h-12 w-full max-w-md items-center gap-3 rounded-full border border-line bg-surface px-4 shadow-sm focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[18px] shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <span className="sr-only">{T.search[lang]}</span>
-          <input type="search" data-bare value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.search[lang]} maxLength={60}
-            className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
-          {q && <button type="button" onClick={() => setQ("")} className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink">{T.clear[lang]}</button>}
-        </label>
-        {(promoCount > 0 || chipCats.length > 1) && <ThemeChips label={T.theme[lang]} value={cat} onChange={setCat} moreLabel={T.seeMore[lang]} lessLabel={T.seeLess[lang]} chips={[
-          { id: "all", label: T.all[lang], n: found.length },
-          ...(promoCount ? [{ id: "promo", label: `% ${T.onPromo[lang]}`, n: promoCount }] : []),
-          ...(chipCats.length > 1 ? chipCats.map((c) => ({ id: c.id, label: c.name, n: c.n, icon: `/illus/${c.id}.webp` })) : []),
-        ]} />}
-        <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-          <p className="font-semibold text-muted" aria-live="polite">
-            <span className="tabular-nums text-ink">{count}</span> {items.length === 1 ? T.product[lang] : T.products[lang]}
-          </p>
+      {/* Thème et tri : deux menus discrets sur la ligne du nombre d'articles (choix d'El Mehdi, à la place des pastilles). */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+        <p className="font-semibold text-muted" aria-live="polite">
+          <span className="tabular-nums text-ink">{count}</span> {items.length === 1 ? T.product[lang] : T.products[lang]}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {(promoCount > 0 || chipCats.length > 1) && <label className="relative flex cursor-pointer items-center gap-1 font-semibold text-ink-soft">
+            <span>{T.themeBy[lang]}</span>
+            {/* Le menu natif est posé, invisible, sur le texte : la ligne garde la largeur du thème choisi. */}
+            <span className="max-w-[10rem] truncate text-ink">{cat === "all" ? T.all[lang] : cat === "promo" ? `% ${T.onPromo[lang]}` : chipCats.find((c) => c.id === cat)?.name ?? T.all[lang]}</span>
+            <span aria-hidden="true" className="text-xs text-ink">▾</span>
+            <select data-bare value={cat} onChange={(e) => setCat(e.target.value)} className="absolute inset-0 cursor-pointer appearance-none opacity-0">
+              <option value="all">{T.all[lang]} ({found.length})</option>
+              {promoCount > 0 && <option value="promo">% {T.onPromo[lang]} ({promoCount})</option>}
+              {chipCats.length > 1 && chipCats.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.n})</option>)}
+            </select>
+          </label>}
           <label className="relative flex items-center gap-1 font-semibold text-ink-soft">
             <span>{T.sortBy[lang]}</span>
             <select data-bare value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="appearance-none bg-transparent pe-4 font-semibold text-ink outline-none">
@@ -395,70 +402,3 @@ function OccasionTiles<V extends string>({ value, options, onChange, label }: { 
   );
 }
 
-type Chip = { id: string; label: string; n: number; icon?: string };
-
-/**
- * Pastilles des thèmes : petites, toutes de la même hauteur. Fermées, seules celles qui tiennent sur une ligne
- * s'affichent, suivies de « Voir plus » ; ouvertes, toutes passent à la ligne, suivies de « Voir moins ».
- */
-function ThemeChips({ label, chips, value, onChange, moreLabel, lessLabel }: {
-  label: string; chips: Chip[]; value: string; onChange: (id: string) => void; moreLabel: string; lessLabel: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [fit, setFit] = useState(chips.length);
-  const row = useRef<HTMLDivElement>(null);
-  const probe = useRef<HTMLDivElement>(null);
-  const key = chips.map((c) => `${c.id}:${c.label}:${c.n}`).join("|");
-
-  // Mesure, dans une rangée invisible, combien de pastilles tiennent sur une ligne avec le bouton « Voir plus ».
-  useLayoutEffect(() => {
-    const measure = () => {
-      const r = row.current, p = probe.current;
-      if (!r || !p) return;
-      const width = r.clientWidth;
-      const kids = Array.from(p.children) as HTMLElement[];
-      const gap = 6;
-      const widths = kids.slice(0, chips.length).map((k) => k.offsetWidth);
-      const more = kids[chips.length]?.offsetWidth ?? 0;
-      const all = widths.reduce((a, w) => a + w, 0) + gap * (widths.length - 1);
-      if (all <= width) return setFit(chips.length);
-      let used = more, n = 0;
-      for (const w of widths) {
-        if (used + gap + w > width) break;
-        used += gap + w;
-        n++;
-      }
-      setFit(Math.max(1, n));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (row.current) ro.observe(row.current);
-    return () => ro.disconnect();
-  }, [key]);
-
-  const hasMore = fit < chips.length;
-  const shown = open || !hasMore ? chips : chips.slice(0, fit);
-  const chip = (on: boolean, promo: boolean) =>
-    `anim-press flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold ${on ? "border-ink bg-ink text-canvas" : promo ? "border-brand/30 bg-surface text-brand hover:border-brand" : "border-line-strong bg-surface text-ink-soft hover:text-ink"}`;
-  const toggle = "anim-press flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold text-pistache-strong hover:underline";
-
-  return (
-    <nav aria-label={label} className="relative mx-auto mt-3.5 max-w-md">
-      <div ref={probe} aria-hidden="true" className="pointer-events-none invisible absolute start-0 top-0 flex gap-1.5">
-        {chips.map((c) => <span key={c.id} className={chip(false, false)}>{c.icon && <span className="size-5 shrink-0" />}{c.label}<span className="font-medium">{c.n}</span></span>)}
-        <span className={toggle}>{moreLabel}</span>
-      </div>
-      <div ref={row} className={`flex justify-center gap-1.5 ${open ? "flex-wrap" : "overflow-hidden"}`}>
-        {shown.map((c) => {
-          const on = value === c.id;
-          return (
-            <button key={c.id} type="button" aria-pressed={on} onClick={() => onChange(c.id)} className={chip(on, c.id === "promo")}>
-              {c.icon && <img src={c.icon} alt="" width={40} height={40} className="-ms-1 size-5 shrink-0 object-contain" />}{c.label}<span className={`font-medium tabular-nums ${on ? "opacity-70" : "text-muted"}`}>{c.n}</span>
-            </button>
-          );
-        })}
-        {hasMore && <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={toggle}>{open ? lessLabel : moreLabel}</button>}
-      </div>
-    </nav>
-  );
-}
