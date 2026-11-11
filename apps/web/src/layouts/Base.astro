@@ -28,7 +28,7 @@ const t = messages(lang);
 const fullTitle = title ? `${title} · ${BRAND}` : t.metaTitle;
 const desc = description ?? t.metaDescription;
 const rest = canonical?.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
-import PageLoader from "@/components/PageLoader.astro";
+import FaviconAnim from "@/components/FaviconAnim.astro";
 ---
 
 <!doctype html>
@@ -62,12 +62,11 @@ import PageLoader from "@/components/PageLoader.astro";
     {!app && <div class="[body:has([data-app-shell],[data-admin])_&]:hidden"><SiteHeader locale={lang} /></div>}
     <main id="contenu"><slot /></main>
     {!app && <div class="[body:has([data-app-shell],[data-admin])_&]:hidden"><SiteFooter locale={lang} /></div>}
-    <PageLoader />
-    <!-- Favicon : le « u » seul, sans cadre. De temps en temps, les 4 couleurs du site le traversent, comme dans le logo (onglet visible seulement ; les navigateurs qui ne suivent pas gardent le « u » bleu de icon.svg). -->
-    <script is:inline>(function(){var link=document.querySelector('link[rel="icon"]');if(!link||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-var still=link.href,U="M31 -547C31 -150 228 16 418 16S805 -150 805 -547H670C670 -312 548 -228 418 -228S166 -312 166 -547Z",N=14,i=0,timer=0;
-function svg(x){return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -675.5 820 820"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="'+(x-1000)+'" x2="'+x+'" y1="0" y2="0"><stop offset="0" stop-color="#2f7bf5"/><stop offset=".3" stop-color="#f2477e"/><stop offset=".55" stop-color="#f5b400"/><stop offset=".8" stop-color="#179c60"/><stop offset="1" stop-color="#2f7bf5"/></linearGradient></defs><path fill="url(#g)" d="'+U+'"/></svg>')}
-function step(){if(document.visibilityState!=="visible"||i>=N){i=0;link.href=still;timer=setTimeout(step,6000);return}link.href=svg(-100+i*150);i++;timer=setTimeout(step,70)}
-timer=setTimeout(step,1500);addEventListener("pagehide",function(){clearTimeout(timer)})})();</script>
+    <FaviconAnim />
+    <!-- Chargement d'une page (lien, envoi de formulaire, rechargement) : fine barre en haut aux couleurs du logo, après 250 ms seulement. -->
+    <div id="mn-loader" class="mn-loader" role="progressbar" aria-hidden="true"></div>
+    <script is:inline>(function(){var el=document.getElementById("mn-loader"),t=0;function on(){clearTimeout(t);t=setTimeout(function(){el.classList.add("on");el.removeAttribute("aria-hidden")},250)}function off(){clearTimeout(t);el.classList.remove("on");el.setAttribute("aria-hidden","true")}
+document.addEventListener("click",function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target&&a.target!=="_self"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname&&u.search===location.search)return;setTimeout(function(){if(!e.defaultPrevented)on()},0)});
+document.addEventListener("submit",function(e){setTimeout(function(){if(!e.defaultPrevented)on()},0)});addEventListener("beforeunload",on);addEventListener("pageshow",off);addEventListener("pagehide",function(){clearTimeout(t)})})();</script>
   </body>
 </html>
