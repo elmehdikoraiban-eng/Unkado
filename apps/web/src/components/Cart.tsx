@@ -68,7 +68,7 @@ export function CartButton({ locale }: { locale: Locale }) {
   const n = cartCount(cart);
   return (
     <>
-      <button ref={btn} type="button" onClick={() => setOpen(true)} aria-label={`${C.open[locale]}${n ? ` (${n})` : ""}`} title={C.cart[locale]}
+      <button ref={btn} data-tour="cart" type="button" onClick={() => setOpen(true)} aria-label={`${C.open[locale]}${n ? ` (${n})` : ""}`} title={C.cart[locale]}
         className="relative flex size-10 items-center justify-center rounded-full text-ink transition hover:bg-sand">
         <Icon name="cart" className="size-[1.4rem]" />
         {n > 0 && <span className="absolute -end-0.5 -top-0.5 flex min-w-[1.15rem] items-center justify-center rounded-full bg-logo-pink px-1 text-[0.68rem] font-bold leading-[1.15rem] text-white tabular-nums">{n}</span>}

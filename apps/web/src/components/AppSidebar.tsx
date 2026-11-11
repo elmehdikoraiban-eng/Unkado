@@ -1,4 +1,5 @@
 
+import { GuideTour } from "@/components/GuideTour";
 import { Skel } from "@/components/Skel";
 import Link from "@/components/Link";
 import { usePathname, useRouter } from "@/lib/router";
@@ -29,6 +30,7 @@ const L = {
   unpin: { fr: "Retirer des épinglées", en: "Unpin", ar: "حيّد من المثبّتة" },
   account: { fr: "Mon compte", en: "My account", ar: "حسابي" },
   history: { fr: "Historique d'achats", en: "Purchase history", ar: "تاريخ المشتريات" },
+  guide: { fr: "Revoir le guide", en: "Replay the tour", ar: "عاود شوف الدليل" },
   language: { fr: "Langue", en: "Language", ar: "اللغة" },
   logout: { fr: "Se déconnecter", en: "Sign out", ar: "خروج" },
   collapse: { fr: "Réduire la barre", en: "Collapse sidebar", ar: "صغّر الشريط" },
@@ -131,6 +133,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
 
   return (
     <>
+      {user && !adminNav && !loading && <GuideTour locale={locale} />}
       {/* Ordinateur : barre fixe à gauche, repliable. z-40 : ses menus (Langue…) passent au-dessus de la barre « à payer » du bas (z-30), sous les fenêtres (z-50). */}
       <aside
         style={{ width: collapsed ? NARROW : WIDE }}
@@ -142,7 +145,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
       {/* Mobile : petite barre en haut, la barre de gauche s'ouvre en tiroir. */}
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-canvas/90 px-2 backdrop-blur pointer-events-none [&>*]:pointer-events-auto lg:hidden">
         <div className="flex min-w-0 items-center gap-1">
-          <button type="button" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
+          <button type="button" data-tour="menu" onClick={() => setDrawer(true)} aria-label={L.menu[locale]} aria-expanded={drawer} className="flex size-10 items-center justify-center rounded-full text-ink hover:bg-sand">
             <Icon name="menu" className="size-6" />
           </button>
           {/* Mobile : « ← Retour » à la place du logo quand la page en a un (choix d'El Mehdi) ;
@@ -237,13 +240,13 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
       {!adminNav && <nav className={`mt-4 grid gap-0.5 ${collapsed ? "justify-items-center px-3" : "px-2.5"}`}>
         {/* Même style que les liens de l'admin : icône fine grise, texte normal, gras quand la page est ouverte. */}
         {[
-          { href: `/${locale}`, label: L.home[locale], icon: "home" as const, on: onHome },
-          { href: `/${locale}/quiz`, label: L.newList[locale], icon: "plus" as const, on: false },
-          { href: `/${locale}/acheter`, label: L.buyForMe[locale], icon: "bag" as const, on: active === "shop" },
+          { href: `/${locale}`, label: L.home[locale], icon: "home" as const, on: onHome, tour: undefined },
+          { href: `/${locale}/quiz`, label: L.newList[locale], icon: "plus" as const, on: false, tour: "new" },
+          { href: `/${locale}/acheter`, label: L.buyForMe[locale], icon: "bag" as const, on: active === "shop", tour: "shop" },
         ].map((a) => {
           const ic = `size-[1.05rem] shrink-0 ${a.on ? "text-ink" : "text-muted"}`;
           return (
-          <Link key={a.href} href={a.href} title={collapsed ? a.label : undefined} aria-label={collapsed ? a.label : undefined} aria-current={a.on ? "page" : undefined}
+          <Link key={a.href} href={a.href} data-tour={a.tour} title={collapsed ? a.label : undefined} aria-label={collapsed ? a.label : undefined} aria-current={a.on ? "page" : undefined}
             className={`flex items-center rounded-xl transition ${a.on ? "bg-sand" : "hover:bg-sand/70"} ${collapsed ? "mx-auto size-10 justify-center" : "gap-3 px-3 py-2"}`}>
             {a.icon === "bag" ? <UiIcon name="bag" className={ic} /> : <Icon name={a.icon} className={ic} />}
             {!collapsed && <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${a.on ? "font-semibold text-ink" : "text-ink-soft"}`}>{a.label}</span>}
@@ -440,7 +443,7 @@ function LinkRow({ locale, links, share, extra }: { locale: Locale; links: (read
     <div className="mt-1.5 overflow-x-clip overflow-y-visible first-of-type:mt-0">
       <p className="-ms-[1.05rem] flex flex-wrap items-center gap-y-1">
         {links.map(([slug, label]) => (
-          <Link key={slug} href={`/${locale}/${slug}`} className={cls}>{label[locale]}</Link>
+          <Link key={slug} href={`/${locale}/${slug}`} data-tour={slug === "idees-cadeaux" ? "ideas" : undefined} className={cls}>{label[locale]}</Link>
         ))}
         {share && <a href={share.href} target="_blank" rel="noopener noreferrer" className={cls}>{share.label}</a>}
         {extra}
@@ -463,7 +466,7 @@ function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
   }, [open]);
   return (
     <div ref={box} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
+      <button type="button" data-tour="account" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
         <Icon name="globe" className="size-3.5" />{L.language[locale]}
         <Icon name="chevron" className={`size-3 transition ${open ? "" : "rotate-180"}`} />
       </button>
@@ -513,7 +516,7 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
   const item = "flex w-full items-center gap-3 px-4 py-2.5 text-start text-[0.95rem] text-ink hover:bg-sand";
   return (
     <div ref={box} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`flex items-center gap-2 rounded-full py-1 pe-2 ps-1 transition ${open || active ? "bg-sand" : "hover:bg-sand/70"}`}>
+      <button type="button" data-tour="account" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className={`flex items-center gap-2 rounded-full py-1 pe-2 ps-1 transition ${open || active ? "bg-sand" : "hover:bg-sand/70"}`}>
         <Avatar name={user.name} url={user.avatarUrl} role={user.role} seed={user.id} className="size-9 text-xs" />
         <span className="hidden max-w-[8rem] truncate font-semibold text-ink lg:inline">{first}</span>
         <Icon name="chevron" className={`size-4 text-muted transition ${open ? "rotate-180" : ""}`} />
@@ -527,6 +530,9 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
           {user.partner && <Link role="menuitem" href="/fr/fournisseur" className={item}><UiIcon name="box" className="size-[1.1rem] text-muted" />{L.supplierSpace[locale]}</Link>}
           {user.affiliate && <Link role="menuitem" href="/fr/affiliation" className={item}><UiIcon name="chart" className="size-[1.1rem] text-muted" />{L.affiliateSpace[locale]}</Link>}
           {user.admin && <Link role="menuitem" href="/fr/admin" className={item}><UiIcon name="settings" className="size-[1.1rem] text-muted" />Admin</Link>}
+          <button role="menuitem" type="button" className={item} onClick={() => { setOpen(false); window.dispatchEvent(new Event("mn:guide")); }}>
+            <UiIcon name="chat" className="size-[1.1rem] text-muted" />{L.guide[locale]}
+          </button>
           <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={`${item} text-ink-soft`} onClick={async () => { await logoutAction(); setOpen(false); router.push(`/${locale}`); }}>
             <Icon name="logout" className="size-[1.1rem] text-muted rtl:-scale-x-100" />{L.logout[locale]}
