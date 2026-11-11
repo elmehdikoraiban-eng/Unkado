@@ -1,5 +1,6 @@
 ---
 import AppShell from "@/components/AppShell.astro";
+import { matches, searchWords } from "@/lib/searchText";
 import { AdminPhoto } from "@/components/AdminPhoto";
 import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
@@ -180,7 +181,7 @@ const pq = (sp.get("q") ?? "").trim();
 const pcat = CATEGORIES.some((c) => c.id === sp.get("sujet")) ? sp.get("sujet")! : "";
 const pstate = PRODUCT_STATES.find((s) => s.id === sp.get("etat")) ?? PRODUCT_STATES[0];
 const quick = sp.get("vue") === "stock";
-const inScope = allProducts.filter((p) => (!pcat || p.category === pcat) && (!pq || [p.name.fr, p.name.ar ?? "", p.name.en ?? ""].some((v) => v.toLowerCase().includes(pq.toLowerCase()))));
+const inScope = allProducts.filter((p) => (!pcat || p.category === pcat) && (!pq || matches(searchWords(pq), p.name.fr, p.name.ar, p.name.en, p.id)));
 const products = inScope.filter(pstate.keep);
 const productsHref = (o: { etat?: string; vue?: string }) => {
   const u = new URLSearchParams({ onglet: "produits" });

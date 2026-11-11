@@ -1,7 +1,9 @@
+import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/Link";
 import { CATEGORIES, formatMad, occasionHref, type DossierSummary, type Locale, type ShopProduct } from "@mamanona/shared";
 import { useVisibleOccasions } from "@/lib/occasions";
+import { matches, searchWords } from "@/lib/searchText";
 
 /**
  * Recherche de la barre de gauche (comme « Rechercher » de ChatGPT) : une fenêtre en haut de l'écran,
@@ -20,30 +22,31 @@ const T = {
   pages: { fr: "Pages", en: "Pages", ar: "الصفحات" },
   none: { fr: "Aucun résultat pour « {q} »", en: "No results for “{q}”", ar: "ما لقينا والو على « {q} »" },
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
+  seeAll: { fr: "Voir les {n} articles dans la boutique", en: "See all {n} items in the shop", ar: "شوف {n} ديال الحوايج فالحانوت" },
+  noneHelp: { fr: "Essaie un autre mot, ou :", en: "Try another word, or:", ar: "جرب كلمة أخرى، ولا:" },
+  browseShop: { fr: "Voir toute la boutique", en: "Browse the shop", ar: "شوف الحانوت كامل" },
+  askUs: { fr: "Nous écrire", en: "Write to us", ar: "كتب لينا" },
 } as const;
 
-const PAGES: { href: string; label: Record<Locale, string> }[] = [
-  { href: "idees-cadeaux", label: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" } },
-  { href: "achats", label: { fr: "Historique d'achats", en: "Purchase history", ar: "تاريخ المشتريات" } },
-  { href: "compte", label: { fr: "Mon compte", en: "My account", ar: "حسابي" } },
-  { href: "comment-ca-marche", label: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" } },
-  { href: "livraison-paiement", label: { fr: "Livraison et paiement", en: "Delivery and payment", ar: "التوصيل والخلاص" } },
-  { href: "faq", label: { fr: "Questions fréquentes", en: "FAQ", ar: "الأسئلة" } },
-  { href: "contact", label: { fr: "Contact", en: "Contact", ar: "تواصل معانا" } },
-  { href: "a-propos", label: { fr: "À propos", en: "About", ar: "علينا" } },
-  { href: "presse", label: { fr: "Presse", en: "Press", ar: "الصحافة" } },
+/** « k » : mots que les gens tapent pour trouver la page, même s'ils ne sont pas dans son titre. */
+const PAGES: { href: string; label: Record<Locale, string>; k?: string }[] = [
+  { href: "idees-cadeaux", label: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" }, k: "idee offrir quoi cadeau inspiration" },
+  { href: "achats", label: { fr: "Historique d'achats", en: "Purchase history", ar: "تاريخ المشتريات" }, k: "commande commandes suivi historique achat" },
+  { href: "compte", label: { fr: "Mon compte", en: "My account", ar: "حسابي" }, k: "profil mot de passe telephone email adresse" },
+  { href: "comment-ca-marche", label: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" }, k: "code partager reserver inviter whatsapp aide etape" },
+  { href: "livraison-paiement", label: { fr: "Livraison et paiement", en: "Delivery and payment", ar: "التوصيل والخلاص" }, k: "payer paiement virement rib recu cash wafacash livrer frais delai" },
+  { href: "faq", label: { fr: "Questions fréquentes", en: "FAQ", ar: "الأسئلة" }, k: "question aide probleme" },
+  { href: "contact", label: { fr: "Contact", en: "Contact", ar: "تواصل معانا" }, k: "aide probleme message ecrire telephone whatsapp support" },
+  { href: "a-propos", label: { fr: "À propos", en: "About", ar: "علينا" }, k: "qui sommes nous equipe" },
+  { href: "presse", label: { fr: "Presse", en: "Press", ar: "الصحافة" }, k: "journaliste media article" },
 ];
 
-const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const match = (words: string[], ...texts: (string | undefined)[]) => {
-  const hay = norm(texts.filter(Boolean).join(" "));
-  return words.every((w) => hay.includes(w));
-};
+const match = matches;
 
 let shopCache: Promise<ShopProduct[]> | null = null;
 const loadShop = () => (shopCache ??= fetch("/api/catalogue/shop", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : [])).catch(() => []));
 
-type Hit = { key: string; href: string; label: string; sub?: string; img?: string | null; emoji?: string };
+type Hit = { key: string; href: string; label: string; sub?: string; img?: string | null; emoji?: string; more?: boolean };
 
 export function SearchDialog({ locale, lists, guides, onClose }: { locale: Locale; lists: DossierSummary[]; guides: { slug: string; title: string }[]; onClose: () => void }) {
   const [q, setQ] = useState("");
@@ -61,7 +64,7 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
   }, [onClose]);
 
   const groups = useMemo((): { title: string; hits: Hit[] }[] => {
-    const words = norm(q).split(/\s+/).filter(Boolean);
+    const words = searchWords(q);
     const empty = !words.length;
     const name = (d: DossierSummary) => d.babyName.charAt(0).toLocaleUpperCase(locale) + d.babyName.slice(1);
     const listHits: Hit[] = lists.filter((d) => empty || match(words, d.babyName)).slice(0, empty ? 5 : 8).map((d) => {
@@ -70,10 +73,13 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
     });
     if (empty) return [{ title: T.lists[locale], hits: listHits }, { title: T.pages[locale], hits: PAGES.slice(0, 4).map((p) => ({ key: p.href, href: `/${locale}/${p.href}`, label: p.label[locale] })) }];
     const occHits: Hit[] = occs.list.filter((o) => match(words, o.name[locale], o.hint[locale], o.name.fr)).map((o) => ({ key: o.id, href: occasionHref(o, locale), label: o.name[locale], sub: o.hint[locale], img: o.icon }));
-    const shopHits: Hit[] = products.filter((p) => match(words, p.name[locale], p.name.fr, CATEGORIES.find((c) => c.id === p.category)?.name[locale])).slice(0, 6)
+    // Articles : nom dans les trois langues (une maman peut taper « حفاظات » sur le site en français).
+    const shopAll = products.filter((p) => match(words, p.name.fr, p.name.ar, p.name.en, CATEGORIES.find((c) => c.id === p.category)?.name[locale]));
+    const shopHits: Hit[] = shopAll.slice(0, 6)
       .map((p) => ({ key: p.id, href: `/${locale}/acheter?produit=${encodeURIComponent(p.id)}`, label: p.name[locale] || p.name.fr, sub: formatMad(p.price, locale), img: p.image, emoji: p.emoji }));
+    if (shopAll.length > 6) shopHits.push({ key: "all", href: `/${locale}/acheter?q=${encodeURIComponent(q.trim())}`, label: T.seeAll[locale].replace("{n}", String(shopAll.length)), more: true });
     const guideHits: Hit[] = guides.filter((g) => match(words, g.title)).slice(0, 4).map((g) => ({ key: g.slug, href: `/${locale}/guides/${g.slug}`, label: g.title }));
-    const pageHits: Hit[] = PAGES.filter((p) => match(words, p.label[locale], p.label.fr)).map((p) => ({ key: p.href, href: `/${locale}/${p.href}`, label: p.label[locale] }));
+    const pageHits: Hit[] = PAGES.filter((p) => match(words, p.label[locale], p.label.fr, p.k)).map((p) => ({ key: p.href, href: `/${locale}/${p.href}`, label: p.label[locale] }));
     return [
       { title: T.lists[locale], hits: listHits },
       { title: T.occasions[locale], hits: occHits },
@@ -84,11 +90,22 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
   }, [q, lists, guides, products, occs.list, locale]);
 
   const shown = groups.filter((g) => g.hits.length);
+  // Flèches haut/bas : passer de la recherche aux résultats, puis d'un résultat à l'autre (Entrée ouvre).
+  const arrows = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const hits = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-hit]")];
+    if (!hits.length) return;
+    e.preventDefault();
+    const i = hits.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "ArrowDown") hits[i < 0 ? 0 : Math.min(i + 1, hits.length - 1)].focus();
+    else if (i <= 0) input.current?.focus();
+    else hits[i - 1].focus();
+  };
   const first = shown[0]?.hits[0];
 
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-ink/30 px-3 pt-[10vh] backdrop-blur-[2px]" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={T.placeholder[locale]} onClick={(e) => e.stopPropagation()}
+      <div role="dialog" aria-modal="true" aria-label={T.placeholder[locale]} onClick={(e) => e.stopPropagation()} onKeyDown={arrows}
         className="anim-rise flex max-h-[75vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_16px_48px_rgb(0_0_0/0.2)]">
         <form className="flex items-center gap-3 border-b border-line px-4" onSubmit={(e) => { e.preventDefault(); if (first) window.location.href = first.href; }}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0 text-ink"><path d="M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.3-4.3" /></svg>
@@ -99,16 +116,26 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
           </button>
         </form>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {shown.length === 0 && <p className="px-3 py-6 text-center text-sm text-muted">{T.none[locale].replace("{q}", q)}</p>}
+          {shown.length === 0 && (
+            <div className="px-3 py-6 text-center text-sm text-muted">
+              <p className="font-medium text-ink">{T.none[locale].replace("{q}", q)}</p>
+              <p className="mt-1">{T.noneHelp[locale]}</p>
+              <p className="mt-3 flex flex-wrap justify-center gap-2">
+                <Link href={`/${locale}/acheter`} onClick={onClose} className="btn btn-secondary btn-sm">{T.browseShop[locale]}</Link>
+                <Link href={`/${locale}/contact`} onClick={onClose} className="btn btn-secondary btn-sm">{T.askUs[locale]}</Link>
+              </p>
+            </div>
+          )}
           {shown.map((g) => (
             <div key={g.title} className="mb-1">
               <p className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">{g.title}</p>
               {g.hits.map((h) => (
-                <Link key={h.key} href={h.href} onClick={onClose} className="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-sand focus-visible:bg-sand">
-                  {h.img ? <img src={h.img} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md object-contain" />
+                <Link key={h.key} href={h.href} onClick={onClose} data-hit className={`flex items-center gap-3 rounded-xl px-3 py-2 outline-none hover:bg-sand focus-visible:bg-sand ${h.more ? "font-semibold text-pistache-strong" : ""}`}>
+                  {h.more ? <span aria-hidden="true" className="w-7 shrink-0 text-center">→</span>
+                    : h.img ? <img src={h.img} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md object-contain" />
                     : h.emoji ? <span aria-hidden="true" className="w-7 shrink-0 text-center">{h.emoji}</span>
                     : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="mx-1 size-5 shrink-0 text-muted"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4" /></svg>}
-                  <span className="min-w-0 flex-1 truncate text-[0.95rem] text-ink">{h.label}</span>
+                  <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${h.more ? "text-pistache-strong" : "text-ink"}`}>{h.label}</span>
                   {h.sub && <span className="shrink-0 text-xs text-muted">{h.sub}</span>}
                 </Link>
               ))}

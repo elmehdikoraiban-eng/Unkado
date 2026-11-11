@@ -1,4 +1,5 @@
 import { BRAND, cityKey, FREE_SHIPPING, OCCASIONS, occasionOf, type ShippingRate } from "@mamanona/shared";
+import { adminMatch } from "@/lib/searchText";
 import Link from "@/components/Link";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
 import {
@@ -212,7 +213,7 @@ export function Users({ q = "", role = "", msg, all }: UsersParams & { all: Admi
   const needle = q.trim().toLowerCase();
   const users = all.filter((u) =>
     (!role || (role === "listes" ? u.dossiers > 0 : role === "payeurs" ? u.paid_amount > 0 : u.role === role)) &&
-    (!needle || [u.name, u.email ?? "", u.phone ?? ""].some((v) => v.toLowerCase().includes(needle))));
+    (!needle || adminMatch(needle, u.name, u.email, u.phone)));
   const roles = [...new Set(all.map((u) => u.role))];
   return (
     <>
@@ -456,7 +457,7 @@ export function Pills({ items }: { items: { href: string; label: string; count?:
 export function Claims({ claims: all, status = "", q = "" }: { claims: AdminClaim[]; status?: string; q?: string }) {
   const tab = CLAIM_TABS.find((t) => t.id === status) ?? CLAIM_TABS[0];
   const needle = q.trim().toLowerCase();
-  const found = all.filter((c) => !needle || [c.reference, c.batch_ref ?? "", c.payer, c.payer_phone ?? "", c.baby_name, c.code, c.product.fr].some((v) => v.toLowerCase().includes(needle)));
+  const found = all.filter((c) => !needle || adminMatch(needle, c.reference, c.batch_ref, c.payer, c.payer_phone, c.baby_name, c.code, c.product.fr));
   const claims = found.filter(tab.keep);
   const total = claims.reduce((sum, c) => sum + c.amount, 0);
   const href = (id: string) => `/fr/admin?onglet=virements${id ? `&statut=${id}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
@@ -550,7 +551,7 @@ export function Dossiers({ list: all, status = "", q = "" }: { list: AdminDossie
   if (!all.length) return <p className="text-ink-soft">Aucun dossier pour le moment.</p>;
   const tab = DOSSIER_TABS.find((t) => t.id === status) ?? DOSSIER_TABS[0];
   const needle = q.trim().toLowerCase();
-  const found = all.filter((d) => !needle || [d.baby_name, d.owner, d.owner_phone ?? "", d.code, d.delivery_city ?? "", d.delivery_phone ?? ""].some((v) => v.toLowerCase().includes(needle)));
+  const found = all.filter((d) => !needle || adminMatch(needle, d.baby_name, d.owner, d.owner_phone, d.code, d.delivery_city, d.delivery_phone));
   const list = found.filter(tab.keep);
   const href = (id: string) => `/fr/admin?onglet=dossiers${id ? `&statut=${id}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   return (
