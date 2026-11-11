@@ -175,15 +175,6 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
   );
 }
 
-/** « Bonjour, prénom » à la place du logo quand on est connecté, sans cœur (choix d'El Mehdi). */
-function Greeting({ text }: { text: string }) {
-  return (
-    <span className="flex items-center gap-2 truncate text-lg font-semibold text-ink">
-      <span className="truncate">{text}</span>
-    </span>
-  );
-}
-
 /** Trois lignes de liste en attente. */
 function SkelRows({ collapsed }: { collapsed: boolean }) {
   return (
@@ -200,9 +191,9 @@ function SkelRows({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-/** Connecté : la salutation ; visiteur : le logo. */
-function Brand({ user, greeting }: { user: User | null; greeting: string }) {
-  return user ? <Greeting text={greeting} /> : <Logo className="text-[1.45rem]" />;
+/** Le logo animé, pour un visiteur comme pour une personne connectée (choix d'El Mehdi, 2026-11-11 : plus de « Bonjour, prénom »). */
+function Brand(_: { user: User | null; greeting: string }) {
+  return <Logo className="text-[1.45rem]" />;
 }
 
 function Panel({ locale, user, loading = false, lists, active, current, greeting, guides, adminNav, collapsed, onToggle, onClose, touch = false }: Omit<Props, "startCollapsed"> & { collapsed: boolean; onToggle?: () => void; onClose?: () => void; touch?: boolean }) {
