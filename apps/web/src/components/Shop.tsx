@@ -442,7 +442,7 @@ function ThemeChips({ label, chips, value, onChange, moreLabel, lessLabel }: {
   const toggle = "anim-press flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold text-pistache-strong hover:underline";
 
   return (
-    <nav aria-label={label} className="relative mt-3.5">
+    <nav aria-label={label} className="relative mx-auto mt-3.5 max-w-md">
       <div ref={probe} aria-hidden="true" className="pointer-events-none invisible absolute start-0 top-0 flex gap-1.5">
         {chips.map((c) => <span key={c.id} className={chip(false, false)}>{c.label}<span className="font-medium">{c.n}</span></span>)}
         <span className={toggle}>{moreLabel}</span>
