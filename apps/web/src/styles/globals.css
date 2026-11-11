@@ -202,6 +202,12 @@ details[open] .faq-plus { transform: rotate(45deg); }
 [dir="rtl"] .mn-loader::before { animation-direction: reverse; }
 @media (prefers-reduced-motion: reduce) { .mn-loader::before { animation: none; width: 100%; } }
 
+/* Logo : à chaque affichage de page, un brillant des 4 couleurs passe une fois sous le mot, comme la barre de chargement. */
+.logo-shine { position: absolute; inset: auto 0 0; height: 0.13em; border-radius: 99px; overflow: hidden; }
+.logo-shine::before { content: ""; position: absolute; inset: 0; width: 45%; border-radius: 99px; background: linear-gradient(90deg, var(--color-logo-blue), var(--color-logo-pink), var(--color-logo-yellow), var(--color-logo-green)); transform: translateX(-110%); animation: mn-logo-shine 1.3s cubic-bezier(.4,0,.2,1) .25s both; }
+@keyframes mn-logo-shine { from { transform: translateX(-110%); } to { transform: translateX(235%); } }
+@media (prefers-reduced-motion: reduce) { .logo-shine::before { animation: none; } }
+
 /* Guide de la plateforme : la bulle arrive avec un petit rebond. */
 @keyframes mn-guide-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .guide-pop { animation: mn-guide-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: top center; }

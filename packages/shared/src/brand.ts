@@ -1,5 +1,5 @@
 /**
  * Nom de la plateforme, à un seul endroit : le changer ici le change partout (logo, titres, textes, partages).
- * « Mamanona » est un nom provisoire, en attendant le nom de la plateforme générale.
+ * Nom choisi le 2026-11-11 : « uneliste », toujours en minuscules (avant : « Mamanona », nom provisoire).
  */
-export const BRAND = "Mamanona";
+export const BRAND = "uneliste";
