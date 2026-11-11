@@ -18,7 +18,8 @@ export function ResumeList({ lang, occasion }: { lang: Locale; occasion: Occasio
   const [search, setSearch] = useState(false);
   // Rien tant qu'on ne sait pas qui regarde : la place est gardée pour que l'écran ne saute pas.
   if (!session) return <div aria-hidden="true" className="mt-4 h-12" />;
-  const mine = session.lists.filter((d) => d.owner);
+  // Une liste fermée ou entièrement offerte n'a plus rien à reprendre : on montre alors la recherche.
+  const mine = session.lists.filter((d) => d.owner && d.status === "open" && !(d.total > 0 && d.paid >= d.total));
   const list = mine.find((d) => d.occasion === occasion) ?? mine[0];
   if (list) {
     return (
