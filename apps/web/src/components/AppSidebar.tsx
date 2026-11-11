@@ -4,7 +4,8 @@ import { GuideTour } from "@/components/GuideTour";
 import { Skel } from "@/components/Skel";
 import Link from "@/components/Link";
 import { usePathname, useRouter } from "@/lib/router";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { SearchDialog } from "@/components/SearchDialog";
 import { logoutAction, pinDossierAction } from "@/lib/actions";
 import { Avatar } from "@/components/Avatar";
 import { Icon as UiIcon, type IconName } from "@/components/Icon";
@@ -37,6 +38,7 @@ const L = {
   collapse: { fr: "Réduire la barre", en: "Collapse sidebar", ar: "صغّر الشريط" },
   expand: { fr: "Ouvrir la barre", en: "Expand sidebar", ar: "كبّر الشريط" },
   menu: { fr: "Menu", en: "Menu", ar: "القائمة" },
+  search: { fr: "Rechercher", en: "Search", ar: "قلّب" },
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
   done: { fr: "Tout est offert", en: "All gifted", ar: "كلشي تهدى" },
   privacy: { fr: "Confidentialité", en: "Privacy", ar: "الخصوصية" },
@@ -63,12 +65,15 @@ const L = {
 /** Icônes au trait, même épaisseur que le reste du site. */
 const ICONS = {
   plus: "M12 5v14M5 12h14",
-  home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z",
+  home: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  pen: "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z",
+  bag: "M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z",
+  search: "M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.3-4.3",
   book: "M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.3 3.6-6 8-6s8 2.7 8 6",
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
   logout: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10",
-  side: "M4 5h16v14H4zM9 5v14",
+  side: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18",
   menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6L6 18",
   pin: "M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6",
@@ -214,6 +219,16 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
     start(async () => { await pinDossierAction({ code, pin }); router.refresh(); });
   };
 
+  // Recherche : bouton loupe en haut de la barre, ou Ctrl/⌘ + K.
+  const [search, setSearch] = useState(false);
+  const closeSearch = useCallback(() => setSearch(false), []);
+  useEffect(() => {
+    if (touch) return;
+    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch(true); } };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [touch]);
+
   const pinned = lists.filter((d) => pins.has(d.code));
   const recents = lists.filter((d) => !pins.has(d.code));
   // Les 3 plus récentes, plus celle qu'on regarde si elle est plus loin.
@@ -225,32 +240,38 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
     <div className="flex h-full flex-col">
       <div className={`flex items-center pt-4 ${collapsed ? "flex-col gap-3 px-3" : "justify-between px-4"}`}>
         {!collapsed && <Link href={homeOf(locale, user)} className="min-w-0">{loading ? <Skel className="h-5 w-36" /> : <Brand user={user} greeting={greeting} />}</Link>}
+        <span className={`flex items-center ${collapsed ? "flex-col gap-3" : "gap-0.5"}`}>
+        {!collapsed && <SearchButton locale={locale} onOpen={() => setSearch(true)} />}
         {onToggle && (
-          <button type="button" onClick={onToggle} title={collapsed ? L.expand[locale] : L.collapse[locale]} aria-label={collapsed ? L.expand[locale] : L.collapse[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
+          <button type="button" onClick={onToggle} title={collapsed ? L.expand[locale] : L.collapse[locale]} aria-label={collapsed ? L.expand[locale] : L.collapse[locale]} className="flex size-9 items-center justify-center rounded-lg text-ink hover:bg-sand">
             <Icon name="side" className="size-5 rtl:-scale-x-100" />
           </button>
         )}
+        {collapsed && <SearchButton locale={locale} onOpen={() => setSearch(true)} />}
         {onClose && (
-          <button type="button" onClick={onClose} aria-label={L.close[locale]} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-sand hover:text-ink">
+          <button type="button" onClick={onClose} aria-label={L.close[locale]} className="flex size-9 items-center justify-center rounded-lg text-ink hover:bg-sand">
             <Icon name="close" className="size-5" />
           </button>
         )}
+        </span>
       </div>
+      {search && <SearchDialog locale={locale} lists={lists} guides={guides} onClose={closeSearch} />}
 
       {/* Dans l'admin, la barre ne montre que les rubriques de l'admin. */}
       {!adminNav && <nav className={`mt-4 grid gap-0.5 ${collapsed ? "justify-items-center px-3" : "px-2.5"}`}>
-        {/* Même style que les liens de l'admin : icône fine grise, texte normal, gras quand la page est ouverte. */}
+        {/* Comme la barre de ChatGPT (choix d'El Mehdi) : icône fine noire, texte noir, fond gris sur la page ouverte. */}
         {[
           { href: `/${locale}`, label: L.home[locale], icon: "home" as const, on: onHome, tour: undefined },
-          { href: `/${locale}/quiz`, label: L.newList[locale], icon: "plus" as const, on: false, tour: "new" },
+          { href: `/${locale}/quiz`, label: L.newList[locale], icon: "pen" as const, on: false, tour: "new" },
           { href: `/${locale}/acheter`, label: L.buyForMe[locale], icon: "bag" as const, on: active === "shop", tour: "shop" },
         ].map((a) => {
-          const ic = `size-[1.05rem] shrink-0 ${a.on ? "text-ink" : "text-muted"}`;
+          // Style ChatGPT : icônes au trait, noires, un peu plus grandes ; seul le fond gris marque la page ouverte.
+          const ic = "size-5 shrink-0 text-ink";
           return (
           <Link key={a.href} href={a.href} data-tour={a.tour} title={collapsed ? a.label : undefined} aria-label={collapsed ? a.label : undefined} aria-current={a.on ? "page" : undefined}
             className={`flex items-center rounded-xl transition ${a.on ? "bg-sand" : "hover:bg-sand/70"} ${collapsed ? "mx-auto size-10 justify-center" : "gap-3 px-3 py-2"}`}>
-            {a.icon === "bag" ? <UiIcon name="bag" className={ic} /> : <Icon name={a.icon} className={ic} />}
-            {!collapsed && <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${a.on ? "font-semibold text-ink" : "text-ink-soft"}`}>{a.label}</span>}
+            <Icon name={a.icon} className={ic} />
+            {!collapsed && <span className={`min-w-0 flex-1 truncate text-[0.95rem] text-ink ${a.on ? "font-medium" : ""}`}>{a.label}</span>}
           </Link>
           );
         })}
@@ -289,6 +310,15 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
       </div>
       {!collapsed && !adminNav && <MiniFooter locale={locale} />}
     </div>
+  );
+}
+
+/** Loupe en haut de la barre : ouvre la recherche. */
+function SearchButton({ locale, onOpen }: { locale: Locale; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} title={L.search[locale]} aria-label={L.search[locale]} className="flex size-9 items-center justify-center rounded-lg text-ink hover:bg-sand">
+      <Icon name="search" className="size-5" />
+    </button>
   );
 }
 
