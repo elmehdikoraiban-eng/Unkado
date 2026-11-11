@@ -32,6 +32,8 @@
   --color-lilac: #d92d66;
   --color-lilac-soft: #fde5ed;
   --color-pistache: #286fe6;
+  /* Texte bleu sur fond bleu clair (contraste 4,8:1). */
+  --color-pistache-strong: #1f5fd0;
   --color-taupe: #7a706c;
   --color-footer: #e9eaed;
   /* Couleurs par rôle : on n'écrit plus de code couleur directement dans les pages. */
