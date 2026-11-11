@@ -213,7 +213,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     </div>
   );
 
-  const sorted = [...view.items].sort((a, b) => rank(a) - rank(b));
+  // Un article plus en stock et que personne n'a pris n'est pas montré (demande d'El Mehdi) ; il revient quand le stock revient.
+  const sorted = view.items.filter((i) => pot || i.claim || i.available).sort((a, b) => rank(a) - rank(b));
   const groups = topicList.length > 1
     ? topicList.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.category === c.id) })).filter((g) => g.items.length)
     : [{ id: "all", title: "", items: sorted }];
