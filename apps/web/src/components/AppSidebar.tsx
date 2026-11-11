@@ -23,7 +23,6 @@ const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية
 
 const L = {
   home: { fr: "Accueil", en: "Home", ar: "الرئيسية" },
-  newList: { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" },
   buyForMe: { fr: "La boutique", en: "The shop", ar: "الحانوت" },
   guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
   pinned: { fr: "Épinglées", en: "Pinned", ar: "المثبّتة" },
@@ -252,9 +251,8 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
       {!adminNav && <nav className={`mt-4 grid gap-0.5 ${collapsed ? "justify-items-center px-3" : "px-2.5"}`}>
         {/* Comme la barre de ChatGPT (choix d'El Mehdi) : icône fine noire, texte noir, fond gris sur la page ouverte. */}
         {[
-          { href: `/${locale}`, label: L.home[locale], icon: "home" as const, on: onHome, tour: undefined },
-          // Connecté, « Nouvelle liste » est en haut du menu du compte (choix d'El Mehdi) ; sinon, il reste ici.
-          ...(user || loading ? [] : [{ href: `/${locale}/quiz`, label: L.newList[locale], icon: "pen" as const, on: false, tour: "new" }]),
+          // Plus de « Nouvelle liste » (choix d'El Mehdi, 2026-11-11) : on crée sa liste depuis l'accueil, en choisissant un sujet.
+          { href: `/${locale}`, label: L.home[locale], icon: "home" as const, on: onHome, tour: "new" },
           { href: `/${locale}/acheter`, label: L.buyForMe[locale], icon: "bag" as const, on: active === "shop", tour: "shop" },
         ].map((a) => {
           // Style ChatGPT : icônes au trait, noires, un peu plus grandes ; seul le fond gris marque la page ouverte.
@@ -547,8 +545,6 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
       {open && (
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
-          <Link role="menuitem" href={`/${locale}/quiz`} className={item}><Icon name="pen" className="size-[1.1rem] text-muted" />{L.newList[locale]}</Link>
-          <div className="my-1 border-t border-line" />
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
           <Link role="menuitem" href={`/${locale}/achats`} className={item}><UiIcon name="bag" className="size-[1.1rem] text-muted" />{L.history[locale]}</Link>
           {/* Espaces partenaires : visibles dès que la personne les a ouverts. */}

@@ -12,7 +12,7 @@ type StepId = "new" | "shop" | "cart" | "account" | "ideas" | "menu";
 const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale, string> }> = {
   new: {
     title: { fr: "Crée ta liste", en: "Create your list", ar: "صاوب الليستة ديالك" },
-    text: { fr: "Réponds à quelques questions et ta liste de cadeaux est prête. Tu la partages ensuite sur WhatsApp.", en: "Answer a few questions and your gift list is ready. Then share it on WhatsApp.", ar: "جاوب على شي أسئلة و الليستة ديال الهدايا كتوجد. من بعد بارطاجيها فواتساب." },
+    text: { fr: "Sur l'accueil, choisis un sujet et réponds à quelques questions : ta liste de cadeaux est prête. Tu la partages ensuite sur WhatsApp.", en: "On the home page, pick a topic and answer a few questions: your gift list is ready. Then share it on WhatsApp.", ar: "فالصفحة الرئيسية، ختار موضوع و جاوب على شي أسئلة و الليستة ديال الهدايا كتوجد. من بعد بارطاجيها فواتساب." },
   },
   shop: {
     title: { fr: "La boutique", en: "The shop", ar: "المحل" },
@@ -24,7 +24,7 @@ const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale,
   },
   account: {
     title: { fr: "Ton compte", en: "Your account", ar: "الحساب ديالك" },
-    text: { fr: "Nouvelle liste, ton profil et ton historique d'achats sont ici.", en: "New list, your profile and purchase history are here.", ar: "ليستة جديدة، البروفيل و تاريخ المشتريات ديالك هنا." },
+    text: { fr: "Ton profil et ton historique d'achats sont ici.", en: "Your profile and purchase history are here.", ar: "البروفيل و تاريخ المشتريات ديالك هنا." },
   },
   ideas: {
     title: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" },
