@@ -56,6 +56,8 @@ if (Astro.request.method === "POST") {
         name: { fr: f("name_fr"), ar: f("name_ar") || undefined, en: f("name_en") || undefined },
         price: f("price") === "" ? undefined : Number(f("price")),
         stock: f("stock") === "" ? null : Number(f("stock")),
+        // Promo (La boutique) : seulement depuis la ligne d'un produit ; un champ vide retire la promo.
+        ...(fd.has("promo_price") ? { promoPrice: f("promo_price") === "" ? null : Number(f("promo_price")), promoUntil: f("promo_until") || null } : {}),
         active: fd.get("active") === "on",
       });
     else if (action === "stocks") {
@@ -358,7 +360,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
                       {rows.map((p) => (
                         <div class={`flex flex-col gap-3 rounded-[var(--radius-control)] border bg-surface p-3 sm:flex-row sm:items-center ${p.stock === null && p.active ? "border-sun" : "border-line"}`}>
                           <AdminPhoto client:visible id={p.id} url={p.image_url} emoji={p.emoji} />
-                          <form method="post" class="grid flex-1 items-center gap-2 sm:grid-cols-[2.5rem_1fr_7rem_6rem_auto_auto]">
+                          <form method="post" class="grid flex-1 items-center gap-2 sm:grid-cols-[2.5rem_1fr_6rem_5rem_6rem_9rem_auto_auto]">
                             <input type="hidden" name="_action" value="product" />
                             <input type="hidden" name="id" value={p.id} />
                             <input type="hidden" name="category" value={p.category} />
@@ -366,6 +368,8 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
                             <input name="name_fr" value={p.name.fr} aria-label="Nom" class={input} />
                             <label class="text-xs text-muted">Prix MAD<input name="price" type="number" min="0" value={p.price} class={`${input} block w-full`} /></label>
                             <label class="text-xs text-muted">Stock<input name="stock" type="number" min="0" value={p.stock ?? ""} placeholder="à valider" class={`${input} block w-full`} /></label>
+                            <label class="text-xs font-semibold text-brand">Prix promo<input name="promo_price" type="number" min="1" value={p.promo_price ?? ""} placeholder="—" class={`${input} block w-full`} /></label>
+                            <label class="text-xs font-semibold text-brand">Fin de la promo<input name="promo_until" type="date" value={p.promo_until ?? ""} class={`${input} block w-full`} /></label>
                             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="active" checked={p.active} /> En vente</label>
                             <button class={btn}>Enregistrer</button>
                           </form>

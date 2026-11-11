@@ -30,6 +30,9 @@ export type Product = {
   active: boolean;
   image_url: string | null;
   sort: number;
+  /** Promo de La boutique (prix et date de fin AAAA-MM-JJ), vide si aucune. */
+  promo_price?: number | null;
+  promo_until?: string | null;
 };
 
 export type PreviewProduct = { id: string; category: CategoryId; emoji: string; name: Text; price: number; qty: number; image: string | null; must: boolean };
@@ -165,7 +168,11 @@ export type AdminMessage = { id: string; user_id: string | null; name: string; e
 export type AdminMember = { id: string; name: string; email: string | null; added_at: string | null };
 
 /** Produit vendu, montré dans la boutique « Acheter pour moi ». */
-export type ShopProduct = { id: string; category: string; emoji: string; name: Text; price: number; image: string | null; available: boolean; must: boolean };
+/** Produit de La boutique. « price » est le prix payé aujourd'hui ; en promo, « oldPrice » est le prix normal (barré). */
+export type ShopProduct = {
+  id: string; category: string; emoji: string; name: Text; why: Partial<Text>; price: number; oldPrice: number | null; promoUntil: string | null;
+  image: string | null; gallery: string[]; available: boolean; must: boolean;
+};
 
 /** Une ligne du panier : un article réservé, pas encore payé. */
 export type CartItem = { itemId: string; productId: string; name: Text; emoji: string; imageUrl: string | null; qty: number; amount: number; expiresAt: string | null; adminNote: string | null };

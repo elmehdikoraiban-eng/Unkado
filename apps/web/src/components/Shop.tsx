@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
 import { Icon } from "@/components/Icon";
 import { useTween } from "@/components/useTween";
@@ -38,12 +39,30 @@ const T = {
   errUnavailable: { fr: "Il n’en reste plus pour le moment.", en: "None left for now.", ar: "ما بقاش دابا." },
   errLimit: { fr: "Tu as déjà beaucoup d’articles en attente : paie ton panier d’abord.", en: "You already have many items waiting: pay your cart first.", ar: "عندك بزاف ديال الحوايج كتسنا: خلّص السلة الأول." },
   errGeneric: { fr: "Ça n’a pas marché. Réessaie.", en: "That didn’t work. Try again.", ar: "ما خدماتش. عاود جرب." },
+  addCart: { fr: "Ajouter au panier", en: "Add to cart", ar: "زيد للسلة" },
+  promoUntil: { fr: "-{p} % jusqu’au {d}", en: "-{p}% until {d}", ar: "-{p}% حتى {d}" },
+  promo: { fr: "-{p} %", en: "-{p}%", ar: "-{p}%" },
+  ship: { fr: "Livraison gratuite partout au Maroc à partir de 399 DH", en: "Free delivery across Morocco from 399 DH", ar: "التوصيل فابور فكل المغرب من 399 درهم" },
+  share: { fr: "Partager ce produit", en: "Share this product", ar: "بارطاجي هاد المنتوج" },
+  copied: { fr: "Lien copié", en: "Link copied", ar: "تنسخ الرابط" },
+  close: { fr: "Fermer", en: "Close", ar: "سدّ" },
+  open: { fr: "Voir {name}", en: "See {name}", ar: "شوف {name}" },
 } as const;
+
+/** Pourcentage de la promo, arrondi. */
+const off = (p: ShopProduct) => (p.oldPrice ? Math.round((1 - p.price / p.oldPrice) * 100) : 0);
 
 type Sort = "must" | "asc" | "desc";
 export type ShopOccasion = { id: string; name: string; icon: string; topics: string[] };
 
-export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Locale; products: ShopProduct[]; occasions: ShopOccasion[]; cats: { id: string; name: string }[]; signedIn: boolean }) {
+export function Shop({ lang, products, occasions, cats, signedIn, initialProduct = null, autoAdd = false }: {
+  lang: Locale; products: ShopProduct[]; occasions: ShopOccasion[]; cats: { id: string; name: string }[]; signedIn: boolean;
+  /** Lien partagé « ?produit=… » : la fenêtre du produit s'ouvre tout de suite. */
+  initialProduct?: string | null;
+  /** Retour de la connexion après « Ajouter » : on ajoute le produit sans redemander. */
+  autoAdd?: boolean;
+}) {
+  const [openId, setOpenId] = useState<string | null>(initialProduct && products.some((p) => p.id === initialProduct) ? initialProduct : null);
   const [occ, setOcc] = useState("all");
   const [cat, setCat] = useState("all");
   const [sort, setSort] = useState<Sort>("must");
@@ -71,7 +90,7 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
   function add(p: ShopProduct) {
     if (!signedIn && !cart) {
       // Il faut un compte pour la livraison : on revient ici après la connexion.
-      window.location.href = `/${lang}/connexion?retour=${encodeURIComponent(`/${lang}/acheter`)}`;
+      window.location.href = `/${lang}/connexion?retour=${encodeURIComponent(`/${lang}/acheter?produit=${p.id}&ajouter=1`)}`;
       return;
     }
     setBusy(p.id);
@@ -100,6 +119,55 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
       setBusy(null);
     });
   }
+
+  /** Fenêtre d'un produit : l'adresse change (?produit=…) pour pouvoir partager le lien. */
+  function openProduct(id: string | null) {
+    setOpenId(id);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("ajouter");
+    if (id) url.searchParams.set("produit", id);
+    else url.searchParams.delete("produit");
+    history.replaceState(null, "", url.pathname + url.search);
+  }
+  const autoDone = useRef(false);
+  useEffect(() => {
+    if (!autoAdd || autoDone.current || !cart) return;
+    autoDone.current = true;
+    const p = products.find((x) => x.id === openId);
+    if (p?.available && !qtyOf(p.id)) add(p);
+    openProduct(openId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAdd, cart]);
+
+  /** « Ajouter », ou le compteur − ×N + quand le produit est déjà dans le panier. */
+  const buy = (p: ShopProduct, big = false) => {
+    const q = qtyOf(p.id);
+    const f = flash?.id === p.id ? flash : null;
+    const h = big ? "h-12" : "h-9";
+    return (
+      <>
+        {p.available && q > 0 ? (
+          <span className={`flex w-full items-center justify-between rounded-[var(--radius-control)] border-2 border-brand bg-brand-soft ${h}`} dir="ltr">
+            <button type="button" aria-label={T.less[lang]} disabled={pending && busy === p.id} onClick={() => remove(p)} className="anim-press grid h-full w-11 place-items-center text-xl font-bold leading-none text-brand disabled:opacity-50">−</button>
+            <span className="text-sm font-bold tabular-nums text-brand">{busy === p.id ? "…" : `×${q}`}</span>
+            <button type="button" aria-label={T.more[lang]} disabled={pending && busy === p.id} onClick={() => add(p)} className="anim-press grid h-full w-11 place-items-center text-xl font-bold leading-none text-brand disabled:opacity-50">+</button>
+          </span>
+        ) : p.available ? (
+          <button type="button" disabled={pending && busy === p.id} onClick={() => add(p)}
+            className={`anim-press flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-brand px-3 font-bold text-white transition hover:bg-brand-strong disabled:opacity-60 ${h} ${big ? "text-base" : "text-sm"}`}>
+            <Icon name={f?.ok ? "check" : "bag"} className="size-4" />{busy === p.id ? "…" : f?.ok ? f.text : big ? T.addCart[lang] : T.add[lang]}
+          </button>
+        ) : (
+          <span className={`flex w-full items-center justify-center rounded-[var(--radius-control)] bg-sand px-3 text-sm font-semibold text-muted ${h}`}>{T.soon[lang]}</span>
+        )}
+        {f && !f.ok && <span role="alert" className="mt-1.5 block text-xs font-semibold text-danger">{f.text}</span>}
+      </>
+    );
+  };
+  const opened = products.find((p) => p.id === openId) ?? null;
+  // La fenêtre passe par un portail dans <body> : seulement dans le navigateur, après le premier rendu.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   return (
     <div className="pb-6">
@@ -147,37 +215,26 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
         <ul key={animKey} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((p, k) => {
             const q = qtyOf(p.id);
-            const f = flash?.id === p.id ? flash : null;
             return (
               <li key={p.id} className="anim-rise" style={{ "--i": Math.min(k, 12) } as React.CSSProperties}>
                 <div className={`flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface transition ${q ? "border-brand" : "border-line"}`}>
-                  <span className="relative flex aspect-square items-center justify-center overflow-hidden bg-sand">
+                  <button type="button" onClick={() => openProduct(p.id)} aria-label={fill(T.open[lang], { name: p.name[lang] })} className="group relative flex aspect-square items-center justify-center overflow-hidden bg-sand">
                     {p.image ? <img src={p.image} alt="" loading="lazy" className={`size-full object-cover ${p.available ? "" : "opacity-60"}`} />
                       : <span aria-hidden="true" className={`text-6xl ${p.available ? "" : "opacity-60"}`}>{p.emoji}</span>}
                     {p.must && <span className="absolute start-2 top-2 rounded-full bg-surface/95 px-2 py-0.5 text-xs font-semibold text-brand shadow-sm">★ {T.must[lang]}</span>}
-                    {q > 0 && <span className="absolute end-2 top-2 rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white shadow-sm">{fill(T.inCart[lang], { n: q })}</span>}
-                    <span className="absolute bottom-2 end-2 rounded-full bg-ink/85 px-2.5 py-1 text-sm font-semibold tabular-nums text-white backdrop-blur">{formatMad(p.price, lang)}</span>
-                  </span>
+                    <span className="absolute end-2 top-2 flex flex-col items-end gap-1">
+                      {p.oldPrice && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white shadow-sm">{fill(T.promo[lang], { p: off(p) })}</span>}
+                      {q > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white shadow-sm">{fill(T.inCart[lang], { n: q })}</span>}
+                    </span>
+                    <span className="absolute bottom-2 end-2 flex items-baseline gap-1.5 rounded-full bg-ink/85 px-2.5 py-1 text-sm font-semibold tabular-nums text-white backdrop-blur">
+                      {p.oldPrice && <s className="text-xs font-normal opacity-75">{formatMad(p.oldPrice, lang)}</s>}{formatMad(p.price, lang)}
+                    </span>
+                  </button>
                   <span className="flex flex-1 flex-col p-3">
-                    <span className="font-semibold leading-snug">{p.name[lang]}</span>
+                    <button type="button" onClick={() => openProduct(p.id)} className="text-start font-semibold leading-snug hover:underline">{p.name[lang]}</button>
+                    {p.oldPrice && p.promoUntil && <span className="mt-0.5 text-xs font-semibold text-brand">{fill(T.promoUntil[lang], { p: off(p), d: dateFmt(p.promoUntil) })}</span>}
                     <span className="mt-0.5 text-xs text-muted">{cats.find((c) => c.id === p.category)?.name}</span>
-                    <span className="mt-auto pt-3">
-                      {p.available && q > 0 ? (
-                        // Déjà dans le panier : le bouton devient un compteur (−  ×2  +).
-                        <span className="flex w-full items-center justify-between rounded-[var(--radius-control)] border-2 border-brand bg-brand-soft" dir="ltr">
-                          <button type="button" aria-label={T.less[lang]} disabled={pending && busy === p.id} onClick={() => remove(p)} className="anim-press grid h-9 w-11 place-items-center text-xl font-bold leading-none text-brand disabled:opacity-50">−</button>
-                          <span className="text-sm font-bold tabular-nums text-brand">{busy === p.id ? "…" : `×${q}`}</span>
-                          <button type="button" aria-label={T.more[lang]} disabled={pending && busy === p.id} onClick={() => add(p)} className="anim-press grid h-9 w-11 place-items-center text-xl font-bold leading-none text-brand disabled:opacity-50">+</button>
-                        </span>
-                      ) : p.available ? (
-                        <button type="button" disabled={pending && busy === p.id} onClick={() => add(p)}
-                          className="anim-press flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-brand px-3 py-2 text-sm font-bold text-white transition hover:bg-brand-strong disabled:opacity-60">
-                          <Icon name={f?.ok ? "check" : "bag"} className="size-4" />{busy === p.id ? "…" : f?.ok ? f.text : T.add[lang]}
-                        </button>
-                      ) : (
-                        <span className="flex w-full items-center justify-center rounded-[var(--radius-control)] bg-sand px-3 py-2 text-sm font-semibold text-muted">{T.soon[lang]}</span>
-                      )}
-                      {f && !f.ok && <span role="alert" className="mt-1.5 block text-xs font-semibold text-danger">{f.text}</span>}
+                    <span className="mt-auto pt-3">{buy(p)}
                     </span>
                   </span>
                 </div>
@@ -187,7 +244,79 @@ export function Shop({ lang, products, occasions, cats, signedIn }: { lang: Loca
         </ul>
       )}
 
+      {mounted && opened && <ProductSheet lang={lang} p={opened} cat={cats.find((c) => c.id === opened.category)?.name ?? ""} buy={buy(opened, true)} dateFmt={dateFmt} onClose={() => openProduct(null)} />}
     </div>
+  );
+}
+
+/**
+ * Fenêtre d'un produit, par-dessus La boutique (en bas de l'écran sur mobile) : photos, prix, description,
+ * « Ajouter au panier » et le lien à partager. Sobre : noir et gris, le vert du site pour la promo et le bouton.
+ */
+function ProductSheet({ lang, p, cat, buy, dateFmt, onClose }: { lang: Locale; p: ShopProduct; cat: string; buy: React.ReactNode; dateFmt: (iso: string) => string; onClose: () => void }) {
+  const photos = [p.image, ...p.gallery].filter((x): x is string => !!x);
+  const [shot, setShot] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const why = p.why[lang] || p.why.fr || "";
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+  async function share() {
+    const url = `${window.location.origin}/${lang}/acheter?produit=${p.id}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: p.name[lang], url }); return; }
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch { /* partage annulé */ }
+  }
+  // Portail dans <body> : la fenêtre couvre tout l'écran, barre de gauche comprise.
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 md:items-center md:p-6" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={p.name[lang]} onClick={(e) => e.stopPropagation()}
+        className="anim-rise relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-surface shadow-2xl md:grid md:max-w-3xl md:grid-cols-2 md:overflow-hidden md:rounded-3xl">
+        <span aria-hidden="true" className="mx-auto mt-2.5 block h-1 w-10 rounded-full bg-line-strong md:hidden" />
+        <button type="button" onClick={onClose} aria-label={T.close[lang]} className="absolute end-3 top-3 z-10 grid size-9 place-items-center rounded-full bg-surface/95 text-ink shadow-sm hover:bg-sand">
+          <Icon name="close" className="size-4" />
+        </button>
+        <div className="relative mx-4 mt-2.5 aspect-[4/3] overflow-hidden rounded-2xl bg-sand md:m-0 md:aspect-auto md:h-full md:min-h-[26rem] md:rounded-none">
+          {photos.length ? <img src={photos[shot]} alt="" className="size-full object-cover" /> : <span aria-hidden="true" className="grid size-full place-items-center text-7xl">{p.emoji}</span>}
+          {photos.length > 1 && (
+            <span className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+              {photos.map((_, i) => <button key={i} type="button" aria-label={`${i + 1}`} onClick={() => setShot(i)} className={`h-1.5 rounded-full transition-all ${i === shot ? "w-5 bg-surface" : "w-1.5 bg-surface/60"}`} />)}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col px-5 pb-6 pt-4 md:px-7 md:py-8">
+          <div className="flex items-start justify-between gap-4 md:pe-8">
+            <div className="min-w-0">
+              <h2 className="text-xl font-semibold leading-snug tracking-tight md:text-2xl">{p.name[lang]}</h2>
+              <p className="mt-0.5 text-sm text-muted">{cat}</p>
+            </div>
+            <p className="shrink-0 text-end tabular-nums">
+              <span className="block text-xl font-bold">{formatMad(p.price, lang)}</span>
+              {p.oldPrice && <s className="text-sm text-muted">{formatMad(p.oldPrice, lang)}</s>}
+            </p>
+          </div>
+          {p.oldPrice && (
+            <p className="mt-2 self-start rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-strong">
+              {p.promoUntil ? fill(T.promoUntil[lang], { p: off(p), d: dateFmt(p.promoUntil) }) : fill(T.promo[lang], { p: off(p) })}
+            </p>
+          )}
+          {why && <p className="mt-3 leading-relaxed text-ink-soft">{why}</p>}
+          <div className="mt-5 md:mt-auto md:pt-6">
+            {buy}
+            <p className="mt-3 text-center text-xs text-muted">{T.ship[lang]}</p>
+            <button type="button" onClick={share} className="mx-auto mt-1.5 block text-sm font-semibold text-ink-soft hover:text-ink">{copied ? T.copied[lang] : T.share[lang]}</button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

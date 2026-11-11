@@ -5,7 +5,7 @@ import Link from "@/components/Link";
 import { Icon } from "@/components/Icon";
 import { bankFrom, PayMethods, type Bank } from "@/components/PayMethods";
 import { addSelfAction, cancelClaimAction, cartBatchAction, removeOneSelfAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
-import { cartCount, refreshCart, useCart } from "@/lib/cart";
+import { cartCount, refreshCart, useCart, FREE_SHIPPING } from "@/lib/cart";
 import { compressImage } from "@/lib/compress";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -26,12 +26,13 @@ const C = {
   more: { fr: "Un de plus", en: "One more", ar: "وحدة زايدة" },
   noMore: { fr: "Il n’y en a plus en stock pour l’instant.", en: "No more in stock for now.", ar: "ما بقاش فالستوك دابا." },
   forMeNote: { fr: "Livré chez toi", en: "Delivered to you", ar: "كيوصلك لدارك" },
-  shipInfo: { fr: "Livraison partout au Maroc · paiement en banque, en agence ou par mobile", en: "Delivery across Morocco · pay by bank, agency or mobile", ar: "التوصيل فكل المغرب · الخلاص فالبنكة، فالوكالة ولا بالتيليفون" },
+  shipInfo: { fr: "Livraison gratuite partout au Maroc à partir de 399 DH · paiement en banque, en agence ou par mobile", en: "Free delivery across Morocco from 399 DH · pay by bank, agency or mobile", ar: "التوصيل فابور فكل المغرب من 399 درهم · الخلاص فالبنكة، فالوكالة ولا بالتيليفون" },
   empty: { fr: "Ton panier est vide.", en: "Your cart is empty.", ar: "السلة خاوية." },
   emptyText: { fr: "Les cadeaux que tu réserves sur une liste et ce que tu achètes pour toi arrivent ici.", en: "Gifts you reserve on a list and what you buy for yourself show up here.", ar: "الهدايا لي كتحجز فشي ليستة و الحوايج لي كتشري لراسك كيبانو هنا." },
   shop: { fr: "La boutique", en: "The shop", ar: "الحانوت" },
   total: { fr: "Total", en: "Total", ar: "المجموع" },
   freeDelivery: { fr: "Livraison offerte", en: "Free delivery", ar: "التوصيل فابور" },
+  toFree: { fr: "Plus que {n} pour la livraison gratuite", en: "{n} more for free delivery", ar: "باقي {n} و التوصيل فابور" },
   pay: { fr: "Payer en une seule fois", en: "Pay all at once", ar: "خلّص مرة وحدة" },
   tabDelivery: { fr: "Livraison", en: "Delivery", ar: "التوصيل" },
   deliveryText: { fr: "Où veux-tu recevoir tes achats ?", en: "Where should we deliver your order?", ar: "فين بغيتي توصلك الطلبية؟" },
@@ -324,7 +325,10 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
               <>
                 <div className="flex items-center justify-between text-sm text-ink-soft">
                   <span className="tabular-nums" dir="ltr">{groups.length > 1 ? groups.map((g) => g.items.reduce((s, i) => s + i.amount, 0)).join(" + ") : ""}</span>
-                  {self && <span>{C.freeDelivery[locale]}</span>}
+                  {self && (() => {
+                    const mine = self.items.reduce((n, i) => n + i.amount, 0);
+                    return mine >= FREE_SHIPPING ? <span>{C.freeDelivery[locale]}</span> : <span className="font-semibold text-brand">{fill(C.toFree[locale], { n: formatMad(FREE_SHIPPING - mine, locale) })}</span>;
+                  })()}
                 </div>
                 <div className="mt-1 flex items-center justify-between text-xl font-bold"><span>{C.total[locale]}</span><span className="tabular-nums">{formatMad(total, locale)}</span></div>
                 <button type="button" disabled={pending} onClick={pay} className={`${PAY} mt-3 w-full disabled:opacity-50`}>{C.pay[locale]}</button>
