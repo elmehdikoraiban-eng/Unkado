@@ -13,6 +13,8 @@ export type ListLine = {
   secondhand: boolean;
   /** Coché d'avance dans le quiz : les indispensables, ou ce que les réponses mettent en avant (style, suite des études…). */
   pre: boolean;
+  /** L'article va avec les réponses. Sinon il est quand même proposé dans le quiz (large choix, demande d'El Mehdi), mais pas coché. */
+  fits: boolean;
 };
 
 export type GeneratedList = {
@@ -51,7 +53,7 @@ function preChecked(item: Item, a: Answers, priority: Priority, maybeOwned: bool
 export function buildList(a: Answers, tier: Tier = a.budget): GeneratedList {
   const lines: ListLine[] = [];
   for (const item of ITEMS) {
-    if (item.when && !item.when(a)) continue;
+    const fits = !item.when || item.when(a);
     if (item.category === "sbou3" && !a.prefs.includes("sbou3")) continue;
     if (item.category === "anniversaire" && !a.prefs.includes("anniversaire")) continue;
     const secondhand = !!item.secondhandOk && a.prefs.includes("secondhand");
@@ -65,7 +67,8 @@ export function buildList(a: Answers, tier: Tier = a.budget): GeneratedList {
       unitPrice: unitPrice(item, a, tier, secondhand),
       maybeOwned,
       secondhand,
-      pre: preChecked(item, a, priority, maybeOwned),
+      pre: fits && preChecked(item, a, priority, maybeOwned),
+      fits,
     });
   }
   const catOrder = (id: CategoryId) => CATEGORIES.findIndex((c) => c.id === id);
