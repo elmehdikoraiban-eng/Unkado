@@ -503,7 +503,7 @@ function LangButton({ locale, rest }: { locale: Locale; rest: string }) {
   }, [open]);
   return (
     <div ref={box} className="relative">
-      <button type="button" data-tour="account" onClick={toggle} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
+      <button type="button" onClick={toggle} aria-expanded={open} aria-haspopup="menu" className={`-ms-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${open ? "bg-sand text-ink" : "hover:bg-sand/70 hover:text-ink"}`}>
         <Icon name="globe" className="size-3.5" />{L.language[locale]}
         <Icon name="chevron" className={`size-3 transition ${open ? "" : "rotate-180"}`} />
       </button>
