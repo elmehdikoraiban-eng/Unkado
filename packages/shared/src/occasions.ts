@@ -28,8 +28,6 @@ export type Occasion = {
   intro: Text;
   /** Titre de l'onglet et de Google pour la page de l'occasion. */
   seo: Text;
-  /** Pas de page de sujets : l'accueil ouvre directement le quiz, avec tous les sujets de l'occasion (choix d'El Mehdi pour l'anniversaire). */
-  direct?: boolean;
 };
 
 const GIFT_TOPICS: CategoryId[] = ["cuisine", "table", "linge", "salon", "electromenager", "bricolage", "voyage", "perso", "etudes", "aid"];
@@ -68,7 +66,7 @@ export const OCCASIONS: Occasion[] = [
     namePlaceholder: { fr: "Ex. : Imane & Karim", en: "E.g. Imane & Karim", ar: "مثلا: إيمان وكريم" },
   },
   {
-    id: "anniversaire", icon: "/illus/anniversaire.webp", slug: "liste-anniversaire", topics: ["anniversaire", "perso"], direct: true,
+    id: "anniversaire", icon: "/illus/anniversaire.webp", slug: "liste-anniversaire", topics: ["anniversaire", "perso"],
     seo: { fr: "Liste d’anniversaire", en: "Birthday gift list", ar: "ليستة عيد الميلاد" },
     title: { fr: "Ta liste d’anniversaire", en: "Your birthday list", ar: "الليستة ديال عيد الميلاد" },
     intro: { fr: "Pour un enfant ou pour un adulte : une liste claire, et plus de cadeaux en double.", en: "For a child or an adult: a clear list, and no more duplicate gifts.", ar: "لصغير ولا لكبير: ليستة واضحة، وبلا هدايا معاودين." },
@@ -119,8 +117,8 @@ export const OCCASIONS: Occasion[] = [
   },
 ];
 
-/** Adresse ouverte depuis l'accueil : la page des sujets, ou directement le quiz. */
-export const occasionHref = (o: Occasion, lang: string) => (o.direct ? `/${lang}/quiz?occasion=${o.id}` : `/${lang}/${o.slug}`);
+/** Adresse ouverte depuis l'accueil : la page de l'occasion, qui commence le quiz (les sujets se choisissent après les questions). */
+export const occasionHref = (o: Occasion, lang: string) => `/${lang}/${o.slug}`;
 
 export const occasionOf = (id: string | null | undefined): Occasion => OCCASIONS.find((o) => o.id === id) ?? OCCASIONS[0];
 export const isOccasion = (id: unknown): id is OccasionId => typeof id === "string" && (OCCASION_IDS as readonly string[]).includes(id);

@@ -1,5 +1,6 @@
 import { BABY_TOPICS, CATEGORIES, type CategoryId } from "./catalog";
 import type { Text } from "./locales";
+import type { OccasionId } from "./occasions";
 import type { Answers, QuestionId } from "./quiz";
 
 /** Qui remplit le questionnaire. Les parents créent et gèrent ; les proches peuvent aussi lancer un dossier pour la maman. */
@@ -38,48 +39,24 @@ export const isParent = (id: string) => !!ROLES.find((r) => r.id === id)?.parent
 export const TOPIC_IDS = CATEGORIES.map((c) => c.id) as CategoryId[];
 
 /**
- * Questions posées pour chaque sujet. « Un bébé ou des jumeaux » et « Fille ou garçon » sont toujours posées ;
- * les autres seulement quand elles changent les produits du sujet.
+ * Les 4 questions de chaque occasion (choix d'El Mehdi, 2026-11-12) : posées avant le choix des sujets,
+ * donc utiles à tous les sujets de l'occasion. Les autres réponses prennent leur valeur par défaut (completeAnswers).
  */
-export const COMMON_QUESTIONS: QuestionId[] = ["babies", "sex"];
-export const TOPIC_QUESTIONS: Record<CategoryId, QuestionId[]> = {
-  // La valise sert seulement avant la naissance : on demande où en est la grossesse.
-  valise: ["stage"],
-  // « Premier bébé ? » met à part le lit, la poussette, la baignoire… qu'une famille a souvent déjà.
-  sommeil: ["first", "sleep", "season", "region"],
-  repas: ["first", "feeding"],
-  change: ["first", "diapers"],
-  soins: ["season", "region"],
-  vetements: ["season", "region"],
-  sorties: ["first", "home", "car"],
-  sante: [],
-  eveil: ["first"],
-  maman: ["feeding"],
-  sbou3: [],
-  anniversaire: ["age"],
-  // Autres occasions : pas de questions, les idées de cadeaux ne dépendent pas d'un bébé.
-  cuisine: [],
-  table: [],
-  linge: [],
-  salon: [],
-  voyage: [],
-  perso: [],
-  aid: [],
-  etudes: [],
-  electromenager: [],
-  bricolage: [],
+export const OCCASION_QUESTIONS: Record<OccasionId, QuestionId[]> = {
+  // « Fille ou garçon » compte aussi les jumeaux ; « Bébé arrive quand » dit aussi s'il est déjà né (pas de valise).
+  naissance: ["baby", "arrival", "first", "feeding"],
+  mariage: ["settled", "place", "style", "gift"],
+  fiancailles: ["who", "settled", "style", "gift"],
+  // L'âge d'abord : « Fille ou garçon » devient « Femme ou homme » pour un adulte.
+  anniversaire: ["age", "sex", "party", "gift"],
+  maison: ["settled", "place", "style", "gift"],
+  aid: ["kids", "who", "style", "gift"],
+  diplome: ["next", "who", "laptop", "gift"],
+  autre: ["who", "place", "style", "gift"],
 };
 
-/** Liste ordonnée et sans doublon des questions à poser pour ces sujets. */
-export function questionsFor(topics: CategoryId[]): QuestionId[] {
-  // « Un bébé ou des jumeaux » et « Fille ou garçon » : seulement quand un sujet bébé est choisi.
-  // Anniversaire seul : l'enfant est déjà né, « jumeaux » n'a pas de sens ; on garde « Fille ou garçon ».
-  const wanted = new Set<QuestionId>(topics.some((t) => BABY_TOPICS.includes(t)) ? COMMON_QUESTIONS : []);
-  if (isBirthdayOnly(topics)) wanted.delete("babies");
-  for (const t of topics) for (const q of TOPIC_QUESTIONS[t] ?? []) wanted.add(q);
-  const order: QuestionId[] = ["stage", "babies", "age", "sex", "first", "season", "region", "home", "car", "feeding", "sleep", "diapers"];
-  return order.filter((q) => wanted.has(q));
-}
+/** Questions de cette occasion, dans l'ordre. */
+export const questionsFor = (occasion: OccasionId): QuestionId[] => OCCASION_QUESTIONS[occasion] ?? [];
 
 /** Seul le sujet « Anniversaire » est choisi : l'enfant est déjà né. */
 export const isBirthdayOnly = (topics: CategoryId[]) => {
@@ -105,7 +82,19 @@ export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[])
     sleep: "parents",
     diapers: "disposable",
     budget: "confort",
+    baby: "unknown",
+    arrival: "mid",
+    gift: "any",
+    style: "mix",
+    settled: "new",
+    place: "flat",
+    party: "yes",
+    kids: "yes",
+    next: "near",
+    laptop: "no",
     ...partial,
+    // Anniversaire : « Fille ou garçon » dit aussi pour qui sont les cadeaux personnels.
+    who: partial.who ?? (partial.sex === "boy" ? "m" : partial.sex === "girl" ? "f" : "both"),
     prefs: (["sbou3", "anniversaire"] as const).filter((p) => topics.includes(p)),
   };
 }

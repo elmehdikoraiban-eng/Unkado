@@ -17,10 +17,11 @@ describe("occasions", () => {
   });
 
   it("chaque sujet cadeau propose des articles, sans question bébé", () => {
+    const baby = ["baby", "arrival", "first", "feeding", "babies", "stage", "season"];
     const ids = new Set(ITEMS.map((i) => i.id));
     expect(ids.size).toBe(ITEMS.length);
     for (const o of OCCASIONS.filter((x) => x.id !== "naissance" && x.id !== "anniversaire")) {
-      expect(questionsFor(o.topics)).toEqual([]);
+      expect(questionsFor(o.id).filter((q) => baby.includes(q))).toEqual([]);
       expect(linesFor(o.topics, completeAnswers({}, o.topics)).length).toBeGreaterThan(0);
     }
     for (const it of GIFT_ITEMS) expect(CATEGORIES.some((c) => c.id === it.category)).toBe(true);

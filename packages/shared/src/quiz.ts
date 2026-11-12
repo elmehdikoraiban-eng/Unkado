@@ -16,19 +16,49 @@ export type Answers = {
   sleep: "parents" | "cosleep" | "room";
   diapers: "disposable" | "cloth" | "both";
   budget: "essentiel" | "confort" | "premium";
+  /** Naissance, une seule question pour « un bébé ou des jumeaux » et « fille ou garçon ». */
+  baby: "girl" | "boy" | "unknown" | "twins";
+  /** Naissance, une seule question pour la saison et « déjà né » (la valise ne sert qu'avant). */
+  arrival: "summer" | "winter" | "mid" | "born";
+  /** Prix d'un cadeau, au plus : les plus chers restent proposés mais ne sont pas cochés d'avance. */
+  gift: "small" | "mid" | "any";
+  /** Plutôt traditionnel marocain ou moderne : les articles du style choisi sont cochés d'avance. */
+  style: "trad" | "modern" | "mix";
+  /** Déjà installés : les articles de base (batterie, service, parure…) ne sont pas cochés d'avance. */
+  settled: "new" | "complete";
+  /** Appartement ou maison avec jardin : le jardin n'est proposé qu'avec un jardin. */
+  place: "flat" | "garden";
+  /** Pour qui sont les cadeaux personnels (sac à main seulement pour une femme). */
+  who: "f" | "m" | "both";
+  /** Anniversaire : une fête avec des invités (déco, cadeaux des invités) ou seulement des cadeaux. */
+  party: "yes" | "no";
+  /** Aïd : des enfants dans la famille (jouets, tenues d'enfant). */
+  kids: "yes" | "no";
+  /** Diplôme : la suite (études loin, études sur place, premier travail). */
+  next: "far" | "near" | "work";
+  /** Diplôme : déjà un ordinateur portable. */
+  laptop: "no" | "yes";
   prefs: Array<"natural" | "local" | "secondhand" | "sbou3" | "anniversaire">;
 };
 
 export type QuestionId = keyof Answers;
 
 /** `for` : l'option ne s'affiche que pour un bébé seul ou pour des jumeaux. */
-export type Option = { value: string; label: Text; hint?: Text; emoji: string; for?: "one" | "twins" };
+export type Option = {
+  value: string; label: Text; hint?: Text; emoji: string; for?: "one" | "twins";
+  /** Icône d'une autre question (« sex-girl »…) ; sinon /quiz/<question>-<réponse>.webp, ou l'emoji si `emojiOnly`. */
+  icon?: string;
+  /** Réponses données en même temps (une question qui en remplace deux). */
+  set?: Partial<Record<QuestionId, string>>;
+};
 
 export type Question = {
   id: QuestionId;
   title: Text;
   help?: Text;
   multiple?: boolean;
+  /** Pas encore d'icône 3D : l'emoji de chaque réponse, dans un rond. */
+  emojiOnly?: boolean;
   options: Option[];
 };
 
@@ -171,6 +201,119 @@ export const QUESTIONS: Question[] = [
       { value: "disposable", emoji: "📦", label: { fr: "Jetables", en: "Disposable", ar: "ديال مرة وحدة" } },
       { value: "cloth", emoji: "🌿", label: { fr: "Lavables", en: "Cloth", ar: "اللي كيتغسلو" } },
       { value: "both", emoji: "⚖️", label: { fr: "Un peu des deux", en: "A bit of both", ar: "شوية من هادي وشوية من هادي" } },
+    ],
+  },
+  {
+    id: "baby",
+    title: { fr: "Fille ou garçon ?", en: "Girl or boy?", ar: "بنت ولا ولد؟" },
+    options: [
+      { value: "girl", emoji: "👧", icon: "sex-girl", set: { babies: "one", sex: "girl" }, label: { fr: "Une fille", en: "A girl", ar: "بنت" } },
+      { value: "boy", emoji: "👦", icon: "sex-boy", set: { babies: "one", sex: "boy" }, label: { fr: "Un garçon", en: "A boy", ar: "ولد" } },
+      { value: "unknown", emoji: "🤍", icon: "sex-unknown", set: { babies: "one", sex: "unknown" }, label: { fr: "On ne sait pas encore", en: "We don't know yet", ar: "مازال ما عرفناش" }, hint: { fr: "Ou c'est la surprise !", en: "Or it's a surprise!", ar: "ولا بغيناها مفاجأة!" } },
+      { value: "twins", emoji: "👶👶", icon: "babies-twins", set: { babies: "twins", sex: "unknown" }, label: { fr: "Des jumeaux", en: "Twins", ar: "توأم" }, hint: { fr: "Tout ce qu’il faut en double", en: "Everything you need, doubled", ar: "كلشي بالجوج" } },
+    ],
+  },
+  {
+    id: "arrival",
+    title: { fr: "Bébé arrive quand ?", en: "When is baby due?", ar: "إمتى غادي يجي البيبي؟" },
+    help: {
+      fr: "Les premiers vêtements et le couchage dépendent beaucoup de la chaleur.",
+      en: "First clothes and bedding depend a lot on the heat.",
+      ar: "الحوايج الأولى والنعاس كيتبدلو بزاف على حساب السخانة.",
+    },
+    options: [
+      { value: "summer", emoji: "☀️", icon: "season-summer", set: { season: "summer", stage: "t3" }, label: { fr: "En été", en: "In summer", ar: "فالصيف" }, hint: { fr: "Juin à septembre", en: "June to September", ar: "من يونيو حتى لشتنبر" } },
+      { value: "winter", emoji: "❄️", icon: "season-winter", set: { season: "winter", stage: "t3" }, label: { fr: "En hiver", en: "In winter", ar: "فالشتا" }, hint: { fr: "Décembre à février", en: "December to February", ar: "من دجنبر حتى لفبراير" } },
+      { value: "mid", emoji: "🍃", icon: "season-mid", set: { season: "mid", stage: "t3" }, label: { fr: "Au printemps ou en automne", en: "In spring or autumn", ar: "فالربيع ولا الخريف" } },
+      { value: "born", emoji: "👶", icon: "stage-born", set: { season: "mid", stage: "born" }, label: { fr: "Bébé est déjà né", en: "Baby is already here", ar: "البيبي ديجا تزاد" }, hint: { fr: "Pas de valise de maternité", en: "No hospital bag", ar: "بلا باليزا ديال الولادة" } },
+    ],
+  },
+  {
+    id: "settled",
+    emojiOnly: true,
+    title: { fr: "Vous êtes déjà installés ?", en: "Are you already settled in?", ar: "واش ديجا ستقريتو؟" },
+    help: { fr: "Si vous avez l’essentiel, on ne coche pas d’avance ce que vous avez sûrement déjà.", en: "If you have the basics, we won’t pre-tick what you probably own.", ar: "إلا عندكم الأساسي، ما غاديش نعلمو على الحوايج اللي أكيد عندكم." },
+    options: [
+      { value: "new", emoji: "📦", label: { fr: "On s’installe, il nous manque tout", en: "We’re moving in, we need everything", ar: "باقي كنستقرو، خاصنا كلشي" } },
+      { value: "complete", emoji: "🏠", label: { fr: "On a l’essentiel, on complète", en: "We have the basics, we’re adding to them", ar: "عندنا الأساسي، غير كنكملو" } },
+    ],
+  },
+  {
+    id: "place",
+    emojiOnly: true,
+    title: { fr: "Votre logement ?", en: "Your home?", ar: "الدار ديالكم؟" },
+    options: [
+      { value: "flat", emoji: "🏢", label: { fr: "Un appartement", en: "A flat", ar: "أبارتمان" } },
+      { value: "garden", emoji: "🏡", label: { fr: "Une maison avec jardin ou terrasse", en: "A house with a garden or terrace", ar: "دار فيها جردة ولا سطح" } },
+    ],
+  },
+  {
+    id: "who",
+    emojiOnly: true,
+    title: { fr: "Les cadeaux sont pour qui ?", en: "Who are the gifts for?", ar: "الهدايا لمن؟" },
+    options: [
+      { value: "f", emoji: "👩", label: { fr: "Une femme", en: "A woman", ar: "مرا" } },
+      { value: "m", emoji: "👨", label: { fr: "Un homme", en: "A man", ar: "راجل" } },
+      { value: "both", emoji: "👫", label: { fr: "Un couple ou toute la famille", en: "A couple or the whole family", ar: "جوج ولا العائلة كاملة" } },
+    ],
+  },
+  {
+    id: "style",
+    emojiOnly: true,
+    title: { fr: "Plutôt quel style ?", en: "Which style?", ar: "أشمن ستيل كيعجبك؟" },
+    help: { fr: "Les cadeaux de ce style sont cochés d’avance.", en: "Gifts in this style are pre-ticked.", ar: "الهدايا ديال هاد الستيل كيتعلمو من الأول." },
+    options: [
+      { value: "trad", emoji: "🫖", label: { fr: "Traditionnel marocain", en: "Traditional Moroccan", ar: "تقليدي مغربي" }, hint: { fr: "Théière, cuivre, tapis, broderie", en: "Teapot, copper, rugs, embroidery", ar: "البراد، النحاس، الزربية، الطرز" } },
+      { value: "modern", emoji: "☕", label: { fr: "Moderne", en: "Modern", ar: "عصري" }, hint: { fr: "Machine à café, robot, design", en: "Coffee machine, mixer, design", ar: "ماكينة القهوة، الروبو، الديزاين" } },
+      { value: "mix", emoji: "✨", label: { fr: "Un peu des deux", en: "A bit of both", ar: "شوية من هادا وشوية من هادا" } },
+    ],
+  },
+  {
+    id: "party",
+    emojiOnly: true,
+    title: { fr: "Il y aura une fête ?", en: "Will there be a party?", ar: "واش غادي تكون حفلة؟" },
+    options: [
+      { value: "yes", emoji: "🎈", label: { fr: "Oui, avec des invités", en: "Yes, with guests", ar: "إيه، مع الضياف" }, hint: { fr: "Gâteau, décoration, petits cadeaux", en: "Cake, decorations, party favours", ar: "الحلوى، الديكور، هدايا صغار" } },
+      { value: "no", emoji: "🎁", label: { fr: "Non, seulement des cadeaux", en: "No, just gifts", ar: "لا، غير الهدايا" } },
+    ],
+  },
+  {
+    id: "kids",
+    emojiOnly: true,
+    title: { fr: "Il y a des enfants dans la famille ?", en: "Are there children in the family?", ar: "واش كاينين الدراري فالعائلة؟" },
+    options: [
+      { value: "yes", emoji: "🧒", label: { fr: "Oui", en: "Yes", ar: "إيه" }, hint: { fr: "Jouets et tenues pour eux", en: "Toys and outfits for them", ar: "اللعب والحوايج ليهم" } },
+      { value: "no", emoji: "🧑", label: { fr: "Non, que des adultes", en: "No, only adults", ar: "لا، غير الكبار" } },
+    ],
+  },
+  {
+    id: "next",
+    emojiOnly: true,
+    title: { fr: "Et après le diplôme ?", en: "What comes after graduation?", ar: "ومن بعد الديبلوم؟" },
+    options: [
+      { value: "far", emoji: "✈️", label: { fr: "Des études loin de chez moi", en: "Studying away from home", ar: "نقرا بعيد على الدار" } },
+      { value: "near", emoji: "📚", label: { fr: "Des études dans ma ville", en: "Studying in my city", ar: "نقرا فالمدينة ديالي" } },
+      { value: "work", emoji: "💼", label: { fr: "Je commence à travailler", en: "I’m starting work", ar: "غادي نبدا نخدم" } },
+    ],
+  },
+  {
+    id: "laptop",
+    emojiOnly: true,
+    title: { fr: "Tu as déjà un ordinateur portable ?", en: "Do you already have a laptop?", ar: "واش ديجا عندك بورطابل؟" },
+    options: [
+      { value: "no", emoji: "💻", label: { fr: "Non, il m’en faut un", en: "No, I need one", ar: "لا، خاصني واحد" } },
+      { value: "yes", emoji: "👍", label: { fr: "Oui, j’en ai déjà un", en: "Yes, I have one", ar: "إيه، عندي" } },
+    ],
+  },
+  {
+    id: "gift",
+    emojiOnly: true,
+    title: { fr: "Un cadeau coûte au plus… ?", en: "What’s the most one gift should cost?", ar: "الهدية الوحدة ما تفوتش…؟" },
+    help: { fr: "Les cadeaux plus chers restent proposés, sans être cochés.", en: "Pricier gifts are still shown, just not pre-ticked.", ar: "الهدايا اللي غالية كيبقاو، غير ما كيتعلموش." },
+    options: [
+      { value: "small", emoji: "🪙", label: { fr: "500 DH", en: "500 MAD", ar: "500 درهم" }, hint: { fr: "Des petits cadeaux, faciles à offrir", en: "Small gifts, easy to give", ar: "هدايا صغار، ساهلين" } },
+      { value: "mid", emoji: "💵", label: { fr: "1 500 DH", en: "1,500 MAD", ar: "1500 درهم" } },
+      { value: "any", emoji: "💎", label: { fr: "Pas de limite", en: "No limit", ar: "بلا حد" }, hint: { fr: "Les gros cadeaux aussi, à plusieurs", en: "Big gifts too, shared by several", ar: "حتى الهدايا الكبار، يتشاركو فيها" } },
     ],
   },
   {

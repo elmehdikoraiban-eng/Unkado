@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { CATEGORIES, type CategoryId } from "@mamanona/shared";
-import { FEMALE_ROLES, genderOf, isBirthdayOnly, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
+import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
 import type { PreviewProduct } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
@@ -19,6 +19,11 @@ const PICK_T = {
   count: { fr: "{n} cadeau choisi", en: "{n} gift chosen", ar: "{n} هدية مختارة" },
   countMany: { fr: "{n} cadeaux choisis", en: "{n} gifts chosen", ar: "{n} هدايا مختارين" },
   go: { fr: "Créer ma liste", en: "Create my list", ar: "نصاوب الليستة ديالي" },
+} as const;
+/** Étape des sujets, en dernier : plusieurs au choix, ou tous d'un coup. */
+const TOPICS_T = {
+  all: { fr: "Tout choisir", en: "Select all", ar: "ختار كلشي" },
+  none: { fr: "Tout enlever", en: "Clear all", ar: "حيد كلشي" },
 } as const;
 /** Textes des étapes propres aux occasions (hors bébé). Darija au masculin, comme le reste du questionnaire. */
 const OCC_T = {
@@ -79,9 +84,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   const [mode, setMode] = useState<"items" | "pot" | null>(null);
   const [baby, setBaby] = useState("");
   const [babyUnknown, setBabyUnknown] = useState(false);
-  // Venu d'un sujet de l'accueil : il est déjà choisi, et l'étape des sujets est sautée.
-  // Occasion « directe » (anniversaire) : tous ses sujets sont pris, sans étape des sujets.
-  const [topics, setTopics] = useState<CategoryId[]>(topic ? [topic] : given && occasionOf(given).direct ? occasionOf(given).topics : []);
+  // Les sujets se choisissent en dernier, après les questions (choix d'El Mehdi, 2026-11-12) ; venu d'un lien vers un sujet, il est déjà coché.
+  const [topics, setTopics] = useState<CategoryId[]>(topic ? [topic] : []);
   const [answers, setAnswers] = useState<Partial<Record<QuestionId, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
@@ -97,14 +101,14 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
       isBaby ? { kind: "role" as const } : { kind: "for" as const },
       { kind: "mode" as const },
       { kind: "baby" as const },
-      // Venu d'un sujet de l'accueil : il est déjà choisi, on ne repose pas la question.
-      ...(topic || occInfo.direct ? [] : [{ kind: "topics" as const }]),
-      ...questionsFor(topics).map((id) => ({ kind: "question" as const, id })),
+      // Les 4 questions de l'occasion, utiles à tous ses sujets ; puis le choix des sujets (plusieurs possibles).
+      ...questionsFor(occInfo.id).map((id) => ({ kind: "question" as const, id })),
+      { kind: "topics" as const },
       { kind: "products" as const },
       // Déjà connecté : on crée la liste directement depuis le choix des produits.
       ...(user ? [] : [{ kind: "me" as const }]),
     ],
-    [topics, topic, user, given, isBaby, occInfo.direct],
+    [user, given, isBaby, occInfo.id],
   );
   const step = steps[Math.min(index, steps.length - 1)];
   // La barre commence en bleu, puis prend la couleur du bébé : rose (fille), bleu ciel (garçon), les deux (jumeaux mixtes).
@@ -125,8 +129,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
         if (!alive) return;
         if (r.ok) {
           setProducts(r.products);
-          // Les indispensables sont cochés d'avance, le reste au choix.
-          setPicked(new Set(r.products.filter((p) => p.must).map((p) => p.id)));
+          // Cochés d'avance : les indispensables et ce que les réponses mettent en avant (style, prix…), le reste au choix.
+          setPicked(new Set(r.products.filter((p) => p.pre).map((p) => p.id)));
         } else setError(t.errorDb);
       })
       .catch(() => alive && setError(t.errorGeneric))
@@ -157,10 +161,10 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
     });
   }
 
-  const canBack = index > 0 || (!!given && !(single && occasionOf(given).direct));
+  const canBack = index > 0 || (!!given && !single);
   function goBack() {
-    // Première étape, venue d'un sujet ou d'une occasion : on revient à la page de l'occasion pour choisir un autre sujet.
-    if (index === 0) router.push(occInfo.direct ? `/${locale}` : `/${locale}/${occInfo.slug}`);
+    // Première étape, l'occasion déjà choisie : on revient à l'accueil pour en choisir une autre.
+    if (index === 0) router.push(`/${locale}`);
     else setIndex(index - 1);
   }
   // « ← Retour » est dans la barre du haut (mobile et ordinateur) : elle demande l'état et envoie le clic par des évènements.
@@ -193,7 +197,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               {occasions.map((o) => (
                 <button key={o.id} type="button" aria-pressed={occ === o.id} className={choice(occ === o.id)} onClick={() => {
                   // Changer d'occasion repart de zéro pour les sujets et les réponses.
-                  if (occ !== o.id) { setTopics(o.direct ? o.topics : []); setAnswers({}); setRole(null); }
+                  if (occ !== o.id) { setTopics([]); setAnswers({}); setRole(null); }
                   setOcc(o.id); go();
                 }}>
                   <img src={o.icon} alt="" width={48} height={48} className="size-10 shrink-0 sm:size-12" />
@@ -298,12 +302,22 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
           <fieldset>
             <legend className="page-title">{isBaby ? t.topicsTitle : OCC_T.topicsTitle[locale]}</legend>
             <p className="page-sub">{isBaby ? t.topicsHelp : OCC_T.topicsHelp[locale]}</p>
+            {(() => {
+              const all = occInfo.topics.every((id) => topics.includes(id));
+              return (
+                <button type="button" onClick={() => setTopics(all ? [] : [...occInfo.topics])} className="mt-3 text-sm font-semibold text-pistache hover:underline">
+                  {all ? TOPICS_T.none[locale] : TOPICS_T.all[locale]}
+                </button>
+              );
+            })()}
             {/* 3 par ligne, carte verticale : les 12 sujets tiennent dans l'écran. */}
-            <div className="mt-5 grid grid-cols-3 gap-2">
+            <div className="mt-3 grid grid-cols-3 gap-2">
               {occInfo.topics.map((id) => CATEGORIES.find((c) => c.id === id)!).map((c) => {
                 const on = topics.includes(c.id);
                 return (
-                  <button key={c.id} type="button" aria-pressed={on} className={`${choice(on)} !flex-col !gap-1 !px-2 !py-2.5 text-center`} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
+                  // Plusieurs choix : fond bleu clair et coche, sans cadre épais (comme « Choisis tes produits »).
+                  <button key={c.id} type="button" aria-pressed={on} className={`anim-press relative flex flex-col items-center gap-1 rounded-[var(--radius-control)] px-2 py-2.5 text-center transition ${on ? "bg-blush-soft" : "bg-surface hover:bg-sand/60"}`} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
+                    <span aria-hidden="true" className={`absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full border-2 text-[0.7rem] font-bold ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                     <img src={`/illus/${c.id}.webp`} alt="" width={44} height={44} className="size-11 shrink-0" />
                     <span className="text-sm font-semibold leading-tight">{c.name[locale]}</span>
                   </button>
@@ -317,7 +331,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
         {step.kind === "question" && (() => {
           const q = QUESTIONS.find((x) => x.id === step.id)!;
           // Anniversaire : « Fille ou garçon ? » suit l'âge déjà choisi (icônes enfant, ado, adulte ; « Femme ou homme ? » pour un adulte).
-          const group = q.id === "sex" && isBirthdayOnly(topics) ? ageGroup(answers.age) : null;
+          const birthday = occInfo.id === "anniversaire";
+          const group = q.id === "sex" && birthday ? ageGroup(answers.age) : null;
           const adult = group === "adulte" || group === "mur" || group === "senior";
           return (
             <fieldset>
@@ -328,15 +343,20 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
                 {/* Anniversaire : l'enfant est né, « On ne sait pas encore » n'a pas de sens.
                     « Où en êtes-vous ? » n'est posée que pour la valise, utile seulement avant la naissance. */}
-                {q.options.filter((o) => (!o.for || o.for === (answers.babies ?? "one")) && !(q.id === "sex" && o.value === "unknown" && isBirthdayOnly(topics)) && !(q.id === "stage" && o.value === "born")).map((o) => (
+                {q.options.filter((o) => (!o.for || o.for === (answers.babies ?? "one")) && !(q.id === "sex" && o.value === "unknown" && birthday) && !(q.id === "stage" && o.value === "born")).map((o) => (
                   <button key={o.value} type="button" aria-pressed={answers[q.id] === o.value} className={choice(answers[q.id] === o.value)} onClick={() => {
-                    const next = { ...answers, [q.id]: o.value };
+                    // Une réponse peut en donner d'autres : « Des jumeaux » dit aussi « un bébé ou deux ».
+                    const next = { ...answers, [q.id]: o.value, ...o.set };
                     // Passer de jumeaux à un bébé (ou l'inverse) annule le sexe déjà choisi.
                     if (q.id === "babies" && answers.babies !== o.value) delete next.sex;
                     setAnswers(next); go();
                   }}>
                     {/* Icône 3D dans le style des avatars : /quiz/<question>-<réponse>.webp */}
-                    <img src={group && group !== "bebe" ? `/quiz/${q.id}-${o.value}-${group}.webp` : `/quiz/${q.id}-${o.value}.webp`} alt="" width={48} height={48} className="size-12 shrink-0" />
+                    {q.emojiOnly ? (
+                      <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sand text-2xl">{o.emoji}</span>
+                    ) : (
+                      <img src={group && group !== "bebe" ? `/quiz/${q.id}-${o.value}-${group}.webp` : `/quiz/${o.icon ?? `${q.id}-${o.value}`}.webp`} alt="" width={48} height={48} className="size-12 shrink-0" />
+                    )}
                     <span><span className="block font-semibold">{adult ? SEX_ADULT[o.value as "girl" | "boy"]?.[locale] ?? o.label[locale] : o.label[locale]}</span>{o.hint && <span className="block text-sm text-muted">{o.hint[locale]}</span>}</span>
                   </button>
                 ))}

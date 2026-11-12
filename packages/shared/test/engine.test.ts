@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import { buildList, total } from "../src/engine";
 import { CATEGORIES, ITEMS } from "../src/catalog";
 import { questionsFor } from "../src/dossier";
+import { OCCASION_IDS } from "../src/occasions";
 import { decodeAnswers, encodeAnswers, QUESTIONS, type Answers } from "../src/quiz";
 import { LOCALES } from "../src/locales";
 
 const base: Answers = {
   stage: "t3", age: "a1", first: "yes", babies: "one",
   sex: "unknown", season: "mid", region: "coast", home: "lift", car: "yes",
-  feeding: "breast", sleep: "parents", diapers: "disposable", budget: "confort", prefs: [],
+  feeding: "breast", sleep: "parents", diapers: "disposable", budget: "confort",
+  baby: "unknown", arrival: "mid", gift: "any", style: "mix", settled: "new", place: "flat", who: "both",
+  party: "yes", kids: "yes", next: "near", laptop: "no", prefs: [],
 };
 const ids = (a: Answers) => buildList(a).lines.map((l) => l.id);
 const line = (a: Answers, id: string) => buildList(a).lines.find((l) => l.id === id);
@@ -48,17 +51,49 @@ describe("questionnaire", () => {
   });
 });
 
-describe("questions par sujet", () => {
-  it("demande l'âge et pas le mois de grossesse pour une liste d'anniversaire", () => {
-    expect(questionsFor(["anniversaire"])).toEqual(["age", "sex"]);
-    expect(questionsFor(["anniversaire", "sbou3"])).toEqual(["babies", "age", "sex"]);
-    expect(questionsFor(["valise"])).not.toContain("age");
+describe("questions par occasion", () => {
+  it("pose au plus 4 questions, connues, pour chaque occasion", () => {
+    for (const o of OCCASION_IDS) {
+      const qs = questionsFor(o);
+      expect(qs.length, o).toBeGreaterThan(0);
+      expect(qs.length, o).toBeLessThanOrEqual(4);
+      for (const q of qs) expect(QUESTIONS.some((x) => x.id === q), `${o} ${q}`).toBe(true);
+    }
   });
-  it("ne pose que les questions qui changent les produits du sujet", () => {
-    expect(questionsFor(["valise"])).toEqual(["stage", "babies", "sex"]);
-    expect(questionsFor(["sommeil"])).toEqual(["babies", "sex", "first", "season", "region", "sleep"]);
-    expect(questionsFor(["sorties"])).toContain("first");
-    expect(questionsFor(["soins"])).not.toContain("stage");
+  it("naissance : une question pour fille, garçon ou jumeaux, une pour la saison ou déjà né", () => {
+    expect(questionsFor("naissance")).toEqual(["baby", "arrival", "first", "feeding"]);
+    const twins = QUESTIONS.find((q) => q.id === "baby")!.options.find((o) => o.value === "twins")!;
+    expect(twins.set).toEqual({ babies: "twins", sex: "unknown" });
+    const born = QUESTIONS.find((q) => q.id === "arrival")!.options.find((o) => o.value === "born")!;
+    expect(born.set?.stage).toBe("born");
+  });
+  it("demande l'âge avant fille ou garçon pour un anniversaire", () => {
+    expect(questionsFor("anniversaire").slice(0, 2)).toEqual(["age", "sex"]);
+  });
+});
+
+describe("effets des questions sur les cadeaux", () => {
+  const pre = (a: Partial<Answers>, id: string) => line({ ...base, ...a }, id)?.pre;
+  it("le style coche d'avance les articles de ce style", () => {
+    expect(pre({ style: "trad" }, "table-theiere")).toBe(true);
+    expect(pre({ style: "trad" }, "cuisine-cafe")).toBe(false);
+    expect(pre({ style: "modern" }, "cuisine-cafe")).toBe(true);
+  });
+  it("déjà installés : la base n'est pas cochée", () => {
+    expect(pre({ settled: "new" }, "cuisine-batterie")).toBe(true);
+    expect(pre({ settled: "complete" }, "cuisine-batterie")).toBe(false);
+  });
+  it("le jardin, le sac à main, les jouets de l'Aïd et la fête suivent les réponses", () => {
+    expect(ids({ ...base, place: "flat" })).not.toContain("brico-jardin");
+    expect(ids({ ...base, place: "garden" })).toContain("brico-jardin");
+    expect(ids({ ...base, who: "m" })).not.toContain("perso-sac");
+    expect(ids({ ...base, kids: "no" })).not.toContain("aid-jouets");
+    expect(ids({ ...base, party: "no", prefs: ["anniversaire"] })).not.toContain("anniv-deco");
+  });
+  it("diplôme : ordinateur déjà là, études loin, premier travail", () => {
+    expect(pre({ laptop: "yes" }, "etudes-ordi")).toBe(false);
+    expect(pre({ next: "far" }, "voyage-valise")).toBe(true);
+    expect(pre({ next: "work" }, "perso-montre")).toBe(true);
   });
 });
 
