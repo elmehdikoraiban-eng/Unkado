@@ -48,13 +48,14 @@ export const TopBarIsland = ({ url, live = false, ...p }: ComponentProps<typeof 
 };
 
 /** Questionnaire sur une page préparée : l'occasion et le sujet viennent de l'adresse (?occasion=…&sujet=…), le compte de la session. */
-export const QuizIsland = ({ locale }: { locale: ComponentProps<typeof NewDossier>["locale"] }) => {
+export const QuizIsland = ({ locale, occasion: fixed }: { locale: ComponentProps<typeof NewDossier>["locale"]; occasion?: ComponentProps<typeof NewDossier>["occasion"] }) => {
   const session = useSession(true);
   const [topic, setTopic] = useState<ComponentProps<typeof NewDossier>["topic"]>();
-  const [occasion, setOccasion] = useState<ComponentProps<typeof NewDossier>["occasion"]>();
+  // Page d'une occasion (/liste-de-naissance…) : l'occasion vient de la page, le quiz commence tout de suite.
+  const [occasion, setOccasion] = useState<ComponentProps<typeof NewDossier>["occasion"]>(fixed);
   useEffect(() => {
     const occ = new URLSearchParams(location.search).get("occasion");
-    if (isOccasion(occ)) setOccasion(occ);
+    if (!fixed && isOccasion(occ)) setOccasion(occ);
     const sujet = new URLSearchParams(location.search).get("sujet");
     if (CATEGORIES.some((c) => c.id === sujet)) setTopic(sujet as typeof topic);
   }, []);

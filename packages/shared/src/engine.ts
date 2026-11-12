@@ -11,6 +11,8 @@ export type ListLine = {
   /** Famille qui a déjà des enfants : article à chercher d'abord dans ses affaires. */
   maybeOwned: boolean;
   secondhand: boolean;
+  /** Coché d'avance dans le quiz : les indispensables, ou ce que les réponses mettent en avant (style, suite des études…). */
+  pre: boolean;
 };
 
 export type GeneratedList = {
@@ -37,6 +39,15 @@ function unitPrice(item: Item, a: Answers, tier: Tier, secondhand: boolean): num
   return price;
 }
 
+/** Coché d'avance : la réponse propre à l'article d'abord, puis le style choisi, sinon les indispensables. */
+function preChecked(item: Item, a: Answers, priority: Priority, maybeOwned: boolean): boolean {
+  if (maybeOwned) return false;
+  const own = item.preFor?.(a);
+  if (own !== undefined) return own;
+  if (item.style && a.style !== "mix") return item.style === a.style;
+  return priority === "must";
+}
+
 export function buildList(a: Answers, tier: Tier = a.budget): GeneratedList {
   const lines: ListLine[] = [];
   for (const item of ITEMS) {
@@ -44,14 +55,17 @@ export function buildList(a: Answers, tier: Tier = a.budget): GeneratedList {
     if (item.category === "sbou3" && !a.prefs.includes("sbou3")) continue;
     if (item.category === "anniversaire" && !a.prefs.includes("anniversaire")) continue;
     const secondhand = !!item.secondhandOk && a.prefs.includes("secondhand");
+    const priority = item.priorityFor ? item.priorityFor(a) : item.priority;
+    const maybeOwned = (a.first === "no" && !!item.reusable) || (a.settled === "complete" && !!item.basic);
     lines.push({
       id: item.id,
       category: item.category,
-      priority: item.priorityFor ? item.priorityFor(a) : item.priority,
+      priority,
       qty: quantity(item, a),
       unitPrice: unitPrice(item, a, tier, secondhand),
-      maybeOwned: a.first === "no" && !!item.reusable,
+      maybeOwned,
       secondhand,
+      pre: preChecked(item, a, priority, maybeOwned),
     });
   }
   const catOrder = (id: CategoryId) => CATEGORIES.findIndex((c) => c.id === id);
