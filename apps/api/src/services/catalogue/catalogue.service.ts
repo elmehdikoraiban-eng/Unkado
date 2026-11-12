@@ -64,7 +64,7 @@ export class CatalogueService {
     const suggested = lines.flatMap((l) => {
       const p = byId.get(l.id);
       // Déjà des enfants : le lit, la poussette… sont proposés mais pas cochés d'avance. Sans stock non plus (« Bientôt disponible »).
-      return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" && !l.maybeOwned && p.available, available: p.available,
+      return p ? [{ id: l.id, category: l.category, emoji: p.emoji, name: p.name, price: p.price, qty: l.qty, image: p.image_url, must: l.priority === "must" && l.fits && !l.maybeOwned && p.available, available: p.available,
         pre: l.pre && p.available && p.price * l.qty <= max }] : [];
     });
     // Produits des boutiques partenaires validés par l'admin : proposés en plus, jamais cochés d'avance.

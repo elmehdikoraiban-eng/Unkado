@@ -47,7 +47,7 @@ export class DossiersService {
     const answers = completeAnswers(input.answers, input.topics);
     // La maman a choisi ses produits : on ne garde que ceux-là, toujours parmi les produits proposés.
     const chosen = input.products ? new Set(input.products) : null;
-    const lines: { productId: string; qty: number }[] = linesFor(input.topics, answers).filter((l) => !chosen || chosen.has(l.productId));
+    const lines: { productId: string; qty: number }[] = linesFor(input.topics, answers, !!chosen).filter((l) => !chosen || chosen.has(l.productId));
     // Produits de boutiques partenaires choisis dans le quiz : seulement s'ils sont validés et dans les sujets de la liste.
     const extra = [...(chosen ?? [])].filter((id) => !lines.some((l) => l.productId === id));
     if (extra.length) {

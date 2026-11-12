@@ -13,7 +13,7 @@ const base: Answers = {
   baby: "unknown", arrival: "mid", gift: "any", style: "mix", settled: "new", place: "flat", who: "both",
   party: "yes", kids: "yes", next: "near", laptop: "no", prefs: [],
 };
-const ids = (a: Answers) => buildList(a).lines.map((l) => l.id);
+const ids = (a: Answers) => buildList(a).lines.filter((l) => l.fits).map((l) => l.id);
 const line = (a: Answers, id: string) => buildList(a).lines.find((l) => l.id === id);
 
 describe("catalogue", () => {
@@ -60,14 +60,21 @@ describe("questions par occasion", () => {
       for (const q of qs) expect(QUESTIONS.some((x) => x.id === q), `${o} ${q}`).toBe(true);
     }
   });
-  it("naissance : fille, garçon ou surprise, puis la saison ou déjà né", () => {
-    expect(questionsFor("naissance")).toEqual(["baby", "arrival", "first", "feeding"]);
+  it("naissance : une seule question, fille, garçon ou surprise", () => {
+    expect(questionsFor("naissance")).toEqual(["baby"]);
     expect(QUESTIONS.find((q) => q.id === "baby")!.options.map((o) => o.value)).toEqual(["girl", "boy", "unknown"]);
-    const born = QUESTIONS.find((q) => q.id === "arrival")!.options.find((o) => o.value === "born")!;
-    expect(born.set?.stage).toBe("born");
   });
   it("demande l'âge avant fille ou garçon pour un anniversaire", () => {
     expect(questionsFor("anniversaire").slice(0, 2)).toEqual(["age", "sex"]);
+  });
+});
+
+describe("large choix", () => {
+  it("propose aussi les articles qui ne vont pas avec les réponses, sans les cocher", () => {
+    const l = line({ ...base, sleep: "parents" }, "cododo");
+    expect(l?.fits).toBe(false);
+    expect(l?.pre).toBe(false);
+    expect(line({ ...base, sleep: "parents" }, "berceau")?.pre).toBe(true);
   });
 });
 
