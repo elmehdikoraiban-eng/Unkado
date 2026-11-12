@@ -16,8 +16,8 @@ export type Answers = {
   sleep: "parents" | "cosleep" | "room";
   diapers: "disposable" | "cloth" | "both";
   budget: "essentiel" | "confort" | "premium";
-  /** Naissance, une seule question pour « un bébé ou des jumeaux » et « fille ou garçon ». */
-  baby: "girl" | "boy" | "unknown" | "twins";
+  /** Naissance : fille, garçon ou surprise (« Des jumeaux » retiré à la demande d'El Mehdi, 2026-11-12). */
+  baby: "girl" | "boy" | "unknown";
   /** Naissance, une seule question pour la saison et « déjà né » (la valise ne sert qu'avant). */
   arrival: "summer" | "winter" | "mid" | "born";
   /** Prix d'un cadeau, au plus : les plus chers restent proposés mais ne sont pas cochés d'avance. */
@@ -210,7 +210,6 @@ export const QUESTIONS: Question[] = [
       { value: "girl", emoji: "👧", icon: "sex-girl", set: { babies: "one", sex: "girl" }, label: { fr: "Une fille", en: "A girl", ar: "بنت" } },
       { value: "boy", emoji: "👦", icon: "sex-boy", set: { babies: "one", sex: "boy" }, label: { fr: "Un garçon", en: "A boy", ar: "ولد" } },
       { value: "unknown", emoji: "🤍", icon: "sex-unknown", set: { babies: "one", sex: "unknown" }, label: { fr: "On ne sait pas encore", en: "We don't know yet", ar: "مازال ما عرفناش" }, hint: { fr: "Ou c'est la surprise !", en: "Or it's a surprise!", ar: "ولا بغيناها مفاجأة!" } },
-      { value: "twins", emoji: "👶👶", icon: "babies-twins", set: { babies: "twins", sex: "unknown" }, label: { fr: "Des jumeaux", en: "Twins", ar: "توأم" }, hint: { fr: "Tout ce qu’il faut en double", en: "Everything you need, doubled", ar: "كلشي بالجوج" } },
     ],
   },
   {

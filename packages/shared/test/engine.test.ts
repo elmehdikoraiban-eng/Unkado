@@ -60,10 +60,9 @@ describe("questions par occasion", () => {
       for (const q of qs) expect(QUESTIONS.some((x) => x.id === q), `${o} ${q}`).toBe(true);
     }
   });
-  it("naissance : une question pour fille, garçon ou jumeaux, une pour la saison ou déjà né", () => {
+  it("naissance : fille, garçon ou surprise, puis la saison ou déjà né", () => {
     expect(questionsFor("naissance")).toEqual(["baby", "arrival", "first", "feeding"]);
-    const twins = QUESTIONS.find((q) => q.id === "baby")!.options.find((o) => o.value === "twins")!;
-    expect(twins.set).toEqual({ babies: "twins", sex: "unknown" });
+    expect(QUESTIONS.find((q) => q.id === "baby")!.options.map((o) => o.value)).toEqual(["girl", "boy", "unknown"]);
     const born = QUESTIONS.find((q) => q.id === "arrival")!.options.find((o) => o.value === "born")!;
     expect(born.set?.stage).toBe("born");
   });
