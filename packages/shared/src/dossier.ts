@@ -43,7 +43,7 @@ export const TOPIC_IDS = CATEGORIES.map((c) => c.id) as CategoryId[];
  * donc utiles à tous les sujets de l'occasion. Les autres réponses prennent leur valeur par défaut (completeAnswers).
  */
 export const OCCASION_QUESTIONS: Record<OccasionId, QuestionId[]> = {
-  // « Fille ou garçon » compte aussi les jumeaux ; « Bébé arrive quand » dit aussi s'il est déjà né (pas de valise).
+  // « Bébé arrive quand » dit aussi s'il est déjà né (pas de valise).
   naissance: ["baby", "arrival", "first", "feeding"],
   mariage: ["settled", "place", "style", "gift"],
   fiancailles: ["who", "settled", "style", "gift"],
