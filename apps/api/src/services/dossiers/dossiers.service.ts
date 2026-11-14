@@ -1,7 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   completeAnswers,
+  FREE_SHIPPING,
   linesFor,
+  shippingFee,
   type Answers,
   type CategoryId,
   type ClaimStatus,
@@ -29,6 +31,7 @@ type ItemRow = {
 type DossierRow = {
   id: string; code: string; baby_name: string; occasion: OccasionId; shared: boolean; mode: DossierMode; status: DossierStatus; topics: CategoryId[]; owner_id: string; access_code: string | null;
   delivery_city: string | null; delivery_address: string | null; delivery_phone: string | null; owner_name: string; owner_role: string; owner_avatar_v: string | null;
+  rest_pot: boolean; finalized_at: string | null; credit: number; kind: string;
 };
 
 const MAX_UNLOCK_FAILS = 10;
@@ -94,7 +97,7 @@ export class DossiersService {
   async view(code: string, viewerId: string | null): Promise<DossierView | "private" | null> {
     await this.domain.releaseExpired();
     const rows = await this.sql<DossierRow>`select d.id, d.code, d.baby_name, d.occasion, d.shared, d.mode, d.status, d.topics, d.owner_id, d.access_code,
-        d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name,
+        d.rest_pot, d.finalized_at, d.credit, d.kind, d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name,
         coalesce(d.owner_role, u.role) as owner_role, u.avatar_v as owner_avatar_v
       from mn_dossiers d join mn_users u on u.id = d.owner_id where d.code = ${code}`;
     const d = rows[0];
@@ -126,7 +129,10 @@ export class DossiersService {
       members.set(key, m);
     }
 
-    const pot = d.mode === "pot" ? await this.pot(d.id, d.owner_id, viewerId, items, members) : null;
+    // Cagnotte de toute la liste (mode pot), ou seulement du reste quand la créatrice l'a choisi.
+    const restPot = d.mode === "items" && d.rest_pot;
+    const pot = d.mode === "pot" || restPot ? await this.pot(d.id, d.owner_id, viewerId, restPot ? items.filter((i) => !i.claim) : items, members) : null;
+    const finalized = d.finalized_at ? { at: new Date(d.finalized_at).toISOString(), credit: d.credit, creditLeft: await this.creditLeft(d.id, d.credit) } : null;
 
     return {
       code: d.code,
@@ -141,7 +147,10 @@ export class DossiersService {
       owner: { id: d.owner_id, name: d.owner_name, role: d.owner_role },
       items,
       members: [...members.values()],
-      progress: pot ? { paid: pot.paid, total: pot.total } : { paid: items.filter((i) => i.claim?.status === "paid").length, total: items.length },
+      progress: d.mode === "pot" && pot ? { paid: pot.paid, total: pot.total } : { paid: items.filter((i) => i.claim?.status === "paid").length, total: items.length },
+      restPot,
+      finalized,
+      shipping: isOwner && d.kind === "list" ? await this.shippingOf(d.id, d.delivery_city, !finalized) : null,
       delivery: isOwner ? { city: d.delivery_city, address: d.delivery_address, phone: d.delivery_phone } : null,
       accessCode: isOwner ? (d.access_code ?? (await this.ensureAccessCode(d.id))) : null,
     };
@@ -182,6 +191,56 @@ export class DossiersService {
       })),
       givers: [...givers.values()],
     };
+  }
+
+  /** Crédit de la cagnotte pas encore dépensé : le crédit moins ce qui est payé avec (reçu envoyé ou payé). */
+  private async creditLeft(dossierId: string, credit: number): Promise<number> {
+    const [{ used }] = await this.sql<{ used: number }>`select coalesce(sum(c.credit), 0)::int as used from mn_claims c
+      join mn_dossier_items i on i.id = c.item_id where i.dossier_id = ${dossierId} and c.status in ('review', 'paid')`;
+    return Math.max(0, credit - used);
+  }
+
+  /**
+   * Ce qui part chez la créatrice : les articles payés ou en vérification, plus (avant la finalisation)
+   * la cagnotte déjà payée, qui deviendra des articles. Livraison gratuite dès FREE_SHIPPING.
+   */
+  private async shippingOf(dossierId: string, city: string | null, withPot: boolean): Promise<NonNullable<DossierView["shipping"]>> {
+    const [{ value }] = await this.sql<{ value: number }>`select (
+        (select coalesce(sum(c.amount), 0) from mn_claims c join mn_dossier_items i on i.id = c.item_id
+          where i.dossier_id = ${dossierId} and c.status in ('review', 'paid'))
+      + case when ${withPot} then (select coalesce(sum(k.amount), 0) from mn_contributions k where k.dossier_id = ${dossierId} and k.status = 'paid') else 0 end)::int as value`;
+    const rates = await this.sql<{ key: string; price: number }>`select city_key as key, price from mn_shipping_rates`;
+    return { value, left: Math.max(0, FREE_SHIPPING - value), fee: shippingFee(Math.max(1, value), city, rates) };
+  }
+
+  /**
+   * « Passer le reste en cagnotte » : seulement la créatrice, sur une liste « un article chacun » pas encore finalisée.
+   * On ne revient en arrière que si personne n'a encore participé.
+   */
+  async setRestPot(code: string, ownerId: string, on: boolean): Promise<boolean> {
+    const rows = await this.sql`update mn_dossiers d set rest_pot = ${on}
+      where d.code = ${code} and d.owner_id = ${ownerId} and d.kind = 'list' and d.mode = 'items' and d.finalized_at is null and d.status = 'open'
+        and (${on} or not exists (select 1 from mn_contributions c where c.dossier_id = d.id)) returning d.id`;
+    return rows.length > 0;
+  }
+
+  /**
+   * « Finaliser ma liste » : la liste se ferme aux proches. La cagnotte payée devient un crédit pour La boutique
+   * (pas de remboursement). Les participations pas encore payées sont retirées ; une participation en vérification bloque.
+   */
+  async finalize(code: string, ownerId: string): Promise<"ok" | "pending" | "done" | "missing" | "delivery"> {
+    const d = (await this.sql<{ id: string; finalized: boolean; address: string | null; phone: string | null }>`
+      select id, finalized_at is not null as finalized, delivery_address as address, delivery_phone as phone
+      from mn_dossiers where code = ${code} and owner_id = ${ownerId} and kind = 'list'`)[0];
+    if (!d) return "missing";
+    if (d.finalized) return "done";
+    if (!d.address || !d.phone) return "delivery";
+    if ((await this.sql`select 1 from mn_contributions where dossier_id = ${d.id} and status = 'review'`).length) return "pending";
+    await this.sql`delete from mn_contributions where dossier_id = ${d.id} and status = 'reserved'`;
+    await this.sql`update mn_dossiers set finalized_at = now(),
+        credit = (select coalesce(sum(amount), 0)::int from mn_contributions where dossier_id = ${d.id} and status = 'paid')
+      where id = ${d.id} and finalized_at is null`;
+    return "ok";
   }
 
   private async ensureAccessCode(id: string): Promise<string> {

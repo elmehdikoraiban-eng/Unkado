@@ -146,3 +146,17 @@ export function shippingFee(subtotal: number, city: string | null | undefined, r
   const own = k ? rates.find((r) => r.key === k) : undefined;
   return own?.price ?? rates.find((r) => r.key === "*")?.price ?? 0;
 }
+
+/**
+ * Liste finalisée : ce que la créatrice paie pour ses achats faits avec le crédit de la cagnotte.
+ * La livraison compte tout ce qui part chez elle (articles déjà payés par les proches + ses achats) :
+ * offerte dès FREE_SHIPPING, sinon le prix de sa ville, moins ce qui a déjà été payé pour la livraison.
+ * Le crédit paie d'abord les articles puis la livraison ; ce qui dépasse se paie par virement.
+ */
+export function listCheckout(v: { goods: number; shippedBefore: number; shippingPaid: number; credit: number; city: string | null | undefined; rates: { key: string; price: number }[] }) {
+  const value = v.shippedBefore + v.goods;
+  const fee = shippingFee(value, v.city, v.rates);
+  const shipping = v.goods > 0 ? Math.max(0, fee - v.shippingPaid) : 0;
+  const credit = Math.max(0, Math.min(v.credit, v.goods + shipping));
+  return { shipping, credit, payable: v.goods + shipping - credit, freeLeft: Math.max(0, FREE_SHIPPING - value) };
+}

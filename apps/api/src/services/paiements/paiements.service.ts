@@ -1,13 +1,15 @@
 import { randomInt } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { SQL, type Sql } from "../../common/db";
-import { shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type PurchaseEntry, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
+import { listCheckout, shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type PurchaseEntry, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
 import { Domain, newCode, reservationHours } from "../../common/domain";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
 
-export type ClaimResult = { ok: true } | { ok: false; reason: "taken" | "unavailable" | "notfound" | "private" | "limit" };
-export type CartBatchResult = { ok: true; reference: string; total: number; shipping: number } | { ok: false; reason: "notfound" | "delivery" };
+/** « closed » : liste finalisée, fermée aux proches. « pot » : l'article est déjà couvert par la cagnotte du reste. */
+export type ClaimResult = { ok: true } | { ok: false; reason: "taken" | "unavailable" | "notfound" | "private" | "limit" | "closed" | "pot" };
+/** paid : tout est payé avec le crédit de la cagnotte, pas de virement à faire. */
+export type CartBatchResult = { ok: true; reference: string; total: number; shipping: number; paid: boolean } | { ok: false; reason: "notfound" | "delivery" | "listdelivery" };
 
 /** Quantité maximale d'un même article dans une commande pour soi (comme dans une liste). */
 export const MAX_SELF_QTY = 30;
@@ -37,17 +39,27 @@ export class PaiementsService {
   /** « Moi je prends ça » : réserve l'article, retire le stock, et donne une référence de virement. */
   async claim(code: string, itemId: string, userId: string): Promise<ClaimResult> {
     await this.domain.releaseExpired();
-    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; kind: string }>`select id, owner_id, shared, mode, kind from mn_dossiers where code = ${code}`)[0];
+    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; kind: string; rest_pot: boolean; finalized: boolean }>`
+      select id, owner_id, shared, mode, kind, rest_pot, finalized_at is not null as finalized from mn_dossiers where code = ${code}`)[0];
+    if (!d) return { ok: false, reason: "notfound" };
+    const owner = d.owner_id === userId;
+    // Liste finalisée : seule la créatrice prend encore des articles, avec le crédit de sa cagnotte, au prix de La boutique.
+    const shopping = d.finalized && owner;
+    if (d.finalized && !owner) return { ok: false, reason: "closed" };
     // Une cagnotte se paie par participations, jamais article par article.
-    if (!d || d.mode === "pot") return { ok: false, reason: "notfound" };
-    if (!d.shared && d.owner_id !== userId) return { ok: false, reason: "private" };
+    if (d.mode === "pot" && !shopping) return { ok: false, reason: "notfound" };
+    if (!d.shared && !owner) return { ok: false, reason: "private" };
     const item = (await this.sql<{ id: string; qty: number; product_id: string; price: number }>`
-      select i.id, i.qty, p.id as product_id, case when ${d.kind} = 'self' then mn_price(p) else p.price end as price
+      select i.id, i.qty, p.id as product_id, case when ${d.kind === "self" || shopping} then mn_price(p) else p.price end as price
       from mn_dossier_items i join mn_products p on p.id = i.product_id
       where i.id = ${itemId} and i.dossier_id = ${d.id} and p.active
         and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))`)[0];
     if (!item) return { ok: false, reason: "notfound" };
     if ((await this.sql`select 1 from mn_claims where item_id = ${item.id}`).length) return { ok: false, reason: "taken" };
+    // Reste en cagnotte : l'article ne se prend que si les participations tiennent encore dans ce qui resterait.
+    if (d.rest_pot && !d.finalized && d.mode === "items") {
+      if ((await this.potRoom(d.id, true)) < item.qty * item.price) return { ok: false, reason: "pot" };
+    }
     const [{ n }] = await this.sql<{ n: number }>`select count(*)::int as n from mn_claims where user_id = ${userId} and status = 'reserved'`;
     if (n >= MAX_OPEN_CLAIMS) return { ok: false, reason: "limit" };
     const stock = await this.sql`update mn_products set stock = stock - ${item.qty}
@@ -80,7 +92,8 @@ export class PaiementsService {
     await this.domain.releaseExpired();
     const rows = await this.sql<{ id: string; batch_ref: string | null }>`select c.id, c.batch_ref from mn_claims c
       join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
-      where d.code = ${code} and c.user_id = ${userId} and c.status = 'reserved'`;
+      where d.code = ${code} and c.user_id = ${userId} and c.status = 'reserved'
+        and not (d.finalized_at is not null and d.owner_id = ${userId})`;
     if (!rows.length) return { ok: false, reason: "notfound" };
     // Même groupe qu'avant (au plus un article retiré, annulé ou expiré) : on garde la référence.
     // Un article ajouté depuis donne un nouveau total, donc une nouvelle référence.
@@ -115,9 +128,10 @@ export class PaiementsService {
       where c.item_id = i.id and c.item_id = ${itemId} and c.user_id = ${userId} and c.status = 'reserved' and c.receipt is null
       returning i.product_id, c.qty`;
     await this.domain.restock(rows);
-    // Achat pour soi : l'article n'a plus de raison d'être dans la commande.
+    // Achat pour soi, ou article ajouté à une liste finalisée : il n'a plus de raison d'être dans la commande.
     if (rows.length) await this.sql`delete from mn_dossier_items i using mn_dossiers d
-      where i.dossier_id = d.id and i.id = ${itemId} and d.kind = 'self' and d.owner_id = ${userId}`;
+      where i.dossier_id = d.id and i.id = ${itemId} and d.owner_id = ${userId}
+        and (d.kind = 'self' or (d.finalized_at is not null and i.created_at > d.finalized_at))`;
     return rows.length > 0;
   }
 
@@ -159,10 +173,31 @@ export class PaiementsService {
     const p = (await this.sql<{ id: string; price: number }>`select p.id, mn_price(p) as price from mn_products p where p.id = ${productId} and p.active and p.price > 0
       and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))`)[0];
     if (!p) return { ok: false, reason: "notfound" };
-    const self = await this.ensureSelf(userId, lang);
-    const existing = (await this.sql<{ id: string; qty: number; claim_id: string | null }>`select i.id, i.qty, c.id as claim_id from mn_dossier_items i
-      left join mn_claims c on c.item_id = i.id where i.dossier_id = ${self.id} and i.product_id = ${p.id}`)[0];
+    return this.addTo(await this.ensureSelf(userId, lang), userId, p);
+  }
+
+  /**
+   * Liste finalisée : la créatrice ajoute un article de La boutique à sa liste (ou un de plus), payé avec le crédit
+   * de la cagnotte et livré avec la liste. Un article déjà là et libre est simplement pris.
+   */
+  async addToList(userId: string, code: string, productId: string): Promise<ClaimResult> {
+    await this.domain.releaseExpired();
+    const d = (await this.sql<{ id: string; code: string }>`select id, code from mn_dossiers
+      where code = ${code} and owner_id = ${userId} and kind = 'list' and finalized_at is not null`)[0];
+    if (!d) return { ok: false, reason: "notfound" };
+    const p = (await this.sql<{ id: string; price: number }>`select p.id, mn_price(p) as price from mn_products p where p.id = ${productId} and p.active and p.price > 0
+      and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))`)[0];
+    if (!p) return { ok: false, reason: "notfound" };
+    return this.addTo(d, userId, p);
+  }
+
+  private async addTo(target: { id: string; code: string }, userId: string, p: { id: string; price: number }): Promise<ClaimResult> {
+    const existing = (await this.sql<{ id: string; qty: number; claim_id: string | null; claim_user: string | null; claim_status: string | null }>`
+      select i.id, i.qty, c.id as claim_id, c.user_id as claim_user, c.status as claim_status from mn_dossier_items i
+      left join mn_claims c on c.item_id = i.id where i.dossier_id = ${target.id} and i.product_id = ${p.id}`)[0];
     if (existing?.claim_id) {
+      // Déjà offert par un proche, ou déjà payé : on ne touche pas à son article.
+      if (existing.claim_user !== userId || existing.claim_status !== "reserved") return { ok: false, reason: "taken" };
       if (existing.qty >= MAX_SELF_QTY) return { ok: false, reason: "limit" };
       const stock = await this.sql`update mn_products set stock = stock - 1 where id = ${p.id} and stock is not null and stock >= 1 returning stock`;
       if (!stock.length) return { ok: false, reason: "unavailable" };
@@ -173,10 +208,10 @@ export class PaiementsService {
         expires_at = now() + ${hours}::int * interval '1 hour' where id = ${existing.claim_id} and status = 'reserved'`;
       return { ok: true };
     }
-    const item = existing ?? (await this.sql<{ id: string }>`insert into mn_dossier_items (dossier_id, product_id, qty) values (${self.id}, ${p.id}, 1)
+    const item = existing ?? (await this.sql<{ id: string }>`insert into mn_dossier_items (dossier_id, product_id, qty) values (${target.id}, ${p.id}, 1)
       on conflict (dossier_id, product_id) do update set qty = mn_dossier_items.qty returning id`)[0];
-    const res = await this.claim(self.code, item.id, userId);
-    if (!res.ok) await this.sql`delete from mn_dossier_items i where i.id = ${item.id} and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
+    const res = await this.claim(target.code, item.id, userId);
+    if (!res.ok && !existing) await this.sql`delete from mn_dossier_items i where i.id = ${item.id} and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
     return res;
   }
 
@@ -185,7 +220,7 @@ export class PaiementsService {
     const rows = await this.sql<{ product_id: string }>`update mn_claims c set qty = c.qty - 1, amount = c.amount - c.amount / c.qty, batch_ref = null
       from mn_dossier_items i, mn_dossiers d, mn_products p
       where c.item_id = i.id and i.dossier_id = d.id and p.id = i.product_id and c.item_id = ${itemId} and c.user_id = ${userId}
-        and d.kind = 'self' and d.owner_id = ${userId} and c.status = 'reserved' and c.receipt is null and c.qty > 1
+        and (d.kind = 'self' or d.finalized_at is not null) and d.owner_id = ${userId} and c.status = 'reserved' and c.receipt is null and c.qty > 1
       returning i.product_id`;
     if (!rows.length) return false;
     await this.sql`update mn_dossier_items set qty = qty - 1 where id = ${itemId} and qty > 1`;
@@ -215,14 +250,45 @@ export class PaiementsService {
       select d.delivery_city as city, d.delivery_address as address, d.delivery_phone as phone, u.phone as user_phone from mn_users u
       left join mn_dossiers d on d.id = ${self?.id ?? null} where u.id = ${userId}`)[0];
     const mine = rows.filter((r) => r.kind === "self").reduce((sum, r) => sum + r.amount, 0);
-    const shipping = shippingFee(mine, d?.city, await this.shippingRates());
+    const rates = await this.shippingRates();
+    const shipping = shippingFee(mine, d?.city, rates);
+    // Listes finalisées de la personne : crédit de la cagnotte et livraison de la liste.
+    const fin = await this.finalizedLists(userId);
+    let listShipping = 0, credit = 0;
+    for (const g of groups.values()) {
+      const f = fin.get(g.code);
+      if (!f) continue;
+      const co = listCheckout({ goods: g.items.reduce((n, i) => n + i.amount, 0), shippedBefore: f.shipped, shippingPaid: f.shippingPaid, credit: f.creditLeft, city: f.city, rates });
+      g.finalized = { credit: co.credit, shipping: co.shipping, freeLeft: co.freeLeft, creditLeft: f.creditLeft };
+      listShipping += co.shipping;
+      credit += co.credit;
+    }
     return {
       groups: [...groups.values()],
-      total: rows.reduce((sum, r) => sum + r.amount, 0) + shipping,
+      total: rows.reduce((sum, r) => sum + r.amount, 0) + shipping + listShipping - credit,
       delivery: { city: d?.city ?? "", address: d?.address ?? "", phone: d?.phone ?? d?.user_phone ?? "" },
       selfCode: self?.code ?? null,
       shipping,
+      listShipping,
+      credit,
     };
+  }
+
+  /**
+   * Listes finalisées de la personne, par code : crédit encore libre, ce qui part déjà chez elle
+   * (articles en vérification ou payés) et la livraison déjà payée.
+   */
+  private async finalizedLists(userId: string) {
+    const rows = await this.sql<{ code: string; city: string | null; address: string | null; phone: string | null; credit_left: number; shipped: number; shipping_paid: number }>`
+      select d.code, d.delivery_city as city, d.delivery_address as address, d.delivery_phone as phone,
+        greatest(0, d.credit - coalesce(sum(c.credit), 0))::int as credit_left,
+        coalesce(sum(c.amount), 0)::int as shipped, coalesce(sum(c.shipping), 0)::int as shipping_paid
+      from mn_dossiers d
+      left join mn_dossier_items i on i.dossier_id = d.id
+      left join mn_claims c on c.item_id = i.id and c.status in ('review', 'paid')
+      where d.owner_id = ${userId} and d.kind = 'list' and d.finalized_at is not null
+      group by d.id`;
+    return new Map(rows.map((r) => [r.code, { city: r.city, address: r.address, phone: r.phone, creditLeft: r.credit_left, shipped: r.shipped, shippingPaid: r.shipping_paid }]));
   }
 
   /**
@@ -239,15 +305,38 @@ export class PaiementsService {
     if (rows.some((r) => r.kind === "self" && (!r.address || !r.phone))) return { ok: false, reason: "delivery" };
     // Frais de livraison des achats pour soi : retenus sur la commande au moment de payer (la ville a pu changer).
     const self = rows.filter((r) => r.kind === "self");
-    const shipping = shippingFee(self.reduce((n, r) => n + r.amount, 0), self[0]?.city, await this.shippingRates());
+    const rates = await this.shippingRates();
+    const shipping = shippingFee(self.reduce((n, r) => n + r.amount, 0), self[0]?.city, rates);
     if (self.length) await this.sql`update mn_dossiers set shipping_fee = ${shipping} where code = ${self[0].code}`;
-    const total = rows.reduce((n, r) => n + r.amount, 0) + shipping;
+    // Listes finalisées : la livraison va sur le premier article, puis le crédit de la cagnotte paie ce qu'il peut, article par article.
+    const fin = await this.finalizedLists(userId);
+    let listShipping = 0, credit = 0;
+    for (const [code, f] of fin) {
+      const mine = rows.filter((r) => r.code === code);
+      if (!mine.length) continue;
+      if (!f.address || !f.phone) return { ok: false, reason: "listdelivery" };
+      const co = listCheckout({ goods: mine.reduce((n, r) => n + r.amount, 0), shippedBefore: f.shipped, shippingPaid: f.shippingPaid, credit: f.creditLeft, city: f.city, rates });
+      let left = co.credit;
+      for (const [k, r] of mine.entries()) {
+        const ship = k === 0 ? co.shipping : 0;
+        const use = Math.min(left, r.amount + ship);
+        left -= use;
+        await this.sql`update mn_claims set shipping = ${ship}, credit = ${use} where id = ${r.id}`;
+      }
+      listShipping += co.shipping;
+      credit += co.credit;
+    }
+    const total = rows.reduce((n, r) => n + r.amount, 0) + shipping + listShipping - credit;
     const refs = new Set(rows.map((r) => r.batch_ref));
     const kept = refs.size === 1 ? rows[0].batch_ref : null;
-    if (kept) return { ok: true, reference: kept, total, shipping };
-    const reference = newReference(rows[0].code);
-    await this.sql`update mn_claims set batch_ref = ${reference} where id = any(${rows.map((r) => r.id)}::uuid[])`;
-    return { ok: true, reference, total, shipping };
+    const reference = kept ?? newReference(rows[0].code);
+    if (!kept) await this.sql`update mn_claims set batch_ref = ${reference} where id = any(${rows.map((r) => r.id)}::uuid[])`;
+    // Tout est couvert par le crédit : rien à virer, les articles sont payés tout de suite.
+    if (total <= 0) {
+      await this.sql`update mn_claims set status = 'paid', paid_at = now(), expires_at = null where id = any(${rows.map((r) => r.id)}::uuid[]) and status = 'reserved'`;
+      return { ok: true, reference, total: 0, shipping: shipping + listShipping, paid: true };
+    }
+    return { ok: true, reference, total, shipping: shipping + listShipping, paid: false };
   }
 
   /** Prix de livraison réglés dans l'admin (clé de ville, '*' = autres villes). */
@@ -291,7 +380,7 @@ export class PaiementsService {
       items: PurchaseEntry["items"]; amount: number; shipping: number; city: string | null };
     const rows = await this.sql<Row>`select * from (
       select case when d.kind = 'self' then 'self' else 'gift' end as kind, d.code, d.baby_name as title, d.occasion, d.status,
-        max(coalesce(c.paid_at, c.created_at)) as date, bool_or(c.status <> 'paid') as review, coalesce(sum(c.amount), 0)::int as amount,
+        max(coalesce(c.paid_at, c.created_at)) as date, bool_or(c.status <> 'paid') as review, coalesce(sum(c.amount - c.credit + c.shipping), 0)::int as amount,
         case when d.kind = 'self' then d.shipping_fee else 0 end as shipping, case when d.kind = 'self' then d.delivery_city end as city,
         jsonb_agg(jsonb_build_object('name', p.name, 'emoji', p.emoji, 'qty', c.qty) order by c.created_at) as items
       from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id join mn_products p on p.id = i.product_id
@@ -315,26 +404,31 @@ export class PaiementsService {
    */
   async contribute(code: string, userId: string, amount: number): Promise<({ ok: true } & PotContribution) | { ok: false; reason: "notfound" | "private" | "toomuch" | "full" }> {
     await this.domain.releaseExpired();
-    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; status: string }>`
-      select id, owner_id, shared, mode, status from mn_dossiers where code = ${code}`)[0];
-    if (!d || d.mode !== "pot" || d.status !== "open") return { ok: false, reason: "notfound" };
+    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; status: string; rest_pot: boolean; finalized: boolean }>`
+      select id, owner_id, shared, mode, status, rest_pot, finalized_at is not null as finalized from mn_dossiers where code = ${code}`)[0];
+    // Cagnotte de toute la liste, ou du reste quand la créatrice l'a choisi ; plus rien une fois la liste finalisée.
+    const rest = d?.mode === "items" && d.rest_pot;
+    if (!d || (d.mode !== "pot" && !rest) || d.status !== "open" || d.finalized) return { ok: false, reason: "notfound" };
     if (!d.shared && d.owner_id !== userId) return { ok: false, reason: "private" };
     const hours = reservationHours(await this.domain.settings());
     // Une seule requête : le montant n'est gardé que s'il tient encore dans ce qui reste, même si deux proches participent en même temps.
     const rows = await this.sql<{ id: string; reference: string; expires_at: string }>`insert into mn_contributions (dossier_id, user_id, status, reference, amount, expires_at)
       select ${d.id}, ${userId}, 'reserved', ${newReference(code)}, ${amount}, now() + ${hours}::int * interval '1 hour'
-      where ${amount} <= (select coalesce(sum(i.qty * p.price), 0) from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = ${d.id} and p.active)
+      where ${amount} <= (select coalesce(sum(i.qty * p.price), 0) from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = ${d.id} and p.active
+                            and (not ${rest} or not exists (select 1 from mn_claims k where k.item_id = i.id)))
                       - (select coalesce(sum(c.amount), 0) from mn_contributions c where c.dossier_id = ${d.id})
       returning id, reference, expires_at`;
     const r = rows[0];
     if (r) return { ok: true, id: r.id, status: "reserved", amount, reference: r.reference, expiresAt: new Date(r.expires_at).toISOString(), adminNote: null, hasReceipt: false };
-    const open = await this.potOpen(d.id);
+    const open = await this.potRoom(d.id, rest);
     return { ok: false, reason: open > 0 ? "toomuch" : "full" };
   }
 
-  private async potOpen(dossierId: string): Promise<number> {
+  /** Ce que la cagnotte peut encore recevoir : la liste (ou ce qui n'est pas pris, pour le reste) moins les participations. */
+  private async potRoom(dossierId: string, rest: boolean): Promise<number> {
     const r = await this.sql<{ open: number }>`select (
-        (select coalesce(sum(i.qty * p.price), 0) from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = ${dossierId} and p.active)
+        (select coalesce(sum(i.qty * p.price), 0) from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = ${dossierId} and p.active
+          and (not ${rest} or not exists (select 1 from mn_claims k where k.item_id = i.id)))
       - (select coalesce(sum(c.amount), 0) from mn_contributions c where c.dossier_id = ${dossierId}))::int as open`;
     return Math.max(0, r[0]?.open ?? 0);
   }

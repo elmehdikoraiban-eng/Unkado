@@ -3,7 +3,8 @@ import { PhotoCarousel } from "@/components/PhotoCarousel";
 import Link from "@/components/Link";
 import { useRouter } from "@/lib/router";
 import { useEffect, useState, useTransition } from "react";
-import { batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setSharedAction } from "@/lib/actions";
+import { batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, finalizeAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setRestPotAction, setSharedAction } from "@/lib/actions";
+import { openCart } from "@/lib/cart";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
@@ -13,7 +14,7 @@ import { roleLabel } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
-import { POT_MIN, type DossierView as View, type PotContribution, type ViewItem } from "@mamanona/shared";
+import { FREE_SHIPPING, POT_MIN, type DossierView as View, type PotContribution, type ViewItem } from "@mamanona/shared";
 import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 import { PayMethods, type Bank } from "@/components/PayMethods";
 import { ShareGrid, ShareSheet } from "@/components/ShareSheet";
@@ -22,6 +23,44 @@ import { CitySelect } from "@/components/CitySelect";
 import { useDialogFocus } from "@/lib/useDialogFocus";
 
 type T = ReturnType<typeof v2>;
+
+/**
+ * « Passer le reste en cagnotte » et « Finaliser ma liste » (choix d'El Mehdi, 2026-11-14) : seulement la créatrice.
+ * Darija au masculin, comme dans l'espace connecté.
+ */
+const F = {
+  restTitle: { fr: "Cagnotte pour le reste", en: "Group gift for the rest", ar: "كاغنوط للباقي" },
+  restText: { fr: "Offre un article de la liste, ou participe du montant que tu veux sur ce qui reste.", en: "Give an item from the list, or chip in any amount towards what is left.", ar: "عطي شي حاجة من الليستة، ولا ساهم باللي بغيتي فالباقي." },
+  restProgress: { fr: "{paid} réunis sur {total} restants", en: "{paid} raised of {total} left", ar: "تجمعو {paid} من {total} الباقيين" },
+  restOn: { fr: "Passer le reste en cagnotte", en: "Turn the rest into a group gift", ar: "حوّل الباقي لكاغنوط" },
+  restOnText: { fr: "Tes proches pourront encore offrir un article, ou participer du montant qu’ils veulent sur ce qui reste ({rest}).", en: "Your family can still give an item, or chip in any amount towards what is left ({rest}).", ar: "العائلة تقدر تعطي شي حاجة، ولا تساهم باللي بغات فالباقي ({rest})." },
+  restIsOn: { fr: "Le reste de ta liste est en cagnotte.", en: "The rest of your list is a group gift.", ar: "الباقي ديال الليستة ولّى كاغنوط." },
+  restOff: { fr: "Revenir à la liste normale", en: "Back to a normal list", ar: "رجع لليستة العادية" },
+  finalize: { fr: "Finaliser ma liste", en: "Finalize my list", ar: "سالي الليستة ديالي" },
+  finalizeText: { fr: "La liste se ferme, et l’argent de la cagnotte devient un crédit à dépenser dans La boutique.", en: "The list closes, and the group gift money becomes credit to spend in the shop.", ar: "الليستة كتسد، و الفلوس ديال الكاغنوط كيوليو كريدي تخدمو فالحانوت." },
+  finalizeAsk: { fr: "Finaliser ta liste ?", en: "Finalize your list?", ar: "تسالي الليستة؟" },
+  point1: { fr: "Tes proches ne pourront plus réserver ni participer.", en: "Your family will no longer be able to reserve or chip in.", ar: "العائلة ما بقاتش تقدر تحجز ولا تساهم." },
+  point2: { fr: "La cagnotte payée ({credit}) devient un crédit pour La boutique : les articles restants de ta liste, ou d’autres.", en: "The paid group gift ({credit}) becomes credit for the shop: the items left on your list, or others.", ar: "الكاغنوط المخلّص ({credit}) كيولي كريدي فالحانوت: الحوايج لي بقاو فالليستة، ولا حوايج أخرين." },
+  point3: { fr: "Si tu dépasses ton crédit, tu paies la différence. Le crédit n’est pas remboursé en argent.", en: "If you go over your credit, you pay the difference. Credit is not refunded as cash.", ar: "إلا فتّي الكريدي، كتخلّص الفرق. الكريدي ما كيترجعش فلوس." },
+  point4: { fr: "Tout part chez toi en un seul colis : livraison gratuite dès 399 DH, sinon le prix de ta ville.", en: "Everything ships to you in one parcel: free delivery from 399 DH, otherwise your city’s price.", ar: "كلشي كيوصلك فكولي واحد: التوصيل فابور من 399 درهم، ولا الثمن ديال المدينة ديالك." },
+  whereTo: { fr: "Où livrer ta liste ?", en: "Where should we deliver your list?", ar: "فين نوصلو الليستة؟" },
+  deliveryMissing: { fr: "Écris l’adresse et le téléphone pour la livraison.", en: "Enter the address and phone for delivery.", ar: "كتب العنوان و التيليفون باش نوصلو." },
+  confirm: { fr: "Oui, finaliser", en: "Yes, finalize", ar: "إيه، سالي" },
+  notNow: { fr: "Pas maintenant", en: "Not now", ar: "ماشي دابا" },
+  pending: { fr: "Une participation attend encore la vérification de son paiement. Réessaie quand elle est confirmée.", en: "A contribution is still waiting for its payment check. Try again once it is confirmed.", ar: "كاينة مساهمة مازال كنتأكدو من الخلاص ديالها. عاود جرب ملي تتأكد." },
+  finalized: { fr: "Liste finalisée", en: "List finalized", ar: "الليستة تسالات" },
+  credit: { fr: "Ton crédit : {n}", en: "Your credit: {n}", ar: "الكريدي ديالك: {n}" },
+  creditOf: { fr: "sur {n} de cagnotte", en: "of {n} group gift", ar: "من {n} ديال الكاغنوط" },
+  spend: { fr: "Dépenser dans La boutique", en: "Spend in the shop", ar: "خدم الكريدي فالحانوت" },
+  spendNoCredit: { fr: "Compléter dans La boutique", en: "Add more from the shop", ar: "زيد من الحانوت" },
+  takeNote: { fr: "Les articles restants se prennent ici avec « Réserver », puis se paient dans le panier avec ton crédit.", en: "Take the items left here with « Reserve », then pay in the cart with your credit.", ar: "الحوايج لي بقاو كتحجزهم هنا، و كتخلّصهم فالسلة بالكريدي ديالك." },
+  closed: { fr: "Cette liste est finalisée : on ne peut plus réserver ni participer. Merci pour vos cadeaux !", en: "This list is finalized: no more reserving or chipping in. Thank you for your gifts!", ar: "هاد الليستة تسالات: ما بقاش الحجز ولا المساهمة. شكرا على الهدايا!" },
+  toFree: { fr: "Plus que {n} pour la livraison gratuite", en: "{n} more for free delivery", ar: "باقي {n} و التوصيل فابور" },
+  freeDone: { fr: "Livraison offerte", en: "Free delivery", ar: "التوصيل فابور" },
+  shipNote: { fr: "Livraison gratuite dès 399 DH, sinon {fee}.", en: "Free delivery from 399 DH, otherwise {fee}.", ar: "التوصيل فابور من 399 درهم، ولا {fee}." },
+  covered: { fr: "Pris par la cagnotte", en: "Covered by the group gift", ar: "داخل فالكاغنوط" },
+  errPot: { fr: "La cagnotte couvre déjà le reste de la liste : participe plutôt à la cagnotte.", en: "The group gift already covers the rest: chip in instead.", ar: "الكاغنوط ديجا كيغطي الباقي: ساهم فالكاغنوط." },
+} as const;
 type Step = "detail" | "auth" | "pay" | "thanks";
 
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal";
@@ -108,9 +147,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   }, [modal]);
 
   const pot = view.pot;
+  // Cagnotte de toute la liste (mode « pot ») ; avec « reste en cagnotte », les articles se réservent toujours.
+  const potMode = view.mode === "pot";
+  const ownerShops = !!view.finalized && view.isOwner;
+  const [finalizing, setFinalizing] = useState(false);
   const pct = view.progress.total ? Math.min(100, Math.round((view.progress.paid / view.progress.total) * 100)) : 0;
   const bankReady = !!(bank.rib && bank.holder);
-  const canClaim = (view.shared || view.isOwner) && !pot;
+  // Liste finalisée : seule la créatrice prend encore les articles restants, payés avec son crédit dans le panier.
+  const canClaim = view.finalized ? view.isOwner : (view.shared || view.isOwner) && !potMode;
   const topicList = CATEGORIES.filter((c) => view.topics.includes(c.id));
   const topicNames = topicList.map((c) => c.name[locale]).join(", ");
   const toPay = view.items.filter((i) => i.claim?.mine && i.claim.status !== "paid");
@@ -132,7 +176,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     setError(null);
     setNote("");
     // À payer : toujours la fenêtre en 3 étapes (Articles, Virement, Reçu), même pour un seul article.
-    if (item.claim?.mine && item.claim.status === "reserved" && !item.claim.hasReceipt) return payAll();
+    if (item.claim?.mine && item.claim.status === "reserved" && !item.claim.hasReceipt) return ownerShops ? openCart() : payAll();
     setOpen({ id: item.id, step: item.claim?.mine && item.claim.status !== "paid" ? "pay" : "detail" });
   }
 
@@ -149,7 +193,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         setOpen(null);
       } else {
         setOpen({ id: item.id, step: "detail" });
-        setError(res.reason === "taken" ? t.taken : res.reason === "unavailable" ? t.unavailable : res.reason === "locked" ? t.lockedText : t.errorGeneric);
+        setError(res.reason === "taken" ? t.taken : res.reason === "unavailable" ? t.unavailable : res.reason === "locked" ? t.lockedText : res.reason === "pot" ? F.errPot[locale] : res.reason === "closed" ? F.closed[locale] : t.errorGeneric);
       }
       router.refresh();
     });
@@ -214,7 +258,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   );
 
   // Un article plus en stock et que personne n'a pris n'est pas montré (demande d'El Mehdi) ; il revient quand le stock revient.
-  const sorted = view.items.filter((i) => pot || i.claim || i.available).sort((a, b) => rank(a) - rank(b));
+  const sorted = view.items.filter((i) => potMode || i.claim || i.available).sort((a, b) => rank(a) - rank(b));
   const groups = topicList.length > 1
     ? topicList.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.category === c.id) })).filter((g) => g.items.length)
     : [{ id: "all", title: "", items: sorted }];
@@ -248,7 +292,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-line bg-surface px-4 py-3">
         <div className="min-w-[10rem] flex-1">
-          <p className="text-sm font-semibold">{pot ? fill(t.potProgress, { paid: formatMad(pot.paid, locale), total: formatMad(pot.total, locale) }) : fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
+          <p className="text-sm font-semibold">{potMode && pot ? fill(t.potProgress, { paid: formatMad(pot.paid, locale), total: formatMad(pot.total, locale) }) : fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="anim-fill h-full rounded-sm bg-pistache" style={{ width: `${pct}%` }} />
           </div>
@@ -267,10 +311,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         )}
       </div>
 
-      {!view.isOwner && view.shared && view.status === "open" && (
+      {!view.isOwner && view.finalized && <p className="mt-3 rounded-xl bg-sand px-4 py-3 text-sm text-ink-soft"><Icon name="lock" className="me-1.5 size-4" />{F.closed[locale]}</p>}
+      {!view.isOwner && view.shared && view.status === "open" && !view.finalized && (
         <p className="mt-3 text-sm text-ink-soft">{fill(pot ? t.potWelcome : t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
       )}
-      {view.status === "open" && view.progress.total > 0 && view.progress.paid >= view.progress.total && (
+      {view.status === "open" && !view.finalized && view.progress.total > 0 && view.progress.paid >= view.progress.total && (
         <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand"><Icon name="gift" className="me-1.5 size-4" />{t.allOffered}</p>
       )}
       {view.status !== "open" && (
@@ -330,7 +375,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         </section>
       ) : (
         <>
-          {pot && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
+          {view.isOwner && view.status === "open" && view.shipping && (
+            <OwnerPanel locale={locale} view={view} pending={pending} onRestPot={(on) => run(() => setRestPotAction({ code: view.code, on }))} onFinalize={() => setFinalizing(true)} />
+          )}
+          {pot && !(view.restPot && view.finalized) && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
           {groups.map((g) => (
@@ -344,7 +392,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   return (
                     <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status === "reserved" ? "border-pistache" : "border-line"}`}>
                       <button type="button" onClick={() => openItem(item)} className="group relative block text-start" aria-label={item.name[locale]}>
-                        <span className={`block bg-sand ${soldOut && !pot ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
+                        <span className={`block bg-sand ${soldOut && !potMode ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && (
@@ -357,7 +405,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                             <Avatar name={cl.mine ? me?.name ?? cl.byName : cl.byName} url={cl.byAvatar} role={cl.byRole} seed={cl.byId} star={cl.byId === view.owner.id} starLabel={t.ownerStar} className={`size-20 text-xl shadow-md sm:size-24 ${freshPaid.has(item.id) ? "anim-hop" : ""}`} />
                           </span>
                         )}
-                        {soldOut && !pot && <span className="absolute start-2 top-2 whitespace-nowrap rounded-full bg-surface/90 px-2 py-1 text-[0.7rem] font-bold text-muted sm:px-2.5 sm:text-xs">⏳ {t.soon}</span>}
+                        {soldOut && !potMode && <span className="absolute start-2 top-2 whitespace-nowrap rounded-full bg-surface/90 px-2 py-1 text-[0.7rem] font-bold text-muted sm:px-2.5 sm:text-xs">⏳ {t.soon}</span>}
                       </button>
                       <div className="flex flex-1 flex-col p-3">
                         <button type="button" onClick={() => openItem(item)} className="text-start">
@@ -370,7 +418,9 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         {cl?.note && <p className="mt-1.5 rounded-[var(--radius-small)] bg-sand px-2.5 py-1.5 text-sm italic text-ink-soft" dir="auto"><span className="line-clamp-3">« {cl.note} »</span></p>}
                         <div className="mt-auto pt-3">
                           {!cl && item.available && canClaim && (
-                            <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
+                            view.restPot && !view.finalized && pot && pot.open < item.qty * item.unitPrice
+                              ? <p className="text-center text-xs font-semibold text-muted">{F.covered[locale]}</p>
+                              : <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
                           )}
                           {cl?.mine && cl.status === "reserved" && (
                             /* Réservé : on paie avec « Payer » en bas ; sur la carte, seulement l'annulation tant que le reçu n'est pas envoyé. */
@@ -404,7 +454,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <p className="text-sm font-semibold">{fill(toTransfer.length > 1 ? t.toPayMany : t.toPay, { n: toTransfer.length })}</p>
-            <button type="button" disabled={pending} onClick={() => (toTransfer.length > 1 ? payAll() : openItem(toTransfer[0]))} className="btn btn-primary !font-semibold disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
+            <button type="button" disabled={pending} onClick={() => (ownerShops ? openCart() : toTransfer.length > 1 ? payAll() : openItem(toTransfer[0]))} className="btn btn-primary !font-semibold disabled:opacity-60">{pending ? "…" : toTransfer.length > 1 && !ownerShops ? `${t.toPayGo} ${formatMad(transferTotal, locale)}` : t.toPayGo}</button>
           </div>
         </div>
       ) : view.isOwner && view.shared && tab === "list" ? (
@@ -417,6 +467,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : null)}
 
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} {...shareProps} />
+      {finalizing && <FinalizeDialog locale={locale} view={view} onClose={() => setFinalizing(false)} />}
 
       {/* ——— Fenêtre produit / paiement ——— */}
       {/* Portail dans <body> : le voile couvre tout l'écran, barre de gauche comprise. */}
@@ -489,7 +540,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         </button>
                       </>
                     )
-                  ) : pot ? null : (
+                  ) : potMode ? null : (
                     <p className="mt-5 rounded-[var(--radius-control)] bg-sand px-4 py-3 text-sm"><span className="font-semibold">⏳ {t.soon}</span> · {t.soonHint}</p>
                   )}
                   {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
@@ -692,7 +743,8 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const bankReady = !!(bank.rib && bank.holder);
-  const canGive = (view.shared || view.isOwner) && view.status === "open" && pot.open >= Math.min(POT_MIN, pot.open) && pot.open > 0;
+  const rest = view.restPot;
+  const canGive = (view.shared || view.isOwner) && view.status === "open" && !view.finalized && pot.open >= Math.min(POT_MIN, pot.open) && pot.open > 0;
   const mad = (n: number) => formatMad(n, locale);
   // Proposés en un clic : quelques montants ronds qui tiennent dans ce qui reste, et « tout le reste ».
   const quick = [100, 200, 500, 1000].filter((n) => n < pot.open);
@@ -749,9 +801,14 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
     <section className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 max-w-xl">
-          <h2 className="text-lg font-semibold"><Icon name="gift" className="me-1.5 text-muted" />{t.potTitle}</h2>
-          <p className="mt-1 text-sm text-ink-soft">{t.potText}</p>
-          {pot.open > 0 && <p className="mt-2 text-sm font-semibold">{fill(t.potOpen, { open: mad(pot.open) })}</p>}
+          <h2 className="text-lg font-semibold"><Icon name="gift" className="me-1.5 text-muted" />{rest ? F.restTitle[locale] : t.potTitle}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{rest ? F.restText[locale] : t.potText}</p>
+          {rest ? (
+            <div className="mt-3 max-w-sm">
+              <p className="text-sm font-semibold">{fill(F.restProgress[locale], { paid: mad(pot.paid), total: mad(pot.total) })}</p>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-sand"><div className="h-full rounded-sm bg-pistache transition-[width] duration-500" style={{ width: `${pot.total ? Math.min(100, (pot.paid / pot.total) * 100) : 0}%` }} /></div>
+            </div>
+          ) : pot.open > 0 && <p className="mt-2 text-sm font-semibold">{fill(t.potOpen, { open: mad(pot.open) })}</p>}
         </div>
         {canGive && (
           <button type="button" onClick={open} className="btn btn-primary shrink-0">{t.potGive}</button>
@@ -873,6 +930,134 @@ function PotPanel({ locale, view, bank, signedIn, onAuthed, thanks, dateFmt }: {
         </div>
       , document.body)}
     </section>
+  );
+}
+
+/** Rappel « Plus que X pour la livraison gratuite » : tout ce qui part chez la créatrice compte. */
+function ShipBar({ locale, value }: { locale: Locale; value: number }) {
+  const done = value >= FREE_SHIPPING;
+  return (
+    <div>
+      <p className="flex items-center gap-2 text-sm font-semibold text-pistache">
+        <Icon name={done ? "check" : "truck"} className="size-4 shrink-0" />
+        {done ? F.freeDone[locale] : fill(F.toFree[locale], { n: formatMad(FREE_SHIPPING - value, locale) })}
+      </p>
+      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sand"><span className="block h-full rounded-full bg-pistache transition-[width] duration-500" style={{ width: `${Math.min(100, (value / FREE_SHIPPING) * 100)}%` }} /></span>
+    </div>
+  );
+}
+
+/**
+ * Bloc de la créatrice, au-dessus des articles : rappel de la livraison gratuite, « Passer le reste en cagnotte »
+ * et « Finaliser ma liste » ; une fois finalisée, son crédit et le lien vers La boutique.
+ */
+function OwnerPanel({ locale, view, pending, onRestPot, onFinalize }: { locale: Locale; view: View; pending: boolean; onRestPot: (on: boolean) => void; onFinalize: () => void }) {
+  const ship = view.shipping!;
+  const mad = (n: number) => formatMad(n, locale);
+  const rest = view.items.filter((i) => !i.claim).reduce((n, i) => n + i.qty * i.unitPrice, 0);
+  if (view.finalized) {
+    const f = view.finalized;
+    return (
+      <section className="mt-6 grid gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-muted"><Icon name="check" className="me-1.5 size-4" />{F.finalized[locale]}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{fill(F.credit[locale], { n: mad(f.creditLeft) })}</p>
+          {f.credit > 0 && f.creditLeft !== f.credit && <p className="text-sm text-ink-soft">{fill(F.creditOf[locale], { n: mad(f.credit) })}</p>}
+          {rest > 0 && <p className="mt-1 text-sm text-ink-soft">{F.takeNote[locale]}</p>}
+        </div>
+        <Link href={`/${locale}/acheter?liste=${view.code}`} className="btn btn-primary">{f.creditLeft > 0 ? F.spend[locale] : F.spendNoCredit[locale]}</Link>
+        <div className="sm:col-span-2"><ShipBar locale={locale} value={ship.value} /></div>
+      </section>
+    );
+  }
+  return (
+    <section className="mt-6 grid gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+      <div>
+        <ShipBar locale={locale} value={ship.value} />
+        {ship.left > 0 && ship.fee > 0 && <p className="mt-1.5 text-xs text-muted">{fill(F.shipNote[locale], { fee: mad(ship.fee) })}</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-4">
+        <div className="min-w-0 flex-1 basis-64">
+          {view.mode === "items" && !view.restPot && view.shared && rest > 0 && <p className="text-sm text-ink-soft">{fill(F.restOnText[locale], { rest: mad(rest) })}</p>}
+          {view.restPot && (
+            <p className="text-sm text-ink-soft">
+              {F.restIsOn[locale]}{" "}
+              {!view.pot?.givers.length && <button type="button" disabled={pending} onClick={() => onRestPot(false)} className="font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">{F.restOff[locale]}</button>}
+            </p>
+          )}
+          <p className="mt-1 text-sm text-ink-soft">{F.finalizeText[locale]}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {view.mode === "items" && !view.restPot && view.shared && rest > 0 && (
+            <button type="button" disabled={pending} onClick={() => onRestPot(true)} className="btn btn-secondary disabled:opacity-50"><Icon name="gift" className="me-1.5 size-4" />{F.restOn[locale]}</button>
+          )}
+          <button type="button" disabled={pending} onClick={onFinalize} className="btn btn-primary disabled:opacity-50">{F.finalize[locale]}</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Confirmation de « Finaliser ma liste » : ce qui change, et l'adresse de livraison si elle manque encore. */
+function FinalizeDialog({ locale, view, onClose }: { locale: Locale; view: View; onClose: () => void }) {
+  const t = v2(locale);
+  const router = useRouter();
+  const box = useDialogFocus<HTMLDivElement>(true);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const missing = !view.delivery?.address || !view.delivery?.phone;
+  const [delivery, setDelivery] = useState({ city: view.delivery?.city ?? "", address: view.delivery?.address ?? "", phone: view.delivery?.phone ?? "" });
+  const credit = view.pot?.paid ?? 0;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [onClose]);
+  function confirm() {
+    setError(null);
+    if (missing && (!delivery.address.trim() || !delivery.phone.trim())) return setError(F.deliveryMissing[locale]);
+    start(async () => {
+      if (missing) {
+        const d = await setDeliveryAction({ code: view.code, city: delivery.city.trim(), address: delivery.address.trim(), phone: delivery.phone.trim() });
+        if (!d.ok) return setError(t.errorGeneric);
+      }
+      const r = await finalizeAction({ code: view.code });
+      if (r.ok || r.reason === "done") { onClose(); router.refresh(); return; }
+      setError(r.reason === "pending" ? F.pending[locale] : r.reason === "delivery" ? F.deliveryMissing[locale] : t.errorGeneric);
+    });
+  }
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={onClose}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={F.finalizeAsk[locale]} onClick={(e) => e.stopPropagation()} className="outline-none max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
+          <span className="text-sm font-semibold">{F.finalize[locale]}</span>
+          <button type="button" onClick={onClose} aria-label={t.close} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg">×</button>
+        </div>
+        <div className="p-5">
+          <h2 className="page-title !text-2xl">{F.finalizeAsk[locale]}</h2>
+          <ul className="mt-4 grid gap-2.5 text-sm text-ink-soft">
+            {[F.point1[locale], fill(F.point2[locale], { credit: formatMad(credit, locale) }), F.point3[locale], F.point4[locale]].map((x, i) => (
+              <li key={i} className="flex gap-2.5"><span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-pistache" />{x}</li>
+            ))}
+          </ul>
+          {missing && (
+            <div className="mt-5 grid gap-3 border-t border-line pt-4">
+              <p className="font-semibold">{F.whereTo[locale]}</p>
+              <label className="text-sm font-semibold">{t.deliveryCity}<CitySelect locale={locale} value={delivery.city} onChange={(city) => setDelivery({ ...delivery, city })} className={field} /></label>
+              <label className="text-sm font-semibold">{t.deliveryAddress}<textarea maxLength={300} rows={2} value={delivery.address} onChange={(e) => setDelivery({ ...delivery, address: e.target.value })} className={field} /></label>
+              <label className="text-sm font-semibold">{t.deliveryPhone}<input type="tel" dir="ltr" maxLength={20} value={delivery.phone} onChange={(e) => setDelivery({ ...delivery, phone: e.target.value })} className={field} /></label>
+            </div>
+          )}
+          {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{error}</p>}
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button type="button" disabled={pending} onClick={confirm} className="btn btn-primary flex-1 disabled:opacity-50">{pending ? "…" : F.confirm[locale]}</button>
+            <button type="button" onClick={onClose} className="btn btn-secondary">{F.notNow[locale]}</button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

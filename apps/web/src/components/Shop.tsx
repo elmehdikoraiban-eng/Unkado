@@ -7,8 +7,8 @@ import { Icon } from "@/components/Icon";
 import { ShareSheet } from "@/components/ShareSheet";
 import { v2 } from "@/lib/i18n/v2";
 import { useTween } from "@/components/useTween";
-import { addSelfAction, cancelClaimAction, removeOneSelfAction } from "@/lib/actions";
-import { refreshCart, useCart } from "@/lib/cart";
+import { addSelfAction, addToListAction, cancelClaimAction, removeOneSelfAction } from "@/lib/actions";
+import { openCart, refreshCart, useCart } from "@/lib/cart";
 import { fill } from "@/lib/i18n/messages";
 import { matches, searchWords } from "@/lib/searchText";
 
@@ -59,6 +59,13 @@ const T = {
   copied: { fr: "Lien copié", en: "Link copied", ar: "تنسخ الرابط" },
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
   open: { fr: "Voir {name}", en: "See {name}", ar: "شوف {name}" },
+  listTitle: { fr: "Dépense le crédit de ta liste", en: "Spend your list credit", ar: "خدم الكريدي ديال الليستة ديالك" },
+  listIntro: { fr: "Pour « {name} » : livré avec ta liste, payé avec ton crédit.", en: "For “{name}”: delivered with your list, paid with your credit.", ar: "ل« {name} »: كيوصل مع الليستة، و كتخلّصو بالكريدي." },
+  listCredit: { fr: "Crédit disponible", en: "Credit available", ar: "الكريدي لي بقا" },
+  listOver: { fr: "Au-delà, tu paies seulement la différence.", en: "Beyond that, you only pay the difference.", ar: "إلا فتّيتيه، كتخلّص غير الفرق." },
+  listBack: { fr: "Retour à la liste", en: "Back to the list", ar: "رجع لليستة" },
+  listCart: { fr: "Voir le panier", en: "See cart", ar: "شوف السلة" },
+  errTaken: { fr: "Un proche a déjà offert cet article.", en: "Someone already gave this item.", ar: "شي حد ديجا عطا هاد الحاجة." },
 } as const;
 
 /** Pourcentage de la promo, arrondi. */
@@ -67,12 +74,14 @@ const off = (p: ShopProduct) => (p.oldPrice ? Math.round((1 - p.price / p.oldPri
 type Sort = "must" | "asc" | "desc";
 export type ShopOccasion = { id: string; name: string; icon: string; topics: string[] };
 
-export function Shop({ lang, products, occasions, cats, signedIn, initialProduct = null, autoAdd = false }: {
+export function Shop({ lang, products, occasions, cats, signedIn, initialProduct = null, autoAdd = false, forList = null }: {
   lang: Locale; products: ShopProduct[]; occasions: ShopOccasion[]; cats: { id: string; name: string }[]; signedIn: boolean;
   /** Lien partagé « ?produit=… » : la fenêtre du produit s'ouvre tout de suite. */
   initialProduct?: string | null;
   /** Retour de la connexion après « Ajouter » : on ajoute le produit sans redemander. */
   autoAdd?: boolean;
+  /** Liste finalisée de la personne (?liste=…) : les articles vont dans la liste, payés avec le crédit de la cagnotte. */
+  forList?: { code: string; title: string; creditLeft: number } | null;
 }) {
   const [openId, setOpenId] = useState<string | null>(initialProduct && products.some((p) => p.id === initialProduct) ? initialProduct : null);
   const [occ, setOcc] = useState("all");
@@ -83,7 +92,7 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<{ id: string; text: string; ok: boolean } | null>(null);
   const cart = useCart();
-  const self = cart?.groups.find((g) => g.kind === "self");
+  const self = cart?.groups.find((g) => (forList ? g.code === forList.code : g.kind === "self"));
   const qtyOf = (id: string) => self?.items.find((i) => i.productId === id)?.qty ?? 0;
 
   const occasion = occasions.find((o) => o.id === occ);
@@ -122,12 +131,12 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
     }
     setBusy(p.id);
     start(async () => {
-      const r = await addSelfAction({ productId: p.id, lang });
+      const r = forList ? await addToListAction({ code: forList.code, productId: p.id }) : await addSelfAction({ productId: p.id, lang });
       if (r.ok) {
         await refreshCart();
         setFlash({ id: p.id, text: T.added[lang], ok: true });
       } else {
-        setFlash({ id: p.id, text: r.reason === "unavailable" ? T.errUnavailable[lang] : r.reason === "limit" ? T.errLimit[lang] : T.errGeneric[lang], ok: false });
+        setFlash({ id: p.id, text: r.reason === "unavailable" ? T.errUnavailable[lang] : r.reason === "limit" ? T.errLimit[lang] : r.reason === "taken" ? T.errTaken[lang] : T.errGeneric[lang], ok: false });
       }
       setBusy(null);
       window.setTimeout(() => setFlash((f) => (f?.id === p.id ? null : f)), 2200);
@@ -198,8 +207,26 @@ export function Shop({ lang, products, occasions, cats, signedIn, initialProduct
 
   return (
     <div className="pb-6">
-      <h1 className="page-title mt-2 text-center">{T.title[lang]}</h1>
-      <p className="page-sub text-center">{T.intro[lang]}</p>
+      <h1 className="page-title mt-2 text-center">{forList ? T.listTitle[lang] : T.title[lang]}</h1>
+      <p className="page-sub text-center">{forList ? fill(T.listIntro[lang], { name: forList.title }) : T.intro[lang]}</p>
+      {forList && (() => {
+        // Crédit encore libre une fois ce qui est déjà dans le panier pour cette liste compté.
+        const used = self?.finalized?.credit ?? 0;
+        const left = Math.max(0, (self?.finalized?.creditLeft ?? forList.creditLeft) - used);
+        return (
+          <div className="mx-auto mt-5 flex max-w-md flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+            <div>
+              <p className="text-xs font-semibold text-muted">{T.listCredit[lang]}</p>
+              <p className="text-xl font-bold tabular-nums">{formatMad(left, lang)}</p>
+              <p className="text-xs text-muted">{T.listOver[lang]}</p>
+            </div>
+            <div className="flex flex-col items-end gap-1.5">
+              {!!self?.items.length && <button type="button" onClick={openCart} className="btn btn-primary btn-sm !font-semibold">{T.listCart[lang]}</button>}
+              <a href={`/${lang}/d/${forList.code}`} className="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">{T.listBack[lang]}</a>
+            </div>
+          </div>
+        );
+      })()}
 
 
       {/* Même pilule de recherche que sur l'accueil. */}

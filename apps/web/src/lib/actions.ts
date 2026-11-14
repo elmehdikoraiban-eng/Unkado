@@ -56,6 +56,8 @@ export const setDeliveryAction = ({ code, ...v }: { code: string; city: string; 
 export const pinDossierAction = ({ code, pin }: { code: string; pin: boolean }) => call("PUT", `dossiers/${enc(code)}/pin`, { pin });
 export const deleteDossierAction = ({ code }: { code: string }) => call("DELETE", `dossiers/${enc(code)}`);
 export const removeItemAction = ({ code, itemId }: { code: string; itemId: string }) => call("DELETE", `dossiers/${enc(code)}/items/${enc(itemId)}`);
+export const setRestPotAction = ({ code, on }: { code: string; on: boolean }) => call("PUT", `dossiers/${enc(code)}/rest-pot`, { on });
+export const finalizeAction = ({ code }: { code: string }) => call("POST", `dossiers/${enc(code)}/finalize`);
 
 // ——— Cadeaux ———
 
@@ -71,8 +73,9 @@ export const cancelClaimAction = ({ itemId }: { code: string; itemId: string }) 
 // ——— « Acheter pour moi » et panier ———
 
 export const addSelfAction = (input: { productId: string; lang: string }) => call("POST", "paiements/self", input);
+export const addToListAction = (input: { code: string; productId: string }) => call("POST", "paiements/list", input);
 export const removeOneSelfAction = (itemId: string) => call("DELETE", `paiements/self/${enc(itemId)}/one`);
-export const cartBatchAction = () => call<{ reference: string; total: number; shipping: number }>("POST", "paiements/cart/batch");
+export const cartBatchAction = () => call<{ reference: string; total: number; shipping: number; paid: boolean }>("POST", "paiements/cart/batch");
 export const cartReceiptAction = (input: { reference: string; receipt: string; note?: string }) => call("PUT", "paiements/cart/receipt", input);
 
 /** Lectures simples (sans enveloppe { ok }) : le panier, les commandes pour soi. */

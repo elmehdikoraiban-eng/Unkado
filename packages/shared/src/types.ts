@@ -102,6 +102,15 @@ export type DossierView = {
     mine: PotContribution[];
     givers: Array<{ id: string; name: string; role: string; avatar: string | null; note: string | null; paid: boolean }>;
   };
+  /** La créatrice a passé le reste en cagnotte : on peut encore offrir un article, ou donner un montant (pot = ce qui reste). */
+  restPot: boolean;
+  /** Liste finalisée : fermée aux proches ; credit = cagnotte payée, creditLeft = ce qui reste à dépenser dans La boutique. */
+  finalized: null | { at: string; credit: number; creditLeft: number };
+  /**
+   * Livraison, pour la créatrice : value = ce qui part chez elle (articles payés ou en vérification, cagnotte payée comprise),
+   * left = ce qu'il manque pour la livraison gratuite, fee = prix de sa ville si on finalisait maintenant.
+   */
+  shipping: null | { value: number; left: number; fee: number };
   babyName: string;
   /** Occasion de la liste (naissance, mariage…). */
   occasion: OccasionId;
@@ -183,7 +192,13 @@ export type ShopProduct = {
 /** Une ligne du panier : un article réservé, pas encore payé. */
 export type CartItem = { itemId: string; productId: string; name: Text; emoji: string; imageUrl: string | null; qty: number; amount: number; expiresAt: string | null; adminNote: string | null };
 /** Une partie du panier : les cadeaux d'une liste, ou les achats pour soi (kind « self »). */
-export type CartGroup = { code: string; kind: DossierKind; title: string; occasion: string; items: CartItem[] };
+/**
+ * Une partie du panier : les cadeaux d'une liste, ou les achats pour soi (kind « self »).
+ * Liste finalisée de la personne (finalized) : credit = crédit de la cagnotte utilisé, shipping = livraison de la liste,
+ * freeLeft = ce qu'il manque pour la livraison gratuite, creditLeft = crédit encore disponible avant ce panier.
+ */
+export type CartGroup = { code: string; kind: DossierKind; title: string; occasion: string; items: CartItem[];
+  finalized?: { credit: number; shipping: number; freeLeft: number; creditLeft: number } };
 export type CartView = {
   groups: CartGroup[];
   total: number;
@@ -193,6 +208,9 @@ export type CartView = {
   selfCode: string | null;
   /** Frais de livraison des achats pour soi pour la ville enregistrée (0 = offerte), déjà compris dans total. */
   shipping: number;
+  /** Livraison des listes finalisées et crédit de cagnotte utilisé, déjà compris dans total. */
+  listShipping: number;
+  credit: number;
 };
 /** Prix de livraison d'une ville ; key '*' = autres villes. */
 export type ShippingRate = { key: string; city: string; price: number };

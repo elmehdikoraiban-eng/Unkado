@@ -7,6 +7,7 @@ import {
   REF_COOKIE,
   DeliveryInput,
   PinInput,
+  RestPotInput,
   SharedInput,
   UnlockInput,
   Uuid,
@@ -98,6 +99,22 @@ export class DossiersController {
   async setDelivery(@Param("code", CodeParam) code: string, @CurrentUser() user: User, @Body(new Zod(DeliveryInput)) v: z.infer<typeof DeliveryInput>): Promise<Result> {
     await this.dossiers.setDelivery(code, user.id, v);
     return { ok: true };
+  }
+
+  /** La créatrice passe le reste en cagnotte (ou revient à la liste normale tant que personne n'a participé). */
+  @Put(":code/rest-pot")
+  @UseGuards(SignedIn)
+  async setRestPot(@Param("code", CodeParam) code: string, @CurrentUser() user: User, @Body(new Zod(RestPotInput)) v: z.infer<typeof RestPotInput>): Promise<Result> {
+    return (await this.dossiers.setRestPot(code, user.id, v.on)) ? { ok: true } : { ok: false, reason: "locked" };
+  }
+
+  /** « Finaliser ma liste » : la liste se ferme, la cagnotte payée devient un crédit pour La boutique. */
+  @Post(":code/finalize")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async finalize(@Param("code", CodeParam) code: string, @CurrentUser() user: User): Promise<Result> {
+    const r = await this.dossiers.finalize(code, user.id);
+    return r === "ok" ? { ok: true } : { ok: false, reason: r };
   }
 
   @Put(":code/pin")
