@@ -1,6 +1,6 @@
 import type React from "react";
 import Link from "@/components/Link";
-import { CATEGORIES, OCCASIONS, occasionHref, type Locale } from "@mamanona/shared";
+import { OCCASIONS, occasionHref, type Locale } from "@mamanona/shared";
 import { OCC_KEY } from "@/lib/occasions";
 
 const TEXT = {
@@ -10,7 +10,6 @@ const TEXT = {
     en: "Make your gift list, share it in a story or on WhatsApp: your loved ones give you what you really want.",
     ar: "ديري الليستة ديال الهدايا، بارطاجيها فالستوري ولا فالواتساب: الحباب يهديو ليك اللي بغيتي بصح.",
   },
-  inList: { fr: "Ce que tu peux y mettre", en: "What you can add", ar: "شنو تقدري تزيدي فيها" },
 } as const;
 
 // Lancé tout de suite sous l'accueil (avant l'affichage) : cache les occasions retirées dans l'admin (d'après le navigateur, puis le serveur).
@@ -27,12 +26,15 @@ intros.forEach(function(d){d.hidden=d.getAttribute("data-occ-intro")!==one})}
 try{var c=localStorage.getItem("${OCC_KEY}");if(c!==null)apply(c,false)}catch(e){}
 fetch("/api/catalogue/settings",{headers:{accept:"application/json"}}).then(function(r){return r.ok?r.json():null}).then(function(v){if(!v){box.style.visibility="";return}var h=v.occasions_hidden||"";try{localStorage.setItem("${OCC_KEY}",h)}catch(e){}apply(h,true)}).catch(function(){box.style.visibility=""})})()`;
 
+/** Places des icônes qui flottent en fond, autour du texte (x, y en % de la zone). */
+const FLOAT_SPOTS: [string, string][] = [["10%", "16%"], ["88%", "14%"], ["6%", "56%"], ["93%", "52%"], ["16%", "88%"], ["84%", "88%"], ["50%", "6%"]];
+
 /** Accueil : on choisit d'abord l'occasion. Chaque carte ouvre la page de l'occasion, avec ses sujets. */
 /** `single` : quand une seule occasion reste ouverte, « intro » montre sa page d'introduction (accueil), « go » entre directement dans le questionnaire. */
 export function Occasions({ lang, as: H = "h2", single = "go" }: { lang: Locale; as?: "h1" | "h2"; single?: "intro" | "go" }) {
   return (
     // Un peu au-dessus du centre de l'écran (centre optique), comme les sujets : moins de vide en haut.
-    <section data-occ-go={single === "go" ? "" : undefined} className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center pb-[18vh] pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[12vh]">
+    <section data-occ-go={single === "go" ? "" : undefined} className="relative isolate flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center pb-[18vh] pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[12vh]">
       <div data-occ-head className="mx-auto max-w-3xl text-center">
         <H className="page-title">{TEXT.title[lang]}</H>
         <p className="page-sub mx-auto max-w-xl text-balance">{TEXT.subtitle[lang]}</p>
@@ -55,25 +57,23 @@ export function Occasions({ lang, as: H = "h2", single = "go" }: { lang: Locale;
       {/* Une seule occasion ouverte dans l'admin : sa page d'introduction, avant le questionnaire (demande d'El Mehdi, 2026-11-14). */}
       {single === "intro" && OCCASIONS.map((o) => (
         <div key={o.id} data-occ-intro={o.id} hidden className="mx-auto w-full max-w-2xl text-center">
+          {/* Fond animé (El Mehdi, 2026-11-14 : « une animation derrière, pas des éléments en bas ») : halos aux 4 couleurs du logo qui dérivent, et les icônes des thèmes de l'occasion qui flottent, très légères. */}
+          <div aria-hidden className="occ-bg">
+            <div className="occ-halos">
+            <span className="occ-blob" style={{ "--c": "var(--color-blush)", "--x": "18%", "--y": "28%", "--d": "0s" } as React.CSSProperties} />
+            <span className="occ-blob" style={{ "--c": "var(--color-lilac)", "--x": "82%", "--y": "30%", "--d": "-6s" } as React.CSSProperties} />
+            <span className="occ-blob" style={{ "--c": "var(--color-star)", "--x": "70%", "--y": "78%", "--d": "-12s" } as React.CSSProperties} />
+            <span className="occ-blob" style={{ "--c": "var(--color-brand)", "--x": "25%", "--y": "80%", "--d": "-3s" } as React.CSSProperties} />
+            </div>
+            {[...o.topics.map((t) => `/illus/${t}.webp`), o.icon].slice(0, FLOAT_SPOTS.length).map((src, i) => (
+              <img key={src} src={src} alt="" width={64} height={64} loading="lazy" className={`occ-float ${i === 2 || i === 3 ? "max-sm:hidden" : ""}`}
+                style={{ "--x": FLOAT_SPOTS[i][0], "--y": FLOAT_SPOTS[i][1], "--d": `${-i * 1.7}s` } as React.CSSProperties} />
+            ))}
+          </div>
           <img src={o.icon} alt="" width={128} height={128} className="anim-sway mx-auto size-24 sm:size-32" />
           <H className="page-title mt-4">{o.title[lang]}</H>
           <p className="page-sub mx-auto max-w-lg text-balance">{o.intro[lang]}</p>
           <Link href={occasionHref(o, lang)} className="btn btn-primary anim-press mt-7 px-7 text-base">{o.cta[lang]}</Link>
-          {/* Les thèmes de l'occasion : la page parle de l'occasion et n'est plus vide (El Mehdi, 2026-11-14). */}
-          <p className="section-title mt-12">{TEXT.inList[lang]}</p>
-          <ul className="mt-4 flex flex-wrap justify-center gap-y-4">
-            {o.topics.flatMap((t, i) => {
-              const c = CATEGORIES.find((x) => x.id === t);
-              return c ? [(
-                <li key={t} className="anim-rise w-1/4 px-1 sm:w-1/5" style={{ "--i": i } as React.CSSProperties}>
-                  <Link href={occasionHref(o, lang)} className="group flex flex-col items-center rounded-[var(--radius-card)] px-1 py-2 transition hover:bg-surface/70">
-                    <img src={`/illus/${t}.webp`} alt="" width={64} height={64} className="anim-sway size-12 sm:size-16" />
-                    <span className="mt-1.5 text-[0.8125rem] font-medium leading-snug text-ink sm:text-sm">{c.name[lang]}</span>
-                  </Link>
-                </li>
-              )] : [];
-            })}
-          </ul>
         </div>
       ))}
       <script dangerouslySetInnerHTML={{ __html: HIDE_SCRIPT }} />
