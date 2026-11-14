@@ -88,6 +88,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   // Virement groupé : plusieurs articles réservés payés en une fois, avec une seule référence.
   const [batch, setBatch] = useState<{ step: "pay" | "thanks"; reference: string } | null>(null);
   const [batchTab, setBatchTab] = useState<"items" | "bank" | "receipt">("items");
+  // Onglet Paiement : « Suivant » seulement une fois un moyen de paiement choisi.
+  const [chosen, setChosen] = useState(false);
   const [receiptFile, setReceiptFile] = useState<{ file: File; url: string } | null>(null);
   const pickReceipt = (file: File | undefined) => {
     setError(null);
@@ -644,7 +646,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 </div>
                 <div role="tablist" className="mt-4 grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
                   {(["items", "bank", "receipt"] as const).map((id, n) => (
-                    <button key={id} type="button" role="tab" aria-selected={batchTab === id} onClick={() => setBatchTab(id)} className={`flex items-center justify-center gap-1.5 rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold transition ${batchTab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                    <button key={id} type="button" role="tab" aria-selected={batchTab === id} disabled={id === "receipt" && !chosen && batchTab !== "receipt"} onClick={() => setBatchTab(id)} className={`flex items-center justify-center gap-1.5 rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold transition disabled:opacity-50 ${batchTab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
                       <span className={`flex size-5 items-center justify-center rounded-full text-xs ${batchTab === id ? "bg-pistache text-white" : "bg-surface text-muted"}`}>{n + 1}</span>
                       {id === "items" ? t.payTabItems : id === "bank" ? t.payTabBank : t.payTabReceipt}
                     </button>
@@ -676,9 +678,9 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 )}
                 {batchTab === "bank" && bankReady && (
                   <>
-                  <PayMethods bank={bank} t={t} refLabel={toTransfer.length > 1 ? t.payAllRef : t.payRef} reference={batch.reference} />
+                  <PayMethods bank={bank} t={t} refLabel={toTransfer.length > 1 ? t.payAllRef : t.payRef} reference={batch.reference} onChoose={setChosen} />
                   {transferDeadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(transferDeadline) })}</p>}
-                  <button type="button" onClick={() => setBatchTab("receipt")} className="btn btn-primary mt-4 w-full">{t.payNext}</button>
+                  <button type="button" disabled={!chosen} title={chosen ? undefined : t.payHow} onClick={() => setBatchTab("receipt")} className="btn btn-primary mt-4 w-full disabled:opacity-50">{t.payNext}</button>
                   </>
                 )}
                 {batchTab === "receipt" && bankReady && toTransfer.length > 0 && (

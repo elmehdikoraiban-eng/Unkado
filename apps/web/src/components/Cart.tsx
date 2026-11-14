@@ -117,6 +117,8 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   // Ce qu'on paie : figé au moment de « Payer », pour que le total ne bouge pas pendant le virement.
   const [paying, setPaying] = useState<{ groups: CartGroup[]; total: number; shipping: number } | null>(null);
   const [paidWithCredit, setPaidWithCredit] = useState(false);
+  // Onglet Paiement : « Suivant » seulement une fois un moyen de paiement choisi.
+  const [chosen, setChosen] = useState(false);
 
   useEffect(() => {
     fetchBank().then((s) => s && setBank(bankFrom(s)));
@@ -341,7 +343,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
 
               {step === "bank" && bankReady && bank && reference && (
                 <>
-                  <PayMethods bank={bank} t={t} refLabel={t.payAllRef} reference={reference} />
+                  <PayMethods bank={bank} t={t} refLabel={t.payAllRef} reference={reference} onChoose={setChosen} />
                   {deadline && <p className="mt-3 text-sm text-ink-soft">⏰ {fill(t.payDeadline, { date: dateFmt(deadline) })}</p>}
                 </>
               )}
@@ -397,7 +399,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
               <div className="flex gap-2">
                 <button type="button" disabled={pending} onClick={() => { setError(null); const i = steps.indexOf(step); setStep(i > 0 ? steps[i - 1]! : "cart"); if (i <= 0) setPaying(null); }} className="btn btn-secondary">{t.back}</button>
                 {step === "delivery" && <button type="button" disabled={pending} onClick={saveDelivery} className="btn btn-primary flex-1 disabled:opacity-50">{t.payNext}</button>}
-                {step === "bank" && <button type="button" disabled={pending || !reference} onClick={() => setStep("receipt")} className="btn btn-primary flex-1 disabled:opacity-50">{t.payNext}</button>}
+                {step === "bank" && <button type="button" disabled={pending || !reference || !chosen} title={chosen ? undefined : t.payHow} onClick={() => setStep("receipt")} className="btn btn-primary flex-1 disabled:opacity-50">{t.payNext}</button>}
                 {step === "receipt" && <button type="button" disabled={!receipt || pending || !bankReady} onClick={send} className={`${PAY} flex-1 disabled:opacity-50`}>{pending ? t.payUploading : t.receiptSend}</button>}
               </div>
             )}
