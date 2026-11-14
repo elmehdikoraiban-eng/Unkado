@@ -12,7 +12,7 @@ import { Icon as UiIcon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { SOCIAL_LINKS } from "@/lib/site";
 import { SocialIcon } from "@/components/SocialIcon";
-import { CATEGORIES } from "@mamanona/shared";
+import { CATEGORIES, occasionHref } from "@mamanona/shared";
 import { LOCALES, type Locale } from "@mamanona/shared";
 import type { DossierSummary } from "@mamanona/shared";
 import { BRAND } from "@mamanona/shared";
@@ -200,6 +200,9 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
   const router = useRouter();
   const pathname = usePathname();
   const onHome = /^\/(fr|ar|en)\/?$/.test(pathname ?? "");
+  // Une seule occasion ouverte dans l'admin : « Créer une liste » va droit au questionnaire ; l'accueil (logo) montre sa page d'introduction (El Mehdi, 2026-11-14).
+  const occs = useVisibleOccasions();
+  const single = occs.fresh && occs.list.length === 1 ? occasionHref(occs.list[0], locale) : null;
   const [pins, setPins] = useState(() => new Set(lists.filter((d) => d.pinned).map((d) => d.code)));
   const [, start] = useTransition();
   useEffect(() => setPins(new Set(lists.filter((d) => d.pinned).map((d) => d.code))), [lists]);
@@ -254,7 +257,7 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
         {[
           // Plus de « Nouvelle liste » (choix d'El Mehdi, 2026-11-11) : on crée sa liste depuis l'accueil, en choisissant un sujet.
           // Deux verbes, les deux choses qu'on fait sur le site (choix d'El Mehdi, 2026-11-11). Le logo en haut ramène à l'accueil.
-          { href: `/${locale}`, label: L.createList[locale], icon: "plus" as const, on: onHome, tour: "new" },
+          { href: single ?? `/${locale}`, label: L.createList[locale], icon: "plus" as const, on: single ? pathname === single : onHome, tour: "new" },
           { href: `/${locale}/acheter`, label: L.buyProduct[locale], icon: "bag" as const, on: active === "shop", tour: "shop" },
         ].map((a) => {
           // Style ChatGPT : icônes au trait, noires, un peu plus grandes ; seul le fond gris marque la page ouverte.

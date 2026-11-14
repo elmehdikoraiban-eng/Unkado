@@ -28,6 +28,8 @@ export type Occasion = {
   intro: Text;
   /** Titre de l'onglet et de Google pour la page de l'occasion. */
   seo: Text;
+  /** Bouton de la page d'accueil quand c'est la seule occasion ouverte dans l'admin : il lance le questionnaire. */
+  cta: Text;
 };
 
 const GIFT_TOPICS: CategoryId[] = ["cuisine", "table", "linge", "salon", "electromenager", "bricolage", "voyage", "perso", "etudes", "aid"];
@@ -37,6 +39,7 @@ export const OCCASIONS: Occasion[] = [
     id: "naissance", icon: "/illus/eveil.webp", slug: "liste-de-naissance",
     // « Anniversaire » a sa propre occasion : on ne le montre plus aussi dans la naissance (doublon).
     topics: BABY_TOPICS.filter((t) => t !== "anniversaire"),
+    cta: { fr: "Créer ma liste de naissance", en: "Start my baby registry", ar: "صاوبي ليستة الزيادة" },
     seo: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "ليستة الزيادة فالمغرب" },
     title: { fr: "Ta liste de naissance", en: "Your baby registry", ar: "ليستة الزيادة ديالك" },
     intro: { fr: "Choisis un sujet, ta famille offre le reste.", en: "Pick a topic, your family gifts the rest.", ar: "ختاري موضوع، والعائلة تهدي الباقي." },
@@ -47,6 +50,7 @@ export const OCCASIONS: Occasion[] = [
   },
   {
     id: "mariage", icon: "/occasions/mariage.webp", slug: "liste-de-mariage", topics: ["cuisine", "table", "linge", "salon", "voyage"],
+    cta: { fr: "Créer ma liste de mariage", en: "Start my wedding registry", ar: "صاوبي ليستة العرس" },
     seo: { fr: "Liste de mariage au Maroc", en: "Wedding registry in Morocco", ar: "ليستة العرس فالمغرب" },
     title: { fr: "Ta liste de mariage", en: "Your wedding registry", ar: "الليستة ديال العرس" },
     intro: { fr: "Cuisine, linge, salon, voyage de noces : choisis tes cadeaux, partage la liste, tes invités offrent.", en: "Kitchen, linen, living room, honeymoon: pick your gifts, share the list, your guests give.", ar: "الكوزينة، الفراش، الصالون، السفر: ختاري الهدايا، بارطاجي الليستة، والضياف كيهديو." },
@@ -57,6 +61,7 @@ export const OCCASIONS: Occasion[] = [
   },
   {
     id: "fiancailles", icon: "/occasions/fiancailles.webp", slug: "liste-de-fiancailles", topics: ["perso", "table", "salon"],
+    cta: { fr: "Créer ma liste de fiançailles", en: "Start my engagement list", ar: "صاوبي ليستة الخطوبة" },
     seo: { fr: "Liste de fiançailles", en: "Engagement gift list", ar: "ليستة الخطوبة" },
     title: { fr: "Ta liste de fiançailles", en: "Your engagement list", ar: "الليستة ديال الخطوبة" },
     intro: { fr: "Bijoux, parfums, belle vaisselle : choisis ce qui te fait plaisir, tes proches s’occupent du reste.", en: "Jewellery, perfume, fine tableware: pick what you love, your loved ones do the rest.", ar: "الذهب، العطور، الماعون الزوين: ختاري اللي عجبك، والحباب يتكلفو بالباقي." },
@@ -67,6 +72,7 @@ export const OCCASIONS: Occasion[] = [
   },
   {
     id: "anniversaire", icon: "/illus/anniversaire.webp", slug: "liste-anniversaire", topics: ["anniversaire", "perso"],
+    cta: { fr: "Créer ma liste d’anniversaire", en: "Start my birthday list", ar: "صاوبي ليستة عيد الميلاد" },
     seo: { fr: "Liste d’anniversaire", en: "Birthday gift list", ar: "ليستة عيد الميلاد" },
     title: { fr: "Ta liste d’anniversaire", en: "Your birthday list", ar: "الليستة ديال عيد الميلاد" },
     intro: { fr: "Pour un enfant ou pour un adulte : une liste claire, et plus de cadeaux en double.", en: "For a child or an adult: a clear list, and no more duplicate gifts.", ar: "لصغير ولا لكبير: ليستة واضحة، وبلا هدايا معاودين." },
@@ -77,6 +83,7 @@ export const OCCASIONS: Occasion[] = [
   },
   {
     id: "maison", icon: "/occasions/maison.webp", slug: "liste-cremaillere", topics: ["cuisine", "table", "linge", "salon", "electromenager", "bricolage"],
+    cta: { fr: "Créer ma liste de crémaillère", en: "Start my housewarming list", ar: "صاوبي ليستة الدار الجديدة" },
     seo: { fr: "Liste de crémaillère", en: "Housewarming gift list", ar: "ليستة الدار الجديدة" },
     title: { fr: "Ta liste de crémaillère", en: "Your housewarming list", ar: "الليستة ديال الدار الجديدة" },
     intro: { fr: "Nouvelle maison ? Cuisine, linge, déco : tes proches t’aident à t’installer.", en: "New home? Kitchen, linen, decor: your loved ones help you settle in.", ar: "دار جديدة؟ الكوزينة، الفراش، الديكور: الحباب كيعاونوك تستقري." },
@@ -87,6 +94,7 @@ export const OCCASIONS: Occasion[] = [
   },
   {
     id: "aid", icon: "/occasions/aid.webp", slug: "liste-aid", topics: ["aid", "perso", "table"],
+    cta: { fr: "Créer ma liste pour l’Aïd", en: "Start my Eid list", ar: "صاوبي ليستة العيد" },
     seo: { fr: "Cadeaux de l’Aïd et du Ramadan", en: "Eid and Ramadan gifts", ar: "هدايا العيد ورمضان" },
     title: { fr: "Ta liste pour l’Aïd et le Ramadan", en: "Your Eid and Ramadan list", ar: "الليستة ديال العيد ورمضان" },
     intro: { fr: "Tenues, gâteaux, jouets pour les enfants : une liste pour gâter toute la famille.", en: "Outfits, pastries, toys for the kids: one list to spoil the whole family.", ar: "الحوايج، الحلوى، اللعب للدراري: ليستة وحدة باش تفرحي العائلة كاملة." },
@@ -97,6 +105,7 @@ export const OCCASIONS: Occasion[] = [
   },
   {
     id: "diplome", icon: "/occasions/diplome.webp", slug: "liste-diplome", topics: ["etudes", "perso", "voyage"],
+    cta: { fr: "Créer ma liste de diplôme", en: "Start my graduation list", ar: "صاوبي ليستة الديبلوم" },
     seo: { fr: "Cadeaux de diplôme", en: "Graduation gifts", ar: "هدايا الديبلوم" },
     title: { fr: "Ta liste de diplôme", en: "Your graduation list", ar: "الليستة ديال الديبلوم" },
     intro: { fr: "Bac, licence ou master : un ordinateur, un voyage, un beau stylo. Tes proches fêtent ta réussite.", en: "Diploma or degree: a laptop, a trip, a fine pen. Your loved ones celebrate your success.", ar: "الباك، الإجازة ولا الماستر: بيسي، سفر، ستيلو زوين. الحباب كيحتافلو بنجاحك." },
@@ -107,6 +116,7 @@ export const OCCASIONS: Occasion[] = [
   },
   {
     id: "autre", icon: "/occasions/autre.webp", slug: "liste-de-cadeaux", topics: GIFT_TOPICS,
+    cta: { fr: "Créer ma liste de cadeaux", en: "Start my gift list", ar: "صاوبي ليستة الهدايا" },
     seo: { fr: "Liste de cadeaux en ligne", en: "Online gift list", ar: "ليستة الهدايا أونلاين" },
     title: { fr: "Ta liste de cadeaux", en: "Your gift list", ar: "الليستة ديال الهدايا" },
     intro: { fr: "Une occasion à toi ? Choisis tes thèmes, garde les idées qui te plaisent et partage la liste.", en: "Your own occasion? Pick your themes, keep the ideas you like and share the list.", ar: "مناسبة ديالك؟ ختاري المواضيع، خلي الأفكار اللي عجبوك وبارطاجي الليستة." },
