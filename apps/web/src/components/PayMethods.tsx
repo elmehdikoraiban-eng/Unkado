@@ -96,7 +96,9 @@ function Logo({ slug, name }: { slug: string; name: string }) {
  * affichées avec leurs logos. On touche une famille pour voir les coordonnées à utiliser.
  * `refLabel`/`reference` : le motif à reporter ; `amount` : ligne Montant (facultative).
  */
-export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Bank; t: T; reference: string; refLabel: string; amount?: string }) {
+export function PayMethods({ bank, t, reference, refLabel, amount, onChoose }: { bank: Bank; t: T; reference: string; refLabel: string; amount?: string;
+  /** Moyen choisi (null = aucun) : « Suivant » attend un choix (demande d'El Mehdi, 2026-11-14). */
+  onChoose?: (chosen: boolean) => void }) {
   const has: Record<Group, boolean> = {
     cash: !!(bank.cash.phone && bank.cash.holder),
     intl: !!(bank.intl.phone && bank.intl.holder),
@@ -108,7 +110,7 @@ export function PayMethods({ bank, t, reference, refLabel, amount }: { bank: Ban
   const groups = filled.length ? filled : ORDER;
   const [sel, setSel] = useState<Group | null>(filled.length === 1 ? filled[0] : null);
   const detail = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (sel) detail.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [sel]);
+  useEffect(() => { if (sel) detail.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); onChoose?.(!!sel && has[sel]); }, [sel]);
   const title: Record<Group, string> = { cash: t.payGroupCash, intl: t.payGroupIntl, wallet: t.payGroupWallet, bank: t.payGroupBank };
   const hint: Record<Group, string> = { cash: t.payHintCash, intl: t.payHintIntl, wallet: t.payHintWallet, bank: t.payHintBank };
 
