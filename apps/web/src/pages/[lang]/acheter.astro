@@ -25,6 +25,12 @@ const products = shown.length === OCCASIONS.length ? all : all.filter((p) => sho
 // Lien partagé d'un produit : la fenêtre s'ouvre, et l'aperçu WhatsApp montre ce produit (photo, nom, prix).
 const wanted = Astro.url.searchParams.get("produit");
 const shared = products.find((p) => p.id === wanted) ?? null;
+// « Dépenser dans La boutique » depuis une liste finalisée : « Ajouter » met l'article dans cette liste, payé avec le crédit.
+const listCode = Astro.url.searchParams.get("liste");
+const listPage = listCode && /^[a-z2-9]{8}$/.test(listCode) && me.signedIn ? await api.dossier(listCode).catch(() => null) : null;
+const forList = listPage?.state === "open" && listPage.dossier.isOwner && listPage.dossier.finalized
+  ? { code: listPage.dossier.code, title: listPage.dossier.babyName, creditLeft: listPage.dossier.finalized.creditLeft }
+  : null;
 const autoAdd = !!shared && Astro.url.searchParams.get("ajouter") === "1" && me.signedIn;
 const PRICE = { fr: "{now} au lieu de {old}", en: "{now} instead of {old}", ar: "{now} عوض {old}" } as const;
 const shareTitle = shared ? `${shared.name[lang]} · ${shared.oldPrice ? PRICE[lang].replace("{now}", formatMad(shared.price, lang)).replace("{old}", formatMad(shared.oldPrice, lang)) : formatMad(shared.price, lang)}` : null;
@@ -36,7 +42,7 @@ const occasions = shown.filter((o) => products.some((p) => (o.topics as readonly
 <Base app lang={lang} title={shareTitle ?? TITLE[lang]} description={shareDesc} canonical={`/${lang}/acheter`} image={shared?.image ?? null}>
   <AppShell locale={lang} me={me} active="shop" title={TITLE[lang]}>
     <div class="mx-auto max-w-5xl px-4 pt-6 lg:px-8 lg:pt-2">
-      <Shop client:load lang={lang} products={products} occasions={occasions} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} signedIn={me.signedIn} initialProduct={shared?.id ?? null} autoAdd={autoAdd} />
+      <Shop client:load lang={lang} products={products} occasions={occasions} cats={CATEGORIES.map((c) => ({ id: c.id, name: c.name[lang] }))} signedIn={me.signedIn} initialProduct={shared?.id ?? null} autoAdd={autoAdd} forList={forList} />
     </div>
   </AppShell>
 </Base>

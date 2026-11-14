@@ -91,6 +91,8 @@ export const CreateDossierInput = z.object({
 
 export const SharedInput = z.object({ shared: z.boolean() });
 export const PinInput = z.object({ pin: z.boolean() });
+/** La créatrice passe le reste de sa liste en cagnotte, ou revient à la liste normale. */
+export const RestPotInput = z.object({ on: z.boolean() });
 export const UnlockInput = z.object({ password: z.string().max(20) });
 export const DeliveryInput = z.object({
   city: z.string().trim().max(60),
@@ -111,6 +113,8 @@ export const ContributeInput = z.object({ code: Code, amount: z.number().int().m
 export const BatchReceiptInput = ReceiptInput.extend({ code: Code, reference: z.string().min(4).max(40) });
 /** « Acheter pour moi » : un article ajouté à sa propre commande (sans liste). */
 export const SelfAddInput = z.object({ productId: ProductId, lang: z.enum(LOCALES).optional() });
+/** Liste finalisée : la créatrice ajoute un article de La boutique à sa liste, payé avec le crédit de la cagnotte. */
+export const ListAddInput = z.object({ code: Code, productId: ProductId });
 /** Panier : un seul virement pour tout ce que la personne a réservé (cadeaux des listes et achats pour elle). */
 export const CartReceiptInput = ReceiptInput.extend({ reference: z.string().min(4).max(40) });
 

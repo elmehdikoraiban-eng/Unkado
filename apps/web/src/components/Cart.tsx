@@ -5,7 +5,7 @@ import Link from "@/components/Link";
 import { Icon } from "@/components/Icon";
 import { CitySelect } from "@/components/CitySelect";
 import { bankFrom, PayMethods, type Bank } from "@/components/PayMethods";
-import { addSelfAction, cancelClaimAction, cartBatchAction, removeOneSelfAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
+import { addSelfAction, addToListAction, cancelClaimAction, cartBatchAction, removeOneSelfAction, cartReceiptAction, fetchBank, setDeliveryAction } from "@/lib/actions";
 import { cartCount, refreshCart, useCart, FREE_SHIPPING } from "@/lib/cart";
 import { useDialogFocus } from "@/lib/useDialogFocus";
 import { compressImage } from "@/lib/compress";
@@ -49,6 +49,13 @@ const C = {
   thanksList: { fr: "On vérifie ton paiement. Merci pour ce cadeau !", en: "We check your payment. Thanks for this gift!", ar: "غادي نتأكدو من الخلاص. شكرا على الهدية!" },
   items: { fr: "{n} articles", en: "{n} items", ar: "{n} حوايج" },
   item: { fr: "1 article", en: "1 item", ar: "حاجة وحدة" },
+  myList: { fr: "Ma liste « {name} »", en: "My list “{name}”", ar: "الليستة ديالي « {name} »" },
+  myListNote: { fr: "Payé avec ton crédit, livré avec ta liste", en: "Paid with your credit, delivered with your list", ar: "بالكريدي ديالك، كيوصل مع الليستة" },
+  credit: { fr: "Crédit de la cagnotte", en: "Group gift credit", ar: "الكريدي ديال الكاغنوط" },
+  listShipping: { fr: "Livraison de la liste", en: "List delivery", ar: "التوصيل ديال الليستة" },
+  payCredit: { fr: "Valider avec mon crédit", en: "Confirm with my credit", ar: "كمّل بالكريدي ديالي" },
+  thanksCredit: { fr: "C’est payé avec ton crédit. On prépare ta liste et on te la livre.", en: "Paid with your credit. We prepare your list and deliver it.", ar: "تخلّص بالكريدي ديالك. غادي نوجدو الليستة و نوصلوها ليك." },
+  listDeliveryMissing: { fr: "Ajoute l’adresse de livraison dans les réglages de ta liste.", en: "Add the delivery address in your list settings.", ar: "زيد العنوان فالإعدادات ديال الليستة." },
 } as const;
 
 type Step = "cart" | "delivery" | "bank" | "receipt" | "thanks";
@@ -109,6 +116,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   const [error, setError] = useState<string | null>(null);
   // Ce qu'on paie : figé au moment de « Payer », pour que le total ne bouge pas pendant le virement.
   const [paying, setPaying] = useState<{ groups: CartGroup[]; total: number; shipping: number } | null>(null);
+  const [paidWithCredit, setPaidWithCredit] = useState(false);
 
   useEffect(() => {
     fetchBank().then((s) => s && setBank(bankFrom(s)));
@@ -126,12 +134,16 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
 
   const groups = paying?.groups ?? cart?.groups ?? [];
   const total = paying?.total ?? cart?.total ?? 0;
-  const shipping = paying?.shipping ?? cart?.shipping ?? 0;
+  const shipping = paying?.shipping ?? (cart ? cart.shipping + cart.listShipping : 0);
+  const credit = groups.reduce((n, g) => n + (g.finalized?.credit ?? 0), 0);
+  const listShipping = groups.reduce((n, g) => n + (g.finalized?.shipping ?? 0), 0);
+  const selfShipping = (cart?.shipping ?? 0);
   const self = groups.find((g) => g.kind === "self");
-  const hasList = groups.some((g) => g.kind === "list");
+  // Petit mot et délai de réservation : seulement pour les cadeaux offerts sur la liste de quelqu'un d'autre.
+  const hasList = groups.some((g) => g.kind === "list" && !g.finalized);
   const bankReady = !!(bank?.rib && bank.holder);
   // « Réservé pour toi jusqu'au … » ne concerne que les cadeaux d'une liste : un achat pour soi dans La boutique n'affiche pas ce délai.
-  const deadline = groups.filter((g) => g.kind === "list").flatMap((g) => g.items.map((i) => i.expiresAt)).filter((d): d is string => !!d).sort()[0];
+  const deadline = groups.filter((g) => g.kind === "list" && !g.finalized).flatMap((g) => g.items.map((i) => i.expiresAt)).filter((d): d is string => !!d).sort()[0];
   const dateFmt = (iso: string) =>
     new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const steps: Step[] = self ? ["delivery", "bank", "receipt"] : ["bank", "receipt"];
@@ -149,9 +161,10 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
   });
 
   // Achats pour soi : quantité réglable (x2, x3…) directement dans le panier.
-  const changeQty = (i: CartItem, delta: 1 | -1) => start(async () => {
+  const changeQty = (g: CartGroup, i: CartItem, delta: 1 | -1) => start(async () => {
     setError(null);
-    const res = delta > 0 ? await addSelfAction({ productId: i.productId, lang: locale }) : await removeOneSelfAction(i.itemId);
+    const res = delta < 0 ? await removeOneSelfAction(i.itemId)
+      : g.finalized ? await addToListAction({ code: g.code, productId: i.productId }) : await addSelfAction({ productId: i.productId, lang: locale });
     if (!res.ok) setError(res.reason === "unavailable" || res.reason === "limit" ? C.noMore[locale] : t.errorGeneric);
     await refreshCart();
   });
@@ -160,13 +173,15 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
     setError(null);
     const res = await cartBatchAction();
     // Le total revient du serveur : il compte la livraison de la ville qu'on vient d'écrire.
-    if (res.ok) { setReference(res.reference); setPaying((p) => p && { ...p, total: res.total, shipping: res.shipping }); setStep("bank"); }
-    else setError(res.reason === "delivery" ? C.deliveryMissing[locale] : t.errorGeneric);
+    // Tout payé avec le crédit de la cagnotte : pas de virement, c'est fini.
+    if (res.ok && res.paid) { setPaidWithCredit(true); setStep("thanks"); await refreshCart(); }
+    else if (res.ok) { setReference(res.reference); setPaying((p) => p && { ...p, total: res.total, shipping: res.shipping }); setStep("bank"); }
+    else setError(res.reason === "delivery" ? C.deliveryMissing[locale] : res.reason === "listdelivery" ? C.listDeliveryMissing[locale] : t.errorGeneric);
   });
 
   function pay() {
     if (!cart?.groups.length) return;
-    setPaying({ groups: cart.groups, total: cart.total, shipping: cart.shipping });
+    setPaying({ groups: cart.groups, total: cart.total, shipping: cart.shipping + cart.listShipping });
     setError(null);
     if (cart.groups.some((g) => g.kind === "self")) setStep("delivery");
     else batch();
@@ -218,7 +233,7 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
             <div className="py-10 text-center">
               <p className="text-5xl" aria-hidden="true">🎁</p>
               <p className="page-title mt-4">{t.thanksTitle}</p>
-              <p className="page-sub">{self ? C.thanksSelf[locale] : C.thanksList[locale]}</p>
+              <p className="page-sub">{paidWithCredit ? C.thanksCredit[locale] : self ? C.thanksSelf[locale] : C.thanksList[locale]}</p>
               <button type="button" onClick={close} className="btn btn-primary mt-6 w-full">{t.close}</button>
             </div>
           ) : step === "cart" ? (
@@ -246,17 +261,19 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                   );
                 })()}
                 {groups.map((g) => {
-                  const mine = g.kind === "self";
+                  // Sa liste finalisée se remplit comme ses achats pour soi : quantités réglables, crédit et livraison de la liste.
+                  const fin = g.finalized;
+                  const mine = g.kind === "self" || !!fin;
                   const sum = g.items.reduce((s, i) => s + i.amount, 0);
                   return (
                     <section key={g.code} className={`rounded-xl px-4 py-3 ${mine ? "bg-blush-soft" : "bg-lilac-soft"}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="flex items-center gap-1.5 font-semibold">
-                            <Icon name={mine ? "bag" : "gift"} className={`size-[1.1rem] shrink-0 ${mine ? "text-pistache" : "text-lilac"}`} />
-                            <span className="truncate">{mine ? C.forMe[locale] : fill(C.forList[locale], { name: g.title })}</span>
+                            <Icon name={fin ? "gift" : mine ? "bag" : "gift"} className={`size-[1.1rem] shrink-0 ${mine ? "text-pistache" : "text-lilac"}`} />
+                            <span className="truncate">{fin ? fill(C.myList[locale], { name: g.title }) : mine ? C.forMe[locale] : fill(C.forList[locale], { name: g.title })}</span>
                           </p>
-                          <p className="mt-0.5 text-xs text-muted">{mine ? `${C.forMeNote[locale]}${delivery.city ? ` · ${delivery.city}` : ""}` : C.forListNote[locale]}</p>
+                          <p className="mt-0.5 text-xs text-muted">{fin ? C.myListNote[locale] : mine ? `${C.forMeNote[locale]}${delivery.city ? ` · ${delivery.city}` : ""}` : C.forListNote[locale]}</p>
                         </div>
                         <p className="shrink-0 font-semibold tabular-nums">{formatMad(sum, locale)}</p>
                       </div>
@@ -270,15 +287,25 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
                             </p>
                             {mine && !paying && (
                               <span className="flex shrink-0 items-center gap-1 rounded-full bg-pistache/10 p-1" dir="ltr">
-                                <button type="button" aria-label={C.less[locale]} disabled={pending || i.qty <= 1} onClick={() => changeQty(i, -1)} className="anim-press grid size-7 place-items-center rounded-full bg-surface text-lg font-semibold leading-none text-pistache shadow-sm disabled:opacity-40">−</button>
+                                <button type="button" aria-label={C.less[locale]} disabled={pending || i.qty <= 1} onClick={() => changeQty(g, i, -1)} className="anim-press grid size-7 place-items-center rounded-full bg-surface text-lg font-semibold leading-none text-pistache shadow-sm disabled:opacity-40">−</button>
                                 <span className="min-w-[1.5rem] text-center text-sm font-semibold tabular-nums text-pistache">{i.qty}</span>
-                                <button type="button" aria-label={C.more[locale]} disabled={pending} onClick={() => changeQty(i, 1)} className="anim-press grid size-7 place-items-center rounded-full bg-pistache text-lg font-semibold leading-none text-on-pistache shadow-sm disabled:opacity-50">+</button>
+                                <button type="button" aria-label={C.more[locale]} disabled={pending} onClick={() => changeQty(g, i, 1)} className="anim-press grid size-7 place-items-center rounded-full bg-pistache text-lg font-semibold leading-none text-on-pistache shadow-sm disabled:opacity-50">+</button>
                               </span>
                             )}
                             <button type="button" disabled={pending} onClick={() => cancel(g, i)} className="shrink-0 text-xs font-semibold text-danger underline-offset-4 hover:underline disabled:opacity-50">{t.removeItem}</button>
                           </li>
                         ))}
                       </ul>
+                      {fin && (
+                        <div className="mt-1 grid gap-1 border-t border-ink/10 pt-2.5 text-sm">
+                          {fin.shipping > 0 && <p className="flex justify-between text-ink-soft"><span>{C.listShipping[locale]}</span><span className="tabular-nums">{formatMad(fin.shipping, locale)}</span></p>}
+                          {fin.credit > 0 && <p className="flex justify-between font-semibold text-pistache"><span>{C.credit[locale]}</span><span className="tabular-nums" dir="ltr">−{formatMad(fin.credit, locale)}</span></p>}
+                          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-pistache">
+                            <Icon name={fin.freeLeft ? "truck" : "check"} className="size-3.5 shrink-0" />
+                            {fin.freeLeft ? fill(C.toFree[locale], { n: formatMad(fin.freeLeft, locale) }) : C.freeDelivery[locale]}
+                          </p>
+                        </div>
+                      )}
                     </section>
                   );
                 })}
@@ -359,9 +386,11 @@ function CartPanel({ locale, onClose }: { locale: Locale; onClose: () => void })
             {step === "cart" ? (
               <>
                 {groups.length > 1 && <p className="text-sm tabular-nums text-ink-soft" dir="ltr">{groups.map((g) => g.items.reduce((s, i) => s + i.amount, 0)).join(" + ")}</p>}
-                {shipping > 0 && <div className="mt-1 flex items-center justify-between text-sm text-ink-soft"><span>{C.shipping[locale]}{delivery.city ? ` · ${delivery.city}` : ""}</span><span className="tabular-nums">{formatMad(shipping, locale)}</span></div>}
+                {selfShipping > 0 && <div className="mt-1 flex items-center justify-between text-sm text-ink-soft"><span>{C.shipping[locale]}{delivery.city ? ` · ${delivery.city}` : ""}</span><span className="tabular-nums">{formatMad(selfShipping, locale)}</span></div>}
+                {listShipping > 0 && <div className="mt-1 flex items-center justify-between text-sm text-ink-soft"><span>{C.listShipping[locale]}</span><span className="tabular-nums">{formatMad(listShipping, locale)}</span></div>}
+                {credit > 0 && <div className="mt-1 flex items-center justify-between text-sm font-semibold text-pistache"><span>{C.credit[locale]}</span><span className="tabular-nums" dir="ltr">−{formatMad(credit, locale)}</span></div>}
                 <div className="mt-1 flex items-center justify-between text-xl font-bold"><span>{C.total[locale]}</span><span className="tabular-nums">{formatMad(total, locale)}</span></div>
-                <button type="button" disabled={pending} onClick={pay} className={`${PAY} mt-3 w-full disabled:opacity-50`}>{C.pay[locale]}</button>
+                <button type="button" disabled={pending} onClick={pay} className={`${PAY} mt-3 w-full disabled:opacity-50`}>{total <= 0 && credit > 0 ? C.payCredit[locale] : C.pay[locale]}</button>
                 <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-ink-soft"><Icon name="truck" className="size-4 shrink-0 text-muted" />{C.shipInfo[locale]}</p>
               </>
             ) : (

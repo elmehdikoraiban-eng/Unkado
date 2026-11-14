@@ -28,7 +28,8 @@ export class AdminService {
     await this.domain.releaseExpired();
     // Les participations à la cagnotte arrivent dans la même liste, avec « Cagnotte » à la place du produit.
     return this.sql<AdminClaim>`select * from (
-      select 'item' as kind, c.id, c.status, c.reference, c.batch_ref, c.gift_note, c.amount, c.qty,
+      -- Liste finalisée : la part payée avec le crédit de la cagnotte n'est pas à virer, la livraison de la liste l'est.
+      select 'item' as kind, c.id, c.status, c.reference, c.batch_ref, c.gift_note, (c.amount - c.credit + c.shipping) as amount, c.qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name, d.kind as dossier_kind,
         case when d.kind = 'self' then d.shipping_fee else 0 end as shipping

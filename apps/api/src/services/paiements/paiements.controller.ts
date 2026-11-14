@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
-import { BatchInput, BatchReceiptInput, CartReceiptInput, ClaimInput, ContributeInput, ReceiptInput, RejectInput, SelfAddInput, Uuid, type CartView, type PotContribution, type Result, type PurchaseEntry, type SelfOrder, type User } from "@mamanona/shared";
+import { BatchInput, ListAddInput, BatchReceiptInput, CartReceiptInput, ClaimInput, ContributeInput, ReceiptInput, RejectInput, SelfAddInput, Uuid, type CartView, type PotContribution, type Result, type PurchaseEntry, type SelfOrder, type User } from "@mamanona/shared";
 import type { z } from "zod";
 import { Domain } from "../../common/domain";
 import { AdminOnly, CurrentUser, SignedIn } from "../../common/guards";
@@ -58,6 +58,14 @@ export class PaiementsController {
     return this.paiements.addSelf(user.id, v.productId, v.lang ?? "fr");
   }
 
+  /** Liste finalisée : la créatrice ajoute un article de La boutique à sa liste, payé avec le crédit de la cagnotte. */
+  @Post("list")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async addToList(@CurrentUser() user: User, @Body(new Zod(ListAddInput)) v: z.infer<typeof ListAddInput>): Promise<Result> {
+    return this.paiements.addToList(user.id, v.code, v.productId);
+  }
+
   @Delete("self/:itemId/one")
   @UseGuards(SignedIn)
   async removeOneSelf(@Param("itemId", Id) itemId: string, @CurrentUser() user: User): Promise<Result> {
@@ -73,7 +81,7 @@ export class PaiementsController {
   @Post("cart/batch")
   @HttpCode(200)
   @UseGuards(SignedIn)
-  cartBatch(@CurrentUser() user: User): Promise<Result<{ reference: string; total: number; shipping: number }>> {
+  cartBatch(@CurrentUser() user: User): Promise<Result<{ reference: string; total: number; shipping: number; paid: boolean }>> {
     return this.paiements.cartBatch(user.id);
   }
 

@@ -5,6 +5,7 @@ import { AppModule } from "../src/app.module";
 import { createApp } from "../src/bootstrap";
 import { createSql, type Sql } from "../src/common/db";
 import { migrate } from "../scripts/migrate";
+import { listCheckout } from "@mamanona/shared";
 
 /**
  * Parcours complet sur une vraie base Postgres (LOCAL_DATABASE_URL, vidée au début) :
@@ -376,6 +377,87 @@ run("API Mamanona", () => {
     expect((await aunt.delete(`/api/paiements/claims/${again.itemId}`)).body).toEqual({ ok: true });
     expect((await aunt.get("/api/paiements/cart")).body.groups).toHaveLength(0);
     expect(((await owner.get("/api/catalogue/products")).body as { id: string; stock: number }[]).find((x) => x.id === own.id)!.stock).toBe(1);
+  });
+
+  it("passe le reste en cagnotte, finalise la liste et dépense le crédit dans La boutique", async () => {
+    const receipt = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    const created = await mom.post("/api/dossiers").send({ lang: "fr", role: "maman", shared: true, babyName: "Reste", mode: "items", topics: ["valise"], answers: {} });
+    const rcode = created.body.code as string;
+    type Item = { id: string; productId: string; qty: number; unitPrice: number; claim: unknown };
+    const first = (await mom.get(`/api/dossiers/${rcode}`)).body.dossier;
+    const items = first.items as Item[];
+    expect(items.length).toBeGreaterThan(2);
+    const products = (await owner.get("/api/catalogue/products")).body as { id: string; name: { fr: string }; price: number }[];
+    for (const i of items) {
+      const p = products.find((x) => x.id === i.productId)!;
+      await owner.post("/api/catalogue/products").send({ id: p.id, name: { fr: p.name.fr }, price: p.price, stock: 20, active: true });
+    }
+    expect((await aunt.post(`/api/dossiers/${rcode}/unlock`).send({ password: first.accessCode })).body).toEqual({ ok: true });
+
+    // Un proche offre un article, payé et confirmé.
+    expect((await aunt.post("/api/paiements/claims").send({ code: rcode, itemId: items[0].id })).body).toEqual({ ok: true });
+    const one = (await aunt.post("/api/paiements/batch").send({ code: rcode })).body;
+    expect((await aunt.put("/api/paiements/batch/receipt").send({ code: rcode, reference: one.reference, receipt })).body).toEqual({ ok: true });
+    expect((await owner.post(`/api/paiements/admin/batch/${one.reference}/confirm`)).body).toEqual({ ok: true });
+
+    // Seule la créatrice passe le reste en cagnotte.
+    expect((await aunt.put(`/api/dossiers/${rcode}/rest-pot`).send({ on: true })).body).toEqual({ ok: false, reason: "locked" });
+    expect((await aunt.post("/api/paiements/contributions").send({ code: rcode, amount: 100 })).body).toEqual({ ok: false, reason: "notfound" });
+    expect((await mom.put(`/api/dossiers/${rcode}/rest-pot`).send({ on: true })).body).toEqual({ ok: true });
+    const rest = items.slice(1).reduce((n, i) => n + i.qty * i.unitPrice, 0);
+    const restView = (await aunt.get(`/api/dossiers/${rcode}`)).body.dossier;
+    expect(restView).toMatchObject({ mode: "items", restPot: true, finalized: null, shipping: null });
+    expect(restView.pot).toMatchObject({ total: rest, paid: 0, open: rest });
+    // La créatrice voit ce qui part chez elle et ce qui manque pour la livraison gratuite.
+    expect((await mom.get(`/api/dossiers/${rcode}`)).body.dossier.shipping.value).toBe(items[0].qty * items[0].unitPrice);
+
+    // Tout le reste est pris par la cagnotte : plus d'article à réserver.
+    const gift = (await aunt.post("/api/paiements/contributions").send({ code: rcode, amount: rest })).body;
+    expect(gift.ok).toBe(true);
+    expect((await aunt.post("/api/paiements/claims").send({ code: rcode, itemId: items[1].id })).body).toEqual({ ok: false, reason: "pot" });
+    expect((await aunt.put(`/api/paiements/contributions/${gift.id}/receipt`).send({ receipt })).body).toEqual({ ok: true });
+    expect((await mom.put(`/api/dossiers/${rcode}/rest-pot`).send({ on: false })).body).toEqual({ ok: false, reason: "locked" });
+    // Participation en vérification : on attend la confirmation avant de finaliser.
+    expect((await mom.put(`/api/dossiers/${rcode}/delivery`).send({ city: "casa", address: "5 rue Atlas", phone: "0600000002" })).body).toEqual({ ok: true });
+    expect((await mom.post(`/api/dossiers/${rcode}/finalize`)).body).toEqual({ ok: false, reason: "pending" });
+    expect((await owner.post(`/api/paiements/admin/${gift.id}/confirm`)).body).toEqual({ ok: true });
+    expect((await aunt.post(`/api/dossiers/${rcode}/finalize`)).body).toEqual({ ok: false, reason: "missing" });
+    expect((await mom.post(`/api/dossiers/${rcode}/finalize`)).body).toEqual({ ok: true });
+    expect((await mom.post(`/api/dossiers/${rcode}/finalize`)).body).toEqual({ ok: false, reason: "done" });
+
+    // Liste fermée aux proches ; le crédit est à la créatrice.
+    expect((await aunt.post("/api/paiements/claims").send({ code: rcode, itemId: items[1].id })).body).toEqual({ ok: false, reason: "closed" });
+    expect((await aunt.post("/api/paiements/contributions").send({ code: rcode, amount: 50 })).body).toEqual({ ok: false, reason: "notfound" });
+    expect((await aunt.post("/api/paiements/list").send({ code: rcode, productId: items[1].productId })).body).toEqual({ ok: false, reason: "notfound" });
+    const fin = (await mom.get(`/api/dossiers/${rcode}`)).body.dossier;
+    expect(fin.finalized).toMatchObject({ credit: rest, creditLeft: rest });
+
+    // Elle prend un article restant et un article de La boutique ; la livraison de sa ville compte si on est sous 399 DH.
+    await owner.put("/api/admin/shipping").send({ rates: [{ city: "Casablanca", price: 25 }], other: 40 });
+    expect((await mom.post("/api/paiements/claims").send({ code: rcode, itemId: items[1].id })).body).toEqual({ ok: true });
+    const extra = products.find((x) => x.price > 0 && !items.some((i) => i.productId === x.id))!;
+    await owner.post("/api/catalogue/products").send({ id: extra.id, name: { fr: extra.name.fr }, price: extra.price, stock: 5, active: true });
+    expect((await mom.post("/api/paiements/list").send({ code: rcode, productId: extra.id })).body).toEqual({ ok: true });
+    expect((await mom.post("/api/paiements/list").send({ code: rcode, productId: extra.id })).body).toEqual({ ok: true });
+    const cart = (await mom.get("/api/paiements/cart")).body;
+    const group = cart.groups.find((g: { code: string }) => g.code === rcode);
+    const goods = group.items.reduce((n: number, i: { amount: number }) => n + i.amount, 0);
+    expect(goods).toBe(items[1].qty * items[1].unitPrice + 2 * extra.price);
+    const co = listCheckout({ goods, shippedBefore: items[0].qty * items[0].unitPrice, shippingPaid: 0, credit: rest, city: "casa", rates: [{ key: "casablanca", price: 25 }, { key: "*", price: 40 }] });
+    expect(group.finalized).toMatchObject({ credit: co.credit, shipping: co.shipping, creditLeft: rest });
+    expect(cart.total).toBe(co.payable);
+    // La liste n'a plus de virement à part : tout passe par le panier.
+    expect((await mom.post("/api/paiements/batch").send({ code: rcode })).body).toEqual({ ok: false, reason: "notfound" });
+    const pay = (await mom.post("/api/paiements/cart/batch")).body;
+    expect(pay).toMatchObject({ ok: true, total: co.payable, paid: co.payable === 0 });
+    if (!pay.paid) {
+      expect((await mom.put("/api/paiements/cart/receipt").send({ reference: pay.reference, receipt })).body).toEqual({ ok: true });
+      const net = ((await owner.get("/api/admin/claims")).body as { batch_ref: string; amount: number }[]).filter((c) => c.batch_ref === pay.reference);
+      expect(net.reduce((n, c) => n + c.amount, 0)).toBe(co.payable);
+      expect((await owner.post(`/api/paiements/admin/batch/${pay.reference}/confirm`)).body).toEqual({ ok: true });
+    }
+    expect((await mom.get(`/api/dossiers/${rcode}`)).body.dossier.finalized.creditLeft).toBe(rest - co.credit);
+    await owner.put("/api/admin/shipping").send({ rates: [], other: null });
   });
 
   it("déconnecte", async () => {
