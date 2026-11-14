@@ -1,6 +1,6 @@
 import type React from "react";
 import Link from "@/components/Link";
-import { OCCASIONS, occasionHref, type Locale } from "@mamanona/shared";
+import { CATEGORIES, OCCASIONS, occasionHref, type Locale } from "@mamanona/shared";
 import { OCC_KEY } from "@/lib/occasions";
 
 const TEXT = {
@@ -10,6 +10,7 @@ const TEXT = {
     en: "Make your gift list, share it in a story or on WhatsApp: your loved ones give you what you really want.",
     ar: "ديري الليستة ديال الهدايا، بارطاجيها فالستوري ولا فالواتساب: الحباب يهديو ليك اللي بغيتي بصح.",
   },
+  inList: { fr: "Ce que tu peux y mettre", en: "What you can add", ar: "شنو تقدري تزيدي فيها" },
 } as const;
 
 // Lancé tout de suite sous l'accueil (avant l'affichage) : cache les occasions retirées dans l'admin (d'après le navigateur, puis le serveur).
@@ -53,11 +54,26 @@ export function Occasions({ lang, as: H = "h2", single = "go" }: { lang: Locale;
       </ul>
       {/* Une seule occasion ouverte dans l'admin : sa page d'introduction, avant le questionnaire (demande d'El Mehdi, 2026-11-14). */}
       {single === "intro" && OCCASIONS.map((o) => (
-        <div key={o.id} data-occ-intro={o.id} hidden className="mx-auto max-w-xl text-center">
-          <img src={o.icon} alt="" width={96} height={96} className="anim-sway mx-auto size-20 sm:size-24" />
+        <div key={o.id} data-occ-intro={o.id} hidden className="mx-auto w-full max-w-2xl text-center">
+          <img src={o.icon} alt="" width={128} height={128} className="anim-sway mx-auto size-24 sm:size-32" />
           <H className="page-title mt-4">{o.title[lang]}</H>
           <p className="page-sub mx-auto max-w-lg text-balance">{o.intro[lang]}</p>
           <Link href={occasionHref(o, lang)} className="btn btn-primary anim-press mt-7 px-7 text-base">{o.cta[lang]}</Link>
+          {/* Les thèmes de l'occasion : la page parle de l'occasion et n'est plus vide (El Mehdi, 2026-11-14). */}
+          <p className="section-title mt-12">{TEXT.inList[lang]}</p>
+          <ul className="mt-4 flex flex-wrap justify-center gap-y-4">
+            {o.topics.flatMap((t, i) => {
+              const c = CATEGORIES.find((x) => x.id === t);
+              return c ? [(
+                <li key={t} className="anim-rise w-1/4 px-1 sm:w-1/5" style={{ "--i": i } as React.CSSProperties}>
+                  <Link href={occasionHref(o, lang)} className="group flex flex-col items-center rounded-[var(--radius-card)] px-1 py-2 transition hover:bg-surface/70">
+                    <img src={`/illus/${t}.webp`} alt="" width={64} height={64} className="anim-sway size-12 sm:size-16" />
+                    <span className="mt-1.5 text-[0.8125rem] font-medium leading-snug text-ink sm:text-sm">{c.name[lang]}</span>
+                  </Link>
+                </li>
+              )] : [];
+            })}
+          </ul>
         </div>
       ))}
       <script dangerouslySetInnerHTML={{ __html: HIDE_SCRIPT }} />
