@@ -12,25 +12,32 @@ const TEXT = {
   },
 } as const;
 
-const HIDE_SCRIPT = `(function(){var s=document.currentScript,u=s&&s.previousElementSibling;if(!u)return;var box=u.parentNode;
+// Lancé tout de suite sous l'accueil (avant l'affichage) : cache les occasions retirées dans l'admin (d'après le navigateur, puis le serveur).
+// S'il n'en reste qu'une, on montre sa page d'introduction (titre, phrase, bouton qui lance le questionnaire) à la place des occasions.
+const HIDE_SCRIPT = `(function(){var s=document.currentScript,box=s&&s.parentNode;if(!box)return;
+var head=box.querySelector("[data-occ-head]"),u=box.querySelector("[data-occ-list]"),intros=[].slice.call(box.querySelectorAll("[data-occ-intro]"));
+var go=box.hasAttribute("data-occ-go");
 function apply(h,fresh){var off=(h||"").split(","),lis=[].slice.call(u.children),vis=lis.filter(function(li){return off.indexOf(li.getAttribute("data-occ"))<0});
 if(!vis.length)vis=lis;lis.forEach(function(li){li.hidden=vis.indexOf(li)<0});
-var one=vis.length===1&&vis[0].querySelector("a");box.style.visibility=one?"hidden":"";
-if(one&&fresh)location.replace(one.href)}
+var one=vis.length===1?vis[0].getAttribute("data-occ"):null;
+if(go){box.style.visibility=one?"hidden":"";if(one&&fresh)location.replace(vis[0].querySelector("a").href);return}
+head.hidden=u.hidden=!!one;
+intros.forEach(function(d){d.hidden=d.getAttribute("data-occ-intro")!==one})}
 try{var c=localStorage.getItem("${OCC_KEY}");if(c!==null)apply(c,false)}catch(e){}
 fetch("/api/catalogue/settings",{headers:{accept:"application/json"}}).then(function(r){return r.ok?r.json():null}).then(function(v){if(!v){box.style.visibility="";return}var h=v.occasions_hidden||"";try{localStorage.setItem("${OCC_KEY}",h)}catch(e){}apply(h,true)}).catch(function(){box.style.visibility=""})})()`;
 
 /** Accueil : on choisit d'abord l'occasion. Chaque carte ouvre la page de l'occasion, avec ses sujets. */
-export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h2" }) {
+/** `single` : quand une seule occasion reste ouverte, « intro » montre sa page d'introduction (accueil), « go » entre directement dans le questionnaire. */
+export function Occasions({ lang, as: H = "h2", single = "go" }: { lang: Locale; as?: "h1" | "h2"; single?: "intro" | "go" }) {
   return (
     // Un peu au-dessus du centre de l'écran (centre optique), comme les sujets : moins de vide en haut.
-    <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center pb-[18vh] pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[12vh]">
-      <div className="mx-auto max-w-3xl text-center">
+    <section data-occ-go={single === "go" ? "" : undefined} className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center pb-[18vh] pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[12vh]">
+      <div data-occ-head className="mx-auto max-w-3xl text-center">
         <H className="page-title">{TEXT.title[lang]}</H>
         <p className="page-sub mx-auto max-w-xl text-balance">{TEXT.subtitle[lang]}</p>
       </div>
       {/* Rangées de 4, centrées : quand l'admin cache des occasions, celles qui restent restent au milieu. */}
-      <ul className="mt-8 flex flex-wrap justify-center gap-y-3 sm:mt-10 sm:gap-y-5">
+      <ul data-occ-list className="mt-8 flex flex-wrap justify-center gap-y-3 sm:mt-10 sm:gap-y-5">
         {OCCASIONS.map((o, i) => (
           <li key={o.id} data-occ={o.id} className="anim-rise w-1/4 px-0.5 sm:px-1.5" style={{ "--i": i } as React.CSSProperties}>
             <Link
@@ -44,7 +51,15 @@ export function Occasions({ lang, as: H = "h2" }: { lang: Locale; as?: "h1" | "h
           </li>
         ))}
       </ul>
-      {/* Lancé tout de suite sous la liste (avant l'affichage) : cache les occasions retirées dans l'admin (d'après le navigateur, puis le serveur) ; s'il n'en reste qu'une selon le serveur, on entre directement dedans. Le cache seul ne redirige jamais : sinon un cache périmé bloquerait l'accueil. */}
+      {/* Une seule occasion ouverte dans l'admin : sa page d'introduction, avant le questionnaire (demande d'El Mehdi, 2026-11-14). */}
+      {single === "intro" && OCCASIONS.map((o) => (
+        <div key={o.id} data-occ-intro={o.id} hidden className="mx-auto max-w-xl text-center">
+          <img src={o.icon} alt="" width={96} height={96} className="anim-sway mx-auto size-20 sm:size-24" />
+          <H className="page-title mt-4">{o.title[lang]}</H>
+          <p className="page-sub mx-auto max-w-lg text-balance">{o.intro[lang]}</p>
+          <Link href={occasionHref(o, lang)} className="btn btn-primary anim-press mt-7 px-7 text-base">{o.cta[lang]}</Link>
+        </div>
+      ))}
       <script dangerouslySetInnerHTML={{ __html: HIDE_SCRIPT }} />
     </section>
   );
