@@ -17,7 +17,7 @@ Un seul projet Vercel (dossier racine = racine du dépôt). `scripts/vercel-buil
 ## Variables
 
 - `DATABASE_URL` : fournie par l'intégration Neon. Les tables se mettent à jour à chaque déploiement (`npm run migrate`).
-- `PUBLIC_SITE_URL` (facultatif) : adresse publique, par défaut `https://mamanona.vercel.app`.
+- `PUBLIC_SITE_URL` (facultatif) : adresse publique, par défaut `https://unkado.com`.
 
 ## En local
 
