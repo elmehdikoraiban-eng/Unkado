@@ -22,10 +22,11 @@ export function loadSession(fresh = false): Promise<Session> {
   // Le cookie lisible « mn_in=1 » dit si quelqu'un est connecté : sans lui, aucun appel réseau.
   if (!document.cookie.split("; ").includes("mn_in=1")) return Promise.resolve({ me: { signedIn: false }, lists: [] });
   if (!pending || fresh) {
-    pending = getJson<Me>("auth/me", { signedIn: false }).then(async (me) => ({
-      me,
-      lists: me.signedIn ? await getJson<DossierSummary[]>("dossiers/mine", []) : [],
-    }));
+    // Les deux demandes partent ensemble (le cookie dit déjà qu'on est connecté) : une attente au lieu de deux.
+    pending = Promise.all([
+      getJson<Me>("auth/me", { signedIn: false }),
+      getJson<DossierSummary[]>("dossiers/mine", []),
+    ]).then(([me, lists]) => ({ me, lists: me.signedIn && Array.isArray(lists) ? lists : [] }));
   }
   return pending;
 }

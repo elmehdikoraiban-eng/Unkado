@@ -45,7 +45,22 @@ const legacy = [
 // Adresse officielle : https://unkado.com. L'ancienne adresse Vercel et le « www » y renvoient (chemin et ?ref= gardés).
 const host = (value) => ({ src: "^/(.*)$", has: [{ type: "host", value }], headers: { Location: "https://unkado.com/$1" }, status: 308 });
 const canonicalHost = [host("mamanona.vercel.app"), host("www.unkado.com")];
-web.routes = [security, ...canonicalHost, ...legacy, ...api, ...web.routes];
+// « unkado.com » tout court : renvoyé vers la langue du visiteur directement par Vercel, sans réveiller la fonction
+// de rendu (un démarrage à froid de moins sur la toute première visite). Même règle que src/middleware.ts quand la
+// première langue du navigateur est fr, ar ou en, ou absente ; sinon la fonction décide comme avant. ?ref= est gardé.
+const toLang = (lang, cond) => ({ src: "^/$", ...cond, headers: { Location: `/${lang}`, "Cache-Control": "private, no-store" }, status: 307 });
+const rootLang = [
+  toLang("fr", { missing: [{ type: "header", key: "accept-language" }] }),
+  ...["fr", "ar", "en"].map((l) => toLang(l, { has: [{ type: "header", key: "accept-language", value: `^${l}.*` }] })),
+];
+// Images, polices et icônes du dossier public (noms sans empreinte, contrairement à /_astro/) : gardées un jour par le
+// navigateur au lieu d'être revérifiées une par une à chaque page ; après un changement, la visite suivante les met à jour.
+const assets = {
+  src: "^/(?:(?:avatars|fonts|guides|illus|logos|occasions|photos|produits|quiz)/.+|hero-bebe\\.webp|icon\\.svg)$",
+  headers: { "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" },
+  continue: true,
+};
+web.routes = [security, assets, ...canonicalHost, ...rootLang, ...legacy, ...api, ...web.routes];
 await writeFile(`${OUT}/config.json`, JSON.stringify(web, null, 2));
 
 // Toutes les fonctions à Francfort, à côté de la base Neon (eu-central-1) : chaque requête à la base reste locale.
