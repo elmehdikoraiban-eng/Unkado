@@ -45,7 +45,10 @@ export type PublicSettings = { bank_holder: string; bank_name: string; bank_rib:
 
 export type ViewItem = {
   id: string;
-  productId: string;
+  /** Vide pour un cadeau libre ajouté par la créatrice (pas un produit du catalogue). */
+  productId: string | null;
+  /** Lien externe du cadeau libre (Jumia, Marjane, boutique…), où la famille peut l'acheter. */
+  url?: string | null;
   category: CategoryId;
   emoji: string;
   name: Text;

@@ -4,7 +4,7 @@ import { useRouter } from "@/lib/router";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
-import { CATEGORIES, type CategoryId } from "@mamanona/shared";
+import { CATEGORIES, SALES, type CategoryId } from "@mamanona/shared";
 import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
 import type { PreviewProduct } from "@mamanona/shared";
@@ -99,7 +99,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
       ...(given ? [] : [{ kind: "occasion" as const }]),
       // Bébé : le rôle dans la famille (maman, tante…). Autres fêtes : pour soi ou pour un proche.
       isBaby ? { kind: "role" as const } : { kind: "for" as const },
-      { kind: "mode" as const },
+      // MVP sans vente : pas de cagnotte, donc pas de question « un cadeau chacun ou cagnotte ».
+      ...(SALES ? [{ kind: "mode" as const }] : []),
       { kind: "baby" as const },
       // Les 4 questions de l'occasion, utiles à tous ses sujets ; puis le choix des sujets (plusieurs possibles).
       ...questionsFor(occInfo.id).map((id) => ({ kind: "question" as const, id })),

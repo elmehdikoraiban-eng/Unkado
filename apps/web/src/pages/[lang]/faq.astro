@@ -1,7 +1,7 @@
 ---
 import { BRAND } from "@mamanona/shared";
 import TextPage, { type TextBlock } from "@/components/TextPage.astro";
-import { LOCALES, type Locale } from "@mamanona/shared";
+import { LOCALES, SALES, type Locale } from "@mamanona/shared";
 import { messages } from "@/lib/i18n/messages";
 
 /** Page préparée au déploiement pour chaque langue, servie depuis le cache. */
@@ -197,8 +197,45 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
   }
 };
 
+/** MVP sans vente (2026-11-20) : rien ne se paie sur le site, la famille dit « Je l'offre » et achète où elle veut. */
+const MVP: Record<Locale, { intro: string; blocks: TextBlock[] }> = {
+  fr: {
+    intro: "Les réponses aux questions qu'on nous pose le plus, pour ceux qui créent une liste comme pour leurs proches.",
+    blocks: [
+      { h: `${BRAND}, c'est gratuit ?`, p: ["Oui. Créer un compte, faire ta liste et la partager ne coûte rien. Rien ne se paie sur le site."] },
+      { h: "Comment mes proches voient ma liste ?", p: ["Tu leur envoies le lien de ta liste, par exemple sur WhatsApp, avec son code à 6 chiffres. Sans le lien et le code, personne ne peut l'ouvrir."] },
+      { h: "Je peux ajouter mes propres cadeaux ?", p: ["Oui. Sur ta liste, appuie sur « Ajouter un cadeau » : un nom, un prix indicatif, une photo et le lien où l'acheter (Jumia, Marjane, une boutique…). Tu peux aussi ajouter une de nos idées."] },
+      { h: "Comment offrir un cadeau ?", p: ["Ouvre la liste, choisis un cadeau et appuie sur « Je l'offre ». Il est mis de côté pour toi : les autres voient qu'il est pris, donc pas de doublon. Tu l'achètes où tu veux et tu le donnes toi-même."] },
+      { h: "Je peux changer d'avis ?", p: ["Oui : « Je ne l'offre plus » sur le cadeau, il redevient libre pour les autres."] },
+      { h: "Les prix sont-ils exacts ?", p: ["Ce sont des prix indicatifs en dirhams, pour donner une idée. Le vrai prix est celui du magasin où tu achètes."] },
+    ],
+  },
+  en: {
+    intro: "Answers to the questions we hear most, for list makers and their loved ones.",
+    blocks: [
+      { h: `Is ${BRAND} free?`, p: ["Yes. Creating an account, making your list and sharing it costs nothing. Nothing is paid on the site."] },
+      { h: "How do my loved ones see my list?", p: ["Send them your list's link, for example on WhatsApp, with its 6-digit code. Without the link and the code, nobody can open it."] },
+      { h: "Can I add my own gifts?", p: ["Yes. On your list, tap « Add a gift »: a name, an indicative price, a photo and the link where to buy it (Jumia, Marjane, any shop…). You can also add one of our ideas."] },
+      { h: "How do I give a gift?", p: ["Open the list, pick a gift and tap « I'll give it ». It is set aside for you: others see it's taken, so no duplicates. Buy it wherever you like and give it yourself."] },
+      { h: "Can I change my mind?", p: ["Yes: « I won't give it » on the gift makes it free again for others."] },
+      { h: "Are the prices exact?", p: ["They are indicative prices in dirhams, to give an idea. The real price is the shop's."] },
+    ],
+  },
+  ar: {
+    intro: "الأجوبة على الأسئلة اللي كتجينا بزاف، للي كيدير الليستة و للعائلة ديالو.",
+    blocks: [
+      { h: `واش ${BRAND} فابور؟`, p: ["إيه. الحساب، الليستة و البارطاج فابور. حتى حاجة ما كتخلص فالسيت."] },
+      { h: "كيفاش العائلة كتشوف الليستة ديالي؟", p: ["صيفطي ليهم الرابط ديال الليستة، مثلا فالواتساب، مع الكود ديال 6 أرقام. بلا الرابط و الكود حتى واحد ما يقدر يحلها."] },
+      { h: "واش نقدر نزيد الهدايا ديالي؟", p: ["إيه. فالليستة ديالك، ورك على « زيد هدية »: السمية، ثمن تقريبي، تصويرة و الرابط فين تتشرا (Jumia، Marjane، شي حانوت…). و تقدري تزيدي حتى شي فكرة من عندنا."] },
+      { h: "كيفاش نهدي شي هدية؟", p: ["حل الليستة، ختار هدية و ورك على « أنا غادي نهديه ». كتبقى ليك: الآخرين كيشوفو بلي تخدات، ما كاينش التكرار. شريها فين ما بغيتي و عطيها بيدك."] },
+      { h: "واش نقدر نبدل رايي؟", p: ["إيه: « ما بقيتش غادي نهديه » فالهدية، و كترجع للآخرين."] },
+      { h: "واش الأثمنة مضبوطة؟", p: ["أثمنة تقريبية بالدرهم، باش تعطي فكرة. الثمن الحقيقي هو ديال الحانوت فين كتشري."] },
+    ],
+  },
+};
+
 const lang = Astro.params.lang as Locale;
-const page = TEXT[lang];
+const page = SALES ? TEXT[lang] : MVP[lang];
 ---
 
 <TextPage lang={lang} slug="faq" title={messages(lang).faq} intro={page.intro} note={page.note} blocks={page.blocks} />

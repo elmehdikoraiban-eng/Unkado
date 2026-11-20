@@ -103,6 +103,20 @@ export const DeliveryInput = z.object({
 // ——— Cadeaux et virements ———
 
 export const ClaimInput = z.object({ code: Code, itemId: Uuid });
+/** « Je l'offre » (MVP) : petit mot facultatif pour la famille. */
+export const OfferInput = z.object({ code: Code, itemId: Uuid, note: z.string().trim().max(200).optional() });
+/** Lien externe d'un cadeau libre : seulement http(s). */
+export const GiftUrl = z.string().trim().max(500).refine((u) => /^https?:\/\/[^\s]+\.[^\s]+$/i.test(u), "url");
+/** Cadeau libre ajouté par la créatrice. La photo est réduite dans le navigateur avant l'envoi. */
+export const GiftInput = z.object({
+  name: z.string().trim().min(1).max(80),
+  price: z.number().int().min(0).max(1_000_000).optional(),
+  url: z.union([z.literal(""), GiftUrl]).optional(),
+  note: z.string().trim().max(200).optional(),
+  photo: z.union([z.null(), z.string().max(400_000).regex(IMAGE_DATA_RE)]).optional(),
+});
+/** Ajouter une de nos idées (produit du catalogue) à sa liste. */
+export const AddProductInput = z.object({ productId: ProductId });
 /** La capture est réduite dans le navigateur en JPEG (environ 100 à 300 Ko). */
 /** note : petit mot facultatif écrit au moment du paiement, affiché sur la liste. */
 export const ReceiptInput = z.object({ receipt: z.string().max(1_400_000).regex(IMAGE_DATA_RE), note: z.string().trim().max(200).optional() });

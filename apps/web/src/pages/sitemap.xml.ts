@@ -1,12 +1,12 @@
 import type { APIRoute } from "astro";
-import { LOCALES, OCCASIONS } from "@mamanona/shared";
+import { LOCALES, OCCASIONS, SALES } from "@mamanona/shared";
 import { GUIDES } from "@/lib/guides";
 import { SITE_URL } from "@/lib/site";
 
 export const prerender = true;
 
 export const GET: APIRoute = () => {
-  const pages = ["", ...OCCASIONS.map((o) => `/${o.slug}`), "/quiz", "/guides", "/idees-cadeaux", ...OCCASIONS.map((o) => `/idees-cadeaux/${o.id}`), "/acheter", "/a-propos", "/presse", "/comment-ca-marche", "/faq", "/livraison-paiement", "/confidentialite", "/cgu", "/mentions-legales"].flatMap((p) =>
+  const pages = ["", ...OCCASIONS.map((o) => `/${o.slug}`), "/quiz", "/guides", "/idees-cadeaux", ...OCCASIONS.map((o) => `/idees-cadeaux/${o.id}`), ...(SALES ? ["/acheter"] : []), "/a-propos", "/presse", "/comment-ca-marche", "/faq", ...(SALES ? ["/livraison-paiement"] : []), "/confidentialite", "/cgu", "/mentions-legales"].flatMap((p) =>
     LOCALES.map((l) => {
       const alt = LOCALES.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${SITE_URL}/${x}${p}"/>`).join("");
       return `<url><loc>${SITE_URL}/${l}${p}</loc>${alt}</url>`;

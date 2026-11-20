@@ -3,7 +3,7 @@ import { PhotoCarousel } from "@/components/PhotoCarousel";
 import Link from "@/components/Link";
 import { useRouter } from "@/lib/router";
 import { useEffect, useState, useTransition } from "react";
-import { batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, finalizeAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setRestPotAction, setSharedAction } from "@/lib/actions";
+import { addGiftAction, addProductAction, fetchShop, offerAction, unofferAction, batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, finalizeAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setRestPotAction, setSharedAction } from "@/lib/actions";
 import { openCart } from "@/lib/cart";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
@@ -14,7 +14,7 @@ import { roleLabel } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
-import { FREE_SHIPPING, POT_MIN, type DossierView as View, type PotContribution, type ViewItem } from "@mamanona/shared";
+import { FREE_SHIPPING, POT_MIN, SALES, type ShopProduct, type DossierView as View, type PotContribution, type ViewItem } from "@mamanona/shared";
 import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 import { PayMethods, type Bank } from "@/components/PayMethods";
 import { ShareGrid, ShareSheet } from "@/components/ShareSheet";
@@ -61,6 +61,42 @@ const F = {
   covered: { fr: "Pris par la cagnotte", en: "Covered by the group gift", ar: "داخل فالكاغنوط" },
   errPot: { fr: "La cagnotte couvre déjà le reste de la liste : participe plutôt à la cagnotte.", en: "The group gift already covers the rest: chip in instead.", ar: "الكاغنوط ديجا كيغطي الباقي: ساهم فالكاغنوط." },
 } as const;
+/** MVP « outil seulement » (2026-11-20) : pas de paiement sur le site, la famille dit « Je l'offre » et achète où elle veut. */
+const M = {
+  give: { fr: "Je l’offre", en: "I’ll give it", ar: "أنا غادي نهديه" },
+  mine: { fr: "Tu l’offres", en: "You’re giving it", ar: "نتا لي غادي تهديه" },
+  taken: { fr: "Réservé", en: "Reserved", ar: "محجوز" },
+  by: { fr: "{name} l’offre", en: "{name} is giving it", ar: "{name} غادي يهديه" },
+  byYou: { fr: "Tu l’offres : personne d’autre ne le prendra.", en: "You’re giving it: nobody else will take it.", ar: "نتا لي غادي تهديه: حتى واحد ما غادي ياخدو." },
+  cancel: { fr: "Je ne l’offre plus", en: "I won’t give it", ar: "ما بقيتش غادي نهديه" },
+  note: { fr: "Le cadeau est mis de côté pour toi : personne d’autre ne le prendra. Tu l’achètes où tu veux et tu le donnes toi-même.", en: "The gift is set aside for you: nobody else will take it. Buy it wherever you like and give it yourself.", ar: "الهدية كتبقى ليك: حتى واحد ما غادي ياخدها. شريها فين ما بغيتي و عطيها بيدك." },
+  price: { fr: "Prix indicatif", en: "Indicative price", ar: "ثمن تقريبي" },
+  link: { fr: "Voir où l’acheter", en: "See where to buy", ar: "شوف فين تشريها" },
+  progress: { fr: "{paid} sur {total} offerts", en: "{paid} of {total} gifted", ar: "{paid} من {total} تهداو" },
+  welcome: { fr: "{owner} t’invite à faire un cadeau à {name}. Choisis un cadeau, appuie sur « Je l’offre », puis achète-le où tu veux.", en: "{owner} invites you to give {name} a gift. Pick one, tap « I’ll give it », then buy it wherever you like.", ar: "{owner} كيعرض عليك تهدي ل{name}. ختار هدية، ورك على « أنا غادي نهديه »، و شريها فين ما بغيتي." },
+  allOffered: { fr: "Tout est offert ! Merci à toute la famille.", en: "Everything is gifted! Thank you, everyone.", ar: "كلشي تهدى! شكرا للعائلة كاملة." },
+  add: { fr: "Ajouter un cadeau", en: "Add a gift", ar: "زيد هدية" },
+  addHint: { fr: "Un cadeau à toi, ou une de nos idées", en: "Your own gift, or one of our ideas", ar: "هدية ديالك، ولا شي فكرة من عندنا" },
+  tabMine: { fr: "Mon cadeau", en: "My gift", ar: "الهدية ديالي" },
+  tabIdeas: { fr: "Nos idées", en: "Our ideas", ar: "الأفكار ديالنا" },
+  name: { fr: "Nom du cadeau", en: "Gift name", ar: "سمية الهدية" },
+  namePh: { fr: "Ex. Robot pâtissier rouge", en: "E.g. Red stand mixer", ar: "مثلا: روبو ديال الحلويات حمر" },
+  priceLabel: { fr: "Prix indicatif (DH, facultatif)", en: "Indicative price (DH, optional)", ar: "الثمن التقريبي (درهم، اختياري)" },
+  url: { fr: "Lien où l’acheter (facultatif)", en: "Link where to buy it (optional)", ar: "الرابط فين تشريها (اختياري)" },
+  urlPh: { fr: "https://www.jumia.ma/…", en: "https://www.jumia.ma/…", ar: "https://www.jumia.ma/…" },
+  urlBad: { fr: "Le lien doit commencer par https://", en: "The link must start with https://", ar: "الرابط خاصو يبدا ب https://" },
+  details: { fr: "Précision (facultatif)", en: "Details (optional)", ar: "تفاصيل (اختياري)" },
+  detailsPh: { fr: "Couleur, taille, modèle…", en: "Colour, size, model…", ar: "اللون، القياس، الموديل…" },
+  photo: { fr: "Photo (facultatif)", en: "Photo (optional)", ar: "تصويرة (اختياري)" },
+  photoAdd: { fr: "Choisir une photo", en: "Choose a photo", ar: "ختار تصويرة" },
+  save: { fr: "Ajouter à ma liste", en: "Add to my list", ar: "زيدها لليستة ديالي" },
+  addShort: { fr: "Ajouter", en: "Add", ar: "زيد" },
+  search: { fr: "Chercher une idée", en: "Search an idea", ar: "قلب على فكرة" },
+  inList: { fr: "Déjà dans ta liste", en: "Already on your list", ar: "ديجا فالليستة" },
+  none: { fr: "Aucune idée trouvée.", en: "No idea found.", ar: "ما لقينا حتى فكرة." },
+  mineGroup: { fr: "Mes cadeaux", en: "My gifts", ar: "الهدايا ديالي" },
+} as const;
+
 type Step = "detail" | "auth" | "pay" | "thanks";
 
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base font-normal";
@@ -68,7 +104,7 @@ const field = "mt-1 block w-full rounded-[var(--radius-control)] border border-l
 /** Ordre d'affichage : d'abord ce qu'on peut offrir, puis réservé, payé, et ce qui n'est pas encore en stock. */
 function rank(i: ViewItem): number {
   if (!i.claim) return i.available ? 0 : 3;
-  return i.claim.status === "paid" ? 2 : 1;
+  return i.claim.status === "paid" || i.claim.status === "offered" ? 2 : 1;
 }
 
 function Picture({ item, className }: { item: ViewItem; className: string }) {
@@ -150,7 +186,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
   const pot = view.pot;
   // Cagnotte de toute la liste (mode « pot ») ; avec « reste en cagnotte », les articles se réservent toujours.
-  const potMode = view.mode === "pot";
+  const potMode = SALES && view.mode === "pot";
   const ownerShops = !!view.finalized && view.isOwner;
   const [finalizing, setFinalizing] = useState(false);
   const pct = view.progress.total ? Math.min(100, Math.round((view.progress.paid / view.progress.total) * 100)) : 0;
@@ -161,13 +197,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const topicNames = topicList.map((c) => c.name[locale]).join(", ");
   const toPay = view.items.filter((i) => i.claim?.mine && i.claim.status !== "paid");
   // Articles à virer maintenant (le reçu n'est pas encore envoyé) : au-delà d'un, on propose un seul virement.
-  const toTransfer = toPay.filter((i) => i.claim?.status === "reserved");
+  const toTransfer = SALES ? toPay.filter((i) => i.claim?.status === "reserved") : [];
   const transferTotal = toTransfer.reduce((sum, i) => sum + (i.claim?.amount ?? 0), 0);
   const transferDeadline = toTransfer.map((i) => i.claim?.expiresAt).filter((d): d is string => !!d).sort()[0];
   const current = open ? view.items.find((i) => i.id === open.id) ?? null : null;
   const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}${password ? `\n${fill(t.sharePasswordLine, { password })}` : ""}`;
   const sharePublic = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}`;
   const [shareOpen, setShareOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const shareProps = { t, url: shareUrl, message: shareBody, publicText: sharePublic, hasCode: !!password };
 
   const dateFmt = (iso: string) =>
@@ -178,8 +215,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     setError(null);
     setNote("");
     // À payer : toujours la fenêtre en 3 étapes (Articles, Virement, Reçu), même pour un seul article.
-    if (item.claim?.mine && item.claim.status === "reserved" && !item.claim.hasReceipt) return ownerShops ? openCart() : payAll();
-    setOpen({ id: item.id, step: item.claim?.mine && item.claim.status !== "paid" ? "pay" : "detail" });
+    if (SALES && item.claim?.mine && item.claim.status === "reserved" && !item.claim.hasReceipt) return ownerShops ? openCart() : payAll();
+    setOpen({ id: item.id, step: SALES && item.claim?.mine && item.claim.status !== "paid" ? "pay" : "detail" });
   }
 
   function reserve(item: ViewItem, justSignedIn = false) {
@@ -189,7 +226,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       return;
     }
     start(async () => {
-      const res = await claimAction({ code: view.code, itemId: item.id });
+      const res = SALES ? await claimAction({ code: view.code, itemId: item.id }) : await offerAction({ code: view.code, itemId: item.id, note: note.trim() || undefined });
       if (res.ok) {
         // Pas de fenêtre ici : l'article est sélectionné, on paie avec « Payer » en bas.
         setOpen(null);
@@ -261,9 +298,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
   // Un article plus en stock et que personne n'a pris n'est pas montré (demande d'El Mehdi) ; il revient quand le stock revient.
   const sorted = view.items.filter((i) => potMode || i.claim || i.available).sort((a, b) => rank(a) - rank(b));
+  // Les cadeaux libres de la créatrice passent dans leur propre groupe, en premier, quand la liste a plusieurs sujets.
+  const own = sorted.filter((i) => !i.productId);
   const groups = topicList.length > 1
-    ? topicList.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.category === c.id) })).filter((g) => g.items.length)
+    ? [{ id: "own", title: M.mineGroup[locale], items: own }, ...topicList.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.productId && i.category === c.id) }))].filter((g) => g.items.length)
     : [{ id: "all", title: "", items: sorted }];
+  const canAdd = !SALES && view.isOwner && view.status === "open";
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -294,7 +334,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-line bg-surface px-4 py-3">
         <div className="min-w-[10rem] flex-1">
-          <p className="text-sm font-semibold">{potMode && pot ? fill(t.potProgress, { paid: formatMad(pot.paid, locale), total: formatMad(pot.total, locale) }) : fill(t.progress, { paid: view.progress.paid, total: view.progress.total })}</p>
+          <p className="text-sm font-semibold">{potMode && pot ? fill(t.potProgress, { paid: formatMad(pot.paid, locale), total: formatMad(pot.total, locale) }) : fill(SALES ? t.progress : M.progress[locale], { paid: view.progress.paid, total: view.progress.total })}</p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="anim-fill h-full rounded-sm bg-pistache" style={{ width: `${pct}%` }} />
           </div>
@@ -315,10 +355,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
       {!view.isOwner && view.finalized && <p className="mt-3 rounded-xl bg-sand px-4 py-3 text-sm text-ink-soft"><Icon name="lock" className="me-1.5 size-4" />{F.closed[locale]}</p>}
       {!view.isOwner && view.shared && view.status === "open" && !view.finalized && (
-        <p className="mt-3 text-sm text-ink-soft">{fill(pot ? t.potWelcome : t.inviteWelcome, { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
+        <p className="mt-3 text-sm text-ink-soft">{fill(pot && SALES ? t.potWelcome : SALES ? t.inviteWelcome : M.welcome[locale], { owner: view.owner.name, topics: topicNames, name: view.babyName })}</p>
       )}
       {view.status === "open" && !view.finalized && view.progress.total > 0 && view.progress.paid >= view.progress.total && (
-        <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand"><Icon name="gift" className="me-1.5 size-4" />{t.allOffered}</p>
+        <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand"><Icon name="gift" className="me-1.5 size-4" />{SALES ? t.allOffered : M.allOffered[locale]}</p>
       )}
       {view.status !== "open" && (
         <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">
@@ -360,7 +400,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               <button type="button" disabled={pending} onClick={() => run(() => setSharedAction({ code: view.code, shared: true }))} className="btn btn-primary mt-3">{t.makeShared}</button>
             </div>
           )}
-          <form
+          {SALES && <form
             className="grid gap-3 border-t border-line pt-5"
             onSubmit={(e) => { e.preventDefault(); setDeliverySaved(false); run(async () => { const r = await setDeliveryAction({ code: view.code, ...delivery }); setDeliverySaved(r.ok); }); }}
           >
@@ -372,17 +412,26 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               <button type="submit" disabled={pending} className="btn btn-primary">{t.deliverySave}</button>
               {deliverySaved && <span role="status" className="text-sm font-semibold text-brand">{t.deliverySaved}</span>}
             </div>
-          </form>
+          </form>}
           <DeleteZone locale={locale} code={view.code} locked={view.items.some((i) => !!i.claim && (i.claim.status === "paid" || i.claim.status === "review" || i.claim.hasReceipt)) || !!pot?.givers.some((g) => g.paid)} />
         </section>
       ) : (
         <>
-          {view.isOwner && view.status === "open" && view.shipping && (
+          {SALES && view.isOwner && view.status === "open" && view.shipping && (
             <OwnerPanel locale={locale} view={view} pending={pending} onRestPot={(on) => run(() => setRestPotAction({ code: view.code, on }))} onFinalize={() => setFinalizing(true)} />
           )}
-          {pot && !(view.restPot && view.finalized) && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
+          {SALES && pot && !(view.restPot && view.finalized) && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
           {/* ——— Grille de produits ——— */}
-          {sorted.length === 0 && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
+          {sorted.length === 0 && !canAdd && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
+          {canAdd && (
+            <button type="button" onClick={() => setAdding(true)} className="mt-6 flex w-full items-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-line-strong bg-surface px-4 py-3.5 text-start transition hover:border-pistache">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-pistache text-2xl leading-none text-white" aria-hidden="true">+</span>
+              <span className="min-w-0">
+                <span className="block font-semibold">{M.add[locale]}</span>
+                <span className="block text-sm text-muted">{M.addHint[locale]}</span>
+              </span>
+            </button>
+          )}
           {groups.map((g) => (
             <section key={g.id} className="mt-6">
               {g.title && <h2 className="mb-3 section-title">{g.title}</h2>}
@@ -391,13 +440,17 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   const cl = item.claim;
                   const soldOut = !cl && !item.available;
                   const bought = cl?.status === "paid";
+                  const offered = cl?.status === "offered";
                   return (
                     <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status === "reserved" ? "border-pistache" : "border-line"}`}>
                       <button type="button" onClick={() => openItem(item)} className="group relative block text-start" aria-label={item.name[locale]}>
                         <span className={`block bg-sand ${soldOut && !potMode ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
-                        {cl && (
+                        {cl && offered && (
+                          <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.mine ? "bg-pistache text-white" : "bg-sun-soft text-sun"}`}>{cl.mine ? M.mine[locale] : M.taken[locale]}</span>
+                        )}
+                        {cl && !offered && (
                           <span className={`absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-bold ${cl.status === "paid" ? `bg-brand text-white ${freshPaid.has(item.id) ? "anim-stamp" : ""}` : cl.mine ? (cl.status === "review" ? "bg-blush-soft text-pistache-strong" : "bg-pistache text-white") : "bg-sun-soft text-sun"}`}>
                             {cl.status === "paid" ? t.badgePaid : cl.mine ? (cl.status === "review" ? t.badgeReview : t.badgeMine) : t.badgeReserved}
                           </span>
@@ -415,14 +468,18 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                         </button>
                         {/* Option B : le prix sert à choisir ; une fois réservé, on montre la personne, jamais le montant. */}
                         <p className="mt-1 text-sm text-ink-soft">
-                          {!cl ? <span className="font-semibold text-ink">{formatMad(item.qty * item.unitPrice, locale)}</span> : cl.status === "paid" ? fill(t.offeredBy, { name: cl.mine ? t.you : cl.byName }) : cl.mine ? "" : cl.byName}
+                          {!cl ? (item.unitPrice > 0 ? <span className="font-semibold text-ink">{formatMad(item.qty * item.unitPrice, locale)}</span> : null) : offered ? (cl.mine ? "" : fill(M.by[locale], { name: cl.byName })) : cl.status === "paid" ? fill(t.offeredBy, { name: cl.mine ? t.you : cl.byName }) : cl.mine ? "" : cl.byName}
                         </p>
                         {cl?.note && <p className="mt-1.5 rounded-[var(--radius-small)] bg-sand px-2.5 py-1.5 text-sm italic text-ink-soft" dir="auto"><span className="line-clamp-3">« {cl.note} »</span></p>}
+                        {item.url && <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 text-sm font-semibold text-pistache-strong underline-offset-4 hover:underline">{M.link[locale]} ↗</a>}
                         <div className="mt-auto pt-3">
                           {!cl && item.available && canClaim && (
                             view.restPot && !view.finalized && pot && pot.open < item.qty * item.unitPrice
                               ? <p className="text-center text-xs font-semibold text-muted">{F.covered[locale]}</p>
-                              : <button type="button" disabled={pending} onClick={() => reserve(item)} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{t.give}</button>
+                              : <button type="button" disabled={pending} onClick={() => (SALES ? reserve(item) : openItem(item))} className="btn btn-primary w-full !px-3 !py-2 !text-sm">{SALES ? t.give : M.give[locale]}</button>
+                          )}
+                          {cl?.mine && offered && (
+                            <button type="button" disabled={pending} onClick={() => run(() => unofferAction({ itemId: item.id }))} className="btn btn-secondary btn-sm w-full !font-semibold disabled:opacity-60">{t.cancel}</button>
                           )}
                           {cl?.mine && cl.status === "reserved" && (
                             /* Réservé : on paie avec « Payer » en bas ; sur la carte, seulement l'annulation tant que le reçu n'est pas envoyé. */
@@ -469,6 +526,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : null)}
 
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} {...shareProps} />
+      {adding && <AddGiftDialog locale={locale} view={view} onClose={(changed) => { setAdding(false); if (changed) router.refresh(); }} />}
       {finalizing && <FinalizeDialog locale={locale} view={view} onClose={() => setFinalizing(false)} />}
 
       {/* ——— Fenêtre produit / paiement ——— */}
@@ -489,7 +547,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               ) : (
                 <ol className="flex items-center gap-2 text-xs font-semibold">
                   {([["auth", t.stepAccount], ["detail", t.stepReserve], ["pay", t.stepPay]] as const)
-                    .filter(([k]) => k !== "auth" || !signedIn)
+                    .filter(([k]) => (k !== "auth" || !signedIn) && (SALES || k !== "pay"))
                     .map(([k, label], i, arr) => {
                       const order = ["auth", "detail", "pay", "thanks"];
                       const done = order.indexOf(open.step) > order.indexOf(k) || (k === "detail" && open.step !== "auth");
@@ -519,11 +577,21 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="text-xl font-semibold leading-snug">{current.name[locale]}{current.qty > 1 ? ` × ${current.qty}` : ""}</h2>
-                    {!current.claim && <p className="shrink-0 text-xl font-semibold">{formatMad(current.qty * current.unitPrice, locale)}</p>}
+                    {!current.claim && current.unitPrice > 0 && <p className="shrink-0 text-end text-xl font-semibold">{formatMad(current.qty * current.unitPrice, locale)}{!SALES && <span className="block text-xs font-normal text-muted">{M.price[locale]}</span>}</p>}
                   </div>
+                  {current.url && <a href={current.url} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-secondary btn-sm mt-3 !font-semibold">{M.link[locale]} ↗</a>}
                   {current.why[locale] && <p className="mt-2 text-ink-soft">{current.why[locale]}</p>}
 
-                  {current.claim ? (
+                  {current.claim?.status === "offered" ? (
+                    <>
+                      <p className={`mt-5 rounded-[var(--radius-control)] px-4 py-3 text-sm font-semibold ${current.claim.mine ? "bg-brand-soft text-brand" : "bg-sun-soft text-sun"}`}>
+                        🎁 {current.claim.mine ? M.byYou[locale] : fill(M.by[locale], { name: current.claim.byName })}
+                      </p>
+                      {current.claim.mine && (
+                        <button type="button" disabled={pending} onClick={() => { run(() => unofferAction({ itemId: current.id })); setOpen(null); }} className="mt-3 text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">{M.cancel[locale]}</button>
+                      )}
+                    </>
+                  ) : current.claim ? (
                     <p className={`mt-5 rounded-[var(--radius-control)] px-4 py-3 text-sm font-semibold ${current.claim.status === "paid" ? "bg-brand-soft text-brand" : "bg-sun-soft text-sun"}`}>
                       {current.claim.status === "paid"
                         ? `🟢 ${fill(t.paidBy, { name: current.claim.mine ? t.you : current.claim.byName })}`
@@ -535,12 +603,25 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   ) : null}
                   {current.claim ? null : current.available ? (
                     canClaim && (
+                      SALES ? (
                       <>
                         <p className="mt-5 text-sm text-muted">{t.reserveNote}</p>
                         <button type="button" disabled={pending} onClick={() => reserve(current)} className="btn btn-primary mt-3 w-full disabled:opacity-50">
                           {pending ? "…" : fill(t.giveFor, { price: formatMad(current.qty * current.unitPrice, locale) })}
                         </button>
                       </>
+                      ) : (
+                      <>
+                        <p className="mt-5 text-sm text-muted">{M.note[locale]}</p>
+                        <label className="mt-4 block text-sm font-semibold">
+                          {t.giftNote}
+                          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} dir="auto" placeholder={t.giftNoteHint} className={field} />
+                        </label>
+                        <button type="button" disabled={pending} onClick={() => reserve(current)} className="btn btn-primary mt-3 w-full disabled:opacity-50">
+                          {pending ? "…" : M.give[locale]}
+                        </button>
+                      </>
+                      )
                     )
                   ) : potMode ? null : (
                     <p className="mt-5 rounded-[var(--radius-control)] bg-sand px-4 py-3 text-sm"><span className="font-semibold">⏳ {t.soon}</span> · {t.soonHint}</p>
@@ -1098,5 +1179,123 @@ function DeleteZone({ locale, code, locked }: { locale: Locale; code: string; lo
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * MVP : la créatrice ajoute un cadeau à elle (nom, prix indicatif, lien, photo) ou une de nos idées.
+ * Les idées viennent du catalogue, d'abord celles des sujets de la liste.
+ */
+function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; onClose: (changed: boolean) => void }) {
+  const box = useDialogFocus<HTMLDivElement>(true);
+  const [tab, setTab] = useState<"mine" | "ideas">("mine");
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [changed, setChanged] = useState(false);
+  const [form, setForm] = useState({ name: "", price: "", url: "", note: "" });
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [ideas, setIdeas] = useState<ShopProduct[] | null>(null);
+  const [q, setQ] = useState("");
+  const [added, setAdded] = useState<Set<string>>(new Set(view.items.map((i) => i.productId).filter((id): id is string => !!id)));
+  const close = () => onClose(changed);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  });
+  useEffect(() => {
+    if (tab === "ideas" && !ideas) fetchShop().then((r) => setIdeas(r ?? []));
+  }, [tab, ideas]);
+
+  const url = form.url.trim();
+  const fullUrl = url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (fullUrl && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(fullUrl)) return setError(M.urlBad[locale]);
+    const price = Number.parseInt(form.price.replace(/\D/g, ""), 10);
+    start(async () => {
+      const r = await addGiftAction({ code: view.code, name: form.name.trim(), price: Number.isFinite(price) ? price : undefined, url: fullUrl || undefined, note: form.note.trim() || undefined, photo });
+      if (r.ok) onClose(true);
+      else setError(r.reason === "invalid" ? M.urlBad[locale] : v2(locale).errorGeneric);
+    });
+  }
+  function addIdea(id: string) {
+    start(async () => {
+      const r = await addProductAction({ code: view.code, productId: id });
+      if (r.ok) { setAdded((s) => new Set(s).add(id)); setChanged(true); }
+    });
+  }
+
+  const norm = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const shown = (ideas ?? [])
+    .filter((p) => !q.trim() || norm(`${p.name[locale]} ${p.name.fr}`).includes(norm(q.trim())))
+    .sort((a, b) => Number(view.topics.includes(b.category as never)) - Number(view.topics.includes(a.category as never)))
+    .slice(0, 60);
+
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={close}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={M.add[locale]} onClick={(e) => e.stopPropagation()} className="outline-none flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <span className="font-semibold">{M.add[locale]}</span>
+          <button type="button" onClick={close} aria-label={v2(locale).close} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg">×</button>
+        </div>
+        <div className="px-5 pt-4">
+          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
+            {(["mine", "ideas"] as const).map((id) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+                {id === "mine" ? M.tabMine[locale] : M.tabIdeas[locale]}
+              </button>
+            ))}
+          </div>
+        </div>
+        {tab === "mine" ? (
+          <form onSubmit={save} className="grid gap-3 overflow-y-auto p-5">
+            <label className="text-sm font-semibold">{M.name[locale]}<input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={M.namePh[locale]} className={field} dir="auto" /></label>
+            <label className="text-sm font-semibold">{M.priceLabel[locale]}<input inputMode="numeric" maxLength={9} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value.replace(/\D/g, "") })} placeholder="500" className={field} dir="ltr" /></label>
+            <label className="text-sm font-semibold">{M.url[locale]}<input type="url" inputMode="url" maxLength={500} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder={M.urlPh[locale]} className={field} dir="ltr" /></label>
+            <label className="text-sm font-semibold">{M.details[locale]}<input maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder={M.detailsPh[locale]} className={field} dir="auto" /></label>
+            <div>
+              <p className="text-sm font-semibold">{M.photo[locale]}</p>
+              <div className="mt-1.5 flex items-center gap-3">
+                {photo && <img src={photo} alt="" className="size-16 shrink-0 rounded-xl bg-sand object-cover" />}
+                <label className="btn btn-secondary btn-sm cursor-pointer !font-semibold">
+                  <Icon name="clip" className="me-1.5" />{M.photoAdd[locale]}
+                  <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f?.type.startsWith("image/")) setPhoto(await compressImage(f, 700, 0.8).catch(() => null)); }} />
+                </label>
+                {photo && <button type="button" onClick={() => setPhoto(null)} className="text-sm text-muted underline-offset-4 hover:underline">{v2(locale).avatarRemove}</button>}
+              </div>
+            </div>
+            {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+            <button type="submit" disabled={pending || !form.name.trim()} className="btn btn-primary mt-1 w-full disabled:opacity-50">{pending ? "…" : M.save[locale]}</button>
+          </form>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col p-5">
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={M.search[locale]} className={`${field} !mt-0`} />
+            <ul className="mt-3 min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain rounded-[var(--radius-control)] border border-line">
+              {!ideas && <li className="px-3 py-6 text-center text-sm text-muted">…</li>}
+              {ideas && !shown.length && <li className="px-3 py-6 text-center text-sm text-muted">{M.none[locale]}</li>}
+              {shown.map((p) => {
+                const there = added.has(p.id);
+                return (
+                  <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
+                    {p.image ? <img src={p.image} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg bg-sand object-cover" /> : <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-sand text-2xl">{p.emoji}</span>}
+                    <p className="min-w-0 flex-1 text-sm leading-snug">
+                      <span className="line-clamp-2 font-semibold">{p.name[locale]}</span>
+                      <span className="text-muted">{formatMad(p.price, locale)}</span>
+                    </p>
+                    {there ? <span className="shrink-0 text-xs font-semibold text-muted">✓ {M.inList[locale]}</span>
+                      : <button type="button" disabled={pending} onClick={() => addIdea(p.id)} className="btn btn-primary btn-sm shrink-0 !font-semibold">+ {M.addShort[locale]}</button>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
   );
 }

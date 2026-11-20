@@ -1,7 +1,7 @@
 ---
 import { BRAND } from "@mamanona/shared";
 import TextPage, { type TextBlock } from "@/components/TextPage.astro";
-import { LOCALES, type Locale } from "@mamanona/shared";
+import { LOCALES, SALES, type Locale } from "@mamanona/shared";
 import { messages } from "@/lib/i18n/messages";
 
 /** Page préparée au déploiement pour chaque langue, servie depuis le cache. */
@@ -125,8 +125,34 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
   }
 };
 
+/** MVP sans vente (2026-11-20) : la famille dit « Je l'offre » et achète où elle veut, rien ne se paie sur le site. */
+const MVP: Record<Locale, { intro: string; b2: string; h4: string; b4: string }> = {
+  fr: {
+    intro: "De la première question au cadeau offert, en quatre étapes.",
+    b2: `${BRAND} te propose des idées de cadeaux utiles, avec un prix indicatif en dirhams. Tu gardes ce que tu veux, et tu ajoutes tes propres cadeaux avec une photo et le lien où les acheter (Jumia, Marjane, une boutique…).`,
+    h4: "4. Chacun offre son cadeau",
+    b4: "Sur ta liste, chaque proche appuie sur « Je l'offre » : le cadeau est mis de côté pour lui, personne d'autre ne le prend. Il l'achète où il veut et te le donne. Tu vois ce qui reste à offrir.",
+  },
+  en: {
+    intro: "From the first question to the gift in your hands, in four steps.",
+    b2: `${BRAND} suggests useful gift ideas, with an indicative price in dirhams. Keep what you like, and add your own gifts with a photo and the link where to buy them (Jumia, Marjane, any shop…).`,
+    h4: "4. Everyone gives their gift",
+    b4: "On your list, each loved one taps « I'll give it »: the gift is set aside for them and nobody else takes it. They buy it wherever they like and give it to you. You see what is left.",
+  },
+  ar: {
+    intro: "من أول سؤال حتى توصلك الهدية، فـ 4 ديال الخطوات.",
+    b2: `${BRAND} كيقترح عليك أفكار ديال هدايا مفيدة، بثمن تقريبي بالدرهم. خلّي اللي بغيتي، و زيدي الهدايا ديالك بتصويرة و الرابط فين يتشراو (Jumia، Marjane، شي حانوت…).`,
+    h4: "4. كل واحد كيهدي الهدية ديالو",
+    b4: "فالليستة ديالك، كل واحد كيورك على « أنا غادي نهديه »: الهدية كتبقى ليه، حتى واحد آخر ما ياخدها. كيشريها فين ما بغا و كيعطيها ليك. كتشوفي شنو باقي.",
+  },
+};
+
 const lang = Astro.params.lang as Locale;
-const page = TEXT[lang];
+const page = SALES ? TEXT[lang] : {
+  ...TEXT[lang],
+  intro: MVP[lang].intro,
+  blocks: TEXT[lang].blocks.map((b, i) => (i === 1 ? { ...b, p: [MVP[lang].b2] } : i === 3 ? { h: MVP[lang].h4, p: [MVP[lang].b4] } : b)),
+};
 ---
 
 <TextPage lang={lang} slug="comment-ca-marche" title={messages(lang).howItWorks} intro={page.intro} note={page.note} blocks={page.blocks} />

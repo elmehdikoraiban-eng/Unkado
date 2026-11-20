@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/Link";
-import { CATEGORIES, formatMad, occasionHref, type DossierSummary, type Locale, type ShopProduct } from "@mamanona/shared";
+import { CATEGORIES, SALES, formatMad, occasionHref, type DossierSummary, type Locale, type ShopProduct } from "@mamanona/shared";
 import { useVisibleOccasions } from "@/lib/occasions";
 import { matches, searchWords } from "@/lib/searchText";
 
@@ -31,7 +31,7 @@ const T = {
 } as const;
 
 /** « k » : mots que les gens tapent pour trouver la page, même s'ils ne sont pas dans son titre. */
-const PAGES: { href: string; label: Record<Locale, string>; k?: string }[] = [
+const ALL_PAGES: { href: string; label: Record<Locale, string>; k?: string }[] = [
   { href: "idees-cadeaux", label: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" }, k: "idee offrir quoi cadeau inspiration" },
   { href: "achats", label: { fr: "Historique d'achats", en: "Purchase history", ar: "تاريخ المشتريات" }, k: "commande commandes suivi historique achat" },
   { href: "compte", label: { fr: "Mon compte", en: "My account", ar: "حسابي" }, k: "profil mot de passe telephone email adresse" },
@@ -42,6 +42,8 @@ const PAGES: { href: string; label: Record<Locale, string>; k?: string }[] = [
   { href: "a-propos", label: { fr: "À propos", en: "About", ar: "علينا" }, k: "qui sommes nous equipe" },
   { href: "presse", label: { fr: "Presse", en: "Press", ar: "الصحافة" }, k: "journaliste media article" },
 ];
+/** MVP sans vente : pas d'historique d'achats ni de page livraison et paiement. */
+const PAGES = SALES ? ALL_PAGES : ALL_PAGES.filter((p) => p.href !== "achats" && p.href !== "livraison-paiement");
 
 const match = matches;
 
@@ -58,7 +60,7 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
 
   useEffect(() => {
     input.current?.focus();
-    void loadShop().then(setProducts);
+    if (SALES) void loadShop().then(setProducts);
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", esc);
     document.body.style.overflow = "hidden";
@@ -77,9 +79,10 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
     const occHits: Hit[] = occs.list.filter((o) => match(words, o.name[locale], o.hint[locale], o.name.fr)).map((o) => ({ key: o.id, href: occasionHref(o, locale), label: o.name[locale], sub: o.hint[locale], img: o.icon }));
     // Articles : nom dans les trois langues (une maman peut taper « حفاظات » sur le site en français).
     const shopAll = products.filter((p) => match(words, p.name.fr, p.name.ar, p.name.en, CATEGORIES.find((c) => c.id === p.category)?.name[locale]));
-    const shopHits: Hit[] = shopAll.slice(0, 6)
+    // MVP sans vente : un article trouvé mène aux idées de cadeaux, pas à La boutique.
+    const shopHits: Hit[] = !SALES ? [] : shopAll.slice(0, 6)
       .map((p) => ({ key: p.id, href: `/${locale}/acheter?produit=${encodeURIComponent(p.id)}`, label: p.name[locale] || p.name.fr, sub: formatMad(p.price, locale), img: p.image, emoji: p.emoji }));
-    if (shopAll.length > 6) shopHits.push({ key: "all", href: `/${locale}/acheter?q=${encodeURIComponent(q.trim())}`, label: T.seeAll[locale].replace("{n}", String(shopAll.length)), more: true });
+    if (SALES && shopAll.length > 6) shopHits.push({ key: "all", href: `/${locale}/acheter?q=${encodeURIComponent(q.trim())}`, label: T.seeAll[locale].replace("{n}", String(shopAll.length)), more: true });
     const guideHits: Hit[] = guides.filter((g) => match(words, g.title)).slice(0, 4).map((g) => ({ key: g.slug, href: `/${locale}/guides/${g.slug}`, label: g.title }));
     const pageHits: Hit[] = PAGES.filter((p) => match(words, p.label[locale], p.label.fr, p.k)).map((p) => ({ key: p.href, href: `/${locale}/${p.href}`, label: p.label[locale] }));
     return [
@@ -128,7 +131,7 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
               <p className="font-medium text-ink">{T.none[locale].replace("{q}", q)}</p>
               <p className="mt-1">{T.noneHelp[locale]}</p>
               <p className="mt-3 flex flex-wrap justify-center gap-2">
-                <Link href={`/${locale}/acheter`} onClick={onClose} className="btn btn-secondary btn-sm">{T.browseShop[locale]}</Link>
+                <Link href={`/${locale}/${SALES ? "acheter" : "idees-cadeaux"}`} onClick={onClose} className="btn btn-secondary btn-sm">{SALES ? T.browseShop[locale] : ALL_PAGES[0].label[locale]}</Link>
                 <Link href={`/${locale}/contact`} onClick={onClose} className="btn btn-secondary btn-sm">{T.askUs[locale]}</Link>
               </p>
             </div>

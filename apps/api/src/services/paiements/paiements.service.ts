@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { SQL, type Sql } from "../../common/db";
-import { listCheckout, shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type PurchaseEntry, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
+import { SALES, listCheckout, shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type PurchaseEntry, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
 import { Domain, newCode, reservationHours } from "../../common/domain";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
@@ -38,6 +38,8 @@ export class PaiementsService {
 
   /** « Moi je prends ça » : réserve l'article, retire le stock, et donne une référence de virement. */
   async claim(code: string, itemId: string, userId: string): Promise<ClaimResult> {
+    // MVP sans vente sur le site : on ne réserve plus pour payer ici (voir SALES).
+    if (!SALES) return { ok: false, reason: "notfound" };
     await this.domain.releaseExpired();
     const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; kind: string; rest_pot: boolean; finalized: boolean }>`
       select id, owner_id, shared, mode, kind, rest_pot, finalized_at is not null as finalized from mn_dossiers where code = ${code}`)[0];
@@ -169,6 +171,8 @@ export class PaiementsService {
 
   /** « Acheter pour moi » : ajoute un article à sa commande (ou un de plus s'il y est déjà), et le réserve comme un cadeau. */
   async addSelf(userId: string, productId: string, lang: string): Promise<ClaimResult> {
+    // MVP sans vente sur le site : on ne réserve plus pour payer ici (voir SALES).
+    if (!SALES) return { ok: false, reason: "notfound" };
     await this.domain.releaseExpired();
     const p = (await this.sql<{ id: string; price: number }>`select p.id, mn_price(p) as price from mn_products p where p.id = ${productId} and p.active and p.price > 0
       and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))`)[0];
@@ -181,6 +185,8 @@ export class PaiementsService {
    * de la cagnotte et livré avec la liste. Un article déjà là et libre est simplement pris.
    */
   async addToList(userId: string, code: string, productId: string): Promise<ClaimResult> {
+    // MVP sans vente sur le site : on ne réserve plus pour payer ici (voir SALES).
+    if (!SALES) return { ok: false, reason: "notfound" };
     await this.domain.releaseExpired();
     const d = (await this.sql<{ id: string; code: string }>`select id, code from mn_dossiers
       where code = ${code} and owner_id = ${userId} and kind = 'list' and finalized_at is not null`)[0];
@@ -403,6 +409,7 @@ export class PaiementsService {
    * Le montant ne peut pas dépasser ce qui reste à financer (total moins les autres participations).
    */
   async contribute(code: string, userId: string, amount: number): Promise<({ ok: true } & PotContribution) | { ok: false; reason: "notfound" | "private" | "toomuch" | "full" }> {
+    if (!SALES) return { ok: false, reason: "notfound" };
     await this.domain.releaseExpired();
     const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; status: string; rest_pot: boolean; finalized: boolean }>`
       select id, owner_id, shared, mode, status, rest_pot, finalized_at is not null as finalized from mn_dossiers where code = ${code}`)[0];

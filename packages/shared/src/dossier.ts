@@ -99,7 +99,8 @@ export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[])
   };
 }
 
-export const CLAIM_STATUSES = ["reserved", "review", "paid"] as const;
+/** « offered » : un proche a dit « Je l'offre » et achète le cadeau ailleurs (MVP, sans paiement sur le site). */
+export const CLAIM_STATUSES = ["reserved", "review", "paid", "offered"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 export const DOSSIER_STATUSES = ["open", "preparing", "shipped", "delivered"] as const;
 export type DossierStatus = (typeof DOSSIER_STATUSES)[number];
@@ -160,3 +161,12 @@ export function listCheckout(v: { goods: number; shippedBefore: number; shipping
   const credit = Math.max(0, Math.min(v.credit, v.goods + shipping));
   return { shipping, credit, payable: v.goods + shipping - credit, freeLeft: Math.max(0, FREE_SHIPPING - value) };
 }
+
+/**
+ * Vente sur le site (La boutique, paiements, cagnotte, livraison, finalisation). Coupée pour le MVP « outil seulement »
+ * (choix d'El Mehdi et Abdellah, 2026-11-20) : on crée sa liste, on la partage, la famille clique « Je l'offre » et achète où elle veut.
+ * Rien n'est supprimé : remplacer la valeur par true rallume toute la vente.
+ * Les tests de la vente (Vitest) la rallument avec MN_SALES=1 ; en ligne, la variable n'a aucun effet.
+ */
+const testEnv = typeof process !== "undefined" ? process.env : undefined;
+export const SALES: boolean = !!testEnv?.VITEST && testEnv.MN_SALES === "1";
