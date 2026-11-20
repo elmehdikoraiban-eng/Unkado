@@ -9,10 +9,10 @@ Astro + îlots React, Tailwind CSS v4, API NestJS en 5 services, Postgres Neon, 
 | Dossier | Rôle | Hébergement |
 |---|---|---|
 | `apps/web` | Site Astro (pages rendues sur le serveur, îlots React) | Vercel, une fonction de rendu |
-| `apps/api` | API NestJS en 5 services : auth, catalogue, dossiers, paiements, admin | Vercel, une fonction par service |
+| `apps/api` | API NestJS en 5 services : auth, catalogue, dossiers, paiements, admin | Vercel, une seule fonction pour les 5 services (moins de démarrages à froid) |
 | `packages/shared` | Catalogue, quiz, moteur, schémas Zod, types | partagé |
 
-Un seul projet Vercel (dossier racine = racine du dépôt). `scripts/vercel-build.mjs` construit le site et les 5 services puis les réunit dans `.vercel/output` : `/api/<service>/*` va à la fonction du service, le reste au site. Même adresse pour tout, le cookie de session suit tout seul.
+Un seul projet Vercel (dossier racine = racine du dépôt). `scripts/vercel-build.mjs` construit le site et les 5 services puis les réunit dans `.vercel/output` : `/api/<service>/*` va à la fonction de l'API (les 5 services ensemble), le reste au site. Même adresse pour tout, le cookie de session suit tout seul.
 
 ## Variables
 
