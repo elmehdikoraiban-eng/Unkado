@@ -1,4 +1,4 @@
-import type { CartView, PotContribution, PreviewProduct, PublicSettings, Result, SelfOrder } from "@mamanona/shared";
+import type { CartView, PotContribution, PreviewProduct, PublicSettings, Result, SelfOrder, ShopProduct } from "@mamanona/shared";
 
 /**
  * Appels à l'API depuis le navigateur. Le site et l'API sont servis à la même adresse sur Vercel, donc le cookie de session part tout seul avec chaque appel.
@@ -61,6 +61,12 @@ export const finalizeAction = ({ code }: { code: string }) => call("POST", `doss
 
 // ——— Cadeaux ———
 
+/** MVP sans vente : « Je l'offre », cadeaux libres et idées du catalogue. */
+export const offerAction = (input: { code: string; itemId: string; note?: string }) => call("POST", "dossiers/offer", input);
+export const unofferAction = ({ itemId }: { itemId: string }) => call("DELETE", `dossiers/offer/${enc(itemId)}`);
+export const addGiftAction = ({ code, ...v }: { code: string; name: string; price?: number; url?: string; note?: string; photo?: string | null }) => call("POST", `dossiers/${enc(code)}/gifts`, v);
+export const addProductAction = ({ code, productId }: { code: string; productId: string }) => call("POST", `dossiers/${enc(code)}/products`, { productId });
+
 export const claimAction = (input: { code: string; itemId: string }) => call("POST", "paiements/claims", input);
 export const receiptAction = ({ itemId, receipt, note }: { code: string; itemId: string; receipt: string; note?: string }) => call("PUT", `paiements/claims/${enc(itemId)}/receipt`, { receipt, note });
 export const batchAction = (input: { code: string }) => call<{ reference: string }>("POST", "paiements/batch", input);
@@ -89,6 +95,7 @@ async function getJson<T>(path: string): Promise<T | null> {
 }
 export const fetchCart = () => getJson<CartView>("paiements/cart");
 export const fetchOrders = () => getJson<SelfOrder[]>("paiements/orders");
+export const fetchShop = () => getJson<ShopProduct[]>("catalogue/shop");
 export const fetchBank = () => getJson<PublicSettings>("catalogue/settings");
 
 // ——— Admin ———

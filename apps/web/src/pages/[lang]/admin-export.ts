@@ -19,7 +19,7 @@ const csv = (head: string[], rows: Cell[][]) => `﻿${[head, ...rows].map((r) =>
 const phone = (v: string | null) => (v && /^[\d +]+$/.test(v) ? `="${v}"` : v);
 const date = (d: string | null) => (d ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date(d)) : "");
 
-const CLAIM = { reserved: "Réservé, sans reçu", review: "Reçu à vérifier", paid: "Payé" } as const;
+const CLAIM = { reserved: "Réservé, sans reçu", review: "Reçu à vérifier", paid: "Payé", offered: "Je l’offre (acheté ailleurs)" } as const;
 const STATUS = { open: "Ouvert", preparing: "En préparation", shipped: "Envoyé", delivered: "Livré" } as const;
 
 export const GET: APIRoute = async ({ params, url, locals }) => {

@@ -3,6 +3,7 @@ import {
   buildList,
   completeAnswers,
   ITEMS,
+  SALES,
   SETTING_KEYS,
   type Answers,
   type CategoryId,
@@ -57,7 +58,7 @@ export class CatalogueService {
     const lines = buildList(full, "confort").lines.filter((l) => topics.includes(l.category));
     const ids = lines.map((l) => l.id);
     type Row = { id: string; emoji: string; name: Text; price: number; image_url: string | null; available: boolean };
-    const rows = ids.length ? await this.sql<Row>`select id, emoji, name, price, image_url, (stock is not null and stock > 0) as available from mn_products where active and id = any(${ids})` : [];
+    const rows = ids.length ? await this.sql<Row>`select id, emoji, name, price, image_url, (${!SALES} or (stock is not null and stock > 0)) as available from mn_products where active and id = any(${ids})` : [];
     const byId = new Map(rows.map((r) => [r.id, r]));
     // « Un cadeau coûte au plus… » : les plus chers restent proposés, mais pas cochés d'avance.
     const max = { small: 500, mid: 1500, any: Infinity }[full.gift];
@@ -68,7 +69,7 @@ export class CatalogueService {
         pre: l.pre && p.available && p.price * l.qty <= max }] : [];
     });
     // Produits des boutiques partenaires validés par l'admin : proposés en plus, jamais cochés d'avance.
-    const shops = await this.sql<Row & { category: CategoryId }>`select p.id, p.category, p.emoji, p.name, p.price, p.image_url, (p.stock is not null and p.stock > 0) as available from mn_products p
+    const shops = await this.sql<Row & { category: CategoryId }>`select p.id, p.category, p.emoji, p.name, p.price, p.image_url, (${!SALES} or (p.stock is not null and p.stock > 0)) as available from mn_products p
       where p.supplier_id is not null and p.active and p.category = any(${topics})
         and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')
       order by p.sort, p.updated_at desc limit 40`;
@@ -84,7 +85,7 @@ export class CatalogueService {
     const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; why: Partial<Text>; price: number; base: number; promo_until: string | null;
       image_url: string | null; gallery: string[] | null; available: boolean }>`
       select p.id, p.category, p.emoji, p.name, p.why, mn_price(p) as price, p.price as base, p.promo_until, p.image_url, p.gallery,
-        (p.stock is not null and p.stock > 0) as available from mn_products p
+        (${!SALES} or (p.stock is not null and p.stock > 0)) as available from mn_products p
       where p.active and p.price > 0
         and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))
       order by p.sort, p.id`;

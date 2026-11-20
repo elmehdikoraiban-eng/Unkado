@@ -35,7 +35,7 @@ export class AdminService {
         case when d.kind = 'self' then d.shipping_fee else 0 end as shipping
       from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
-      where c.status <> 'paid' or c.paid_at > ${since}
+      where c.status <> 'offered' and (c.status <> 'paid' or c.paid_at > ${since})
       union all
       select 'pot' as kind, c.id, c.status, c.reference, null as batch_ref, c.gift_note, c.amount, 1 as qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,

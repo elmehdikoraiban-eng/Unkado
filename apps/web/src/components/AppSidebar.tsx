@@ -18,6 +18,7 @@ import type { DossierSummary } from "@mamanona/shared";
 import { BRAND } from "@mamanona/shared";
 import { v2 } from "@/lib/i18n/v2";
 import { CartButton } from "@/components/Cart";
+import { SALES } from "@mamanona/shared";
 
 const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية", en: "English" };
 
@@ -161,7 +162,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
             return back ? <BackLink locale={locale} back={back} fallback={brand} /> : brand;
           })()}
         </div>
-        {loading ? <Skel className="size-9 rounded-full" /> : user ? <span className="flex items-center gap-1"><CartButton locale={locale} /><AccountMenu locale={locale} user={user} active={active === "account"} /></span> : <LoginLink locale={locale} />}
+        {loading ? <Skel className="size-9 rounded-full" /> : user ? <span className="flex items-center gap-1">{SALES && <CartButton locale={locale} />}<AccountMenu locale={locale} user={user} active={active === "account"} /></span> : <LoginLink locale={locale} />}
       </div>
       {drawer && (
         <div className={`fixed inset-0 z-50 lg:hidden ${closing ? "drawer-closing" : ""}`} role="dialog" aria-modal="true" aria-label={L.menu[locale]}>
@@ -258,7 +259,8 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
           // Plus de « Nouvelle liste » (choix d'El Mehdi, 2026-11-11) : on crée sa liste depuis l'accueil, en choisissant un sujet.
           // Deux verbes, les deux choses qu'on fait sur le site (choix d'El Mehdi, 2026-11-11). Le logo en haut ramène à l'accueil.
           { href: single ?? `/${locale}`, label: L.createList[locale], icon: "plus" as const, on: single ? pathname === single : onHome, tour: "new" },
-          { href: `/${locale}/acheter`, label: L.buyProduct[locale], icon: "bag" as const, on: active === "shop", tour: "shop" },
+          // MVP sans vente (2026-11-20) : La boutique est cachée.
+          ...(SALES ? [{ href: `/${locale}/acheter`, label: L.buyProduct[locale], icon: "bag" as const, on: active === "shop", tour: "shop" }] : []),
         ].map((a) => {
           // Style ChatGPT : icônes au trait, noires, un peu plus grandes ; seul le fond gris marque la page ouverte.
           const ic = "size-5 shrink-0 text-ink";
@@ -422,7 +424,7 @@ export function TopBar({ locale, user, loading = false, active, title, greeting,
       {loading ? (
         <Skel className="ms-3 size-9 rounded-full" />
       ) : user ? (
-        <span className="ms-3 flex items-center gap-1.5"><CartButton locale={locale} /><AccountMenu locale={locale} user={user} active={active === "account"} /></span>
+        <span className="ms-3 flex items-center gap-1.5">{SALES && <CartButton locale={locale} />}<AccountMenu locale={locale} user={user} active={active === "account"} /></span>
       ) : (
         <>
           <LoginLink locale={locale} />
@@ -446,7 +448,7 @@ function MiniFooter({ locale }: { locale: Locale }) {
         ))}
       </p>
       {/* Une ligne par thème : aide, la plateforme, légal, partenaires. */}
-      <LinkRow locale={locale} links={[["comment-ca-marche", L.howItWorks], ["livraison-paiement", L.shipping], ["faq", L.faq]]} />
+      <LinkRow locale={locale} links={SALES ? [["comment-ca-marche", L.howItWorks], ["livraison-paiement", L.shipping], ["faq", L.faq]] : [["comment-ca-marche", L.howItWorks], ["faq", L.faq]]} />
       <LinkRow locale={locale} links={[["a-propos", L.about], ["guides", L.guides], ["idees-cadeaux", L.ideas], ["contact", L.contact], ["presse", L.press]]} extra={<span className="inline-flex items-center before:inline-block before:w-[1.05rem] before:text-center before:content-['·']"><LangButton locale={locale} rest={rest} /></span>} />
       <LinkRow locale={locale} links={[["cgu", L.terms], ["confidentialite", L.privacy], ["mentions-legales", L.legal]]} />
       <LinkRow locale={locale} links={[["fournisseur", L.suppliers], ["affiliation", L.affiliates]]} />
@@ -565,7 +567,7 @@ function AccountMenu({ locale, user, active }: { locale: Locale; user: User; act
         <div role="menu" className="absolute end-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-lg">
           <p className="truncate px-4 pb-2 pt-1 text-sm text-muted">{user.name}</p>
           <Link role="menuitem" href={`/${locale}/compte`} className={item}><Icon name="user" className="size-[1.1rem] text-muted" />{L.account[locale]}</Link>
-          <Link role="menuitem" href={`/${locale}/achats`} className={item}><UiIcon name="bag" className="size-[1.1rem] text-muted" />{L.history[locale]}</Link>
+          {SALES && <Link role="menuitem" href={`/${locale}/achats`} className={item}><UiIcon name="bag" className="size-[1.1rem] text-muted" />{L.history[locale]}</Link>}
           {/* Espaces partenaires : visibles dès que la personne les a ouverts. */}
           {user.partner && <Link role="menuitem" href="/fr/fournisseur" className={item}><UiIcon name="box" className="size-[1.1rem] text-muted" />{L.supplierSpace[locale]}</Link>}
           {user.affiliate && <Link role="menuitem" href="/fr/affiliation" className={item}><UiIcon name="chart" className="size-[1.1rem] text-muted" />{L.affiliateSpace[locale]}</Link>}

@@ -2,7 +2,7 @@
 import AppShell from "@/components/AppShell.astro";
 import { Shop } from "@/components/Shop";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, formatMad, isLocale, OCCASIONS, visibleOccasions, type ShopProduct } from "@mamanona/shared";
+import { CATEGORIES, formatMad, isLocale, SALES, OCCASIONS, visibleOccasions, type ShopProduct } from "@mamanona/shared";
 
 /**
  * « Acheter pour moi » : la boutique, sans liste ni partage. Rendue à chaque visite pour montrer le stock à jour.
@@ -10,6 +10,8 @@ import { CATEGORIES, formatMad, isLocale, OCCASIONS, visibleOccasions, type Shop
  */
 const { lang } = Astro.params;
 if (!isLocale(lang)) return Astro.rewrite("/404");
+// MVP sans vente (2026-11-20) : La boutique est cachée, ses liens mènent aux idées de cadeaux.
+if (!SALES) return Astro.redirect(`/${lang}/idees-cadeaux`, 302);
 const TITLE = { fr: "La boutique", en: "The shop", ar: "الحانوت" } as const;
 const DESC = {
   fr: "Achète pour toi, sans liste : tu choisis, tu paies comme tu veux, on livre partout au Maroc.",

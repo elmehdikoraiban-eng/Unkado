@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { SALES } from "@mamanona/shared";
 import { Logo } from "@/components/Logo";
 import type { Locale, Text } from "@mamanona/shared";
 import { messages } from "@/lib/i18n/messages";
@@ -33,7 +34,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             <Link href={`/${locale}/confidentialite`} className="underline-offset-4 hover:underline">{t.privacy}</Link>
             <Link href={`/${locale}/comment-ca-marche`} className="underline-offset-4 hover:underline">{t.howItWorks}</Link>
             <Link href={`/${locale}/faq`} className="underline-offset-4 hover:underline">{t.faq}</Link>
-            <Link href={`/${locale}/livraison-paiement`} className="underline-offset-4 hover:underline">{t.shipping}</Link>
+            {SALES && <Link href={`/${locale}/livraison-paiement`} className="underline-offset-4 hover:underline">{t.shipping}</Link>}
             <Link href={`/${locale}/cgu`} className="underline-offset-4 hover:underline">{t.terms}</Link>
             <Link href={`/${locale}/mentions-legales`} className="underline-offset-4 hover:underline">{t.legal}</Link>
           </nav>

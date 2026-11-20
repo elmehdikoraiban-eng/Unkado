@@ -1,11 +1,12 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
-import { formatMad, isLocale, occasionOf, type PurchaseEntry } from "@mamanona/shared";
+import { formatMad, isLocale, SALES, occasionOf, type PurchaseEntry } from "@mamanona/shared";
 
 /** Historique d'achats : commandes pour soi et cadeaux offerts, payés ou en vérification. Darija au masculin (espace connecté). */
 const { lang } = Astro.params;
 if (!isLocale(lang)) return Astro.rewrite("/404");
+if (!SALES) return Astro.redirect(`/${lang}/moi`, 302);
 const me = await Astro.locals.api.me();
 if (!me.signedIn) return Astro.redirect(`/${lang}/connexion?retour=/${lang}/achats`);
 const list = await Astro.locals.api.get<PurchaseEntry[]>("paiements/history").catch((): PurchaseEntry[] => []);

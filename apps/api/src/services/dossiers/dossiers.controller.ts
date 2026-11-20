@@ -1,7 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import {
+  AddProductInput,
   Code,
+  GiftInput,
+  OfferInput,
   CreateDossierInput,
   REF_CODE_RE,
   REF_COOKIE,
@@ -20,7 +23,7 @@ import {
 import type { z } from "zod";
 import { accessCookie, Domain } from "../../common/domain";
 import { CurrentUser, SignedIn, Viewer } from "../../common/guards";
-import { readCookie, setCookie, Zod } from "../../common/http";
+import { readCookie, sendDataImage, setCookie, Zod } from "../../common/http";
 import { AffiliationService } from "./affiliation.service";
 import { DossiersService } from "./dossiers.service";
 
@@ -53,6 +56,44 @@ export class DossiersController {
   @UseGuards(SignedIn)
   mine(@CurrentUser() user: User): Promise<DossierSummary[]> {
     return this.dossiers.of(user.id);
+  }
+
+  /** Photo d'un cadeau libre (l'adresse change avec la photo, on peut la garder en cache). */
+  @Get("photo/:itemId")
+  async photo(@Param("itemId") itemId: string, @Res() res: Response) {
+    return sendDataImage(res, Uuid.safeParse(itemId).success ? await this.dossiers.itemPhoto(itemId) : null);
+  }
+
+  /** « Je l'offre » (MVP) : le proche réserve le cadeau et l'achète où il veut. */
+  @Post("offer")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async offer(@CurrentUser() user: User, @Body(new Zod(OfferInput)) v: z.infer<typeof OfferInput>, @Req() req: Request): Promise<Result> {
+    if ((await this.domain.accessState(req, v.code, user.id)) !== "open") return { ok: false, reason: "locked" };
+    const r = await this.dossiers.offer(v.code, v.itemId, user.id, v.note);
+    return r === "ok" ? { ok: true } : { ok: false, reason: r };
+  }
+
+  @Delete("offer/:itemId")
+  @UseGuards(SignedIn)
+  async unoffer(@Param("itemId", new Zod(Uuid)) itemId: string, @CurrentUser() user: User): Promise<Result> {
+    return (await this.dossiers.unoffer(itemId, user.id)) ? { ok: true } : { ok: false, reason: "missing" };
+  }
+
+  /** La créatrice ajoute un cadeau à elle : nom, prix indicatif, lien, photo. */
+  @Post(":code/gifts")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async addGift(@Param("code", CodeParam) code: string, @CurrentUser() user: User, @Body(new Zod(GiftInput)) v: z.infer<typeof GiftInput>): Promise<Result> {
+    return (await this.dossiers.addGift(code, user.id, v)) ? { ok: true } : { ok: false, reason: "missing" };
+  }
+
+  /** La créatrice ajoute une de nos idées de cadeaux à sa liste. */
+  @Post(":code/products")
+  @HttpCode(200)
+  @UseGuards(SignedIn)
+  async addProduct(@Param("code", CodeParam) code: string, @CurrentUser() user: User, @Body(new Zod(AddProductInput)) v: z.infer<typeof AddProductInput>): Promise<Result> {
+    return (await this.dossiers.addProduct(code, user.id, v.productId)) ? { ok: true } : { ok: false, reason: "missing" };
   }
 
   /** Page d'un dossier : son contenu, ou pourquoi on ne peut pas le voir. */

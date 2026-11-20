@@ -3,6 +3,7 @@ import {
   completeAnswers,
   FREE_SHIPPING,
   linesFor,
+  SALES,
   shippingFee,
   type Answers,
   type CategoryId,
@@ -22,7 +23,7 @@ import { avatarUrl } from "../../common/session";
 /** Dossiers de naissance : création, vue, partage, mot de passe, épingles, livraison. Écrit dans mn_dossiers, mn_dossier_items et mn_pins. */
 
 type ItemRow = {
-  id: string; product_id: string; qty: number; category: CategoryId; emoji: string; name: Text; why: Partial<Text>;
+  id: string; product_id: string | null; custom_url: string | null; qty: number; category: CategoryId; emoji: string; name: Text; why: Partial<Text>;
   image_url: string | null; gallery: string[] | null; price: number; stock: number | null; active: boolean;
   claim_status: ClaimStatus | null; claim_user: string | null; reference: string | null; batch_ref: string | null; gift_note: string | null; amount: number | null;
   has_receipt: boolean | null; expires_at: string | null; admin_note: string | null; by_name: string | null; by_role: string | null; by_avatar_v: string | null;
@@ -48,6 +49,8 @@ export class DossiersService {
     topics: CategoryId[]; answers: Partial<Answers>; products?: string[];
   }): Promise<string | null> {
     const answers = completeAnswers(input.answers, input.topics);
+    // MVP sans vente : pas de cagnotte, un cadeau chacun.
+    if (!SALES) input = { ...input, mode: "items" };
     // La maman a choisi ses produits : on ne garde que ceux-là, toujours parmi les produits proposés.
     const chosen = input.products ? new Set(input.products) : null;
     const lines: { productId: string; qty: number }[] = linesFor(input.topics, answers, !!chosen).filter((l) => !chosen || chosen.has(l.productId));
@@ -106,15 +109,21 @@ export class DossiersService {
     if (!d.shared && !isOwner) return "private";
     if (isOwner) await this.refillIfEmpty(d);
 
-    const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, i.qty, p.category, p.emoji, p.name, p.why, p.image_url, p.gallery, p.price, p.stock, p.active,
+    // Cadeaux libres (sans produit) : nom, prix, lien et photo viennent de la ligne elle-même. Ils passent en premier.
+    const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, i.custom_url, i.qty,
+        coalesce(p.category, ${d.topics[0] ?? "perso"}) as category, coalesce(p.emoji, '🎁') as emoji,
+        coalesce(p.name, jsonb_build_object('fr', i.custom_name, 'en', i.custom_name, 'ar', i.custom_name)) as name,
+        case when i.product_id is null then jsonb_build_object('fr', coalesce(i.custom_note, ''), 'en', coalesce(i.custom_note, ''), 'ar', coalesce(i.custom_note, '')) else p.why end as why,
+        case when i.product_id is null then (case when i.photo_v is null then null else '/api/dossiers/photo/' || i.id || '?v=' || i.photo_v end) else p.image_url end as image_url,
+        p.gallery, coalesce(p.price, i.custom_price, 0) as price, p.stock, coalesce(p.active, true) as active,
         c.status as claim_status, c.user_id as claim_user, c.reference, c.batch_ref, c.gift_note, c.amount, (c.receipt is not null) as has_receipt,
         c.expires_at, c.admin_note, cu.name as by_name, cu.role as by_role, cu.avatar_v as by_avatar_v
       from mn_dossier_items i
-      join mn_products p on p.id = i.product_id
+      left join mn_products p on p.id = i.product_id
       left join mn_claims c on c.item_id = i.id
       left join mn_users cu on cu.id = c.user_id
       where i.dossier_id = ${d.id}
-      order by p.sort, p.id`;
+      order by (i.product_id is null) desc, i.created_at desc, p.sort, p.id`;
 
     const items: ViewItem[] = itemRows.filter((r) => r.active || r.claim_status).map((r) => toItem(r, viewerId));
 
@@ -147,7 +156,7 @@ export class DossiersService {
       owner: { id: d.owner_id, name: d.owner_name, role: d.owner_role },
       items,
       members: [...members.values()],
-      progress: d.mode === "pot" && pot ? { paid: pot.paid, total: pot.total } : { paid: items.filter((i) => i.claim?.status === "paid").length, total: items.length },
+      progress: d.mode === "pot" && pot ? { paid: pot.paid, total: pot.total } : { paid: items.filter((i) => i.claim?.status === "paid" || i.claim?.status === "offered").length, total: items.length },
       restPot,
       finalized,
       shipping: isOwner && d.kind === "list" ? await this.shippingOf(d.id, d.delivery_city, !finalized) : null,
@@ -308,6 +317,53 @@ export class DossiersService {
         and not exists (select 1 from mn_contributions c where c.dossier_id = d.id)`;
   }
 
+  /** Cadeau libre ajouté par la créatrice (MVP) : nom, prix indicatif, lien externe et photo facultatifs. */
+  async addGift(code: string, ownerId: string, v: { name: string; price?: number; url?: string; note?: string; photo?: string | null }): Promise<boolean> {
+    const rows = await this.sql<{ id: string }>`insert into mn_dossier_items (dossier_id, product_id, qty, custom_name, custom_price, custom_url, custom_note, photo_v)
+      select d.id, null, 1, ${v.name}, ${v.price ?? null}, ${v.url || null}, ${v.note || null}, ${v.photo ? Date.now().toString(36) : null}
+      from mn_dossiers d where d.code = ${code} and d.owner_id = ${ownerId} and d.kind = 'list'
+        and (select count(*) from mn_dossier_items x where x.dossier_id = d.id) < 200
+      returning id`;
+    if (!rows[0]) return false;
+    if (v.photo) await this.sql`insert into mn_item_photos (item_id, data) values (${rows[0].id}, ${v.photo})`;
+    return true;
+  }
+
+  /** Une de nos idées (produit du catalogue) ajoutée à la liste par la créatrice. */
+  async addProduct(code: string, ownerId: string, productId: string): Promise<boolean> {
+    const d = (await this.sql<{ id: string }>`select id from mn_dossiers where code = ${code} and owner_id = ${ownerId} and kind = 'list'`)[0];
+    if (!d) return false;
+    return (await this.addLines(d.id, [{ productId, qty: 1 }])) > 0
+      || (await this.sql`select 1 from mn_dossier_items where dossier_id = ${d.id} and product_id = ${productId}`).length > 0;
+  }
+
+  /** Photo d'un cadeau libre. */
+  async itemPhoto(itemId: string): Promise<string | null> {
+    return (await this.sql<{ data: string }>`select data from mn_item_photos where item_id = ${itemId}`)[0]?.data ?? null;
+  }
+
+  /**
+   * « Je l'offre » (MVP) : le proche prend le cadeau, personne d'autre ne peut le prendre, et il l'achète où il veut.
+   * Pas de délai ni de paiement. La créatrice peut aussi se le réserver (« je l'achète moi-même »).
+   */
+  async offer(code: string, itemId: string, userId: string, note?: string): Promise<"ok" | "taken" | "notfound" | "private"> {
+    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean }>`select id, owner_id, shared from mn_dossiers where code = ${code} and kind = 'list'`)[0];
+    if (!d) return "notfound";
+    if (!d.shared && d.owner_id !== userId) return "private";
+    const item = (await this.sql<{ id: string; qty: number; price: number }>`select i.id, i.qty, coalesce(p.price, i.custom_price, 0) as price
+      from mn_dossier_items i left join mn_products p on p.id = i.product_id where i.id = ${itemId} and i.dossier_id = ${d.id}`)[0];
+    if (!item) return "notfound";
+    const rows = await this.sql`insert into mn_claims (item_id, user_id, status, reference, amount, qty, gift_note)
+      values (${item.id}, ${userId}, 'offered', ${"OF-" + code.slice(0, 4).toUpperCase() + "-" + newCode().slice(0, 6).toUpperCase()}, ${item.price * item.qty}, ${item.qty}, ${note || null})
+      on conflict (item_id) do nothing returning id`;
+    return rows.length ? "ok" : "taken";
+  }
+
+  /** Annule son « Je l'offre » : le cadeau redevient libre pour la famille. */
+  async unoffer(itemId: string, userId: string): Promise<boolean> {
+    return (await this.sql`delete from mn_claims where item_id = ${itemId} and user_id = ${userId} and status = 'offered' returning id`).length > 0;
+  }
+
   /** Listes créées par la personne ou où elle a offert un cadeau. */
   async of(userId: string): Promise<DossierSummary[]> {
     // Cagnotte : « paid » et « total » sont en dirhams au lieu d'un nombre d'articles.
@@ -316,7 +372,7 @@ export class DossiersService {
         exists (select 1 from mn_pins p where p.dossier_id = d.id and p.user_id = ${userId}) as pinned,
         case when d.mode = 'pot'
           then (select coalesce(sum(c.amount), 0)::int from mn_contributions c where c.dossier_id = d.id and c.status = 'paid')
-          else (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') end as paid,
+          else (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status in ('paid', 'offered')) end as paid,
         case when d.mode = 'pot'
           then (select coalesce(sum(i.qty * p.price), 0)::int from mn_dossier_items i join mn_products p on p.id = i.product_id where i.dossier_id = d.id and p.active)
           else (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) end as total
@@ -341,6 +397,7 @@ function toItem(r: ItemRow, viewerId: string | null): ViewItem {
   return {
     id: r.id,
     productId: r.product_id,
+    url: r.custom_url,
     category: r.category,
     emoji: r.emoji,
     name: r.name,
@@ -349,7 +406,8 @@ function toItem(r: ItemRow, viewerId: string | null): ViewItem {
     gallery: r.gallery ?? [],
     qty: r.qty,
     unitPrice: r.price,
-    available: r.stock !== null && r.stock >= r.qty,
+    // Sans vente sur le site, la famille achète ailleurs : le stock ne compte pas. Un cadeau libre est toujours disponible.
+    available: !SALES || !r.product_id || (r.stock !== null && r.stock >= r.qty),
     claim: r.claim_status
       ? {
           status: r.claim_status,
