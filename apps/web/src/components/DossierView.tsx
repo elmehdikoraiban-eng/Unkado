@@ -501,11 +501,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             </section>
           ))}
 
-          {!view.isOwner && (
-            <div className="mt-12 rounded-[var(--radius-card)] bg-sand p-6 text-center">
-              <Link href={`/${locale}/quiz`} className="btn btn-primary">{t.makeMine}</Link>
-            </div>
-          )}
         </>
       )}
 
