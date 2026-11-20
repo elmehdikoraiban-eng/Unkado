@@ -10,7 +10,7 @@ import { defineConfig, passthroughImageService } from "astro/config";
  * En local, /api/* est relayé vers l'API (npm run dev -w @mamanona/api, port 4000).
  */
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || "https://mamanona.vercel.app",
+  site: process.env.PUBLIC_SITE_URL || "https://unkado.com",
   output: "server",
   adapter: vercel({ maxDuration: 15 }),
   integrations: [react()],

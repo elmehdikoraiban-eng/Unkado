@@ -2,7 +2,7 @@ import type { Locale } from "@mamanona/shared";
 import { BRAND } from "@mamanona/shared";
 
 /** Adresse publique du site (liens canoniques, sitemap, liens de partage). */
-export const SITE_URL = (import.meta.env.PUBLIC_SITE_URL || "https://mamanona.vercel.app").replace(/\/$/, "");
+export const SITE_URL = (import.meta.env.PUBLIC_SITE_URL || "https://unkado.com").replace(/\/$/, "");
 
 export function path(locale: Locale, p = ""): string {
   return `/${locale}${p}`;
