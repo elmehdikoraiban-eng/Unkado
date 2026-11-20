@@ -42,7 +42,10 @@ const legacy = [
   { src: "^/(fr|ar|en)/ma-liste$", headers: { Location: "/$1/moi" }, status: 301 },
   { src: "^/(fr|ar|en)/liste/[^/]+$", headers: { Location: "/$1" }, status: 301 },
 ];
-web.routes = [security, ...legacy, ...api, ...web.routes];
+// Adresse officielle : https://unkado.com. L'ancienne adresse Vercel et le « www » y renvoient (chemin et ?ref= gardés).
+const host = (value) => ({ src: "^/(.*)$", has: [{ type: "host", value }], headers: { Location: "https://unkado.com/$1" }, status: 308 });
+const canonicalHost = [host("mamanona.vercel.app"), host("www.unkado.com")];
+web.routes = [security, ...canonicalHost, ...legacy, ...api, ...web.routes];
 await writeFile(`${OUT}/config.json`, JSON.stringify(web, null, 2));
 
 // Toutes les fonctions à Francfort, à côté de la base Neon (eu-central-1) : chaque requête à la base reste locale.
