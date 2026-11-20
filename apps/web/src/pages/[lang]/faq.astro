@@ -198,7 +198,7 @@ const TEXT: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }
 };
 
 /** MVP sans vente (2026-11-20) : rien ne se paie sur le site, la famille dit « Je l'offre » et achète où elle veut. */
-const MVP: Record<Locale, { intro: string; blocks: TextBlock[] }> = {
+const MVP: Record<Locale, { intro: string; note?: string; blocks: TextBlock[] }> = {
   fr: {
     intro: "Les réponses aux questions qu'on nous pose le plus, pour ceux qui créent une liste comme pour leurs proches.",
     blocks: [

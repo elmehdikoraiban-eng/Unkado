@@ -95,6 +95,7 @@ const M = {
   inList: { fr: "Déjà dans ta liste", en: "Already on your list", ar: "ديجا فالليستة" },
   none: { fr: "Aucune idée trouvée.", en: "No idea found.", ar: "ما لقينا حتى فكرة." },
   mineGroup: { fr: "Mes cadeaux", en: "My gifts", ar: "الهدايا ديالي" },
+  ownerGroup: { fr: "Choisis par {name}", en: "Picked by {name}", ar: "ختارهم {name}" },
 } as const;
 
 type Step = "detail" | "auth" | "pay" | "thanks";
@@ -192,7 +193,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const pct = view.progress.total ? Math.min(100, Math.round((view.progress.paid / view.progress.total) * 100)) : 0;
   const bankReady = !!(bank.rib && bank.holder);
   // Liste finalisée : seule la créatrice prend encore les articles restants, payés avec son crédit dans le panier.
-  const canClaim = view.finalized ? view.isOwner : (view.shared || view.isOwner) && !potMode;
+  const canClaim = !SALES ? view.shared && !view.isOwner : view.finalized ? view.isOwner : (view.shared || view.isOwner) && !potMode;
   const topicList = CATEGORIES.filter((c) => view.topics.includes(c.id));
   const topicNames = topicList.map((c) => c.name[locale]).join(", ");
   const toPay = view.items.filter((i) => i.claim?.mine && i.claim.status !== "paid");
@@ -301,7 +302,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   // Les cadeaux libres de la créatrice passent dans leur propre groupe, en premier, quand la liste a plusieurs sujets.
   const own = sorted.filter((i) => !i.productId);
   const groups = topicList.length > 1
-    ? [{ id: "own", title: M.mineGroup[locale], items: own }, ...topicList.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.productId && i.category === c.id) }))].filter((g) => g.items.length)
+    ? [{ id: "own", title: view.isOwner ? M.mineGroup[locale] : fill(M.ownerGroup[locale], { name: view.owner.name }), items: own }, ...topicList.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.productId && i.category === c.id) }))].filter((g) => g.items.length)
     : [{ id: "all", title: "", items: sorted }];
   const canAdd = !SALES && view.isOwner && view.status === "open";
 
@@ -543,7 +544,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
               {open.step === "detail" ? (
-                <span className="text-sm font-semibold text-muted">{CATEGORIES.find((c) => c.id === current.category)?.name[locale]}</span>
+                <span className="text-sm font-semibold text-muted">{current.productId ? CATEGORIES.find((c) => c.id === current.category)?.name[locale] : view.isOwner ? M.mineGroup[locale] : fill(M.ownerGroup[locale], { name: view.owner.name })}</span>
               ) : (
                 <ol className="flex items-center gap-2 text-xs font-semibold">
                   {([["auth", t.stepAccount], ["detail", t.stepReserve], ["pay", t.stepPay]] as const)
@@ -1232,7 +1233,8 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
   const norm = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const shown = (ideas ?? [])
     .filter((p) => !q.trim() || norm(`${p.name[locale]} ${p.name.fr}`).includes(norm(q.trim())))
-    .sort((a, b) => Number(view.topics.includes(b.category as never)) - Number(view.topics.includes(a.category as never)))
+    // D'abord ce qui n'est pas encore dans la liste, et les sujets de la liste avant les autres.
+    .sort((a, b) => Number(added.has(a.id)) - Number(added.has(b.id)) || Number(view.topics.includes(b.category as never)) - Number(view.topics.includes(a.category as never)))
     .slice(0, 60);
 
   return createPortal(

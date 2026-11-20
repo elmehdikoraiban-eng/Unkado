@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { SALES } from "@mamanona/shared";
 import { createPortal } from "react-dom";
 import type { Locale } from "@mamanona/shared";
 
@@ -32,7 +33,10 @@ const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale,
   },
   menu: {
     title: { fr: "Le menu", en: "The menu", ar: "القائمة" },
-    text: { fr: "Ici : la boutique, tes listes et les idées de cadeaux.", en: "Here: the shop, your lists and gift ideas.", ar: "هنا: المحل، الليستات ديالك و أفكار الهدايا." },
+    // MVP sans vente : plus de boutique dans le menu.
+    text: SALES
+      ? { fr: "Ici : la boutique, tes listes et les idées de cadeaux.", en: "Here: the shop, your lists and gift ideas.", ar: "هنا: المحل، الليستات ديالك و أفكار الهدايا." }
+      : { fr: "Ici : tes listes et les idées de cadeaux.", en: "Here: your lists and gift ideas.", ar: "هنا: الليستات ديالك و أفكار الهدايا." },
   },
 };
 const UI = {
