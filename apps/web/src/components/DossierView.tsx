@@ -96,7 +96,7 @@ const M = {
   pickTopic: { fr: "Choisis un sujet", en: "Pick a topic", ar: "ختار موضوع" },
   back: { fr: "Retour aux sujets", en: "Back to topics", ar: "رجع للمواضيع" },
   more: { fr: "Voir plus", en: "See more", ar: "شوف كثر" },
-  done: { fr: "Terminé", en: "Done", ar: "سالينا" },
+  doneN: { fr: "{n} ajouté(s) à ta liste · Terminé", en: "{n} added to your list · Done", ar: "{n} تزادو فالليستة · سالينا" },
   inList: { fr: "Déjà dans ta liste", en: "Already on your list", ar: "ديجا فالليستة" },
   none: { fr: "Aucun autre produit pour ce sujet.", en: "No other product for this topic.", ar: "ما بقا حتى منتوج فهاد الموضوع." },
   mineGroup: { fr: "Mes cadeaux", en: "My gifts", ar: "الهدايا ديالي" },
@@ -306,8 +306,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const sorted = view.items.filter((i) => potMode || i.claim || i.available).sort((a, b) => rank(a) - rank(b));
   // Les cadeaux libres de la créatrice passent dans leur propre groupe, en premier, quand la liste a plusieurs sujets.
   const own = sorted.filter((i) => !i.productId);
-  const groups = topicList.length > 1
-    ? [{ id: "own", title: view.isOwner ? M.mineGroup[locale] : fill(M.ownerGroup[locale], { name: view.owner.name }), items: own }, ...topicList.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.productId && i.category === c.id) }))].filter((g) => g.items.length)
+  // Les sujets de la liste, puis les autres sujets des produits ajoutés après : aucun produit ne reste sans groupe.
+  const groupTopics = [...topicList, ...CATEGORIES.filter((c) => !view.topics.includes(c.id) && sorted.some((i) => i.productId && i.category === c.id))];
+  const known = new Set<string>(groupTopics.map((c) => c.id));
+  const rest = sorted.filter((i) => i.productId && !known.has(i.category));
+  const groups = groupTopics.length > 1 || rest.length
+    ? [{ id: "own", title: view.isOwner ? M.mineGroup[locale] : fill(M.ownerGroup[locale], { name: view.owner.name }), items: [...own, ...rest] }, ...groupTopics.map((c) => ({ id: c.id, title: c.name[locale], items: sorted.filter((i) => i.productId && i.category === c.id) }))].filter((g) => g.items.length)
     : [{ id: "all", title: "", items: sorted }];
   const canAdd = !SALES && view.isOwner && view.status === "open";
 
@@ -1177,6 +1181,7 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
   const [pending, start] = useTransition();
   const [changed, setChanged] = useState(false);
   const [topic, setTopic] = useState<string | null>(null);
+  const [count, setCount] = useState(0);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [items, setItems] = useState<ShopProduct[] | null>(null);
@@ -1206,7 +1211,7 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
   function addIdea(id: string) {
     start(async () => {
       const r = await addProductAction({ code: view.code, productId: id });
-      if (r.ok) { setAdded((s) => new Set(s).add(id)); setChanged(true); }
+      if (r.ok) { setAdded((s) => new Set(s).add(id)); setChanged(true); setCount((n) => n + 1); }
     });
   }
 
@@ -1254,7 +1259,7 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
               </ul>
               {more && <button type="button" onClick={() => setPage((n) => n + 1)} className="btn btn-secondary btn-sm mx-auto mt-4 block !font-semibold">{M.more[locale]}</button>}
             </div>
-            {changed && <button type="button" onClick={close} className="btn btn-primary mt-3 w-full">{M.done[locale]}</button>}
+            {changed && <button type="button" onClick={close} className="btn btn-primary mt-3 w-full">✓ {fill(M.doneN[locale], { n: count })}</button>}
           </div>
         )}
       </div>
