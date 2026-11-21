@@ -8,7 +8,7 @@ import { ModelPicker } from "@/components/ModelPicker";
 import { ProductCard } from "@/components/ProductCards";
 import { CATEGORIES, SALES, type CategoryId } from "@mamanona/shared";
 import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
-import { formatMad, type Locale } from "@mamanona/shared";
+import { type Locale } from "@mamanona/shared";
 import type { PreviewProduct, ShopProduct } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
@@ -112,7 +112,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
     if (!has) setPicked(new Set(picked).add(idea.id));
   };
   const chosenOf = (p: PreviewProduct) => models[p.id] ?? [];
-  const priceOf = (p: PreviewProduct) => (chosenOf(p).length ? chosenOf(p).reduce((a, x) => a + x.price, 0) : p.price * p.qty);
   const pickedCount = [...picked].reduce((n, id) => n + (models[id]?.length || 1), 0);
 
   const steps: Step[] = useMemo(
@@ -409,8 +408,21 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               <>
                 {/* Seulement les articles en stock : ce que la personne choisit, ses proches peuvent vraiment l'offrir.
                     Rien en stock pour ce sujet : on montre tout, marqué « Bientôt disponible », pour ne jamais bloquer la création. */}
+                {/* Plusieurs sujets : des raccourcis pour aller directement à un sujet (la page est longue). */}
+                {topics.length > 1 && (
+                  <nav aria-label={t.pickTitle} className="sticky top-14 z-20 -mx-4 mt-4 flex gap-2 overflow-x-auto border-b border-line bg-canvas/95 px-4 py-2.5 backdrop-blur lg:top-16">
+                    {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => {
+                      const n = shown.filter((p) => p.category === c.id && picked.has(p.id)).length;
+                      return (
+                        <a key={c.id} href={`#sujet-${c.id}`} className="shrink-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink-soft hover:border-pistache">
+                          {c.emoji} {c.name[locale]}{n ? <span className="ms-1.5 rounded-full bg-pistache px-1.5 text-xs text-white">{n}</span> : null}
+                        </a>
+                      );
+                    })}
+                  </nav>
+                )}
                 {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => (
-                  <section key={c.id} className="mt-6">
+                  <section key={c.id} id={`sujet-${c.id}`} className="mt-6 scroll-mt-32">
                     {topics.length > 1 && <h3 className="mb-2 section-title">{c.name[locale]}</h3>}
                     <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
                       {shown.filter((p) => p.category === c.id).map((p) => {
@@ -435,7 +447,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                                   <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
                                 )}
                                 {p.must && <span className="me-1.5 mt-1 inline-block rounded-full bg-sun-soft px-2 py-0.5 text-xs font-semibold text-sun">★ {t.pickMust}</span>}
-                                {!p.available && <span title={t.soonHint} className="me-1.5 mt-1 inline-block rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-muted">⏳ {t.soon}</span>}
                                 {!!p.models && (
                                   <button type="button" onClick={(e) => { e.preventDefault(); setPicking(p); }}
                                     className="mt-1 inline-block whitespace-nowrap rounded-full border border-pistache px-2.5 py-0.5 text-xs font-semibold text-pistache hover:bg-pistache hover:text-white">
@@ -443,17 +454,16 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                                   </button>
                                 )}
                               </span>
-                              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatMad(priceOf(p), locale)}</span>
                               <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                             </label>
                             {/* Les vrais modèles des boutiques, directement sous l'idée (mêmes cartes que les produits). */}
                             {!!p.samples?.length && (
-                              <ul className="mt-2 flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:thin] sm:grid sm:grid-cols-4 sm:overflow-visible lg:grid-cols-6">
+                              <ul className="mt-2 flex snap-x gap-2.5 overflow-x-auto pb-2 [scrollbar-width:thin]">
                                 {p.samples.slice(0, 11).map((sp) => (
-                                  <li key={sp.id} className="w-36 shrink-0 sm:w-auto"><ProductCard p={sp} locale={locale} selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
+                                  <li key={sp.id} className="w-36 shrink-0 snap-start sm:w-44"><ProductCard p={sp} locale={locale} hidePrice selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
                                 ))}
                                 {(p.models ?? 0) > Math.min(11, p.samples.length) && (
-                                  <li className="w-36 shrink-0 sm:w-auto">
+                                  <li className="w-36 shrink-0 snap-start sm:w-44">
                                     <button type="button" onClick={() => setPicking(p)} className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-card)] border border-dashed border-pistache bg-surface p-3 text-center text-sm font-semibold text-pistache hover:bg-blush-soft">
                                       <span className="text-2xl" aria-hidden="true">›</span>{fill(PICK_T.models[locale], { n: p.models ?? 0 })}
                                     </button>
@@ -473,9 +483,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 )}
                 <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
                   {picked.size > 0 && (
-                    <p className="mb-2.5 flex items-baseline justify-between">
+                    <p className="mb-2.5 text-center">
                       <span className="text-sm text-ink-soft">{fill(pickedCount > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: pickedCount })}</span>
-                      <span className="text-lg font-bold tabular-nums">{formatMad(products.filter((p) => picked.has(p.id)).reduce((sum, p) => sum + priceOf(p), 0), locale)}</span>
                     </p>
                   )}
                   <button

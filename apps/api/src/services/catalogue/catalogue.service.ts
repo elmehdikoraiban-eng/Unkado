@@ -17,6 +17,19 @@ import {
 } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 
+/** Recalcule les vrais modèles de chaque idée du quiz (table mn_idea_models), à chaque déploiement. */
+export async function refreshIdeaModels(sql: Sql): Promise<number> {
+  await sql`delete from mn_idea_models`;
+  for (const id of Object.keys(MODEL_QUERIES)) {
+    const re = modelRegex(id);
+    if (!re) continue;
+    await sql`insert into mn_idea_models (idea, product_id, rank)
+      select ${id}, id, row_number() over (order by (search like ${`${MODEL_QUERIES[id].split(/[|!]/)[0].trim()}%`}) desc, (cardinality(gallery) > 0) desc, price, id)
+      from mn_products where shop is not null and price > 0 and search ~ ${re.match} and (${re.exclude ?? ""} = '' or search !~ ${re.exclude ?? ""})`;
+  }
+  return (await sql<{ n: number }>`select count(*)::int as n from mn_idea_models`)[0]?.n ?? 0;
+}
+
 /**
  * Une seule fois (2026-11-21) : les idées du quiz qui avaient une photo ajoutée au hasard dans l'admin prennent la photo
  * de leur premier vrai modèle en boutique (ou l'émoji s'il n'y en a pas). Les photos envoyées restent en base, juste plus utilisées.
@@ -129,20 +142,16 @@ export class CatalogueService {
       where p.supplier_id is not null and p.active and p.category = any(${topics})
         and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')
       order by p.sort, p.updated_at desc limit 40`;
-    // Nombre de vrais modèles des boutiques pour chaque idée, en une requête.
-    const specs = suggested.map((p) => ({ id: p.id, re: modelRegex(p.id) })).filter((x) => x.re);
-    const counts = specs.length ? await this.sql<{ id: string; n: number }>`select q.id, count(p.id)::int as n
-      from unnest(${specs.map((x) => x.id)}::text[], ${specs.map((x) => x.re!.match)}::text[], ${specs.map((x) => x.re!.exclude ?? "")}::text[]) as q(id, m, x)
-      join mn_products p on p.shop is not null and p.active and p.price > 0 and p.search ~ q.m and (q.x = '' or p.search !~ q.x)
-      group by q.id` : [];
+    // Vrais modèles des boutiques de chaque idée, préparés au déploiement (mn_idea_models) : deux lectures rapides.
+    const ideaIds = suggested.map((p) => p.id);
+    const counts = await this.sql<{ id: string; n: number }>`select m.idea as id, count(*)::int as n from mn_idea_models m
+      join mn_products p on p.id = m.product_id and p.active where m.idea = any(${ideaIds}) group by m.idea`;
     const models = new Map(counts.map((c) => [c.id, c.n]));
-    // Les premiers modèles de chaque idée, montrés directement dans l'étape « Choisis tes produits ».
     type Sample = { idea: string; id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; gallery: string[] | null; brand: string | null; shop: string | null };
-    const samples = specs.length ? await this.sql<Sample>`select q.id as idea, p.* from unnest(${specs.map((x) => x.id)}::text[], ${specs.map((x) => x.re!.match)}::text[],
-        ${specs.map((x) => x.re!.exclude ?? "")}::text[], ${specs.map((x) => `${MODEL_QUERIES[x.id].split(/[|!]/)[0].trim()}%`)}::text[]) as q(id, m, x, pre)
-      cross join lateral (select id, category, emoji, name, price, image_url, gallery, brand, shop from mn_products
-        where shop is not null and active and price > 0 and search ~ q.m and (q.x = '' or search !~ q.x)
-        order by (search like q.pre) desc, (cardinality(gallery) > 0) desc, price, id limit 12) p` : [];
+    const samples = await this.sql<Sample>`select x.idea, p.id, p.category, p.emoji, p.name, p.price, p.image_url, p.gallery, p.brand, p.shop
+      from (select m.idea, m.product_id, row_number() over (partition by m.idea order by m.rank) as k from mn_idea_models m
+            join mn_products p on p.id = m.product_id and p.active where m.idea = any(${ideaIds})) x
+      join mn_products p on p.id = x.product_id where x.k <= 12 order by x.idea, x.k`;
     for (const p of suggested as PreviewProduct[]) {
       p.models = models.get(p.id) ?? 0;
       p.samples = samples.filter((r) => r.idea === p.id).map((r) => ({
@@ -188,18 +197,24 @@ export class CatalogueService {
   async search(q: string, category: string | null, page: number, type: string | null = null): Promise<ShopProduct[]> {
     const words = normalizeSearch(q).split(" ").filter((w) => w.length > 1).slice(0, 6);
     // « type » : une idée du quiz (siege-auto…) → tous ses vrais modèles dans les boutiques.
-    const re = type ? modelRegex(type) : null;
-    if (type && !re) return [];
-    if (!words.length && !category && !re) return [];
+    if (type) {
+      const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; gallery: string[] | null; brand: string | null; shop: string | null; source_url: string | null }>`
+        select p.id, p.category, p.emoji, p.name, p.price, p.image_url, p.gallery, p.brand, p.shop, p.source_url from mn_idea_models m
+        join mn_products p on p.id = m.product_id and p.active where m.idea = ${type} order by m.rank
+        limit 48 offset ${Math.max(0, Math.min(page, 50)) * 48}`;
+      return rows.map((r) => ({
+        id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,
+        image: r.image_url, gallery: r.gallery ?? [], available: true, must: false, brand: r.brand, shop: r.shop, url: r.source_url,
+      }));
+    }
+    if (!words.length && !category) return [];
     const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "")}%`);
     const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; gallery: string[] | null; brand: string | null; shop: string | null; source_url: string | null }>`
       select id, category, emoji, name, price, image_url, gallery, brand, shop, source_url from mn_products
       where shop is not null and active and price > 0
         and (${category}::text is null or category = ${category})
         and search like all (${patterns}::text[])
-        and (${re?.match ?? null}::text is null or search ~ ${re?.match ?? null})
-        and (${re?.exclude ?? null}::text is null or search !~ ${re?.exclude ?? null})
-      order by (search like ${words[0] ? `${words[0]}%` : re ? `${MODEL_QUERIES[type!].split(/[|!]/)[0].trim()}%` : "%"}) desc, (cardinality(gallery) > 0) desc, price, id
+      order by (search like ${words[0] ? `${words[0]}%` : "%"}) desc, (cardinality(gallery) > 0) desc, price, id
       limit 48 offset ${Math.max(0, Math.min(page, 50)) * 48}`;
     return rows.map((r) => ({
       id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,

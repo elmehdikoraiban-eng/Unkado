@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { connectionString, createSql, type Sql } from "../src/common/db";
-import { photosFromModels, seedProducts, seedShopProducts, type ShopImportRow } from "../src/services/catalogue/catalogue.service";
+import { photosFromModels, refreshIdeaModels, seedProducts, seedShopProducts, type ShopImportRow } from "../src/services/catalogue/catalogue.service";
 
 /**
  * Applique les migrations SQL pas encore passées (dossier migrations/, dans l'ordre des numéros),
@@ -28,6 +28,7 @@ export async function migrate(sql: Sql, log = console.log) {
   if (rows) {
     await seedShopProducts(sql, rows);
     log(`catalogue des boutiques : ${rows.length} produits`);
+    log(`modèles des idées : ${await refreshIdeaModels(sql)}`);
     if (!done.has("photos-modeles-2026-11-21")) {
       log(`photos des idées remplacées par un vrai modèle : ${await photosFromModels(sql)}`);
       await sql`insert into mn_migrations (name) values ('photos-modeles-2026-11-21') on conflict do nothing`;

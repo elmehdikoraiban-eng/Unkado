@@ -56,7 +56,7 @@ export function ModelPicker({ locale, type, title, selected, onPick, onClose }: 
           <p className="mt-10 text-center text-sm text-muted">{T.none[locale]}</p>
         ) : (
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {items.map((p) => <li key={p.id}><ProductCard p={p} locale={locale} selected={selected.includes(p.id)} onOpen={() => onPick(p)} action={selected.includes(p.id) ? `✓ ${T.chosen[locale]}` : `+ ${T.choose[locale]}`} /></li>)}
+            {items.map((p) => <li key={p.id}><ProductCard p={p} locale={locale} hidePrice selected={selected.includes(p.id)} onOpen={() => onPick(p)} action={selected.includes(p.id) ? `✓ ${T.chosen[locale]}` : `+ ${T.choose[locale]}`} /></li>)}
           </ul>
         )}
         {!!items?.length && !end && <div className="mt-6 text-center"><button type="button" onClick={more} className="btn btn-secondary">{T.more[locale]}</button></div>}
