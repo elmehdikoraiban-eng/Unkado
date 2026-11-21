@@ -3,12 +3,13 @@ import { PhotoCarousel } from "@/components/PhotoCarousel";
 import Link from "@/components/Link";
 import { useRouter } from "@/lib/router";
 import { useEffect, useState, useTransition } from "react";
-import { addGiftAction, addProductAction, fetchShop, searchShops, offerAction, unofferAction, batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, finalizeAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setRestPotAction, setSharedAction } from "@/lib/actions";
+import { addProductAction, searchShops, offerAction, unofferAction, batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, finalizeAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setRestPotAction, setSharedAction } from "@/lib/actions";
 import { openCart } from "@/lib/cart";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
-import { CATEGORIES } from "@mamanona/shared";
+import { CATEGORIES, occasionOf } from "@mamanona/shared";
+import { ProductCard } from "@/components/ProductCards";
 import { shortName } from "../lib/shortName";
 import { compressImage } from "@/lib/compress";
 import { roleLabel } from "@mamanona/shared";
@@ -92,9 +93,13 @@ const M = {
   photoAdd: { fr: "Choisir une photo", en: "Choose a photo", ar: "ختار تصويرة" },
   save: { fr: "Ajouter à ma liste", en: "Add to my list", ar: "زيدها لليستة ديالي" },
   addShort: { fr: "Ajouter", en: "Add", ar: "زيد" },
-  search: { fr: "Chercher une idée", en: "Search an idea", ar: "قلب على فكرة" },
+  search: { fr: "Chercher un produit", en: "Search a product", ar: "قلب على منتوج" },
+  pickTopic: { fr: "Choisis un sujet", en: "Pick a topic", ar: "ختار موضوع" },
+  back: { fr: "Retour aux sujets", en: "Back to topics", ar: "رجع للمواضيع" },
+  more: { fr: "Voir plus", en: "See more", ar: "شوف كثر" },
+  done: { fr: "Terminé", en: "Done", ar: "سالينا" },
   inList: { fr: "Déjà dans ta liste", en: "Already on your list", ar: "ديجا فالليستة" },
-  none: { fr: "Aucune idée trouvée.", en: "No idea found.", ar: "ما لقينا حتى فكرة." },
+  none: { fr: "Aucun autre produit pour ce sujet.", en: "No other product for this topic.", ar: "ما بقا حتى منتوج فهاد الموضوع." },
   mineGroup: { fr: "Mes cadeaux", en: "My gifts", ar: "الهدايا ديالي" },
   ownerGroup: { fr: "Choisis par {name}", en: "Picked by {name}", ar: "ختارهم {name}" },
 } as const;
@@ -328,14 +333,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         )}
         </div>
       </div>
-      <ul className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-        {topicList.map((c) => (
-          <li key={c.id} className="flex items-center gap-1">
-            <img src={`/illus/${c.id}.webp`} alt="" width={20} height={20} className="size-5" />
-            {c.name[locale]}
-          </li>
-        ))}
-      </ul>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-[10rem] flex-1">
@@ -1174,19 +1171,17 @@ function DeleteZone({ locale, code, locked }: { locale: Locale; code: string; lo
 }
 
 /**
- * MVP : la créatrice ajoute un cadeau à elle (nom, prix indicatif, lien, photo) ou une de nos idées.
- * Les idées viennent du catalogue, d'abord celles des sujets de la liste.
+ * La créatrice choisit d'abord un sujet, puis voit les produits de ce sujet qui ne sont pas encore sur sa liste.
  */
 function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; onClose: (changed: boolean) => void }) {
   const box = useDialogFocus<HTMLDivElement>(true);
-  const [tab, setTab] = useState<"mine" | "ideas">("mine");
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
-  const [form, setForm] = useState({ name: "", price: "", url: "", note: "" });
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [ideas, setIdeas] = useState<ShopProduct[] | null>(null);
+  const [topic, setTopic] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
+  const [items, setItems] = useState<ShopProduct[] | null>(null);
+  const [more, setMore] = useState(false);
   const [added, setAdded] = useState<Set<string>>(new Set(view.items.map((i) => i.productId).filter((id): id is string => !!id)));
   const close = () => onClose(changed);
 
@@ -1196,32 +1191,19 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
     document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
   });
+  // Produits du sujet choisi, cherchés sur le serveur un peu après la frappe.
   useEffect(() => {
-    if (tab === "ideas" && !ideas) fetchShop().then((r) => setIdeas(r ?? []));
-  }, [tab, ideas]);
-  // Produits des boutiques marocaines : cherchés sur le serveur dès 2 lettres, un peu après la frappe.
-  const [found, setFound] = useState<ShopProduct[] | null>(null);
-  useEffect(() => {
-    const term = q.trim();
-    if (tab !== "ideas" || term.length < 2) { setFound(null); return; }
+    if (!topic) return;
     let live = true;
-    const t = setTimeout(() => searchShops(term).then((r) => { if (live) setFound(r ?? []); }), 250);
+    const t = setTimeout(() => searchShops(q.trim(), topic, page).then((r) => {
+      if (!live) return;
+      setMore((r?.length ?? 0) >= 48);
+      setItems((old) => (page ? [...(old ?? []), ...(r ?? [])] : r ?? []));
+    }), page || !q ? 0 : 250);
     return () => { live = false; clearTimeout(t); };
-  }, [tab, q]);
+  }, [topic, q, page]);
+  const pick = (id: string | null) => { setTopic(id); setQ(""); setPage(0); setItems(null); };
 
-  const url = form.url.trim();
-  const fullUrl = url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
-  function save(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (fullUrl && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(fullUrl)) return setError(M.urlBad[locale]);
-    const price = Number.parseInt(form.price.replace(/\D/g, ""), 10);
-    start(async () => {
-      const r = await addGiftAction({ code: view.code, name: form.name.trim(), price: Number.isFinite(price) ? price : undefined, url: fullUrl || undefined, note: form.note.trim() || undefined, photo });
-      if (r.ok) onClose(true);
-      else setError(r.reason === "invalid" ? M.urlBad[locale] : v2(locale).errorGeneric);
-    });
-  }
   function addIdea(id: string) {
     start(async () => {
       const r = await addProductAction({ code: view.code, productId: id });
@@ -1229,72 +1211,45 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
     });
   }
 
-  const norm = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const shown = (ideas ?? [])
-    .filter((p) => !q.trim() || norm(`${p.name[locale]} ${p.name.fr}`).includes(norm(q.trim())))
-    // D'abord ce qui n'est pas encore dans la liste, et les sujets de la liste avant les autres.
-    .sort((a, b) => Number(added.has(a.id)) - Number(added.has(b.id)) || Number(view.topics.includes(b.category as never)) - Number(view.topics.includes(a.category as never)))
-    .slice(0, 60);
-  const ideaIds = new Set(shown.map((p) => p.id));
-  const list = [...shown, ...(found ?? []).filter((p) => !ideaIds.has(p.id))];
+  // Les sujets de la liste d'abord, puis les autres sujets de la même occasion.
+  const ids = [...new Set([...view.topics, ...occasionOf(view.occasion).topics])];
+  const topics = ids.map((id) => CATEGORIES.find((c) => c.id === id)).filter((c): c is (typeof CATEGORIES)[number] => !!c);
+  const current = topics.find((c) => c.id === topic);
+  const list = (items ?? []).filter((p) => !added.has(p.id));
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={close}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={M.add[locale]} onClick={(e) => e.stopPropagation()} className="outline-none flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-          <span className="font-semibold">{M.add[locale]}</span>
+        <div className="flex items-center gap-3 border-b border-line px-5 py-3">
+          {current && <button type="button" onClick={() => pick(null)} aria-label={M.back[locale]} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg rtl:rotate-180">‹</button>}
+          <span className="min-w-0 flex-1 truncate font-semibold">{current ? current.name[locale] : M.pickTopic[locale]}</span>
           <button type="button" onClick={close} aria-label={v2(locale).close} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg">×</button>
         </div>
-        <div className="px-5 pt-4">
-          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
-            {(["mine", "ideas"] as const).map((id) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-[var(--radius-small)] px-2 py-2 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                {id === "mine" ? M.tabMine[locale] : M.tabIdeas[locale]}
-              </button>
+        {!current ? (
+          <ul className="grid grid-cols-3 gap-2 overflow-y-auto p-5 sm:grid-cols-4">
+            {topics.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => pick(c.id)} className="anim-press flex h-full w-full flex-col items-center gap-1.5 rounded-[var(--radius-control)] p-2 text-center text-[13px] font-semibold leading-tight hover:bg-sand">
+                  <img src={`/illus/${c.id}.webp`} alt="" width={52} height={52} className="size-13" />
+                  {c.name[locale]}
+                </button>
+              </li>
             ))}
-          </div>
-        </div>
-        {tab === "mine" ? (
-          <form onSubmit={save} className="grid gap-3 overflow-y-auto p-5">
-            <label className="text-sm font-semibold">{M.name[locale]}<input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={M.namePh[locale]} className={field} dir="auto" /></label>
-            <label className="text-sm font-semibold">{M.priceLabel[locale]}<input inputMode="numeric" maxLength={9} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value.replace(/\D/g, "") })} placeholder="500" className={field} dir="ltr" /></label>
-            <label className="text-sm font-semibold">{M.url[locale]}<input type="url" inputMode="url" maxLength={500} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder={M.urlPh[locale]} className={field} dir="ltr" /></label>
-            <label className="text-sm font-semibold">{M.details[locale]}<input maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder={M.detailsPh[locale]} className={field} dir="auto" /></label>
-            <div>
-              <p className="text-sm font-semibold">{M.photo[locale]}</p>
-              <div className="mt-1.5 flex items-center gap-3">
-                {photo && <img src={photo} alt="" className="size-16 shrink-0 rounded-xl bg-sand object-cover" />}
-                <label className="btn btn-secondary btn-sm cursor-pointer !font-semibold">
-                  <Icon name="clip" className="me-1.5" />{M.photoAdd[locale]}
-                  <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f?.type.startsWith("image/")) setPhoto(await compressImage(f, 700, 0.8).catch(() => null)); }} />
-                </label>
-                {photo && <button type="button" onClick={() => setPhoto(null)} className="text-sm text-muted underline-offset-4 hover:underline">{v2(locale).avatarRemove}</button>}
-              </div>
-            </div>
-            {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
-            <button type="submit" disabled={pending || !form.name.trim()} className="btn btn-primary mt-1 w-full disabled:opacity-50">{pending ? "…" : M.save[locale]}</button>
-          </form>
+          </ul>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col p-5">
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={M.search[locale]} className={`${field} !mt-0`} />
-            <ul className="mt-3 min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain rounded-[var(--radius-control)] border border-line">
-              {!ideas && <li className="px-3 py-6 text-center text-sm text-muted">…</li>}
-              {ideas && !list.length && (q.trim().length < 2 || found) && <li className="px-3 py-6 text-center text-sm text-muted">{M.none[locale]}</li>}
-              {list.map((p) => {
-                const there = added.has(p.id);
-                return (
-                  <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
-                    {p.image ? <img src={p.image} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg bg-sand object-cover" /> : <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-sand text-2xl">{p.emoji}</span>}
-                    <p className="min-w-0 flex-1 text-sm leading-snug">
-                      <span className="line-clamp-2 font-semibold">{p.name[locale]}</span>
-                      <span className="text-muted">{formatMad(p.price, locale)}</span>
-                    </p>
-                    {there ? <span className="shrink-0 text-xs font-semibold text-muted">✓ {M.inList[locale]}</span>
-                      : <button type="button" disabled={pending} onClick={() => addIdea(p.id)} className="btn btn-primary btn-sm shrink-0 !font-semibold">+ {M.addShort[locale]}</button>}
-                  </li>
-                );
-              })}
-            </ul>
+            <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder={M.search[locale]} className={`${field} !mt-0 !text-base`} />
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {!items && <p className="py-6 text-center text-sm text-muted">…</p>}
+              {items && !list.length && !more && <p className="py-6 text-center text-sm text-muted">{M.none[locale]}</p>}
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {list.map((p) => (
+                  <li key={p.id}><ProductCard p={p} locale={locale} hidePrice action={`+ ${M.addShort[locale]}`} onOpen={() => { if (!pending) addIdea(p.id); }} /></li>
+                ))}
+              </ul>
+              {more && <button type="button" onClick={() => setPage((n) => n + 1)} className="btn btn-secondary btn-sm mx-auto mt-4 block !font-semibold">{M.more[locale]}</button>}
+            </div>
+            {changed && <button type="button" onClick={close} className="btn btn-primary mt-3 w-full">{M.done[locale]}</button>}
           </div>
         )}
       </div>
