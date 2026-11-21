@@ -23,6 +23,13 @@ const TABS = [
   { id: "reglages", label: "Réglages", icon: "settings" },
 ] as const;
 
+/** Produits des boutiques marocaines dans l'admin (Produits et stock → Boutiques). */
+type ShopAdmin = {
+  total: number;
+  items: { id: string; category: string; name: { fr: string }; brand: string | null; shop: string; price: number; image_url: string | null; source_url: string | null; active: boolean }[];
+  shops: { shop: string; n: number }[];
+};
+
 if (Astro.params.lang !== "fr") return Astro.redirect("/fr/admin");
 const api = Astro.locals.api;
 const me = await api.me();
@@ -116,6 +123,8 @@ if (Astro.request.method === "POST") {
     } else if (action === "payoutDelete") {
       r = await api.send<Result>("DELETE", `admin/payouts/${id}`);
       msg = "payoutRemoved";
+    } else if (action === "shopProduct") {
+      r = await api.send<Result>("POST", `catalogue/admin/boutiques/${id}`, { active: fd.get("active") === "on", category: f("category") });
     } else if (action === "revoke") {
       r = await api.send<Result>("DELETE", `admin/members/${id}`);
       msg = "revoked";
@@ -135,6 +144,7 @@ let failure: string | null = null;
 const data: {
   dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; shipping?: ShippingRate[]; products?: Product[];
   users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; payouts?: AdminPayout[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
+  shop?: ShopAdmin;
 } = {};
 const [review, unread, partners] = await Promise.all([
   api.get<AdminClaim[]>("admin/claims").then((c) => c.filter((x) => x.status === "review").length).catch(() => 0),
@@ -149,6 +159,11 @@ const [review, unread, partners] = await Promise.all([
       else if (tab === "virements") data.claims = await api.get("admin/claims?jours=90");
       else if (tab === "dossiers") data.dossiers = await api.get("admin/dossiers");
       else if (tab === "livraison") [data.dossiers, data.shipping] = await Promise.all([api.get<AdminDossier[]>("admin/dossiers"), api.get<ShippingRate[]>("admin/shipping")]);
+      else if (tab === "produits" && sp.get("source") === "boutiques") {
+        const u = new URLSearchParams();
+        for (const k of ["q", "sujet", "boutique", "etat", "page"]) if (sp.get(k)) u.set({ sujet: "cat", boutique: "shop" }[k as "sujet"] ?? k, sp.get(k)!);
+        data.shop = await api.get<ShopAdmin>(`catalogue/admin/boutiques?${u}`);
+      }
       else if (tab === "produits") data.products = await api.get("catalogue/products");
       else if (tab === "utilisateurs" && sp.get("id")) data.user = /^[0-9a-f-]{36}$/.test(sp.get("id")!) ? await api.get(`admin/users/${sp.get("id")}`) : null;
       else if (tab === "utilisateurs") data.users = await api.get("admin/users");
@@ -299,6 +314,78 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
           {tab === "roles" && data.members && <Roles members={data.members} owner={me.owner} msg={msg} />}
           {tab === "reglages" && data.settings && <><Flash msg={msg} /><SettingsForm s={data.settings} part={sp.get("moyen")} /></>}
           {tab === "produits" && (
+            <div class="mb-5">
+              <Pills items={[
+                { href: "/fr/admin?onglet=produits", label: "Nos idées", on: !data.shop },
+                { href: "/fr/admin?onglet=produits&source=boutiques", label: "Produits des boutiques", on: !!data.shop },
+              ]} />
+            </div>
+          )}
+          {tab === "produits" && data.shop && (() => {
+            const sh = data.shop;
+            const page = Math.max(0, Number.parseInt(sp.get("page") ?? "0", 10) || 0);
+            const keep = new URLSearchParams(sp); keep.delete("msg");
+            const pageHref = (n: number) => { const u = new URLSearchParams(keep); if (n) u.set("page", String(n)); else u.delete("page"); return `/fr/admin?${u}`; };
+            const pages = Math.ceil(sh.total / 60);
+            return (
+              <div>
+                <Flash msg={msg} />
+                <p class="text-sm text-ink-soft">Les produits copiés des boutiques marocaines ({sh.shops.reduce((a, x) => a + x.n, 0).toLocaleString("fr-FR")}). Décoche « Visible » pour cacher un produit faux, ou change son sujet s'il est mal classé.</p>
+                <form method="get" class="mt-4 flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="onglet" value="produits" />
+                  <input type="hidden" name="source" value="boutiques" />
+                  <input name="q" value={sp.get("q") ?? ""} placeholder="Nom, marque…" aria-label="Rechercher un produit" class={`${input} h-10 min-w-0 basis-full sm:basis-0 sm:flex-1`} />
+                  <select name="boutique" aria-label="Boutique" class={`${input} h-10`}>
+                    <option value="">Toutes les boutiques</option>
+                    {sh.shops.map((x) => <option value={x.shop} selected={x.shop === sp.get("boutique")}>{x.shop} ({x.n})</option>)}
+                  </select>
+                  <select name="sujet" aria-label="Sujet" class={`${input} h-10`}>
+                    <option value="">Tous les sujets</option>
+                    {CATEGORIES.map((c) => <option value={c.id} selected={c.id === sp.get("sujet")}>{c.name.fr}</option>)}
+                  </select>
+                  <select name="etat" aria-label="État" class={`${input} h-10`}>
+                    <option value="">Visibles et cachés</option>
+                    <option value="visible" selected={sp.get("etat") === "visible"}>Visibles</option>
+                    <option value="hidden" selected={sp.get("etat") === "hidden"}>Cachés</option>
+                  </select>
+                  <button class="rounded-[var(--radius-control)] border border-line-strong px-4 py-1.5 text-sm font-semibold">Filtrer</button>
+                </form>
+                <p class="mt-3 text-sm text-muted">{sh.total.toLocaleString("fr-FR")} produit{sh.total > 1 ? "s" : ""}{pages > 1 ? ` · page ${page + 1} sur ${pages}` : ""}</p>
+                <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {sh.items.map((p) => (
+                    <li class={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface ${p.active ? "" : "opacity-50"}`}>
+                      <img src={p.image_url ?? ""} alt="" loading="lazy" width="320" height="320" class="aspect-square w-full bg-white object-contain" />
+                      <div class="flex flex-1 flex-col gap-1 p-3 text-sm">
+                        {p.brand && <span class="text-xs font-semibold uppercase tracking-wide text-muted">{p.brand}</span>}
+                        <span class="line-clamp-2 font-semibold leading-snug">{p.name.fr}</span>
+                        <span><b>{formatMad(p.price, "fr")}</b> <span class="text-muted">· {p.shop}</span></span>
+                        {p.source_url && <a href={p.source_url} target="_blank" rel="noopener noreferrer" class="text-xs text-ink-soft underline-offset-4 hover:underline">Voir sur la boutique ↗</a>}
+                        <form method="post" class="mt-auto grid gap-2 pt-2">
+                          <input type="hidden" name="_action" value="shopProduct" />
+                          <input type="hidden" name="id" value={p.id} />
+                          <select name="category" aria-label="Sujet" class={`${input} h-9 text-sm`}>
+                            {CATEGORIES.map((c) => <option value={c.id} selected={c.id === p.category}>{c.name.fr}</option>)}
+                          </select>
+                          <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-1.5"><input type="checkbox" name="active" checked={p.active} /> Visible</label>
+                            <button class="rounded-full bg-pistache px-3 py-1 text-xs font-semibold text-white">Enregistrer</button>
+                          </div>
+                        </form>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {sh.items.length === 0 && <p class="mt-6 text-ink-soft">Aucun produit ne correspond.</p>}
+                {pages > 1 && (
+                  <div class="mt-6 flex items-center justify-center gap-3 text-sm font-semibold">
+                    {page > 0 && <a href={pageHref(page - 1)} class="rounded-full border border-line-strong px-4 py-1.5">← Précédente</a>}
+                    {page + 1 < pages && <a href={pageHref(page + 1)} class="rounded-full border border-line-strong px-4 py-1.5">Suivante →</a>}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+          {tab === "produits" && !data.shop && (
             <div>
               <Flash msg={msg} />
               <p class="text-sm text-ink-soft">

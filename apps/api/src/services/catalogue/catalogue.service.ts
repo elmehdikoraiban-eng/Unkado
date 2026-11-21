@@ -77,9 +77,9 @@ export async function seedShopProducts(sql: Sql, rows: ShopImportRow[]) {
       `insert into mn_products (id, category, emoji, name, why, price, sort, image_url, gallery, brand, shop, source_url, offers, search, active)
        select id, category, '🎁', name, '{}'::jsonb, price, 10000, image_url, array(select jsonb_array_elements_text(gallery)), brand, shop, source_url, offers, search, true
        from jsonb_to_recordset($1::jsonb) as x(id text, category text, name jsonb, price int, image_url text, gallery jsonb, brand text, shop text, source_url text, offers jsonb, search text)
-       on conflict (id) do update set category = excluded.category, name = excluded.name, price = excluded.price, image_url = excluded.image_url, gallery = excluded.gallery,
+       on conflict (id) do update set category = case when mn_products.admin_locked then mn_products.category else excluded.category end, name = excluded.name, price = excluded.price, image_url = excluded.image_url, gallery = excluded.gallery,
          brand = excluded.brand, shop = excluded.shop, source_url = excluded.source_url, offers = excluded.offers, search = excluded.search,
-         active = true, updated_at = now()
+         active = mn_products.active or not mn_products.admin_locked, updated_at = now()
        where mn_products.shop is not null`,
       [JSON.stringify(chunk)],
     );
@@ -205,6 +205,29 @@ export class CatalogueService {
       id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,
       image: r.image_url, gallery: r.gallery ?? [], available: true, must: false, brand: r.brand, shop: r.shop, url: r.source_url,
     }));
+  }
+
+  /** Admin : produits des boutiques marocaines (aussi masqués), recherche, sujet, boutique et état, 60 par page. */
+  async adminShopProducts(o: { q: string; category: string | null; shop: string | null; state: "" | "visible" | "hidden"; page: number }) {
+    const words = normalizeSearch(o.q).split(" ").filter((w) => w.length > 1).slice(0, 6);
+    const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "")}%`);
+    const where = `shop is not null and search like all ($1::text[]) and ($2::text is null or category = $2)
+      and ($3::text is null or shop = $3) and ($4 = '' or active = ($4 = 'visible'))`;
+    const params = [patterns, o.category, o.shop, o.state];
+    const [count, items, shops] = await Promise.all([
+      this.sql.query<{ n: number }>(`select count(*)::int as n from mn_products where ${where}`, params),
+      this.sql.query<{ id: string; category: string; name: Text; brand: string | null; shop: string; price: number; image_url: string | null; source_url: string | null; active: boolean }>(
+        `select id, category, name, brand, shop, price, image_url, source_url, active from mn_products where ${where}
+         order by shop, name->>'fr', id limit 60 offset $5`, [...params, Math.max(0, Math.min(o.page, 500)) * 60]),
+      this.sql<{ shop: string; n: number }>`select shop, count(*)::int as n from mn_products where shop is not null group by shop order by shop`,
+    ]);
+    return { total: count[0]?.n ?? 0, items, shops };
+  }
+
+  /** Admin : masquer / remontrer un produit de boutique, ou changer son sujet. */
+  async saveShopProduct(id: string, v: { active: boolean; category: string }): Promise<boolean> {
+    const rows = await this.sql`update mn_products set active = ${v.active}, category = ${v.category}, admin_locked = true, updated_at = now() where id = ${id} and shop is not null returning id`;
+    return rows.length > 0;
   }
 
   /** Crée ou modifie un produit depuis l'admin. Un champ laissé vide garde l'ancienne valeur. */
