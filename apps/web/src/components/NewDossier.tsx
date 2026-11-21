@@ -391,11 +391,11 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
             <h2 className="page-title">{t.pickTitle}</h2>
             <p className="page-sub">{t.pickHelp}</p>
             {loadingProducts || !products ? (
-              <ul aria-busy="true" className="mt-6 grid gap-2">
+              <ul aria-busy="true" className="mt-6 grid divide-y divide-line">
                 <li className="sr-only">{t.pickLoading}</li>
                 {[0, 1, 2, 3, 4].map((i) => (
-                  <li key={i} aria-hidden="true" className="flex items-center gap-3 rounded-[var(--radius-control)] border-2 border-line bg-surface p-2.5 pe-4">
-                    <Skel className="size-14 shrink-0 rounded-xl" />
+                  <li key={i} aria-hidden="true" className="flex items-center gap-3 py-3">
+                    <Skel className="size-16 shrink-0 rounded-xl" />
                     <span className="grid min-w-0 flex-1 gap-2">
                       <Skel className={`h-4 ${["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5"][i]}`} />
                       <Skel className="h-3 w-20" />
@@ -424,14 +424,14 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => (
                   <section key={c.id} id={`sujet-${c.id}`} className="mt-6 scroll-mt-32">
                     {topics.length > 1 && <h3 className="mb-2 section-title">{c.name[locale]}</h3>}
-                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
+                    <ul className="grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
                       {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
                         const ms = chosenOf(p);
                         const m = ms[0];
                         return (
-                          <li key={p.id}>
-                            <label className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] p-2.5 pe-4 transition ${on ? "bg-blush-soft" : "bg-surface hover:bg-sand/60"}`}>
+                          <li key={p.id} className="py-3">
+                            <label className="flex cursor-pointer items-center gap-3">
                               <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="peer sr-only" />
                               <span className={`flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl text-3xl ${m || p.image?.startsWith("/b/") ? "bg-white" : "bg-sand"}`}>
                                 {m ? <img src={m.image ?? ""} alt="" className="size-full object-contain" /> : p.image ? <img src={p.image} alt="" className={`size-full ${p.image.startsWith("/b/") ? "object-contain" : "object-cover"}`} /> : <span aria-hidden="true">{p.emoji}</span>}
@@ -446,12 +446,16 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                                 ) : (
                                   <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
                                 )}
-                                {p.must && <span className="me-1.5 mt-1 inline-block rounded-full bg-sun-soft px-2 py-0.5 text-xs font-semibold text-sun">★ {t.pickMust}</span>}
-                                {!!p.models && (
-                                  <button type="button" onClick={(e) => { e.preventDefault(); setPicking(p); }}
-                                    className="mt-1 inline-block whitespace-nowrap rounded-full border border-pistache px-2.5 py-0.5 text-xs font-semibold text-pistache hover:bg-pistache hover:text-white">
-                                    {fill(PICK_T.models[locale], { n: p.models })} ›
-                                  </button>
+                                {(p.must || !!p.models) && (
+                                  <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm">
+                                    {p.must && <span className="font-medium text-sun">★ {t.pickMust}</span>}
+                                    {!!p.models && (
+                                      <button type="button" onClick={(e) => { e.preventDefault(); setPicking(p); }}
+                                        className="whitespace-nowrap font-semibold text-pistache hover:underline">
+                                        {fill(PICK_T.models[locale], { n: p.models })} ›
+                                      </button>
+                                    )}
+                                  </span>
                                 )}
                               </span>
                               <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
