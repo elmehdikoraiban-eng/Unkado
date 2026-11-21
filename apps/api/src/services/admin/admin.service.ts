@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Dist, type DossierStatus, type ShippingRate } from "@mamanona/shared";
+import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type TrackEvent } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
 import { isOwnerEmail } from "../../common/session";
@@ -9,7 +9,7 @@ import { isOwnerEmail } from "../../common/session";
  * plus le statut de livraison d'un dossier et la suppression d'un compte (actions réservées à l'admin).
  */
 
-const USER_STATS = `u.id, u.name, u.role, u.email, u.phone, u.created_at,
+const USER_STATS = `u.id, u.name, u.role, u.email, u.phone, u.created_at, u.source,
   (select count(*)::int from mn_dossiers d where d.owner_id = u.id) as dossiers,
   (select count(*)::int from mn_claims c where c.user_id = u.id) as claims,
   ((select coalesce(sum(amount), 0) from mn_claims c where c.user_id = u.id and c.status = 'paid')
@@ -184,7 +184,8 @@ export class AdminService {
         ((select count(*) from mn_claims where status = 'paid' and paid_at::date = day)
           + (select count(*) from mn_contributions where status = 'paid' and paid_at::date = day))::int as paid
       from generate_series(${start[0].d}::date, now()::date, interval '1 day') as day order by day`;
-    return { ...k, series, roles, occasions, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
+    const funnel = await this.funnel(since);
+    return { ...k, funnel, series, roles, occasions, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
   }
 
   users(): Promise<AdminUser[]> {
@@ -194,7 +195,7 @@ export class AdminService {
   async user(id: string): Promise<AdminUserDetail | null> {
     const [u] = await this.sql.query<AdminUser>(`select ${USER_STATS} from mn_users u where u.id = $1`, [id]);
     if (!u) return null;
-    const [lists, gifts] = await Promise.all([
+    const [lists, gifts, events, [seen]] = await Promise.all([
       this.sql<AdminUserDetail["lists"][number]>`select d.code, d.baby_name, d.shared, d.status, d.created_at,
           (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as items,
           (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') as paid
@@ -202,8 +203,10 @@ export class AdminService {
       this.sql<AdminUserDetail["gifts"][number]>`select c.reference, c.status, c.amount, p.name as product, d.code, d.baby_name, c.created_at
         from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
         where c.user_id = ${id} order by c.created_at desc`,
+      this.sql<TrackEvent>`select kind, path, label, href, source, created_at from mn_track_events where user_id = ${id} order by created_at desc, id desc limit 500`,
+      this.sql<{ first: string | null }>`select min(created_at) as first from mn_visitors where user_id = ${id}`,
     ]);
-    return { ...u, lists, gifts };
+    return { ...u, lists, gifts, events, firstSeen: seen?.first ?? null };
   }
 
   /**
@@ -229,6 +232,46 @@ export class AdminService {
     const gone = await this.sql`delete from mn_users where id = ${id} returning id`;
     if (gone.length) await this.domain.restock(held);
     return "ok";
+  }
+
+  /**
+   * Étapes du parcours sur la période, chacune comptée sur les listes (ou comptes) de la période :
+   * visiteurs → comptes → listes créées → listes partagées → listes ouvertes par des proches → listes avec une réservation → payées.
+   * Une liste est « partagée » si sa créatrice l'a ouverte dans la grille de partage, ou l'a rendue visible en famille.
+   * Les proches = navigateurs qui ouvrent la page d'une liste sans être son créateur.
+   */
+  async funnel(since: string): Promise<AdminFunnel> {
+    const [f] = await this.sql<AdminFunnel>`with lists as (
+        select d.id, d.code, d.owner_id, d.shared from mn_dossiers d where d.kind = 'list' and d.created_at >= ${since}
+      ), list_views as (
+        select substring(e.path from '^/[a-z]{2}/d/([A-Za-z0-9_-]+)') as code, e.visitor_id, coalesce(e.user_id, v.user_id) as user_id
+        from mn_track_events e join mn_visitors v on v.id = e.visitor_id
+        where e.kind = 'view' and e.created_at >= ${since} and e.path ~ '^/[a-z]{2}/d/'
+      ), guest_views as (
+        select lv.code, lv.visitor_id from list_views lv join mn_dossiers d on d.code = lv.code
+        where lv.user_id is distinct from d.owner_id
+      ), shares as (
+        select distinct substring(e.href from '/d/([A-Za-z0-9_-]+)') as code from mn_track_events e
+        where e.kind = 'share' and e.created_at >= ${since} and e.href ~ '/d/'
+      )
+      select
+        (select min(created_at) from mn_visitors) as "trackingSince",
+        (select count(distinct visitor_id)::int from mn_track_events where created_at >= ${since}) as visitors,
+        (select count(*)::int from mn_users where created_at >= ${since}) as signups,
+        (select count(distinct owner_id)::int from lists) as "listCreators",
+        (select count(*)::int from lists) as lists,
+        (select count(*)::int from lists l where l.shared or l.code in (select code from shares)) as "sharedLists",
+        (select count(*)::int from lists l where l.code in (select code from guest_views)) as "visitedLists",
+        (select count(distinct visitor_id)::int from guest_views) as guests,
+        (select count(*)::int from lists l where exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = l.id)
+           or exists(select 1 from mn_contributions k where k.dossier_id = l.id)) as "reservedLists",
+        ((select count(*) from mn_claims c join mn_dossier_items i on i.id = c.item_id join lists l on l.id = i.dossier_id)
+           + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id))::int as reservations,
+        (select count(*)::int from lists l where exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = l.id and c.status = 'paid')
+           or exists(select 1 from mn_contributions k where k.dossier_id = l.id and k.status = 'paid')) as "paidLists",
+        ((select count(*) from mn_claims c join mn_dossier_items i on i.id = c.item_id join lists l on l.id = i.dossier_id where c.status = 'paid')
+           + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id where k.status = 'paid'))::int as paid`;
+    return f;
   }
 
   // ——— Rôles : qui a accès à l'admin ———

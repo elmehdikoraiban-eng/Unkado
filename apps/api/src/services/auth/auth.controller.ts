@@ -7,6 +7,7 @@ import { clearCookie, sendDataImage, setCookie, Zod } from "../../common/http";
 import { isOwnerEmail, SessionReader, SESSION_COOKIE, SIGNED_IN_COOKIE, TWO_YEARS } from "../../common/session";
 import { AuthService } from "./auth.service";
 import { sendMetaEvent } from "../../common/meta";
+import { Tracking } from "../../common/tracking";
 
 const UUID_RE = /^[0-9a-f-]{36}$/;
 
@@ -15,6 +16,7 @@ export class AuthController {
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(SessionReader) private readonly session: SessionReader,
+    @Inject(Tracking) private readonly tracking: Tracking,
   ) {}
 
   /** Qui est connecté (menu du haut, pages du compte). Remet aussi le repère « mn_in » lisible par la page. */
@@ -39,16 +41,17 @@ export class AuthController {
     // Le compte ne garde que le genre ; le rôle de la liste est gardé sur la liste elle-même.
     const { user, token } = await this.auth.create({ ...input, role: genderOf(input.role) === "m" ? "homme" : "femme" });
     this.startSession(res, token);
-    await sendMetaEvent(req, "CompleteRegistration", user);
+    await Promise.all([sendMetaEvent(req, "CompleteRegistration", user), this.tracking.link(req, user.id, true)]);
     return { ok: true };
   }
 
   @Post("login")
   @HttpCode(200)
-  async login(@Body(new Zod(LoginInput)) input: z.infer<typeof LoginInput>, @Res({ passthrough: true }) res: Response): Promise<Result> {
+  async login(@Body(new Zod(LoginInput)) input: z.infer<typeof LoginInput>, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<Result> {
     const r = await this.auth.login(input.identifier, input.password);
     if (!r.ok) return r;
     this.startSession(res, r.token);
+    await this.tracking.link(req, r.user.id, false);
     return { ok: true };
   }
 

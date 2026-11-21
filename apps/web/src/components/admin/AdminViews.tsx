@@ -1,4 +1,4 @@
-import { BRAND, cityKey, FREE_SHIPPING, OCCASIONS, occasionOf, type ShippingRate } from "@mamanona/shared";
+import { BRAND, cityKey, FREE_SHIPPING, OCCASIONS, occasionOf, sourceLabel, type ShippingRate, type TrackEvent, type TrackSource } from "@mamanona/shared";
 import { adminMatch } from "@/lib/searchText";
 import Link from "@/components/Link";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
@@ -56,6 +56,48 @@ function Kpi({ label, value, hint }: { label: string; value: string | number; hi
 
 const optionLabel = (q: string, v: string) => QUESTIONS.find((x) => x.id === q)?.options.find((o) => o.value === v)?.label.fr ?? v;
 
+/**
+ * Étapes de la démarche, de la visite au cadeau payé : chaque étape avec son nombre et la part de l'étape d'avant.
+ * Les étapes marquées « suivi » ne comptent que depuis la mise en route du suivi des visites.
+ */
+function Funnel({ f }: { f: AdminDashboard["funnel"] }) {
+  const steps: { label: string; value: number; of?: number; ofLabel?: string; hint?: string; tracked?: boolean }[] = [
+    { label: "Visiteurs", value: f.visitors, hint: "navigateurs différents", tracked: true },
+    { label: "Comptes créés", value: f.signups, of: f.visitors, ofLabel: "des visiteurs" },
+    { label: "Ont créé une liste", value: f.listCreators, of: f.signups, ofLabel: "des comptes", hint: `${f.lists} liste${f.lists > 1 ? "s" : ""} au total` },
+    { label: "Listes partagées", value: f.sharedLists, of: f.lists, ofLabel: "des listes", hint: "WhatsApp, lien copié… ou visible en famille", tracked: true },
+    { label: "Listes ouvertes par des proches", value: f.visitedLists, of: f.sharedLists, ofLabel: "des listes partagées", hint: `${f.guests} proche${f.guests > 1 ? "s" : ""} venu${f.guests > 1 ? "s" : ""} voir`, tracked: true },
+    { label: "Listes avec une réservation", value: f.reservedLists, of: f.visitedLists || f.sharedLists, ofLabel: f.visitedLists ? "des listes ouvertes" : "des listes partagées", hint: `${f.reservations} cadeau${f.reservations > 1 ? "x" : ""} réservé${f.reservations > 1 ? "s" : ""}` },
+    { label: "Listes avec un cadeau payé", value: f.paidLists, of: f.reservedLists, ofLabel: "des listes réservées", hint: `${f.paid} cadeau${f.paid > 1 ? "x" : ""} payé${f.paid > 1 ? "s" : ""}` },
+  ];
+  const max = Math.max(1, ...steps.map((s) => s.value));
+  return (
+    <section className={`${card} mb-6 p-4`}>
+      <h2 className="font-semibold">Les étapes, de la visite au cadeau</h2>
+      <p className="mt-1 text-xs text-muted">
+        Sur la période, pour les comptes et les listes créés pendant la période. Le pourcentage compare chaque étape à celle d&apos;avant (caché tant que le suivi est trop récent pour comparer).
+        {f.trackingSince ? ` Étapes « suivi » : comptées depuis le ${new Date(f.trackingSince).toLocaleDateString("fr-FR")}.` : " Étapes « suivi » : pas encore de données."}
+      </p>
+      <ol className="mt-4 space-y-2">
+        {steps.map((s, i) => (
+          <li key={s.label} className="grid grid-cols-[1.5rem_1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[1.5rem_14rem_1fr_13rem]">
+            <span className="grid size-6 place-items-center rounded-full bg-pistache/10 text-xs font-bold text-pistache-strong">{i + 1}</span>
+            <span className="text-sm font-medium">{s.label}{s.tracked && <span className="ms-1.5 rounded bg-sand px-1 text-[10px] font-semibold uppercase text-muted">suivi</span>}</span>
+            <span className="col-start-2 flex items-center gap-2 sm:col-start-auto">
+              <span className="h-6 rounded-md bg-pistache" style={{ width: `${Math.max(2, (s.value / max) * 100)}%` }} />
+              <span className="text-sm font-bold tabular-nums">{s.value}</span>
+            </span>
+            <span className="col-start-2 text-xs text-muted sm:col-start-auto sm:text-end">
+              {s.of !== undefined && s.value <= s.of && <><span className="font-semibold text-pistache-strong">{pct(s.value, s.of)}</span> {s.ofLabel}</>}
+              {s.hint && <span className="block">{s.hint}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
   const named = (rows: { key: string; count: number }[], name: (k: string) => string) => rows.map((r) => ({ name: name(r.key), count: r.count }));
   const todo = [
@@ -95,24 +137,7 @@ export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
         <button className={`${btn} h-10`}>Appliquer</button>
       </form>
 
-      <section className={`${card} mb-6 p-4`}>
-        <h2 className="font-semibold">Parcours des familles</h2>
-        <p className="mt-1 text-xs text-muted">Sur la période : des inscriptions jusqu&apos;aux cadeaux payés. Chaque taux compte des comptes ou des listes de la période, jamais plus de 100 %.</p>
-        <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            ["Nouveaux comptes", d.newUsers, null],
-            ["Listes créées", d.newDossiers, `${pct(d.newUsersWithList, d.newUsers)} des nouveaux comptes ont une liste`],
-            ["Listes avec un cadeau réservé", d.dossiersWithGift, `${pct(d.dossiersWithGift, d.newDossiers)} des listes`],
-            ["Cadeaux payés", d.paid, `${formatMad(d.paidAmount, "fr")} encaissés`],
-          ].map(([label, value, hint]) => (
-            <li key={String(label)} className="rounded-[var(--radius-control)] border border-line p-3">
-              <p className="text-sm text-muted">{label}</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
-              {hint && <p className="mt-1 text-xs font-medium text-brand">{hint}</p>}
-            </li>
-          ))}
-        </ol>
-      </section>
+      <Funnel f={d.funnel} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Comptes (total)" value={d.users} />
@@ -184,7 +209,7 @@ const waLink = (phone: string) => {
   const d = phone.replace(/\D/g, "");
   return `https://wa.me/${d.startsWith("0") ? `212${d.slice(1)}` : d}`;
 };
-const iconBtn = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold text-ink-soft hover:bg-sand hover:text-ink";
+const iconBtn = "inline-flex h-8 whitespace-nowrap items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold text-ink-soft hover:bg-sand hover:text-ink";
 const MSG: Record<string, [string, string]> = {
   deleted: ["Compte supprimé, avec ses listes et ses réservations.", "bg-brand-soft"],
   money: ["Suppression refusée : ce compte a des cadeaux payés ou des reçus à vérifier (par lui ou sur ses listes).", "bg-sun-soft"],
@@ -241,7 +266,7 @@ export function Users({ q = "", role = "", msg, all }: UsersParams & { all: Admi
         <div className={`${card} overflow-x-auto`}>
           <table className="w-full text-sm">
             <thead className="text-xs text-muted">
-              <tr>{["Compte", "Rôle", "Listes", "Cadeaux", "Payé", "Inscrit le", ""].map((h, i) => <th key={i} className={`px-3 py-2.5 font-medium ${i >= 2 && i <= 4 ? "text-end" : "text-start"}`}>{h}</th>)}</tr>
+              <tr>{["Compte", "Rôle", "Venu par", "Listes", "Cadeaux", "Payé", "Inscrit le", ""].map((h, i) => <th key={i} className={`px-3 py-2.5 font-medium ${i >= 3 && i <= 5 ? "text-end" : "text-start"}`}>{h}</th>)}</tr>
             </thead>
             <tbody>
               {users.map((u) => (
@@ -251,6 +276,7 @@ export function Users({ q = "", role = "", msg, all }: UsersParams & { all: Admi
                     <span className="block text-xs text-muted">{[u.email, u.phone].filter(Boolean).join(" · ") || "Sans contact"}</span>
                   </td>
                   <td className="px-3 py-2 text-ink-soft">{roleName(u.role)}</td>
+                  <td className="px-3 py-2"><SourceTag src={u.source} /></td>
                   <td className="px-3 py-2 text-end tabular-nums">{u.dossiers}</td>
                   <td className="px-3 py-2 text-end tabular-nums">{u.claims}</td>
                   <td className="px-3 py-2 text-end tabular-nums">{u.paid_amount ? formatMad(u.paid_amount, "fr") : "—"}</td>
@@ -260,6 +286,7 @@ export function Users({ q = "", role = "", msg, all }: UsersParams & { all: Admi
                       {u.phone && <a href={waLink(u.phone)} target="_blank" rel="noopener noreferrer" className={iconBtn}>WhatsApp</a>}
                       {u.email && <a href={`mailto:${u.email}`} className={iconBtn}>E-mail</a>}
                       <Link href={`/fr/admin?onglet=utilisateurs&id=${u.id}`} className={iconBtn}>Voir</Link>
+                      <DeleteUser id={u.id} name={u.name} />
                     </div>
                   </td>
                 </tr>
@@ -269,6 +296,66 @@ export function Users({ q = "", role = "", msg, all }: UsersParams & { all: Admi
         </div>
       )}
     </>
+  );
+}
+
+/** « Venu par » : pub Meta, Instagram, WhatsApp, Google, Direct… (comptes créés avant le suivi : « Inconnu »). */
+function SourceTag({ src }: { src: TrackSource | null }) {
+  const label = sourceLabel(src);
+  const paid = /^Pub /.test(label);
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${src ? (paid ? "bg-pistache text-on-pistache" : "bg-pistache/10 text-pistache-strong") : "text-muted"}`}>{label}</span>;
+}
+
+/** Supprimer depuis la liste : un premier clic ouvre la confirmation, rien n'est effacé sans « Oui, supprimer ». */
+function DeleteUser({ id, name }: { id: string; name: string }) {
+  return (
+    <details className="group">
+      <summary className={`${iconBtn} cursor-pointer list-none !text-danger [&::-webkit-details-marker]:hidden`}>Supprimer</summary>
+      <form method="post" className="mt-1.5 flex flex-col items-end gap-1.5 text-end">
+        <input type="hidden" name="_action" value="deleteUser" />
+        <input type="hidden" name="id" value={id} />
+        <span className="w-44 text-xs text-ink-soft">Effacer {name}, ses listes et ses réservations ?</span>
+        <button className="whitespace-nowrap rounded-lg bg-danger px-2.5 py-1 text-xs font-bold text-white hover:brightness-95">Oui, supprimer</button>
+      </form>
+    </details>
+  );
+}
+
+const SOURCE_FIELDS: [keyof TrackSource, string][] = [["c", "Campagne"], ["ct", "Pub / contenu"], ["s", "utm_source"], ["m", "utm_medium"], ["r", "Site précédent"], ["ref", "Code affilié"], ["l", "Page d'arrivée"]];
+const timeOnly = (d: string) => new Intl.DateTimeFormat("fr-FR", { timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date(d));
+const dayOnly = (d: string) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca" }).format(new Date(d));
+
+/** Une ligne de l'historique, en mots simples. */
+function eventText(e: TrackEvent) {
+  if (e.kind === "share") return <>A partagé sa liste via <b>{e.label ?? "?"}</b></>;
+  if (e.kind === "click") return <>Clic sur « <b>{e.label ?? "?"}</b> »{e.href && <span className="text-muted"> → <span dir="ltr">{e.href}</span></span>}</>;
+  return <>Page <span dir="ltr" className="font-medium">{e.path}</span>{e.source && <span className="ms-1 inline-block"><SourceTag src={e.source} /></span>}</>;
+}
+
+function History({ events }: { events: TrackEvent[] }) {
+  const days: { day: string; items: TrackEvent[] }[] = [];
+  for (const e of events) {
+    const day = dayOnly(e.created_at);
+    if (days.at(-1)?.day !== day) days.push({ day, items: [] });
+    days.at(-1)!.items.push(e);
+  }
+  return (
+    <div className="max-h-[32rem] overflow-y-auto">
+      {days.map((d) => (
+        <div key={d.day} className="mb-3">
+          <p className="sticky top-0 bg-surface py-1 text-xs font-semibold capitalize text-muted">{d.day}</p>
+          <ul className="border-s border-line ps-3 text-sm">
+            {d.items.map((e, i) => (
+              <li key={i} className="flex gap-2 py-1">
+                <span className="w-11 shrink-0 tabular-nums text-muted">{timeOnly(e.created_at)}</span>
+                <span aria-hidden="true">{e.kind === "view" ? "👁" : e.kind === "share" ? "📤" : "👆"}</span>
+                <span className="min-w-0 break-words">{eventText(e)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -296,6 +383,27 @@ export function UserDetail({ u, msg }: { u: AdminUserDetail | null; msg?: string
             <div key={k} className="rounded-[var(--radius-control)] border border-line p-3"><dt className="text-xs text-muted">{k}</dt><dd className="mt-0.5 text-lg font-bold tabular-nums">{v}</dd></div>
           ))}
         </dl>
+      </section>
+
+      <section className={`${card} mt-4 p-4`}>
+        <h2 className="mb-2 font-semibold">D&apos;où il vient</h2>
+        {u.source ? (
+          <>
+            <p className="flex flex-wrap items-center gap-2 text-sm"><SourceTag src={u.source} />{u.firstSeen && <span className="text-muted">première visite le {when(u.firstSeen)}</span>}</p>
+            {sourceLabel(u.source) === "Direct" && <p className="mt-2 text-sm text-ink-soft">Aucun site ni pub avant : lien tapé, copié, ou ouvert depuis une appli qui ne le dit pas (souvent WhatsApp).</p>}
+            <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+              {SOURCE_FIELDS.filter(([k]) => u.source?.[k]).map(([k, label]) => (
+                <div key={k} className="contents"><dt className="text-muted">{label}</dt><dd dir="ltr" className="break-all text-start">{String(u.source?.[k])}</dd></div>
+              ))}
+              {u.source.fb && <div className="contents"><dt className="text-muted">Clic Meta</dt><dd>Oui (lien venu de Facebook ou Instagram)</dd></div>}
+            </dl>
+          </>
+        ) : <p className="text-sm text-muted">Inconnu : compte créé avant la mise en route du suivi (21/11/2026){u.firstSeen ? `, revenu depuis (première visite notée le ${when(u.firstSeen)})` : ""}.</p>}
+      </section>
+
+      <section className={`${card} mt-4 p-4`}>
+        <h2 className="mb-2 font-semibold">Historique <span className="font-normal text-muted">· {u.events.length >= 500 ? "500 derniers mouvements" : `${u.events.length} mouvement${u.events.length > 1 ? "s" : ""}`}</span></h2>
+        {u.events.length ? <History events={u.events} /> : <p className="text-sm text-muted">Rien pour l&apos;instant : les pages vues et les clics sont notés depuis le 21/11/2026.</p>}
       </section>
 
       <section className={`${card} mt-4 p-4`}>
