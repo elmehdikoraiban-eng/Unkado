@@ -58,7 +58,10 @@ export function ShareGrid({ t, url, message, publicText, hasCode }: { t: T; url:
     setNote(ok ? fill(t.sharePasted, { app }) : "");
     window.open(open, "_blank", "noopener");
   };
+  // Partage noté pour l'admin (étape « liste partagée » du tableau de bord) : le réseau et l'adresse partagée.
+  const track = (net: string) => (window as { unTrack?: (k: string, l?: string, h?: string) => void }).unTrack?.("share", net, url);
   const go = (net: Net) => {
+    track(net);
     switch (net) {
       case "whatsapp": return window.open(`https://wa.me/?text=${e(message)}`, "_blank", "noopener");
       case "telegram": return window.open(`https://t.me/share/url?url=${e(url)}&text=${e(message.replace(url, "").trim())}`, "_blank", "noopener");
@@ -83,12 +86,12 @@ export function ShareGrid({ t, url, message, publicText, hasCode }: { t: T; url:
             {n === "sms" ? t.shareSms : n === "email" ? t.shareEmail : NAME[n]}
           </button>
         ))}
-        <button type="button" onClick={async () => { if (await copy(message)) setNote(t.shareCopied); }} className="group flex flex-col items-center gap-1.5 text-xs font-semibold text-ink-soft">
+        <button type="button" onClick={async () => { track("copie"); if (await copy(message)) setNote(t.shareCopied); }} className="group flex flex-col items-center gap-1.5 text-xs font-semibold text-ink-soft">
           <span className="flex size-12 items-center justify-center rounded-full border border-line-strong bg-surface transition group-hover:scale-105"><Icon name="link" className="size-6" /></span>
           {t.shareCopy}
         </button>
         {canNative && (
-          <button type="button" onClick={() => navigator.share({ text: message }).catch(() => {})} className="group flex flex-col items-center gap-1.5 text-xs font-semibold text-ink-soft">
+          <button type="button" onClick={() => { track("partage"); navigator.share({ text: message }).catch(() => {}); }} className="group flex flex-col items-center gap-1.5 text-xs font-semibold text-ink-soft">
             <span className="flex size-12 items-center justify-center rounded-full border border-line-strong bg-surface transition group-hover:scale-105"><Icon name="share" className="size-6" /></span>
             {t.shareMore}
           </button>

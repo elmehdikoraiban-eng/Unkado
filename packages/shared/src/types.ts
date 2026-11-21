@@ -1,3 +1,4 @@
+import type { TrackEvent, TrackSource } from "./tracking";
 import type { CategoryId } from "./catalog";
 import type { ClaimStatus, DossierKind, DossierMode, DossierStatus } from "./dossier";
 import type { Text } from "./locales";
@@ -169,6 +170,8 @@ export type AdminDashboard = {
   users: number; newUsers: number; dossiers: number; newDossiers: number; sharedDossiers: number; newUsersWithList: number;
   items: number; reserved: number; review: number; paid: number; paidAmount: number; paidAmountAll: number;
   dossiersWithGift: number;
+  /** Étapes du parcours, de la visite au cadeau payé (voir AdminService.funnel). */
+  funnel: AdminFunnel;
   /** « À faire » : dossiers payés à préparer, demandes de partenaires, messages non traités, produits sans stock validé. */
   toPrepare: number; pendingPartners: number; unreadMessages: number; toValidate: number;
   series: { day: string; signups: number; dossiers: number; claims: number; paid: number }[];
@@ -178,9 +181,25 @@ export type AdminDashboard = {
   latestDossiers: { code: string; baby_name: string; owner: string; items: number; created_at: string }[];
 };
 
-export type AdminUser = { id: string; name: string; role: string; email: string | null; phone: string | null; created_at: string; dossiers: number; claims: number; paid_amount: number };
+/**
+ * Parcours sur la période : visiteurs → comptes → listes → partage → visites des proches → réservations → paiements.
+ * Visiteurs, partages et visites des proches viennent du suivi (depuis sa mise en route : trackingSince).
+ */
+export type AdminFunnel = {
+  trackingSince: string | null;
+  visitors: number; signups: number; listCreators: number; lists: number; sharedLists: number;
+  visitedLists: number; guests: number; reservedLists: number; reservations: number; paidLists: number; paid: number;
+};
+
+export type AdminUser = { id: string; name: string; role: string; email: string | null; phone: string | null; created_at: string; dossiers: number; claims: number; paid_amount: number;
+  /** Source de la première visite (gardée à l'inscription) ; null pour les comptes créés avant le suivi. */
+  source: TrackSource | null };
 
 export type AdminUserDetail = AdminUser & {
+  /** Ce que la personne a fait sur le site (le plus récent d'abord), avant et après l'inscription. */
+  events: TrackEvent[];
+  /** Première visite connue de ce compte (tous ses navigateurs). */
+  firstSeen: string | null;
   lists: { code: string; baby_name: string; shared: boolean; status: DossierStatus; items: number; paid: number; created_at: string }[];
   gifts: { reference: string; status: ClaimStatus; amount: number; product: Text; code: string; baby_name: string; created_at: string }[];
 };
