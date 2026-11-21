@@ -50,6 +50,15 @@ export async function photosFromModels(sql: Sql): Promise<number> {
   return n;
 }
 
+/** À chaque déploiement : une idée sans photo prend celle de son premier vrai modèle (sinon elle reste en émoji). */
+export async function fillIdeaPhotos(sql: Sql): Promise<number> {
+  const rows = await sql`update mn_products p set image_url = t.image_url, updated_at = now()
+    from (select distinct on (m.idea) m.idea, s.image_url from mn_idea_models m join mn_products s on s.id = m.product_id
+          where s.image_url is not null order by m.idea, m.rank) t
+    where p.id = t.idea and p.shop is null and (p.image_url is null or p.image_url = '') returning p.id`;
+  return rows.length;
+}
+
 /** Catalogue vendu (produits, photos) et réglages du site. Seul service qui écrit dans mn_products, mn_product_photos et mn_settings. */
 
 /** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux modifiés dans l'admin.
