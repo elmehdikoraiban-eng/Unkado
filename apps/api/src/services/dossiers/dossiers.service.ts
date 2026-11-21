@@ -113,8 +113,12 @@ export class DossiersService {
     if (isOwner) await this.refillIfEmpty(d);
 
     // Cadeaux libres (sans produit) : nom, prix, lien et photo viennent de la ligne elle-même. Ils passent en premier.
+    // Un modèle de boutique rangé dans un sujet hors liste prend le sujet de la liste dont il est un modèle (pyjama choisi pour la valise).
     const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, i.custom_url, i.qty,
-        coalesce(p.category, ${d.topics[0] ?? "perso"}) as category, coalesce(p.emoji, '🎁') as emoji,
+        coalesce(case when p.shop is not null and not (p.category = any(${d.topics}::text[])) then
+          (select j.category from mn_idea_models m join mn_products j on j.id = m.idea
+            where m.product_id = p.id and j.category = any(${d.topics}::text[]) order by m.rank limit 1) end,
+          p.category, ${d.topics[0] ?? "perso"}) as category, coalesce(p.emoji, '🎁') as emoji,
         coalesce(p.name, jsonb_build_object('fr', i.custom_name, 'en', i.custom_name, 'ar', i.custom_name)) as name,
         case when i.product_id is null then jsonb_build_object('fr', coalesce(i.custom_note, ''), 'en', coalesce(i.custom_note, ''), 'ar', coalesce(i.custom_note, '')) else p.why end as why,
         case when i.product_id is null then (case when i.photo_v is null then null else '/api/dossiers/photo/' || i.id || '?v=' || i.photo_v end) else p.image_url end as image_url,
