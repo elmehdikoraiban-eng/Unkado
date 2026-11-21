@@ -210,10 +210,10 @@ export class AdminService {
   }
 
   /**
-   * Supprime un compte, ses listes et ses réservations. Refusé s'il y a de l'argent en jeu
-   * (cadeau payé ou reçu envoyé, par lui ou sur ses listes) : la trace des virements doit rester complète.
+   * Supprime un compte, ses listes et ses réservations. Sans « force », refusé s'il y a de l'argent en jeu
+   * (cadeau payé ou reçu envoyé, par lui ou sur ses listes). L'admin (boutons Supprimer) envoie toujours « force ».
    */
-  async deleteUser(id: string, actorId: string): Promise<"ok" | "missing" | "money" | "self"> {
+  async deleteUser(id: string, actorId: string, force = false): Promise<"ok" | "missing" | "money" | "self"> {
     if (id === actorId) return "self";
     // Cadeaux et participations à la cagnotte, faits par la personne ou reçus sur ses listes.
     const [r] = await this.sql<{ email: string | null; money: boolean }>`select email,
@@ -224,7 +224,8 @@ export class AdminService {
       from mn_users where id = ${id}`;
     if (!r) return "missing";
     if (isOwnerEmail(r.email)) return "self";
-    if (r.money) return "money";
+    // « force » : l'admin a confirmé, le compte part même avec ses listes, réservations et paiements.
+    if (r.money && !force) return "money";
     // Réservations en attente qui disparaissent avec le compte (les siennes et celles faites sur ses listes) : le stock revient.
     const held = await this.sql<{ product_id: string; qty: number }>`select i.product_id, c.qty from mn_claims c
       join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
