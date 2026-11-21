@@ -217,13 +217,17 @@ export class CatalogueService {
       }));
     }
     if (!words.length && !category) return [];
+    // Sujet : ses produits, et d'abord les modèles de ses idées (valise, Sbou3… n'ont pas de produits rangés chez eux).
     const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "")}%`);
     const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; gallery: string[] | null; brand: string | null; shop: string | null; source_url: string | null }>`
-      select id, category, emoji, name, price, image_url, gallery, brand, shop, source_url from mn_products
+      with t as (select m.product_id, min(m.rank) as rank from mn_idea_models m join mn_products i on i.id = m.idea
+        where i.category = ${category} group by m.product_id)
+      select p.id, p.category, p.emoji, p.name, p.price, p.image_url, p.gallery, p.brand, p.shop, p.source_url from mn_products p
+      left join t on t.product_id = p.id
       where shop is not null and active and price > 0
-        and (${category}::text is null or category = ${category})
+        and (${category}::text is null or p.category = ${category} or t.rank is not null)
         and search like all (${patterns}::text[])
-      order by (search like ${words[0] ? `${words[0]}%` : "%"}) desc, (cardinality(gallery) > 0) desc, price, id
+      order by t.rank nulls last, (search like ${words[0] ? `${words[0]}%` : "%"}) desc, (cardinality(p.gallery) > 0) desc, p.price, p.id
       limit 48 offset ${Math.max(0, Math.min(page, 50)) * 48}`;
     return rows.map((r) => ({
       id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,
