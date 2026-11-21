@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ProductCard, ProductSheet } from "@/components/ProductCards";
+import { ProductCard } from "@/components/ProductCards";
 import { searchShops } from "@/lib/actions";
 import type { Locale, ShopProduct } from "@mamanona/shared";
 
 const T = {
-  choose: { fr: "Choisir ce modèle", en: "Choose this model", ar: "ختار هاد الموديل" },
-  chosen: { fr: "Modèle choisi", en: "Chosen model", ar: "الموديل اللي ختاريتي" },
+  choose: { fr: "Choisir", en: "Choose", ar: "ختار" },
+  chosen: { fr: "Choisi", en: "Chosen", ar: "مختار" },
   more: { fr: "Voir plus", en: "See more", ar: "شوف كثر" },
   close: { fr: "Fermer", en: "Close", ar: "سد" },
   none: { fr: "Pas encore de modèle pour cette idée.", en: "No model yet for this idea.", ar: "مازال ما كاين حتى موديل لهاد الفكرة." },
@@ -20,7 +20,6 @@ export function ModelPicker({ locale, type, title, selected, onPick, onClose }: 
   const [items, setItems] = useState<ShopProduct[] | null>(null);
   const [page, setPage] = useState(0);
   const [end, setEnd] = useState(false);
-  const [open, setOpen] = useState<ShopProduct | null>(null);
 
   useEffect(() => {
     searchShops("", undefined, 0, type).then((r) => { setItems(r ?? []); setEnd((r ?? []).length < 48); });
@@ -57,18 +56,11 @@ export function ModelPicker({ locale, type, title, selected, onPick, onClose }: 
           <p className="mt-10 text-center text-sm text-muted">{T.none[locale]}</p>
         ) : (
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {items.map((p) => <li key={p.id}><ProductCard p={p} locale={locale} selected={p.id === selected} onOpen={() => setOpen(p)} /></li>)}
+            {items.map((p) => <li key={p.id}><ProductCard p={p} locale={locale} selected={p.id === selected} onOpen={() => onPick(p)} action={p.id === selected ? `✓ ${T.chosen[locale]}` : T.choose[locale]} /></li>)}
           </ul>
         )}
         {!!items?.length && !end && <div className="mt-6 text-center"><button type="button" onClick={more} className="btn btn-secondary">{T.more[locale]}</button></div>}
       </div>
-      {open && (
-        <ProductSheet p={open} locale={locale} onClose={() => setOpen(null)} closeLabel={T.close[locale]} z="z-[90]">
-          <button type="button" disabled={open.id === selected} onClick={() => onPick(open)} className="btn btn-primary w-full disabled:opacity-60">
-            {open.id === selected ? `✓ ${T.chosen[locale]}` : T.choose[locale]}
-          </button>
-        </ProductSheet>
-      )}
     </div>,
     document.body,
   );
