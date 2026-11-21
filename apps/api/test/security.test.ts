@@ -120,6 +120,10 @@ run("Audit de sécurité", () => {
     expect((await giver.put(`/api/paiements/contributions/${c.body.id}/receipt`).send({ receipt: "data:image/jpeg;base64,/9j/4AAQ" })).body).toEqual({ ok: true });
     const giverId = ((await owner.get("/api/admin/users")).body as { id: string; name: string }[]).find((u) => u.name === "Giver")!.id;
     expect((await owner.delete(`/api/admin/users/${giverId}`)).body).toEqual({ ok: false, reason: "money" });
+    // Après confirmation dans l'admin (force=1), le compte part quand même, avec ses paiements.
+    expect((await owner.delete(`/api/admin/users/${giverId}?force=1`)).body).toEqual({ ok: true });
+    expect(await sql`select 1 from mn_users where id = ${giverId}`).toHaveLength(0);
+    expect(await sql`select 1 from mn_contributions where id = ${c.body.id}`).toHaveLength(0);
   });
 
   it("SEC-006 : la capture d'un virement n'est lisible que par l'admin, jamais en cache", async () => {

@@ -102,7 +102,7 @@ if (Astro.request.method === "POST") {
       }
       msg = r.ok ? (changed > 0 ? "stocks" : "nostock") : "error";
     } else if (action === "deleteUser") {
-      r = await api.send<Result>("DELETE", `admin/users/${id}`);
+      r = await api.send<Result>("DELETE", `admin/users/${id}?force=1`);
       if (r.ok) back.searchParams.delete("id");
       msg = r.ok ? "deleted" : r.reason;
     } else if (action === "messageDone") {

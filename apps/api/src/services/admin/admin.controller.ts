@@ -85,8 +85,8 @@ export class AdminController {
   }
 
   @Delete("users/:id")
-  async deleteUser(@Param("id", Id) id: string, @CurrentUser() actor: User): Promise<Result> {
-    const r = await this.admin.deleteUser(id, actor.id);
+  async deleteUser(@Param("id", Id) id: string, @CurrentUser() actor: User, @Query("force") force?: string): Promise<Result> {
+    const r = await this.admin.deleteUser(id, actor.id, force === "1");
     return r === "ok" ? { ok: true } : { ok: false, reason: r };
   }
 

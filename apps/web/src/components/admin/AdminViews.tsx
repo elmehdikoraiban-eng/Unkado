@@ -314,7 +314,7 @@ function DeleteUser({ id, name }: { id: string; name: string }) {
       <form method="post" className="mt-1.5 flex flex-col items-end gap-1.5 text-end">
         <input type="hidden" name="_action" value="deleteUser" />
         <input type="hidden" name="id" value={id} />
-        <span className="w-44 text-xs text-ink-soft">Effacer {name}, ses listes et ses réservations ?</span>
+        <span className="w-44 text-xs text-ink-soft">Effacer {name} avec ses listes, réservations et paiements ?</span>
         <button className="whitespace-nowrap rounded-lg bg-danger px-2.5 py-1 text-xs font-bold text-white hover:brightness-95">Oui, supprimer</button>
       </form>
     </details>
@@ -436,7 +436,7 @@ export function UserDetail({ u, msg }: { u: AdminUserDetail | null; msg?: string
 
       <details className="mt-4 rounded-[var(--radius-card)] border border-danger-line bg-danger-soft p-4">
         <summary className="cursor-pointer text-sm font-semibold text-danger">Supprimer ce compte…</summary>
-        <p className="mt-2 text-sm text-ink-soft">Le compte, ses {u.dossiers} liste(s) et ses réservations seront effacés pour de bon. C&apos;est refusé s&apos;il y a des cadeaux payés ou des reçus à vérifier.</p>
+        <p className="mt-2 text-sm text-ink-soft">Le compte, ses {u.dossiers} liste(s), ses réservations et ses paiements seront effacés pour de bon, même s&apos;il a des listes ou des cadeaux payés.</p>
         <form method="post" className="mt-3"><input type="hidden" name="_action" value="deleteUser" />
           <input type="hidden" name="id" value={u.id} />
           <button className="rounded-[var(--radius-control)] bg-danger px-4 py-2 text-sm font-bold text-white hover:brightness-95">Oui, supprimer {u.name}</button>
