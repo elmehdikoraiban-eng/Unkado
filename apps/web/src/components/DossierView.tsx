@@ -311,15 +311,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
     <div className="mx-auto max-w-5xl">
     <div className={`min-w-0 flex-1 px-4 pt-6 lg:px-8 lg:pt-2 ${toTransfer.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
       {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="page-title truncate">{fill(t.dossierTitle, { name: view.babyName.charAt(0).toLocaleUpperCase(locale) + view.babyName.slice(1) })}</h1>
-          <ul className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-            {topicList.map((c, i) => (
-              <li key={c.id}>{i > 0 && <span aria-hidden="true" className="me-3">·</span>}{c.name[locale]}</li>
-            ))}
-          </ul>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="page-title min-w-0 truncate">{fill(t.dossierTitle, { name: view.babyName.charAt(0).toLocaleUpperCase(locale) + view.babyName.slice(1) })}</h1>
         {view.isOwner && (
           <div role="tablist" className="inline-flex shrink-0 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
             {(["list", "settings"] as const).map((id) => (
@@ -330,10 +323,18 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           </div>
         )}
       </div>
+      <ul className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        {topicList.map((c) => (
+          <li key={c.id} className="flex items-center gap-1">
+            <img src={`/illus/${c.id}.webp`} alt="" width={20} height={20} className="size-5" />
+            {c.name[locale]}
+          </li>
+        ))}
+      </ul>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-line bg-surface px-4 py-3">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-[10rem] flex-1">
-          <p className="text-sm font-semibold">{potMode && pot ? fill(t.potProgress, { paid: formatMad(pot.paid, locale), total: formatMad(pot.total, locale) }) : fill(SALES ? t.progress : M.progress[locale], { paid: view.progress.paid, total: view.progress.total })}</p>
+          <p className="text-sm font-semibold text-ink-soft">{potMode && pot ? fill(t.potProgress, { paid: formatMad(pot.paid, locale), total: formatMad(pot.total, locale) }) : fill(SALES ? t.progress : M.progress[locale], { paid: view.progress.paid, total: view.progress.total })}</p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-sand" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="anim-fill h-full rounded-sm bg-pistache" style={{ width: `${pct}%` }} />
           </div>
@@ -423,13 +424,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && !canAdd && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
           {canAdd && (
-            <button type="button" onClick={() => setAdding(true)} className="mt-6 flex w-full items-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-line-strong bg-surface px-4 py-3.5 text-start transition hover:border-pistache">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-pistache text-2xl leading-none text-white" aria-hidden="true">+</span>
-              <span className="min-w-0">
-                <span className="block font-semibold">{M.add[locale]}</span>
-                <span className="block text-sm text-muted">{M.addHint[locale]}</span>
-              </span>
-            </button>
+            <button type="button" onClick={() => setAdding(true)} className="btn btn-primary mt-4 w-full sm:w-auto"><span aria-hidden="true" className="me-1.5 text-lg leading-none">+</span>{M.add[locale]}</button>
           )}
           {groups.map((g) => (
             <section key={g.id} className="mt-6">
