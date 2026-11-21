@@ -4,7 +4,7 @@
  */
 
 declare global {
-  interface Window { fbq?: (...args: unknown[]) => void }
+  interface Window { fbq?: (...args: unknown[]) => void; dataLayer?: unknown[] }
 }
 
 export type MetaEvent = "Lead" | "CompleteRegistration";
@@ -17,7 +17,15 @@ export function newMetaEventId(): string {
   }
 }
 
+/** Nom de l'évènement pour Google Tag Manager (noms standard de Google Analytics). */
+const GTM_EVENT: Record<MetaEvent, string> = { Lead: "generate_lead", CompleteRegistration: "sign_up" };
+
 export function trackMeta(name: MetaEvent, eventId: string) {
+  try {
+    window.dataLayer?.push({ event: GTM_EVENT[name], event_id: eventId });
+  } catch {
+    /* rien */
+  }
   try {
     window.fbq?.("track", name, {}, { eventID: eventId });
   } catch {
