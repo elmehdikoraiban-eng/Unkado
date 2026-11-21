@@ -97,6 +97,25 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   const t = v2(locale);
   const router = useRouter();
   const [index, setIndex] = useState(0);
+  // Onglet du sujet visible à l'écran (étape produits) : suit le défilement, change de couleur.
+  const [activeTopic, setActiveTopic] = useState<string | null>(null);
+  const tabsRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const onScroll = () => {
+      const secs = Array.from(document.querySelectorAll<HTMLElement>('section[id^="sujet-"]'));
+      if (!secs.length) return;
+      let cur = secs[0].id;
+      for (const el of secs) if (el.getBoundingClientRect().top <= 150) cur = el.id;
+      setActiveTopic(cur.slice(6));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  });
+  useEffect(() => {
+    const tab = activeTopic && tabsRef.current?.querySelector<HTMLElement>(`[data-tab="${activeTopic}"]`);
+    if (tab && tabsRef.current) tabsRef.current.scrollTo({ left: tab.offsetLeft - 16, behavior: "smooth" });
+  }, [activeTopic]);
   // L'occasion décide des étapes : venue de l'adresse (?occasion=…), d'un sujet bébé, ou demandée en premier.
   const given = occasion ?? (topic ? (isBabyTopic(topic) ? "naissance" : "autre") : undefined);
   const [occ, setOcc] = useState<OccasionId | null>(given ?? null);
@@ -429,12 +448,15 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                     Rien en stock pour ce sujet : on montre tout, marqué « Bientôt disponible », pour ne jamais bloquer la création. */}
                 {/* Plusieurs sujets : des raccourcis pour aller directement à un sujet (la page est longue). */}
                 {topics.length > 1 && (
-                  <nav aria-label={t.pickTitle} className="sticky top-14 z-20 -mx-4 mt-4 flex gap-2 overflow-x-auto border-b border-line bg-canvas/95 px-4 py-2.5 backdrop-blur lg:top-16">
+                  <nav ref={tabsRef} aria-label={t.pickTitle} className="sticky top-14 z-20 -mx-4 mt-4 flex gap-2 overflow-x-auto border-b border-line bg-canvas/95 px-4 py-2.5 backdrop-blur lg:top-16">
                     {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => {
                       const n = shown.filter((p) => p.category === c.id && picked.has(p.id)).length;
+                      const on = (activeTopic ?? "") === c.id;
                       return (
-                        <a key={c.id} href={`#sujet-${c.id}`} className="shrink-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink-soft hover:border-pistache">
-                          {c.emoji} {c.name[locale]}{n ? <span className="ms-1.5 rounded-full bg-pistache px-1.5 text-xs text-white">{n}</span> : null}
+                        <a key={c.id} data-tab={c.id} href={`#sujet-${c.id}`} aria-current={on ? "true" : undefined}
+                          onClick={(e) => { e.preventDefault(); setActiveTopic(c.id); document.getElementById(`sujet-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                          className={`anim-press shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors duration-300 ${on ? "border-pistache bg-pistache text-white" : "border-line bg-surface text-ink-soft hover:border-pistache"}`}>
+                          {c.emoji} {c.name[locale]}{n ? <span className={`ms-1.5 rounded-full px-1.5 text-xs transition-colors duration-300 ${on ? "bg-white text-pistache" : "bg-pistache text-white"}`}>{n}</span> : null}
                         </a>
                       );
                     })}
@@ -442,7 +464,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 )}
                 {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => (
                   <section key={c.id} id={`sujet-${c.id}`} className="mt-5 scroll-mt-32 rounded-[var(--radius-card)] border border-line bg-surface px-4 pt-3 pb-1 sm:px-5">
-                    {topics.length > 1 && <h3 className="border-b border-line pb-2.5 text-lg font-bold text-ink">{c.name[locale]}</h3>}
+                    {topics.length > 1 && <h3 className="border-b border-line pb-2 text-xs font-semibold uppercase tracking-wide text-muted">{c.name[locale]}</h3>}
                     <ul className="grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
                       {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
