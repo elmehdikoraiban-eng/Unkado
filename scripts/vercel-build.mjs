@@ -45,10 +45,11 @@ const legacy = [
 // Adresse officielle : https://unkado.com. L'ancienne adresse Vercel et le « www » y renvoient (chemin et ?ref= gardés).
 const host = (value) => ({ src: "^/(.*)$", has: [{ type: "host", value }], headers: { Location: "https://unkado.com/$1" }, status: 308 });
 const canonicalHost = [host("mamanona.vercel.app"), host("www.unkado.com")];
-// « unkado.com » tout court : renvoyé vers la langue du visiteur directement par Vercel, sans réveiller la fonction
-// de rendu (un démarrage à froid de moins sur la toute première visite). Même règle que src/middleware.ts quand la
-// première langue du navigateur est fr, ar ou en, ou absente ; sinon la fonction décide comme avant. ?ref= est gardé.
-const toLang = (lang, cond) => ({ src: "^/$", ...cond, headers: { Location: `/${lang}`, "Cache-Control": "private, no-store" }, status: 307 });
+// « unkado.com » tout court : Vercel sert directement l'accueil préparé dans la langue du visiteur (fr, ar ou en,
+// français si le navigateur n'en dit rien), sans redirection : un aller-retour de moins avant le premier affichage
+// (PageSpeed comptait ~0,75 s de redirection). Un petit script de Base.astro remet ensuite /fr dans la barre d'adresse.
+// Autres langues de navigateur : la fonction décide comme avant (src/middleware.ts). ?ref= reste dans l'adresse.
+const toLang = (lang, cond) => ({ src: "^/$", ...cond, dest: `/${lang}/index.html`, headers: { Vary: "Accept-Language" } });
 const rootLang = [
   toLang("fr", { missing: [{ type: "header", key: "accept-language" }] }),
   ...["fr", "ar", "en"].map((l) => toLang(l, { has: [{ type: "header", key: "accept-language", value: `^${l}.*` }] })),
@@ -56,7 +57,7 @@ const rootLang = [
 // Images, polices et icônes du dossier public (noms sans empreinte, contrairement à /_astro/) : gardées un jour par le
 // navigateur au lieu d'être revérifiées une par une à chaque page ; après un changement, la visite suivante les met à jour.
 const assets = {
-  src: "^/(?:(?:avatars|fonts|guides|illus|logos|occasions|photos|produits|quiz)/.+|hero-bebe\\.webp|icon\\.svg)$",
+  src: "^/(?:(?:avatars|b|fonts|guides|illus|logos|occasions|photos|produits|quiz)/.+|hero-bebe\\.webp|icon\\.svg)$",
   headers: { "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" },
   continue: true,
 };
