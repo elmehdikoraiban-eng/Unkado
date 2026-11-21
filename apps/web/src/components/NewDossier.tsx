@@ -421,8 +421,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                   </nav>
                 )}
                 {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => (
-                  <section key={c.id} id={`sujet-${c.id}`} className="mt-6 scroll-mt-32">
-                    {topics.length > 1 && <h3 className="mb-2 section-title">{c.name[locale]}</h3>}
+                  <section key={c.id} id={`sujet-${c.id}`} className="mt-5 scroll-mt-32 rounded-[var(--radius-card)] border border-line bg-surface px-4 pt-3 pb-1 sm:px-5">
+                    {topics.length > 1 && <h3 className="border-b border-line pb-2.5 text-lg font-bold text-ink">{c.name[locale]}</h3>}
                     <ul className="grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
                       {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
