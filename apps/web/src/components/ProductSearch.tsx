@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ProductCard, ProductSheet } from "@/components/ProductCards";
+import { PhotoCarousel } from "@/components/PhotoCarousel";
 import { addProductAction, searchShops } from "@/lib/actions";
 import { useSession } from "@/lib/session";
-import { CATEGORIES, type Locale, type ShopProduct } from "@mamanona/shared";
+import { CATEGORIES, formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
 
 /** Sujets proposés en filtre (ceux que les boutiques bébé remplissent). */
 const TOPICS = ["sorties", "sommeil", "repas", "change", "soins", "vetements", "sante", "eveil", "maman"] as const;
@@ -83,18 +83,38 @@ export function ProductSearch({ locale }: { locale: Locale }) {
       {!!items?.length && (
         <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((p) => (
-            <li key={p.id}><ProductCard p={p} locale={locale} onOpen={() => setOpen(p)} /></li>
+            <li key={p.id}>
+              <button type="button" onClick={() => setOpen(p)} className="flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-start hover:border-pistache">
+                <img src={p.image ?? ""} alt="" loading="lazy" width="320" height="320" className="aspect-square w-full bg-white object-contain" />
+                <span className="flex flex-1 flex-col gap-0.5 p-3">
+                  {p.brand && <span className="text-xs font-semibold uppercase tracking-wide text-muted">{p.brand}</span>}
+                  <span className="line-clamp-2 text-sm font-semibold leading-snug">{p.name[locale]}</span>
+                  <span className="mt-auto pt-1 text-sm"><b>{formatMad(p.price, locale)}</b> <span className="text-muted">· {p.shop}</span></span>
+                </span>
+              </button>
+            </li>
           ))}
         </ul>
       )}
       {!!items?.length && !end && <div className="mt-6 text-center"><button type="button" onClick={more} className="btn btn-secondary">{T.more[locale]}</button></div>}
 
       {open && (
-        <ProductSheet p={open} locale={locale} onClose={() => setOpen(null)} closeLabel={T.close[locale]}>
-          <button type="button" disabled={pending || added.has(open.id)} onClick={() => add(open)} className="btn btn-primary w-full disabled:opacity-60">
-            {added.has(open.id) ? `✓ ${T.added[locale]}` : `+ ${T.add[locale]}`}
-          </button>
-        </ProductSheet>
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={() => setOpen(null)}>
+          <div role="dialog" aria-modal="true" aria-label={open.name[locale]} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-card)] bg-surface sm:max-w-md sm:rounded-[var(--radius-card)]">
+            <div className="relative bg-white">
+              <PhotoCarousel photos={[open.image ?? "", ...open.gallery]} className="aspect-square w-full" />
+              <button type="button" onClick={() => setOpen(null)} aria-label={T.close[locale]} className="absolute end-3 top-3 flex size-9 items-center justify-center rounded-full bg-sand text-lg">×</button>
+            </div>
+            <div className="grid gap-3 p-5">
+              {open.brand && <p className="text-xs font-semibold uppercase tracking-wide text-muted">{open.brand}</p>}
+              <h2 className="text-lg font-bold leading-snug">{open.name[locale]}</h2>
+              <p className="text-lg"><b>{formatMad(open.price, locale)}</b> <span className="text-sm text-muted">· {open.shop}</span></p>
+              <button type="button" disabled={pending || added.has(open.id)} onClick={() => add(open)} className="btn btn-primary w-full disabled:opacity-60">
+                {added.has(open.id) ? `✓ ${T.added[locale]}` : `+ ${T.add[locale]}`}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

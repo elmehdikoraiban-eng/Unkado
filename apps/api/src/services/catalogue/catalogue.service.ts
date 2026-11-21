@@ -3,8 +3,6 @@ import {
   buildList,
   completeAnswers,
   ITEMS,
-  MODEL_QUERIES,
-  modelRegex,
   SALES,
   SETTING_KEYS,
   type Answers,
@@ -109,14 +107,6 @@ export class CatalogueService {
       where p.supplier_id is not null and p.active and p.category = any(${topics})
         and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')
       order by p.sort, p.updated_at desc limit 40`;
-    // Nombre de vrais modèles des boutiques pour chaque idée, en une requête.
-    const specs = suggested.map((p) => ({ id: p.id, re: modelRegex(p.id) })).filter((x) => x.re);
-    const counts = specs.length ? await this.sql<{ id: string; n: number }>`select q.id, count(p.id)::int as n
-      from unnest(${specs.map((x) => x.id)}::text[], ${specs.map((x) => x.re!.match)}::text[], ${specs.map((x) => x.re!.exclude ?? "")}::text[]) as q(id, m, x)
-      join mn_products p on p.shop is not null and p.active and p.price > 0 and p.search ~ q.m and (q.x = '' or p.search !~ q.x)
-      group by q.id` : [];
-    const models = new Map(counts.map((c) => [c.id, c.n]));
-    for (const p of suggested) (p as PreviewProduct).models = models.get(p.id) ?? 0;
     return [...suggested, ...shops.map((p) => ({ id: p.id, category: p.category, emoji: p.emoji, name: p.name, price: p.price, qty: 1, image: p.image_url, must: false, available: p.available, pre: false }))];
   }
 
@@ -152,21 +142,16 @@ export class CatalogueService {
    * Recherche dans le catalogue des boutiques marocaines (des milliers de produits) : par mots (nom, marque, boutique)
    * et/ou par sujet. Chaque mot doit se trouver dans le texte de recherche (sans accents). 48 résultats par page.
    */
-  async search(q: string, category: string | null, page: number, type: string | null = null): Promise<ShopProduct[]> {
+  async search(q: string, category: string | null, page: number): Promise<ShopProduct[]> {
     const words = normalizeSearch(q).split(" ").filter((w) => w.length > 1).slice(0, 6);
-    // « type » : une idée du quiz (siege-auto…) → tous ses vrais modèles dans les boutiques.
-    const re = type ? modelRegex(type) : null;
-    if (type && !re) return [];
-    if (!words.length && !category && !re) return [];
+    if (!words.length && !category) return [];
     const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "")}%`);
     const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; gallery: string[] | null; brand: string | null; shop: string | null; source_url: string | null }>`
       select id, category, emoji, name, price, image_url, gallery, brand, shop, source_url from mn_products
       where shop is not null and active and price > 0
         and (${category}::text is null or category = ${category})
         and search like all (${patterns}::text[])
-        and (${re?.match ?? null}::text is null or search ~ ${re?.match ?? null})
-        and (${re?.exclude ?? null}::text is null or search !~ ${re?.exclude ?? null})
-      order by (search like ${words[0] ? `${words[0]}%` : re ? `${MODEL_QUERIES[type!].split(/[|!]/)[0].trim()}%` : "%"}) desc, (cardinality(gallery) > 0) desc, price, id
+      order by (search like ${words[0] ? `${words[0]}%` : "%"}) desc, (cardinality(gallery) > 0) desc, price, id
       limit 48 offset ${Math.max(0, Math.min(page, 50)) * 48}`;
     return rows.map((r) => ({
       id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,

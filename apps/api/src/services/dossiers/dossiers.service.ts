@@ -60,9 +60,6 @@ export class DossiersService {
       const shop = await this.sql<{ id: string }>`select p.id from mn_products p where p.id = any(${extra}) and p.supplier_id is not null and p.active
         and p.category = any(${input.topics}) and exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active')`;
       lines.push(...shop.map((p) => ({ productId: p.id, qty: 1 })));
-      // Vrais modèles des boutiques marocaines choisis à la place d'une idée (« Voir les modèles »).
-      const models = await this.sql<{ id: string }>`select p.id from mn_products p where p.id = any(${extra}) and p.shop is not null and p.active`;
-      lines.push(...models.map((p) => ({ productId: p.id, qty: 1 })));
     }
     if (!lines.length) return null;
     for (let attempt = 0; attempt < 4; attempt++) {

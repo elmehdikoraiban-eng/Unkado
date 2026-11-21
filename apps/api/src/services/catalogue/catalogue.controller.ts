@@ -55,10 +55,9 @@ export class CatalogueController {
 
   /** Catalogue des boutiques marocaines : recherche par mots et/ou sujet, 48 par page. */
   @Get("catalogue/search")
-  search(@Query("q") q?: string, @Query("cat") cat?: string, @Query("page") page?: string, @Query("type") type?: string): Promise<ShopProduct[]> {
+  search(@Query("q") q?: string, @Query("cat") cat?: string, @Query("page") page?: string): Promise<ShopProduct[]> {
     const category = cat && /^[a-z0-9]{2,20}$/.test(cat) ? cat : null;
-    const idea = type && /^[a-z0-9-]{2,40}$/.test(type) ? type : null;
-    return this.catalogue.search(String(q ?? "").slice(0, 80), category, Number.parseInt(page ?? "0", 10) || 0, idea);
+    return this.catalogue.search(String(q ?? "").slice(0, 80), category, Number.parseInt(page ?? "0", 10) || 0);
   }
 
   /** Coordonnées du virement et délai de réservation, montrés aux proches. */

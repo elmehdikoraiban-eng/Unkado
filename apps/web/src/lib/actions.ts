@@ -97,8 +97,8 @@ export const fetchCart = () => getJson<CartView>("paiements/cart");
 export const fetchOrders = () => getJson<SelfOrder[]>("paiements/orders");
 export const fetchShop = () => getJson<ShopProduct[]>("catalogue/shop");
 /** Catalogue des boutiques marocaines : recherche côté serveur (des milliers de produits). */
-export const searchShops = (q: string, cat?: string, page = 0, type?: string) =>
-  getJson<ShopProduct[]>(`catalogue/search?q=${encodeURIComponent(q)}${cat ? `&cat=${encodeURIComponent(cat)}` : ""}${type ? `&type=${encodeURIComponent(type)}` : ""}&page=${page}`);
+export const searchShops = (q: string, cat?: string, page = 0) =>
+  getJson<ShopProduct[]>(`catalogue/search?q=${encodeURIComponent(q)}${cat ? `&cat=${encodeURIComponent(cat)}` : ""}&page=${page}`);
 export const fetchBank = () => getJson<PublicSettings>("catalogue/settings");
 
 // ——— Admin ———
