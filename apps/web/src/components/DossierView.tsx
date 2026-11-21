@@ -9,7 +9,6 @@ import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
 import { CATEGORIES, occasionOf } from "@mamanona/shared";
-import { ProductCard } from "@/components/ProductCards";
 import { shortName } from "../lib/shortName";
 import { compressImage } from "@/lib/compress";
 import { roleLabel } from "@mamanona/shared";
@@ -1219,7 +1218,7 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={close}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label={M.add[locale]} onClick={(e) => e.stopPropagation()} className="outline-none flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]">
+      <div ref={box} role="dialog" aria-modal="true" aria-label={M.add[locale]} onClick={(e) => e.stopPropagation()} className="outline-none flex h-[88dvh] max-h-[88dvh] w-full flex-col sm:h-auto overflow-hidden rounded-t-[var(--radius-card)] bg-surface sm:max-w-lg sm:rounded-[var(--radius-card)]">
         <div className="flex items-center gap-3 border-b border-line px-5 py-3">
           {current && <button type="button" onClick={() => pick(null)} aria-label={M.back[locale]} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg rtl:rotate-180">‹</button>}
           <span className="min-w-0 flex-1 truncate font-semibold">{current ? current.name[locale] : M.pickTopic[locale]}</span>
@@ -1237,14 +1236,20 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
             ))}
           </ul>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col p-5">
+          <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 pt-3">
             <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder={M.search[locale]} className={`${field} !mt-0 !text-base`} />
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {!items && <p className="py-6 text-center text-sm text-muted">…</p>}
               {items && !list.length && !more && <p className="py-6 text-center text-sm text-muted">{M.none[locale]}</p>}
-              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {list.map((p) => (
-                  <li key={p.id}><ProductCard p={p} locale={locale} hidePrice action={`+ ${M.addShort[locale]}`} onOpen={() => { if (!pending) addIdea(p.id); }} /></li>
+                  <li key={p.id}>
+                    <button type="button" disabled={pending} onClick={() => addIdea(p.id)} aria-label={`${M.addShort[locale]} : ${p.name[locale]}`} className="anim-press relative flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface text-start hover:border-pistache">
+                      <img src={p.image ?? ""} alt="" loading="lazy" width="320" height="320" className="aspect-square w-full bg-white object-contain" />
+                      <span aria-hidden="true" className="absolute end-1.5 top-1.5 flex size-7 items-center justify-center rounded-full bg-pistache text-lg leading-none text-white shadow-sm">+</span>
+                      <span className="block px-2 pb-2 pt-1"><span className="line-clamp-2 text-xs font-semibold leading-snug">{p.name[locale]}</span></span>
+                    </button>
+                  </li>
                 ))}
               </ul>
               {more && <button type="button" onClick={() => setPage((n) => n + 1)} className="btn btn-secondary btn-sm mx-auto mt-4 block !font-semibold">{M.more[locale]}</button>}
