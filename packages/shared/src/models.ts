@@ -4,7 +4,7 @@
  * puis « ! » et les mots qui l'excluent. Les mots sont comparés entiers, sans accents, pluriel en « s » accepté.
  */
 export const MODEL_QUERIES: Record<string, string> = {
-  "valise-pyjamas-bebe": "pyjama naissance|pyjama 1mois|pyjama 0 3|grenouillere naissance",
+  "valise-pyjamas-bebe": "pyjama naissance|pyjama 1mois|pyjama 0 3|grenouillere naissance|pyjama|grenouillere ! deguisement pyjamasques",
   "valise-chemises": "chemise de nuit|chemise allaitement|pyjama allaitement|nuisette",
   "valise-serviettes": "serviettes maternite|serviettes hygieniques|serviette post",
   "valise-culottes": "culottes jetables|culotte maternite|culotte post",
@@ -71,6 +71,10 @@ export const MODEL_QUERIES: Record<string, string> = {
   "anniv-porteur": "porteur|draisienne",
   "anniv-velo": "draisienne|velo",
   "aid-jouets": "jouet|jeu",
+  "aid-dattes": "dattes",
+  "anniv-photo": "album photo|album naissance|album mes|cadre photo",
+  "anniv-deco": "guirlande|decoration murale|ballon baudruche",
+  "anniv-tenue": "robe bebe|robe fille|ensemble bebe|ensemble fille|ensemble garcon|chemise garcon ! poupee barbie deguisement",
   "aid-tenue": "caftan|jabador|gandoura|selham|tenue traditionnelle",
 };
 
