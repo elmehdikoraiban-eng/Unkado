@@ -3,7 +3,7 @@
 // Sortie : apps/api/data/boutiques.json (lu au déploiement par apps/api/scripts/migrate.ts)
 //          et apps/web/public/b/<id>.webp (photo carrée sur fond blanc, 320 px, légère).
 // Usage : node scripts/import-boutiques.mjs <dossier-unkado-import>
-import { createReadStream, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, createReadStream, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import sharp from "sharp";
@@ -45,19 +45,22 @@ async function* lines(file) {
   for await (const line of createInterface({ input: createReadStream(file, "utf8"), crlfDelay: Infinity })) if (line.trim()) yield JSON.parse(line);
 }
 
-const file = existsSync(join(SRC, "products_dedup.jsonl")) ? join(SRC, "products_dedup.jsonl") : join(SRC, "products.jsonl");
+const file = existsSync(join(SRC, "products_dedup_webp.jsonl")) ? join(SRC, "products_dedup_webp.jsonl") : existsSync(join(SRC, "products_dedup.jsonl")) ? join(SRC, "products_dedup.jsonl") : join(SRC, "products.jsonl");
 const rows = [];
 const seen = new Set();
 let n = 0, skipped = 0;
 for await (const p of lines(file)) {
   n++;
   const price = Math.round(Number(p.price_mad));
-  const img = p.image_file && join(SRC, p.image_file);
+  // WebP déjà préparés sur le PC (320 px, fond blanc) : on les copie tels quels ; sinon on convertit l'original.
+  const webp = p.image_webp && join(SRC, p.image_webp);
+  const img = webp && existsSync(webp) ? webp : p.image_file && join(SRC, p.image_file);
   if (!p.name || !(price > 0) || price > 100000 || !img || !existsSync(img)) { skipped++; continue; }
   let id = `${slug(p.shop).slice(0, 12)}-${slug(String(p.id)) || n}`.slice(0, 60).replace(/-$/, "");
   if (seen.has(id)) id = `${id.slice(0, 54)}-${n}`;
   seen.add(id);
   const out = join(OUT_IMG, `${id}.webp`);
+  if (!existsSync(out) && img === webp) copyFileSync(img, out);
   if (!existsSync(out)) {
     try {
       const fitted = await sharp(img).flatten({ background: "#ffffff" }).trim({ threshold: 12 }).resize(296, 296, { fit: "inside", withoutEnlargement: false }).toBuffer();
