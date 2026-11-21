@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { connectionString, createSql, type Sql } from "../src/common/db";
-import { seedProducts } from "../src/services/catalogue/catalogue.service";
+import { seedProducts, seedShopProducts, type ShopImportRow } from "../src/services/catalogue/catalogue.service";
 
 /**
  * Applique les migrations SQL pas encore passées (dossier migrations/, dans l'ordre des numéros),
@@ -22,6 +22,13 @@ export async function migrate(sql: Sql, log = console.log) {
     log(`migration appliquée : ${file}`);
   }
   await seedProducts(sql);
+  // Catalogue des boutiques marocaines (fichier préparé par scripts/import-boutiques.mjs).
+  const file = join(import.meta.dirname, "..", "data", "boutiques.json");
+  const rows = await readFile(file, "utf8").then((t) => JSON.parse(t) as ShopImportRow[]).catch(() => null);
+  if (rows) {
+    await seedShopProducts(sql, rows);
+    log(`catalogue des boutiques : ${rows.length} produits`);
+  }
 }
 
 if (process.argv[1]?.endsWith("migrate.ts")) {

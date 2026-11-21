@@ -3,7 +3,7 @@ import { PhotoCarousel } from "@/components/PhotoCarousel";
 import Link from "@/components/Link";
 import { useRouter } from "@/lib/router";
 import { useEffect, useState, useTransition } from "react";
-import { addGiftAction, addProductAction, fetchShop, offerAction, unofferAction, batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, finalizeAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setRestPotAction, setSharedAction } from "@/lib/actions";
+import { addGiftAction, addProductAction, fetchShop, searchShops, offerAction, unofferAction, batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, finalizeAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setRestPotAction, setSharedAction } from "@/lib/actions";
 import { openCart } from "@/lib/cart";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
@@ -1204,6 +1204,15 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
   useEffect(() => {
     if (tab === "ideas" && !ideas) fetchShop().then((r) => setIdeas(r ?? []));
   }, [tab, ideas]);
+  // Produits des boutiques marocaines : cherchés sur le serveur dès 2 lettres, un peu après la frappe.
+  const [found, setFound] = useState<ShopProduct[] | null>(null);
+  useEffect(() => {
+    const term = q.trim();
+    if (tab !== "ideas" || term.length < 2) { setFound(null); return; }
+    let live = true;
+    const t = setTimeout(() => searchShops(term).then((r) => { if (live) setFound(r ?? []); }), 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [tab, q]);
 
   const url = form.url.trim();
   const fullUrl = url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
@@ -1231,6 +1240,8 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
     // D'abord ce qui n'est pas encore dans la liste, et les sujets de la liste avant les autres.
     .sort((a, b) => Number(added.has(a.id)) - Number(added.has(b.id)) || Number(view.topics.includes(b.category as never)) - Number(view.topics.includes(a.category as never)))
     .slice(0, 60);
+  const ideaIds = new Set(shown.map((p) => p.id));
+  const list = [...shown, ...(found ?? []).filter((p) => !ideaIds.has(p.id))];
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={close}>
@@ -1273,15 +1284,15 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={M.search[locale]} className={`${field} !mt-0`} />
             <ul className="mt-3 min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain rounded-[var(--radius-control)] border border-line">
               {!ideas && <li className="px-3 py-6 text-center text-sm text-muted">…</li>}
-              {ideas && !shown.length && <li className="px-3 py-6 text-center text-sm text-muted">{M.none[locale]}</li>}
-              {shown.map((p) => {
+              {ideas && !list.length && (q.trim().length < 2 || found) && <li className="px-3 py-6 text-center text-sm text-muted">{M.none[locale]}</li>}
+              {list.map((p) => {
                 const there = added.has(p.id);
                 return (
                   <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
                     {p.image ? <img src={p.image} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg bg-sand object-cover" /> : <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-sand text-2xl">{p.emoji}</span>}
                     <p className="min-w-0 flex-1 text-sm leading-snug">
                       <span className="line-clamp-2 font-semibold">{p.name[locale]}</span>
-                      <span className="text-muted">{formatMad(p.price, locale)}</span>
+                      <span className="text-muted">{formatMad(p.price, locale)}{p.shop && <> · {p.shop}</>}</span>
                     </p>
                     {there ? <span className="shrink-0 text-xs font-semibold text-muted">✓ {M.inList[locale]}</span>
                       : <button type="button" disabled={pending} onClick={() => addIdea(p.id)} className="btn btn-primary btn-sm shrink-0 !font-semibold">+ {M.addShort[locale]}</button>}

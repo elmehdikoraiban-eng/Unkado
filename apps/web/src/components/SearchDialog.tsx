@@ -24,6 +24,7 @@ const T = {
   close: { fr: "Fermer", en: "Close", ar: "سدّ" },
   clear: { fr: "Effacer", en: "Clear", ar: "مسح" },
   count: { fr: "{n} résultat(s)", en: "{n} result(s)", ar: "{n} نتيجة" },
+  searchProducts: { fr: "Chercher « {q} » dans les produits", en: "Search “{q}” in products", ar: "قلب على « {q} » فالمنتوجات" },
   seeAll: { fr: "Voir les {n} articles dans la boutique", en: "See all {n} items in the shop", ar: "شوف {n} ديال الحوايج فالحانوت" },
   noneHelp: { fr: "Essaie un autre mot, ou :", en: "Try another word, or:", ar: "جرب كلمة أخرى، ولا:" },
   browseShop: { fr: "Voir toute la boutique", en: "Browse the shop", ar: "شوف الحانوت كامل" },
@@ -82,6 +83,8 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
     // MVP sans vente : un article trouvé mène aux idées de cadeaux, pas à La boutique.
     const shopHits: Hit[] = !SALES ? [] : shopAll.slice(0, 6)
       .map((p) => ({ key: p.id, href: `/${locale}/acheter?produit=${encodeURIComponent(p.id)}`, label: p.name[locale] || p.name.fr, sub: formatMad(p.price, locale), img: p.image, emoji: p.emoji }));
+    // MVP : la recherche mène au catalogue des boutiques marocaines (des milliers de produits, cherchés sur le serveur).
+    if (!SALES && q.trim().length >= 2) shopHits.push({ key: "produits", href: `/${locale}/produits?q=${encodeURIComponent(q.trim())}`, label: T.searchProducts[locale].replace("{q}", q.trim()), more: true });
     if (SALES && shopAll.length > 6) shopHits.push({ key: "all", href: `/${locale}/acheter?q=${encodeURIComponent(q.trim())}`, label: T.seeAll[locale].replace("{n}", String(shopAll.length)), more: true });
     const guideHits: Hit[] = guides.filter((g) => match(words, g.title)).slice(0, 4).map((g) => ({ key: g.slug, href: `/${locale}/guides/${g.slug}`, label: g.title }));
     const pageHits: Hit[] = PAGES.filter((p) => match(words, p.label[locale], p.label.fr, p.k)).map((p) => ({ key: p.href, href: `/${locale}/${p.href}`, label: p.label[locale] }));

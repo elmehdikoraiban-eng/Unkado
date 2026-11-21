@@ -25,6 +25,7 @@ const LANG_NAME: Record<Locale, string> = { fr: "Français", ar: "العربية
 const L = {
   home: { fr: "Accueil", en: "Home", ar: "الرئيسية" },
   createList: { fr: "Créer une liste", en: "Create a list", ar: "صايبي ليستة" },
+  products: { fr: "Produits", en: "Products", ar: "المنتوجات" },
   buyProduct: { fr: "Acheter pour moi", en: "Buy for myself", ar: "شري لراسي" },
   guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
   pinned: { fr: "Épinglées", en: "Pinned", ar: "المثبّتة" },
@@ -260,7 +261,9 @@ function Panel({ locale, user, loading = false, lists, active, current, greeting
           // Deux verbes, les deux choses qu'on fait sur le site (choix d'El Mehdi, 2026-11-11). Le logo en haut ramène à l'accueil.
           { href: single ?? `/${locale}`, label: L.createList[locale], icon: "plus" as const, on: single ? pathname === single : onHome, tour: "new" },
           // MVP sans vente (2026-11-20) : La boutique est cachée.
-          ...(SALES ? [{ href: `/${locale}/acheter`, label: L.buyProduct[locale], icon: "bag" as const, on: active === "shop", tour: "shop" }] : []),
+          ...(SALES ? [{ href: `/${locale}/acheter`, label: L.buyProduct[locale], icon: "bag" as const, on: active === "shop", tour: "shop" }]
+            // Catalogue des boutiques marocaines (2026-11-21) : chercher un vrai produit et l'ajouter à sa liste.
+            : [{ href: `/${locale}/produits`, label: L.products[locale], icon: "bag" as const, on: pathname.startsWith(`/${locale}/produits`), tour: "products" }]),
         ].map((a) => {
           // Style ChatGPT : icônes au trait, noires, un peu plus grandes ; seul le fond gris marque la page ouverte.
           const ic = "size-5 shrink-0 text-ink";

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Res, UseGuards } from "@nestjs/common";
 import type { Response } from "express";
 import {
   PhotoInput,
@@ -51,6 +51,13 @@ export class CatalogueController {
   @Get("catalogue/shop")
   shop(): Promise<ShopProduct[]> {
     return this.catalogue.shop();
+  }
+
+  /** Catalogue des boutiques marocaines : recherche par mots et/ou sujet, 48 par page. */
+  @Get("catalogue/search")
+  search(@Query("q") q?: string, @Query("cat") cat?: string, @Query("page") page?: string): Promise<ShopProduct[]> {
+    const category = cat && /^[a-z0-9]{2,20}$/.test(cat) ? cat : null;
+    return this.catalogue.search(String(q ?? "").slice(0, 80), category, Number.parseInt(page ?? "0", 10) || 0);
   }
 
   /** Coordonnées du virement et délai de réservation, montrés aux proches. */
