@@ -313,6 +313,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
       <div className="flex items-center justify-between gap-3">
         <h1 className="page-title min-w-0 truncate">{fill(t.dossierTitle, { name: view.babyName.charAt(0).toLocaleUpperCase(locale) + view.babyName.slice(1) })}</h1>
+        <div className="flex shrink-0 items-center gap-2">
+        {canAdd && tab === "list" && (
+          <button type="button" onClick={() => setAdding(true)} aria-label={M.add[locale]} title={M.add[locale]} className="anim-press flex size-11 items-center justify-center rounded-full bg-pistache text-2xl leading-none text-white hover:bg-pistache-strong">+</button>
+        )}
         {view.isOwner && (
           <div role="tablist" className="inline-flex shrink-0 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
             {(["list", "settings"] as const).map((id) => (
@@ -322,6 +326,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             ))}
           </div>
         )}
+        </div>
       </div>
       <ul className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         {topicList.map((c) => (
@@ -423,9 +428,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           {SALES && pot && !(view.restPot && view.finalized) && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && !canAdd && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
-          {canAdd && (
-            <button type="button" onClick={() => setAdding(true)} className="btn btn-primary mt-4 w-full sm:w-auto"><span aria-hidden="true" className="me-1.5 text-lg leading-none">+</span>{M.add[locale]}</button>
-          )}
           {groups.map((g) => (
             <section key={g.id} className="mt-6">
               {g.title && <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{g.title}</h2>}
