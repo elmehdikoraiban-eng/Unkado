@@ -43,7 +43,7 @@ export class SessionReader {
     const token = this.token(req);
     if (!token) return (req.user = null);
     const rows = await this.sql.query<User>(
-      `select ${USER_COLS} from mn_users where token_hash = $1 or id = (select user_id from mn_sessions where token_hash = $1)`,
+      `select ${USER_COLS} from mn_users where (token_hash = $1 or id = (select user_id from mn_sessions where token_hash = $1)) and blocked_at is null`,
       [hashToken(token)],
     );
     return (req.user = rows[0] ?? null);

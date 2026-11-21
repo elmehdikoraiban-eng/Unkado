@@ -2,14 +2,15 @@ import { Inject, Injectable } from "@nestjs/common";
 import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type TrackEvent } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
-import { isOwnerEmail } from "../../common/session";
+import { hashToken, isOwnerEmail, newToken } from "../../common/session";
+import { hashPassword } from "../auth/auth.service";
 
 /**
  * Admin : lit toutes les tables pour le tableau de bord. N'écrit que dans mn_admins,
  * plus le statut de livraison d'un dossier et la suppression d'un compte (actions réservées à l'admin).
  */
 
-const USER_STATS = `u.id, u.name, u.role, u.email, u.phone, u.created_at, u.source,
+const USER_STATS = `u.id, u.name, u.role, u.email, u.phone, u.created_at, u.source, (u.blocked_at is not null) as blocked,
   (select count(*)::int from mn_dossiers d where d.owner_id = u.id) as dossiers,
   (select count(*)::int from mn_claims c where c.user_id = u.id) as claims,
   ((select coalesce(sum(amount), 0) from mn_claims c where c.user_id = u.id and c.status = 'paid')
@@ -273,6 +274,31 @@ export class AdminService {
         ((select count(*) from mn_claims c join mn_dossier_items i on i.id = c.item_id join lists l on l.id = i.dossier_id where c.status = 'paid')
            + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id where k.status = 'paid'))::int as paid`;
     return f;
+  }
+
+  /** Bloque (sessions fermées, connexion refusée) ou débloque un compte. Jamais le sien ni celui du propriétaire. */
+  async setBlocked(id: string, blocked: boolean, actorId: string): Promise<"ok" | "missing" | "self"> {
+    if (id === actorId) return "self";
+    const [u] = await this.sql<{ email: string | null }>`select email from mn_users where id = ${id}`;
+    if (!u) return "missing";
+    if (isOwnerEmail(u.email)) return "self";
+    await this.sql`update mn_users set blocked_at = case when ${blocked} then coalesce(blocked_at, now()) end where id = ${id}`;
+    if (blocked) await this.sql`delete from mn_sessions where user_id = ${id}`;
+    return "ok";
+  }
+
+  /** Nouveau mot de passe donné par l'admin : les anciennes sessions sont fermées, le compte se reconnecte avec celui-ci. */
+  async setPassword(id: string, password: string, actorId: string): Promise<"ok" | "missing" | "self"> {
+    const [u] = await this.sql<{ email: string | null }>`select email from mn_users where id = ${id}`;
+    if (!u) return "missing";
+    if (isOwnerEmail(u.email) && id !== actorId) return "self";
+    await this.sql`update mn_users set password_hash = ${hashPassword(password)}, pin_fails = 0, locked_until = null where id = ${id}`;
+    // Sessions fermées (y compris l'ancien jeton gardé sur le compte), sauf si l'admin change le sien.
+    if (id !== actorId) {
+      await this.sql`delete from mn_sessions where user_id = ${id}`;
+      await this.sql`update mn_users set token_hash = ${hashToken(newToken())} where id = ${id}`;
+    }
+    return "ok";
   }
 
   // ——— Rôles : qui a accès à l'admin ———

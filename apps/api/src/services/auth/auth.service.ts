@@ -6,7 +6,7 @@ import { avatarUrl, hashToken, newToken, USER_COLS } from "../../common/session"
 
 /** Comptes : nom, email, téléphone et mot de passe. Seul service qui écrit dans mn_users et mn_sessions. */
 
-function hashPassword(password: string): string {
+export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
   return `${salt}:${scryptSync(password, salt, 32).toString("hex")}`;
 }
@@ -19,7 +19,7 @@ function checkPassword(password: string, stored: string): boolean {
   return got.length === want.length && timingSafeEqual(got, want);
 }
 
-export type LoginResult = { ok: true; user: User; token: string } | { ok: false; reason: "wrong" | "locked" };
+export type LoginResult = { ok: true; user: User; token: string } | { ok: false; reason: "wrong" | "locked" | "blocked" };
 
 const MAX_FAILS = 5;
 
@@ -93,14 +93,16 @@ export class AuthService {
   async login(identifier: string, password: string): Promise<LoginResult> {
     const id = identifier.trim();
     const [col, value] = id.includes("@") ? ["lower(email)", normalizeEmail(id)] : ["phone", normalizePhone(id)];
-    const rows = await this.sql.query<User & { password_hash: string; pin_fails: number; locked: boolean }>(
-      `select ${USER_COLS}, password_hash, pin_fails, (locked_until > now()) as locked
+    const rows = await this.sql.query<User & { password_hash: string; pin_fails: number; locked: boolean; blocked: boolean }>(
+      `select ${USER_COLS}, password_hash, pin_fails, (locked_until > now()) as locked, (blocked_at is not null) as blocked
        from mn_users where ${col} = $1 and password_hash is not null`,
       [value],
     );
     const u = rows[0];
     if (!u) return { ok: false, reason: "wrong" };
     if (u.locked) return { ok: false, reason: "locked" };
+    // Bloqué par l'admin : refusé seulement avec le bon mot de passe, pour ne rien dire à qui essaie au hasard.
+    if (u.blocked && checkPassword(password, u.password_hash)) return { ok: false, reason: "blocked" };
     if (!checkPassword(password, u.password_hash)) {
       const fails = u.pin_fails + 1;
       const lock = fails >= MAX_FAILS;
@@ -109,7 +111,7 @@ export class AuthService {
       return { ok: false, reason: lock ? "locked" : "wrong" };
     }
     await this.sql`update mn_users set pin_fails = 0, locked_until = null where id = ${u.id}`;
-    const { password_hash: _h, pin_fails: _f, locked: _l, ...user } = u;
+    const { password_hash: _h, pin_fails: _f, locked: _l, blocked: _b, ...user } = u;
     return { ok: true, user, token: await this.openSession(u.id) };
   }
 

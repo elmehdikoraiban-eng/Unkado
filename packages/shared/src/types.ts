@@ -193,7 +193,9 @@ export type AdminFunnel = {
 
 export type AdminUser = { id: string; name: string; role: string; email: string | null; phone: string | null; created_at: string; dossiers: number; claims: number; paid_amount: number;
   /** Source de la première visite (gardée à l'inscription) ; null pour les comptes créés avant le suivi. */
-  source: TrackSource | null };
+  source: TrackSource | null;
+  /** Bloqué par l'admin : ne peut plus se connecter. */
+  blocked: boolean };
 
 export type AdminUserDetail = AdminUser & {
   /** Ce que la personne a fait sur le site (le plus récent d'abord), avant et après l'inscription. */

@@ -95,4 +95,32 @@ run("Suivi des visites", () => {
     expect(f).toMatchObject({ visitors: 2, lists: 1, sharedLists: 1, visitedLists: 1, guests: 1, reservedLists: 0 });
     expect(f.trackingSince).toBeTruthy();
   });
+
+  it("Admin : bloque, débloque et change le mot de passe d'un compte", async () => {
+    const owner = request.agent(server());
+    await owner.post("/api/auth/login").send({ identifier: OWNER.email, password: OWNER.password });
+    const mom = request.agent(server());
+    expect((await mom.post("/api/auth/login").send({ identifier: MOM.email, password: MOM.password })).body).toEqual({ ok: true });
+    const id = ((await owner.get("/api/admin/users")).body as AdminUser[]).find((u) => u.name === "Salma")!.id;
+    const ownerId = ((await owner.get("/api/admin/users")).body as AdminUser[]).find((u) => u.name === "Admin")!.id;
+
+    expect((await owner.put(`/api/admin/users/${id}/blocked`).send({ blocked: true })).body).toEqual({ ok: true });
+    expect(((await owner.get("/api/admin/users")).body as AdminUser[]).find((u) => u.id === id)!.blocked).toBe(true);
+    expect((await mom.get("/api/auth/me")).body).toEqual({ signedIn: false });
+    expect((await request(server()).post("/api/auth/login").send({ identifier: MOM.email, password: MOM.password })).body).toEqual({ ok: false, reason: "blocked" });
+    expect((await request(server()).post("/api/auth/login").send({ identifier: MOM.email, password: "mauvais-mdp" })).body).toEqual({ ok: false, reason: "wrong" });
+    expect((await owner.put(`/api/admin/users/${ownerId}/blocked`).send({ blocked: true })).body).toEqual({ ok: false, reason: "self" });
+    // Personne d'autre que l'admin.
+    expect((await mom.put(`/api/admin/users/${id}/blocked`).send({ blocked: false })).status).toBeGreaterThanOrEqual(401);
+
+    expect((await owner.put(`/api/admin/users/${id}/blocked`).send({ blocked: false })).body).toEqual({ ok: true });
+    const again = request.agent(server());
+    expect((await again.post("/api/auth/login").send({ identifier: MOM.email, password: MOM.password })).body).toEqual({ ok: true });
+
+    expect((await owner.put(`/api/admin/users/${id}/password`).send({ password: "court" })).status).toBe(400);
+    expect((await owner.put(`/api/admin/users/${id}/password`).send({ password: "nouveau-mdp-1" })).body).toEqual({ ok: true });
+    expect((await again.get("/api/auth/me")).body).toEqual({ signedIn: false });
+    expect((await request(server()).post("/api/auth/login").send({ identifier: MOM.email, password: MOM.password })).body).toEqual({ ok: false, reason: "wrong" });
+    expect((await request(server()).post("/api/auth/login").send({ identifier: MOM.email, password: "nouveau-mdp-1" })).body).toEqual({ ok: true });
+  });
 });

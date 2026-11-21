@@ -4,6 +4,8 @@ import {
   Code,
   DossierStatusInput,
   GrantInput,
+  UserBlockInput,
+  UserPasswordInput,
   PayoutInput,
   ShippingRatesInput,
   type ShippingRate,
@@ -87,6 +89,18 @@ export class AdminController {
   @Delete("users/:id")
   async deleteUser(@Param("id", Id) id: string, @CurrentUser() actor: User, @Query("force") force?: string): Promise<Result> {
     const r = await this.admin.deleteUser(id, actor.id, force === "1");
+    return r === "ok" ? { ok: true } : { ok: false, reason: r };
+  }
+
+  @Put("users/:id/blocked")
+  async block(@Param("id", Id) id: string, @CurrentUser() actor: User, @Body(new Zod(UserBlockInput)) v: z.infer<typeof UserBlockInput>): Promise<Result> {
+    const r = await this.admin.setBlocked(id, v.blocked, actor.id);
+    return r === "ok" ? { ok: true } : { ok: false, reason: r };
+  }
+
+  @Put("users/:id/password")
+  async password(@Param("id", Id) id: string, @CurrentUser() actor: User, @Body(new Zod(UserPasswordInput)) v: z.infer<typeof UserPasswordInput>): Promise<Result> {
+    const r = await this.admin.setPassword(id, v.password, actor.id);
     return r === "ok" ? { ok: true } : { ok: false, reason: r };
   }
 
