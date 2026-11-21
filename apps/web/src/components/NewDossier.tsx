@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { ModelPicker } from "@/components/ModelPicker";
+import { ProductCard, ProductSheet } from "@/components/ProductCards";
+import { createPortal } from "react-dom";
 import { CATEGORIES, SALES, type CategoryId } from "@mamanona/shared";
 import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
@@ -22,6 +24,8 @@ const PICK_T = {
   go: { fr: "Créer ma liste", en: "Create my list", ar: "نصاوب الليستة ديالي" },
   models: { fr: "Voir les {n} modèles", en: "See the {n} models", ar: "شوف {n} موديل" },
   change: { fr: "Changer de modèle", en: "Change model", ar: "بدل الموديل" },
+  choose: { fr: "Choisir ce modèle", en: "Choose this model", ar: "ختار هاد الموديل" },
+  chosen: { fr: "Modèle choisi", en: "Chosen model", ar: "الموديل اللي ختاريتي" },
 } as const;
 /** Étape des sujets, en dernier : plusieurs au choix, ou tous d'un coup. */
 const TOPICS_T = {
@@ -99,6 +103,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   // Vrai modèle d'une boutique choisi pour une idée (« Voir les modèles ») : remplace l'idée dans la liste.
   const [models, setModels] = useState<Record<string, ShopProduct>>({});
   const [picking, setPicking] = useState<PreviewProduct | null>(null);
+  const [sheet, setSheet] = useState<{ idea: PreviewProduct; p: ShopProduct } | null>(null);
+  const choose = (idea: PreviewProduct, m: ShopProduct) => { setModels({ ...models, [idea.id]: m }); setPicked(new Set(picked).add(idea.id)); };
   const priceOf = (p: PreviewProduct) => (models[p.id] ? models[p.id].price : p.price * p.qty);
 
   const steps: Step[] = useMemo(
@@ -398,7 +404,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => (
                   <section key={c.id} className="mt-6">
                     {topics.length > 1 && <h3 className="mb-2 section-title">{c.name[locale]}</h3>}
-                    <ul className="grid gap-2">
+                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
                       {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
                         const m = models[p.id];
@@ -431,6 +437,21 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                               <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatMad(priceOf(p), locale)}</span>
                               <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                             </label>
+                            {/* Les vrais modèles des boutiques, directement sous l'idée (mêmes cartes que les produits). */}
+                            {!!p.samples?.length && (
+                              <ul className="mt-2 flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:thin]">
+                                {p.samples.map((sp) => (
+                                  <li key={sp.id} className="w-36 shrink-0 sm:w-40"><ProductCard p={sp} locale={locale} selected={m?.id === sp.id} onOpen={() => setSheet({ idea: p, p: sp })} /></li>
+                                ))}
+                                {(p.models ?? 0) > p.samples.length && (
+                                  <li className="w-36 shrink-0 sm:w-40">
+                                    <button type="button" onClick={() => setPicking(p)} className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-card)] border border-dashed border-pistache bg-surface p-3 text-center text-sm font-semibold text-pistache hover:bg-blush-soft">
+                                      <span className="text-2xl" aria-hidden="true">›</span>{fill(PICK_T.models[locale], { n: p.models ?? 0 })}
+                                    </button>
+                                  </li>
+                                )}
+                              </ul>
+                            )}
                           </li>
                         );
                       })}
@@ -439,7 +460,15 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 ))}
                 {picking && (
                   <ModelPicker locale={locale} type={picking.id} title={picking.name[locale]} selected={models[picking.id]?.id ?? null} onClose={() => setPicking(null)}
-                    onPick={(m) => { setModels({ ...models, [picking.id]: m }); setPicked(new Set(picked).add(picking.id)); setPicking(null); }} />
+                    onPick={(m) => { choose(picking, m); setPicking(null); }} />
+                )}
+                {sheet && createPortal(
+                  <ProductSheet p={sheet.p} locale={locale} onClose={() => setSheet(null)} closeLabel="×" z="z-[90]">
+                    <button type="button" disabled={models[sheet.idea.id]?.id === sheet.p.id} onClick={() => { choose(sheet.idea, sheet.p); setSheet(null); }} className="btn btn-primary w-full disabled:opacity-60">
+                      {models[sheet.idea.id]?.id === sheet.p.id ? `✓ ${PICK_T.chosen[locale]}` : PICK_T.choose[locale]}
+                    </button>
+                  </ProductSheet>,
+                  document.body,
                 )}
                 <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
                   {picked.size > 0 && (
