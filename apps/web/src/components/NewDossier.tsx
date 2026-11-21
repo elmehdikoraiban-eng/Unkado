@@ -430,10 +430,10 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
             <h2 className="page-title">{t.pickTitle}</h2>
             <p className="page-sub">{t.pickHelp}</p>
             {loadingProducts || !products ? (
-              <ul aria-busy="true" className="mt-6 grid divide-y divide-line">
+              <ul aria-busy="true" className="mt-6 grid gap-3">
                 <li className="sr-only">{t.pickLoading}</li>
                 {[0, 1, 2, 3, 4].map((i) => (
-                  <li key={i} aria-hidden="true" className="flex items-center gap-3 py-3">
+                  <li key={i} aria-hidden="true" className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
                     <span className="grid min-w-0 flex-1 gap-2">
                       <Skel className={`h-4 ${["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5"][i]}`} />
                       <Skel className="h-3 w-20" />
@@ -463,15 +463,15 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                   </nav>
                 )}
                 {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => (
-                  <section key={c.id} id={`sujet-${c.id}`} className="mt-5 scroll-mt-32 rounded-[var(--radius-card)] border border-line bg-surface px-4 pt-3 pb-1 sm:px-5">
-                    {topics.length > 1 && <h3 className="border-b border-line pb-2 text-xs font-semibold uppercase tracking-wide text-muted">{c.name[locale]}</h3>}
-                    <ul className="grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
+                  <section key={c.id} id={`sujet-${c.id}`} className="mt-6 scroll-mt-32">
+                    {topics.length > 1 && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{c.name[locale]}</h3>}
+                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
                       {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
                         const ms = chosenOf(p);
                         const m = ms[0];
                         return (
-                          <li key={p.id} className="py-3">
+                          <li key={p.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
                             <label className="flex cursor-pointer items-center gap-3">
                               <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="peer sr-only" />
                               <span className="min-w-0 flex-1">
