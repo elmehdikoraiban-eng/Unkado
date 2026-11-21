@@ -1292,7 +1292,7 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
                     {p.image ? <img src={p.image} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg bg-sand object-cover" /> : <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-sand text-2xl">{p.emoji}</span>}
                     <p className="min-w-0 flex-1 text-sm leading-snug">
                       <span className="line-clamp-2 font-semibold">{p.name[locale]}</span>
-                      <span className="text-muted">{formatMad(p.price, locale)}{p.shop && <> · {p.shop}</>}</span>
+                      <span className="text-muted">{formatMad(p.price, locale)}</span>
                     </p>
                     {there ? <span className="shrink-0 text-xs font-semibold text-muted">✓ {M.inList[locale]}</span>
                       : <button type="button" disabled={pending} onClick={() => addIdea(p.id)} className="btn btn-primary btn-sm shrink-0 !font-semibold">+ {M.addShort[locale]}</button>}

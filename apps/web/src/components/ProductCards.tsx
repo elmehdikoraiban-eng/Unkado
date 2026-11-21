@@ -12,7 +12,7 @@ export function ProductCard({ p, locale, onOpen, selected = false, action, hideP
       <span className="flex flex-1 flex-col gap-0.5 p-3">
         {p.brand && <span className="text-xs font-semibold uppercase tracking-wide text-muted">{p.brand}</span>}
         <span className="line-clamp-2 text-sm font-semibold leading-snug">{p.name[locale]}</span>
-        <span className="mt-auto pt-1 text-sm">{hidePrice ? <span className="text-muted">{p.shop}</span> : <><b>{formatMad(p.price, locale)}</b> <span className="text-muted">· {p.shop}</span></>}</span>
+        {!hidePrice && <span className="mt-auto pt-1 text-sm"><b>{formatMad(p.price, locale)}</b></span>}
         {action && <span className={`mt-2 rounded-full py-1.5 text-center text-sm font-semibold ${selected ? "bg-pistache text-white" : "border border-pistache text-pistache"}`}>{action}</span>}
       </span>
     </button>
@@ -31,7 +31,7 @@ export function ProductSheet({ p, locale, onClose, closeLabel, children, z = "z-
         <div className="grid gap-3 p-5">
           {p.brand && <p className="text-xs font-semibold uppercase tracking-wide text-muted">{p.brand}</p>}
           <h2 className="text-lg font-bold leading-snug">{p.name[locale]}</h2>
-          <p className="text-lg"><b>{formatMad(p.price, locale)}</b> <span className="text-sm text-muted">· {p.shop}</span></p>
+          <p className="text-lg"><b>{formatMad(p.price, locale)}</b></p>
           {children}
         </div>
       </div>
