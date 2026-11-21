@@ -151,7 +151,7 @@ export class CatalogueService {
       where shop is not null and active and price > 0
         and (${category}::text is null or category = ${category})
         and search like all (${patterns}::text[])
-      order by (search like ${words[0] ? `${words[0]}%` : "%"}) desc, price, id
+      order by (search like ${words[0] ? `${words[0]}%` : "%"}) desc, (cardinality(gallery) > 0) desc, price, id
       limit 48 offset ${Math.max(0, Math.min(page, 50)) * 48}`;
     return rows.map((r) => ({
       id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,

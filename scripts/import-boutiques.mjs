@@ -24,20 +24,20 @@ const slug = (s) => norm(s).replace(/ /g, "-").slice(0, 40).replace(/-$/, "");
 
 // Nos sujets, dans l'ordre où on les teste (le premier qui correspond gagne).
 const RULES = [
-  ["maman", /\b(maternite|grossesse|future maman|soutien gorge|coussinets? d allaitement|ceinture (de )?(grossesse|post)|post partum|enceinte|valise maternite)\b/],
+  ["maman", /\b(maternite|grossesse|future maman|soutien gorge|coussinets? d allaitement|ceinture (de )?(grossesse|post)|post partum|femme enceinte|valise maternite)\b/],
+  ["sante", /\b(thermometres?|mouche bebe|aspirateur nasal|humidificateur|pharmacie|sante|securite|barrieres?|bloque porte|cache prise)\b/],
   ["sorties", /\b(poussettes?|sieges? auto|siege bebe voiture|cosy|nacelles?|porte bebes?|echarpe de portage|sacs? a langer|ombrelle|chanceliere|isofix|trottinettes?)\b/],
   ["change", /\b(couches?|lingettes?|table a langer|matelas a langer|baignoires?|cape de bain|sortie de bain|pots? bebe|reducteur|poubelle a couches|change)\b/],
   ["eveil", /\b(jouets?|jeux|jeu|puzzles?|lego|duplo|poupees?|peluches?|doudous?|hochets?|eveil|tapis d eveil|transat|balancelle|trotteur|livres?|figurines?|playmobil|montessori|draisienne|porteur|velos?|construction|pate a modeler|coloriage|musical)\b/],
   ["sommeil", /\b(lits?|berceaux?|berceau|cododo|matelas|gigoteuses?|turbulettes?|draps?|parures?|couffins?|babyphones?|ecoute bebe|veilleuses?|moustiquaires?|tour de lit|chambre|commodes?|armoires?|couvertures?|nid d ange|sommeil)\b/],
   ["repas", /\b(biberons?|tetines?|sucettes?|chaises? hautes?|rehausseur|assiettes?|bols?|couverts?|bavoirs?|gourdes?|tasses?|lunch|repas|sterilisateurs?|chauffe biberon|tire lait|allaitement|lait|robot|mixeur|vaisselle|grignoteuse|alimentation|goupillon)\b/],
-  ["sante", /\b(thermometres?|mouche bebe|aspirateur nasal|humidificateur|pharmacie|sante|securite|barrieres?|bloque porte|cache prise)\b/],
   ["soins", /\b(cremes?|shampo\w*|gel|liniment|savons?|huiles?|lotions?|soins?|hygiene|brosses?|peignes?|ciseaux|coupe ongles?|eau de|cosmetiques?|serum|toilette|dentifrice|mustela)\b/],
   ["vetements", /\b(body|bodies|bodys|pyjamas?|grenouilleres?|gilets?|bonnets?|chaussettes?|chaussons?|chaussures?|robes?|pantalons?|t shirts?|tee shirts?|ensembles?|vetements?|manteaux?|combinaisons?|leggings?|jupes?|sweats?|shorts?|chapeaux?|casquettes?|mode)\b/],
 ];
 function category(p) {
   const cats = norm((p.categories ?? []).join(" "));
   const name = norm(p.name);
-  for (const text of [cats, name]) for (const [id, re] of RULES) if (re.test(text)) return id;
+  for (const text of [name, cats]) for (const [id, re] of RULES) if (re.test(text)) return id;
   return "eveil";
 }
 
