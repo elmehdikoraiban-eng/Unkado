@@ -12,41 +12,41 @@ import { ProductSheet } from "@/components/ProductCards";
  * qui cherche dans mes listes, les occasions, les articles de la boutique, les guides et les pages d'aide.
  */
 export const SEARCH_PLACEHOLDER = {
-  fr: "Rechercher une liste, un article, une page…", en: "Search a list, an item, a page…", ar: "قلّب على ليستة، هدية ولا صفحة…",
+  fr: "Rechercher une liste, un article, une page…", en: "Search a list, an item, a page…", ar: "ابحث عن قائمة، هدية أو صفحة…",
 } as const;
 
 const T = {
   placeholder: SEARCH_PLACEHOLDER,
-  lists: { fr: "Mes listes", en: "My lists", ar: "الليستات ديالي" },
+  lists: { fr: "Mes listes", en: "My lists", ar: "قوائمي" },
   occasions: { fr: "Occasions", en: "Occasions", ar: "المناسبات" },
-  shop: { fr: "La boutique", en: "The shop", ar: "الحانوت" },
+  shop: { fr: "La boutique", en: "The shop", ar: "المتجر" },
   guides: { fr: "Guides", en: "Guides", ar: "النصائح" },
   pages: { fr: "Pages", en: "Pages", ar: "الصفحات" },
-  none: { fr: "Aucun résultat pour « {q} »", en: "No results for “{q}”", ar: "ما لقينا والو على « {q} »" },
-  close: { fr: "Fermer", en: "Close", ar: "سدّ" },
+  none: { fr: "Aucun résultat pour « {q} »", en: "No results for “{q}”", ar: "لم نجد أي نتيجة لـ « {q} »" },
+  close: { fr: "Fermer", en: "Close", ar: "إغلاق" },
   clear: { fr: "Effacer", en: "Clear", ar: "مسح" },
   count: { fr: "{n} résultat(s)", en: "{n} result(s)", ar: "{n} نتيجة" },
-  seeAll: { fr: "Voir les {n} articles dans la boutique", en: "See all {n} items in the shop", ar: "شوف {n} ديال الحوايج فالحانوت" },
-  noneHelp: { fr: "Essaie un autre mot, ou :", en: "Try another word, or:", ar: "جرب كلمة أخرى، ولا:" },
-  browseShop: { fr: "Voir toute la boutique", en: "Browse the shop", ar: "شوف الحانوت كامل" },
-  products: { fr: "Produits", en: "Products", ar: "المنتوجات" },
-  addTo: { fr: "Ajouter à « {name} »", en: "Add to “{name}”", ar: "زيد ف « {name} »" },
-  added: { fr: "✓ Ajouté à « {name} »", en: "✓ Added to “{name}”", ar: "✓ تزاد ف « {name} »" },
-  seeList: { fr: "Voir la liste", en: "See the list", ar: "شوف الليستة" },
-  createList: { fr: "Créer une liste pour l'ajouter", en: "Create a list to add it", ar: "دير ليستة باش تزيدو" },
-  askUs: { fr: "Nous écrire", en: "Write to us", ar: "كتب لينا" },
+  seeAll: { fr: "Voir les {n} articles dans la boutique", en: "See all {n} items in the shop", ar: "عرض {n} منتجات في المتجر" },
+  noneHelp: { fr: "Essaie un autre mot, ou :", en: "Try another word, or:", ar: "جرّب كلمة أخرى، أو:" },
+  browseShop: { fr: "Voir toute la boutique", en: "Browse the shop", ar: "عرض المتجر كاملًا" },
+  products: { fr: "Produits", en: "Products", ar: "المنتجات" },
+  addTo: { fr: "Ajouter à « {name} »", en: "Add to “{name}”", ar: "أضف إلى « {name} »" },
+  added: { fr: "✓ Ajouté à « {name} »", en: "✓ Added to “{name}”", ar: "✓ أُضيف إلى « {name} »" },
+  seeList: { fr: "Voir la liste", en: "See the list", ar: "عرض القائمة" },
+  createList: { fr: "Créer une liste pour l'ajouter", en: "Create a list to add it", ar: "أنشئ قائمة لتضيفه" },
+  askUs: { fr: "Nous écrire", en: "Write to us", ar: "راسلنا" },
 } as const;
 
 /** « k » : mots que les gens tapent pour trouver la page, même s'ils ne sont pas dans son titre. */
 const ALL_PAGES: { href: string; label: Record<Locale, string>; k?: string }[] = [
-  { href: "idees-cadeaux", label: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" }, k: "idee offrir quoi cadeau inspiration" },
+  { href: "idees-cadeaux", label: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار هدايا" }, k: "idee offrir quoi cadeau inspiration" },
   { href: "achats", label: { fr: "Historique d'achats", en: "Purchase history", ar: "تاريخ المشتريات" }, k: "commande commandes suivi historique achat" },
   { href: "compte", label: { fr: "Mon compte", en: "My account", ar: "حسابي" }, k: "profil mot de passe telephone email adresse" },
-  { href: "comment-ca-marche", label: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش كيخدم" }, k: "code partager reserver inviter whatsapp aide etape" },
-  { href: "livraison-paiement", label: { fr: "Livraison et paiement", en: "Delivery and payment", ar: "التوصيل والخلاص" }, k: "payer paiement virement rib recu cash wafacash livrer frais delai" },
+  { href: "comment-ca-marche", label: { fr: "Comment ça marche", en: "How it works", ar: "كيف يعمل" }, k: "code partager reserver inviter whatsapp aide etape" },
+  { href: "livraison-paiement", label: { fr: "Livraison et paiement", en: "Delivery and payment", ar: "التوصيل والدفع" }, k: "payer paiement virement rib recu cash wafacash livrer frais delai" },
   { href: "faq", label: { fr: "Questions fréquentes", en: "FAQ", ar: "الأسئلة" }, k: "question aide probleme" },
-  { href: "contact", label: { fr: "Contact", en: "Contact", ar: "تواصل معانا" }, k: "aide probleme message ecrire telephone whatsapp support" },
-  { href: "a-propos", label: { fr: "À propos", en: "About", ar: "علينا" }, k: "qui sommes nous equipe" },
+  { href: "contact", label: { fr: "Contact", en: "Contact", ar: "اتصل بنا" }, k: "aide probleme message ecrire telephone whatsapp support" },
+  { href: "a-propos", label: { fr: "À propos", en: "About", ar: "من نحن" }, k: "qui sommes nous equipe" },
   { href: "presse", label: { fr: "Presse", en: "Press", ar: "الصحافة" }, k: "journaliste media article" },
 ];
 /** MVP sans vente : pas d'historique d'achats ni de page livraison et paiement. */

@@ -3,7 +3,7 @@ import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
 import { formatMad, isLocale, SALES, occasionOf, type PurchaseEntry } from "@mamanona/shared";
 
-/** Historique d'achats : commandes pour soi et cadeaux offerts, payés ou en vérification. Darija au masculin (espace connecté). */
+/** Historique d'achats : commandes pour soi et cadeaux offerts, payés ou en vérification. Arabe au masculin (espace connecté). */
 const { lang } = Astro.params;
 if (!isLocale(lang)) return Astro.rewrite("/404");
 if (!SALES) return Astro.redirect(`/${lang}/moi`, 302);
@@ -13,18 +13,18 @@ const list = await Astro.locals.api.get<PurchaseEntry[]>("paiements/history").ca
 
 const T = {
   title: { fr: "Historique d'achats", en: "Purchase history", ar: "تاريخ المشتريات" },
-  sub: { fr: "Tes commandes et les cadeaux que tu as offerts.", en: "Your orders and the gifts you gave.", ar: "الطلبيات ديالك و الهدايا لي هديتي." },
-  empty: { fr: "Tu n'as encore rien acheté.", en: "You haven't bought anything yet.", ar: "مازال ما شريتي والو." },
-  shop: { fr: "Voir la boutique", en: "See the shop", ar: "شوف المحل" },
-  forMe: { fr: "Pour moi", en: "For me", ar: "ليا أنا" },
-  giftFor: { fr: "Cadeau · liste de {name}", en: "Gift · {name}'s list", ar: "هدية · ليستة {name}" },
-  shipping: { fr: "dont livraison {n}", en: "incl. delivery {n}", ar: "فيهم التوصيل {n}" },
-  review: { fr: "Paiement en vérification", en: "Payment being checked", ar: "الخلاص كيتراجع" },
-  paid: { fr: "Payé", en: "Paid", ar: "تخلص" },
-  open: { fr: "Payée · bientôt préparée", en: "Paid · being prepared soon", ar: "تخلصات · غادي توجد قريب" },
-  preparing: { fr: "En préparation", en: "Being prepared", ar: "كتوجد" },
-  shipped: { fr: "Envoyée", en: "Shipped", ar: "تصيفطات" },
-  delivered: { fr: "Livrée", en: "Delivered", ar: "وصلات" },
+  sub: { fr: "Tes commandes et les cadeaux que tu as offerts.", en: "Your orders and the gifts you gave.", ar: "طلباتك والهدايا التي قدّمتها." },
+  empty: { fr: "Tu n'as encore rien acheté.", en: "You haven't bought anything yet.", ar: "لم تشترِ شيئًا بعد." },
+  shop: { fr: "Voir la boutique", en: "See the shop", ar: "زُر المتجر" },
+  forMe: { fr: "Pour moi", en: "For me", ar: "لي أنا" },
+  giftFor: { fr: "Cadeau · liste de {name}", en: "Gift · {name}'s list", ar: "هدية · قائمة {name}" },
+  shipping: { fr: "dont livraison {n}", en: "incl. delivery {n}", ar: "منها التوصيل {n}" },
+  review: { fr: "Paiement en vérification", en: "Payment being checked", ar: "الدفع قيد المراجعة" },
+  paid: { fr: "Payé", en: "Paid", ar: "تم الدفع" },
+  open: { fr: "Payée · bientôt préparée", en: "Paid · being prepared soon", ar: "تم الدفع · سيتم تجهيزه قريبًا" },
+  preparing: { fr: "En préparation", en: "Being prepared", ar: "قيد التجهيز" },
+  shipped: { fr: "Envoyée", en: "Shipped", ar: "تم الإرسال" },
+  delivered: { fr: "Livrée", en: "Delivered", ar: "تم التوصيل" },
 } as const;
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const dateFmt = new Intl.DateTimeFormat(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca" });

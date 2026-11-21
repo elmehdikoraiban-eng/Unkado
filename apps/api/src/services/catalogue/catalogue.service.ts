@@ -76,6 +76,13 @@ export async function seedProducts(sql: Sql) {
          and (mn_products.image_url is null or mn_products.image_url = '/produits/' || mn_products.id || '.webp')`,
     [JSON.stringify(rows)],
   );
+  // Textes arabes du catalogue passés de la darija à l'arabe classique (2026-11-21) : on remet à jour la seule partie « ar ».
+  await sql.query(
+    `update mn_products p set name = jsonb_set(p.name, '{ar}', x.name->'ar'), why = jsonb_set(p.why, '{ar}', coalesce(x.why->'ar', p.why->'ar', '""'))
+     from jsonb_to_recordset($1::jsonb) as x(id text, name jsonb, why jsonb)
+     where p.id = x.id and x.name ? 'ar' and (p.name->>'ar' is distinct from x.name->>'ar' or p.why->>'ar' is distinct from x.why->>'ar')`,
+    [JSON.stringify(rows)],
+  );
 }
 
 /** Texte de recherche : minuscules, sans accents ni ponctuation. Le même calcul sert à l'import et à la recherche. */

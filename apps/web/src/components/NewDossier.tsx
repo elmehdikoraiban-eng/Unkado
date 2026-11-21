@@ -19,33 +19,33 @@ import { isBabyTopic, OCCASIONS, occasionOf, type Occasion, type OccasionId } fr
 
 /** Étape « Choisis tes produits » : le nombre et le total au-dessus du bouton. */
 const PICK_T = {
-  qty: { fr: "{n} conseillés", en: "{n} recommended", ar: "{n} منصوح بيهم" },
+  qty: { fr: "{n} conseillés", en: "{n} recommended", ar: "{n} موصى بها" },
   count: { fr: "{n} cadeau choisi", en: "{n} gift chosen", ar: "{n} هدية مختارة" },
-  countMany: { fr: "{n} cadeaux choisis", en: "{n} gifts chosen", ar: "{n} هدايا مختارين" },
-  go: { fr: "Créer ma liste", en: "Create my list", ar: "نصاوب الليستة ديالي" },
-  models: { fr: "Voir les {n} modèles", en: "See the {n} models", ar: "شوف {n} موديل" },
-  change: { fr: "Changer de modèle", en: "Change model", ar: "بدل الموديل" },
-  choose: { fr: "Choisir", en: "Choose", ar: "ختار" },
-  nModels: { fr: "{n} modèles choisis", en: "{n} models chosen", ar: "{n} موديلات مختارين" },
+  countMany: { fr: "{n} cadeaux choisis", en: "{n} gifts chosen", ar: "{n} هدايا مختارة" },
+  go: { fr: "Créer ma liste", en: "Create my list", ar: "أنشئ قائمتي" },
+  models: { fr: "Voir les {n} modèles", en: "See the {n} models", ar: "عرض {n} طراز" },
+  change: { fr: "Changer de modèle", en: "Change model", ar: "تغيير الطراز" },
+  choose: { fr: "Choisir", en: "Choose", ar: "اختر" },
+  nModels: { fr: "{n} modèles choisis", en: "{n} models chosen", ar: "{n} طرازات مختارة" },
   chosen: { fr: "Choisi", en: "Chosen", ar: "مختار" },
 } as const;
 /** Étape des sujets, en dernier : plusieurs au choix, ou tous d'un coup. */
 const TOPICS_T = {
-  all: { fr: "Tout choisir", en: "Select all", ar: "ختار كلشي" },
-  none: { fr: "Tout enlever", en: "Clear all", ar: "حيد كلشي" },
+  all: { fr: "Tout choisir", en: "Select all", ar: "اختر الكل" },
+  none: { fr: "Tout enlever", en: "Clear all", ar: "إزالة الكل" },
 } as const;
-/** Textes des étapes propres aux occasions (hors bébé). Darija au masculin, comme le reste du questionnaire. */
+/** Textes des étapes propres aux occasions (hors bébé). Arabe au masculin, comme le reste du questionnaire. */
 const OCC_T = {
-  occTitle: { fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "شنو كنحتافلو؟" },
-  occHelp: { fr: "On te propose les cadeaux qui vont avec l’occasion.", en: "We suggest gifts that fit the occasion.", ar: "كنقترحو عليك الهدايا اللي كتناسب المناسبة." },
-  forTitle: { fr: "Cette liste est pour qui ?", en: "Who is this list for?", ar: "هاد الليستة لمن؟" },
-  forMe: { fr: "Pour moi", en: "For me", ar: "ليا أنا" },
-  forMeHint: { fr: "C’est moi qu’on fête", en: "I’m the one celebrating", ar: "أنا اللي عندي الفرحة" },
-  forOther: { fr: "Pour un proche", en: "For someone else", ar: "لشي حد عزيز" },
-  forOtherHint: { fr: "Je prépare la liste pour quelqu’un", en: "I’m making the list for someone", ar: "كنوجد الليستة لشي حد" },
-  nameHelp: { fr: "C’est le titre que verront tes proches.", en: "This is the title your loved ones will see.", ar: "هادا هو العنوان اللي غادي يشوفو الحباب." },
-  topicsTitle: { fr: "Qu’est-ce qui te ferait plaisir ?", en: "What would you like to receive?", ar: "شنو اللي يفرحك؟" },
-  topicsHelp: { fr: "Choisis un ou plusieurs thèmes : on te propose des idées, tu gardes ce que tu veux.", en: "Pick one or more themes: we suggest ideas, you keep what you like.", ar: "ختار موضوع ولا كثر: كنقترحو أفكار، وخلي اللي بغيتي." },
+  occTitle: { fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "ما المناسبة التي نحتفل بها؟" },
+  occHelp: { fr: "On te propose les cadeaux qui vont avec l’occasion.", en: "We suggest gifts that fit the occasion.", ar: "نقترح عليك الهدايا التي تناسب المناسبة." },
+  forTitle: { fr: "Cette liste est pour qui ?", en: "Who is this list for?", ar: "لمن هذه القائمة؟" },
+  forMe: { fr: "Pour moi", en: "For me", ar: "لي أنا" },
+  forMeHint: { fr: "C’est moi qu’on fête", en: "I’m the one celebrating", ar: "أنا صاحب المناسبة" },
+  forOther: { fr: "Pour un proche", en: "For someone else", ar: "لشخص عزيز" },
+  forOtherHint: { fr: "Je prépare la liste pour quelqu’un", en: "I’m making the list for someone", ar: "أُنشئ القائمة لشخص آخر" },
+  nameHelp: { fr: "C’est le titre que verront tes proches.", en: "This is the title your loved ones will see.", ar: "هذا هو العنوان الذي سيراه الأحبّة." },
+  topicsTitle: { fr: "Qu’est-ce qui te ferait plaisir ?", en: "What would you like to receive?", ar: "ما الذي يُسعدك؟" },
+  topicsHelp: { fr: "Choisis un ou plusieurs thèmes : on te propose des idées, tu gardes ce que tu veux.", en: "Pick one or more themes: we suggest ideas, you keep what you like.", ar: "اختر موضوعًا أو أكثر: نقترح أفكارًا، واحتفظ بما تريد." },
 } as const;
 
 const FEMALE = FEMALE_ROLES;
@@ -61,9 +61,9 @@ const ageGroup = (age?: string) => {
   return "senior";
 };
 const SEX_ADULT = {
-  title: { fr: "Femme ou homme\u00a0?", en: "Woman or man?", ar: "مرا ولا راجل؟" },
-  girl: { fr: "Une femme", en: "A woman", ar: "مرا" },
-  boy: { fr: "Un homme", en: "A man", ar: "راجل" },
+  title: { fr: "Femme ou homme\u00a0?", en: "Woman or man?", ar: "امرأة أم رجل؟" },
+  girl: { fr: "Une femme", en: "A woman", ar: "امرأة" },
+  boy: { fr: "Un homme", en: "A man", ar: "رجل" },
 } as const;
 
 type Step = { kind: "occasion" } | { kind: "for" } | { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };

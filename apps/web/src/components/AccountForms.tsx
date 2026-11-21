@@ -198,7 +198,7 @@ export function AuthPanel({
   );
 }
 
-const SHOW = { fr: ["Afficher", "Masquer"], en: ["Show", "Hide"], ar: ["بيّن", "خبّي"] } as const;
+const SHOW = { fr: ["Afficher", "Masquer"], en: ["Show", "Hide"], ar: ["إظهار", "إخفاء"] } as const;
 
 /** Mot de passe avec « Afficher / Masquer » (remplace la répétition du mot de passe). */
 function PasswordInput({ show, onToggle, locale, invalid, ...rest }: { show: boolean; onToggle: () => void; locale: Locale; invalid?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {

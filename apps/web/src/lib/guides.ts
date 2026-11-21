@@ -1,5 +1,5 @@
 import { BRAND } from "@mamanona/shared";
-/** Guides SEO. Rédigés en français pour l'instant ; les versions darija et anglaise viendront ensuite. */
+/** Guides SEO. Rédigés en français pour l'instant ; les versions arabe et anglaise viendront ensuite. */
 export type Block = { h2: string } | { h3: string } | { p: string } | { ul: string[] };
 
 export type Guide = {

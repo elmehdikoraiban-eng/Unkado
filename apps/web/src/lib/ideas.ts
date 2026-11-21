@@ -9,27 +9,27 @@ export type IdeaArticle = { id: string; name: string; icon: string; intro: strin
 
 /** Textes des pages « Idées de cadeaux » (liste des articles et article de chaque occasion). */
 export const IDEAS_TEXT = {
-  title: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" },
+  title: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار هدايا" },
   intro: {
     fr: "Nos idées de cadeaux pour chaque occasion, classées par thème, avec leurs prix au Maroc.",
     en: "Our gift ideas for every occasion, sorted by theme, with their prices in Morocco.",
-    ar: "الأفكار ديالنا ديال الهدايا لكل مناسبة، مرتبين بالموضوع، بالأثمنة ديالهم فالمغرب.",
+    ar: "أفكارنا للهدايا لكل مناسبة، مرتّبة حسب الموضوع، بأسعارها في المغرب.",
   },
-  articleTitle: { fr: "{n} idées de cadeaux : {name}", en: "{n} gift ideas: {name}", ar: "{n} فكرة ديال الهدايا: {name}" },
-  meta: { fr: "{n} idées · de {min} à {max}", en: "{n} ideas · {min} to {max}", ar: "{n} فكرة · من {min} حتى {max}" },
-  read: { fr: "Lire l’article", en: "Read the article", ar: "قري المقال" },
-  summary: { fr: "Au sommaire", en: "In this article", ar: "فهاد المقال" },
+  articleTitle: { fr: "{n} idées de cadeaux : {name}", en: "{n} gift ideas: {name}", ar: "{n} فكرة هدية: {name}" },
+  meta: { fr: "{n} idées · de {min} à {max}", en: "{n} ideas · {min} to {max}", ar: "{n} فكرة · من {min} إلى {max}" },
+  read: { fr: "Lire l’article", en: "Read the article", ar: "اقرئي المقال" },
+  summary: { fr: "Au sommaire", en: "In this article", ar: "في هذا المقال" },
   must: { fr: "Essentiel", en: "Essential", ar: "ضروري" },
-  add: { fr: "Ajouter à ma liste", en: "Add to my list", ar: "زيديها لليستة" },
-  ctaTitle: { fr: "Tu as trouvé des idées ?", en: "Found some ideas?", ar: "لقيتي شي أفكار؟" },
+  add: { fr: "Ajouter à ma liste", en: "Add to my list", ar: "أضيفيها إلى القائمة" },
+  ctaTitle: { fr: "Tu as trouvé des idées ?", en: "Found some ideas?", ar: "وجدتِ أفكارًا؟" },
   ctaText: {
     fr: "Crée ta liste en quelques questions, partage-la sur WhatsApp, et tes proches t’offrent ce qui te fait plaisir.",
     en: "Create your list in a few questions, share it on WhatsApp, and your loved ones give you what you want.",
-    ar: "ديري الليستة ديالك فشي أسئلة، بارطاجيها فالواتساب، والحباب يهديوك اللي بغيتي.",
+    ar: "أنشئي قائمتك ببضعة أسئلة، وشاركيها عبر واتساب، فيهديك الأحبّة ما تريدين.",
   },
-  start: { fr: "Créer ma liste", en: "Create my list", ar: "ديري الليستة ديالك" },
+  start: { fr: "Créer ma liste", en: "Create my list", ar: "أنشئي قائمتك" },
   others: { fr: "Autres occasions", en: "Other occasions", ar: "مناسبات أخرى" },
-  approx: { fr: "Prix indicatifs au Maroc, en dirhams.", en: "Indicative prices in Morocco, in dirhams.", ar: "أثمنة تقريبية فالمغرب، بالدرهم." },
+  approx: { fr: "Prix indicatifs au Maroc, en dirhams.", en: "Indicative prices in Morocco, in dirhams.", ar: "أسعار تقريبية في المغرب، بالدرهم." },
 } as const;
 
 /** Un article par occasion : les idées rangées par thème, comme un billet de blog. */

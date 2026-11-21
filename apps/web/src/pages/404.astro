@@ -10,9 +10,9 @@ const lang = isLocale(first) ? first : DEFAULT_LOCALE;
 const SUB = {
   fr: "Le lien est peut-être incomplet, ou la page n’existe plus.",
   en: "The link may be incomplete, or the page no longer exists.",
-  ar: "يمكن الرابط ناقص، ولا الصفحة ما بقاتش.",
+  ar: "ربما الرابط ناقص، أو لم تعد الصفحة موجودة.",
 } as const;
-const HOME = { fr: "Retour à l’accueil", en: "Back to home", ar: "رجع للصفحة الرئيسية" } as const;
+const HOME = { fr: "Retour à l’accueil", en: "Back to home", ar: "العودة إلى الصفحة الرئيسية" } as const;
 let me: Me = { signedIn: false };
 try { me = (await Astro.locals.api?.me()) ?? me; } catch { /* page servie sans compte */ }
 Astro.response.status = 404;

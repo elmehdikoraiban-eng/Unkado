@@ -164,7 +164,7 @@ export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
         <section className={`${card} p-4`}><h2 className="mb-3 font-semibold">Cadeaux les plus réservés</h2><Bars data={d.topProducts.map((p) => ({ name: p.name.fr, count: p.count }))} /></section>
         <section className={`${card} p-4`}>
           <h2 className="mb-3 font-semibold">Langue des listes, et jumeaux</h2>
-          <Bars data={[...named(d.langs, (k) => ({ fr: "Français", ar: "Darija", en: "Anglais" })[k] ?? k), ...named(d.babies, (k) => optionLabel("babies", k))]} color="#22b573" />
+          <Bars data={[...named(d.langs, (k) => ({ fr: "Français", ar: "Arabe", en: "Anglais" })[k] ?? k), ...named(d.babies, (k) => optionLabel("babies", k))]} color="#22b573" />
         </section>
       </div>
 

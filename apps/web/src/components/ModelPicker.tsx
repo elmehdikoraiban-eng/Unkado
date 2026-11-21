@@ -5,12 +5,12 @@ import { searchShops } from "@/lib/actions";
 import type { Locale, ShopProduct } from "@mamanona/shared";
 
 const T = {
-  choose: { fr: "Choisir", en: "Choose", ar: "ختار" },
+  choose: { fr: "Choisir", en: "Choose", ar: "اختر" },
   chosen: { fr: "Choisi", en: "Chosen", ar: "مختار" },
-  more: { fr: "Voir plus", en: "See more", ar: "شوف كثر" },
-  done: { fr: "Terminé", en: "Done", ar: "صافي" },
-  none: { fr: "Pas encore de modèle pour cette idée.", en: "No model yet for this idea.", ar: "مازال ما كاين حتى موديل لهاد الفكرة." },
-  sub: { fr: "Les modèles des boutiques au Maroc. Choisis ceux que tu veux dans ta liste.", en: "Models from shops in Morocco. Pick the ones you want on your list.", ar: "الموديلات ديال المحلات فالمغرب. ختار اللي بغيتي فاللائحة ديالك." },
+  more: { fr: "Voir plus", en: "See more", ar: "عرض المزيد" },
+  done: { fr: "Terminé", en: "Done", ar: "تم" },
+  none: { fr: "Pas encore de modèle pour cette idée.", en: "No model yet for this idea.", ar: "لا يوجد أي طراز لهذه الفكرة بعد." },
+  sub: { fr: "Les modèles des boutiques au Maroc. Choisis ceux que tu veux dans ta liste.", en: "Models from shops in Morocco. Pick the ones you want on your list.", ar: "طرازات المتاجر في المغرب. اختر ما تريده في قائمتك." },
 };
 
 /** « Voir les modèles » du quiz : tous les vrais produits d'une idée, avec les mêmes cartes que la page Produits. */

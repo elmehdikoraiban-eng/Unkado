@@ -12,11 +12,11 @@ const { lang } = Astro.params;
 if (!isLocale(lang)) return Astro.rewrite("/404");
 // MVP sans vente (2026-11-20) : La boutique est cachée, ses liens mènent aux idées de cadeaux.
 if (!SALES) return Astro.redirect(`/${lang}/idees-cadeaux`, 302);
-const TITLE = { fr: "La boutique", en: "The shop", ar: "الحانوت" } as const;
+const TITLE = { fr: "La boutique", en: "The shop", ar: "المتجر" } as const;
 const DESC = {
   fr: "Achète pour toi, sans liste : tu choisis, tu paies comme tu veux, on livre partout au Maroc.",
   en: "Buy for yourself, no list needed: choose, pay your way, delivered across Morocco.",
-  ar: "شري لراسك بلا ليستة: كتختار، كتخلّص كيف بغيتي، و كنوصلو فكل المغرب.",
+  ar: "اشترِ لنفسك دون قائمة: تختار، وتدفع كما تشاء، ونوصل إلى كل المغرب.",
 } as const;
 const api = Astro.locals.api;
 const [me, all, settings] = await Promise.all([api.me(), api.get<ShopProduct[]>("catalogue/shop").catch((): ShopProduct[] => []), api.settings().catch(() => null)]);
@@ -34,7 +34,7 @@ const forList = listPage?.state === "open" && listPage.dossier.isOwner && listPa
   ? { code: listPage.dossier.code, title: listPage.dossier.babyName, creditLeft: listPage.dossier.finalized.creditLeft }
   : null;
 const autoAdd = !!shared && Astro.url.searchParams.get("ajouter") === "1" && me.signedIn;
-const PRICE = { fr: "{now} au lieu de {old}", en: "{now} instead of {old}", ar: "{now} عوض {old}" } as const;
+const PRICE = { fr: "{now} au lieu de {old}", en: "{now} instead of {old}", ar: "{now} بدلًا من {old}" } as const;
 const shareTitle = shared ? `${shared.name[lang]} · ${shared.oldPrice ? PRICE[lang].replace("{now}", formatMad(shared.price, lang)).replace("{old}", formatMad(shared.oldPrice, lang)) : formatMad(shared.price, lang)}` : null;
 const shareDesc = shared ? (shared.why[lang] || shared.why.fr || DESC[lang]) : DESC[lang];
 const occasions = shown.filter((o) => products.some((p) => (o.topics as readonly string[]).includes(p.category)))
