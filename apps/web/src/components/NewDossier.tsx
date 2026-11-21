@@ -194,7 +194,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   }, [canBack]);
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:pb-[18vh] sm:pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[20vh]">
+    <div className={`mx-auto flex ${step.kind === "products" ? "max-w-6xl" : "max-w-xl"} flex-col justify-start px-4 pb-8 pt-2 sm:min-h-[calc(100dvh-3.5rem)] sm:justify-center sm:pb-[18vh] sm:pt-6 lg:min-h-[calc(100dvh-4rem)] lg:pb-[20vh]`}>
       <div className="flex items-center justify-between text-sm text-muted">
         <span aria-live="polite" className="ms-auto">{fill(t.stepOf, { n: index + 1, total: steps.length })}</span>
       </div>
@@ -439,12 +439,12 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                             </label>
                             {/* Les vrais modèles des boutiques, directement sous l'idée (mêmes cartes que les produits). */}
                             {!!p.samples?.length && (
-                              <ul className="mt-2 flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:thin]">
-                                {p.samples.map((sp) => (
-                                  <li key={sp.id} className="w-36 shrink-0 sm:w-40"><ProductCard p={sp} locale={locale} selected={m?.id === sp.id} onOpen={() => setSheet({ idea: p, p: sp })} /></li>
+                              <ul className="mt-2 flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:thin] sm:grid sm:grid-cols-4 sm:overflow-visible lg:grid-cols-6">
+                                {p.samples.slice(0, 11).map((sp) => (
+                                  <li key={sp.id} className="w-36 shrink-0 sm:w-auto"><ProductCard p={sp} locale={locale} selected={m?.id === sp.id} onOpen={() => setSheet({ idea: p, p: sp })} /></li>
                                 ))}
-                                {(p.models ?? 0) > p.samples.length && (
-                                  <li className="w-36 shrink-0 sm:w-40">
+                                {(p.models ?? 0) > Math.min(11, p.samples.length) && (
+                                  <li className="w-36 shrink-0 sm:w-auto">
                                     <button type="button" onClick={() => setPicking(p)} className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-card)] border border-dashed border-pistache bg-surface p-3 text-center text-sm font-semibold text-pistache hover:bg-blush-soft">
                                       <span className="text-2xl" aria-hidden="true">›</span>{fill(PICK_T.models[locale], { n: p.models ?? 0 })}
                                     </button>
