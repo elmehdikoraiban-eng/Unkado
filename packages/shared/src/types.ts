@@ -190,6 +190,8 @@ export type AdminMember = { id: string; name: string; email: string | null; adde
 export type ShopProduct = {
   id: string; category: string; emoji: string; name: Text; why: Partial<Text>; price: number; oldPrice: number | null; promoUntil: string | null;
   image: string | null; gallery: string[]; available: boolean; must: boolean;
+  /** Produits des boutiques marocaines : marque, boutique (nom affiché) et lien vers la fiche chez elle. */
+  brand?: string | null; shop?: string | null; url?: string | null;
 };
 
 /** Une ligne du panier : un article réservé, pas encore payé. */

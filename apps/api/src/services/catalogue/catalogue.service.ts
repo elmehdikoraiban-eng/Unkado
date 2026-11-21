@@ -17,7 +17,8 @@ import { SQL, type Sql } from "../../common/db";
 
 /** Catalogue vendu (produits, photos) et réglages du site. Seul service qui écrit dans mn_products, mn_product_photos et mn_settings. */
 
-/** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux modifiés dans l'admin. */
+/** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux modifiés dans l'admin.
+ *  Seule exception : un produit encore sans photo, ou avec l'ancienne image par défaut, reçoit la photo du catalogue. */
 export async function seedProducts(sql: Sql) {
   const rows = ITEMS.filter((i) => i.price[1] > 0).map((it, i) => ({
     id: it.id, category: it.category, emoji: it.emoji, name: it.name, why: it.why, price: it.price[1], sort: i, image_url: it.image ?? null,
@@ -26,9 +27,42 @@ export async function seedProducts(sql: Sql) {
     `insert into mn_products (id, category, emoji, name, why, price, sort, image_url)
      select id, category, emoji, name, why, price, sort, image_url
      from jsonb_to_recordset($1::jsonb) as x(id text, category text, emoji text, name jsonb, why jsonb, price int, sort int, image_url text)
-     on conflict (id) do nothing`,
+     on conflict (id) do update set image_url = excluded.image_url
+       where excluded.image_url is not null
+         and (mn_products.image_url is null or mn_products.image_url = '/produits/' || mn_products.id || '.webp')`,
     [JSON.stringify(rows)],
   );
+}
+
+/** Texte de recherche : minuscules, sans accents ni ponctuation. Le même calcul sert à l'import et à la recherche. */
+export const normalizeSearch = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
+
+/** Une ligne de apps/api/data/boutiques.json (produit des boutiques marocaines, préparé par scripts/import-boutiques). */
+export type ShopImportRow = { id: string; category: string; name: string; brand: string | null; shop: string; url: string; price: number; image: string; offers: { shop: string; price: number; url: string }[] };
+
+/**
+ * Met le catalogue des boutiques à jour depuis le fichier d'import : ajoute ou met à jour chaque produit,
+ * et désactive ceux qui ne sont plus dans le fichier (ils restent dans les listes qui les ont déjà).
+ */
+export async function seedShopProducts(sql: Sql, rows: ShopImportRow[]) {
+  for (let i = 0; i < rows.length; i += 1000) {
+    const chunk = rows.slice(i, i + 1000).map((r) => ({
+      id: r.id, category: r.category, name: { fr: r.name, ar: r.name, en: r.name }, price: r.price, image_url: r.image,
+      brand: r.brand, shop: r.shop, source_url: r.url, offers: r.offers, search: normalizeSearch(`${r.name} ${r.brand ?? ""} ${r.shop}`),
+    }));
+    await sql.query(
+      `insert into mn_products (id, category, emoji, name, why, price, sort, image_url, brand, shop, source_url, offers, search, active)
+       select id, category, '🎁', name, '{}'::jsonb, price, 10000, image_url, brand, shop, source_url, offers, search, true
+       from jsonb_to_recordset($1::jsonb) as x(id text, category text, name jsonb, price int, image_url text, brand text, shop text, source_url text, offers jsonb, search text)
+       on conflict (id) do update set category = excluded.category, name = excluded.name, price = excluded.price, image_url = excluded.image_url,
+         brand = excluded.brand, shop = excluded.shop, source_url = excluded.source_url, offers = excluded.offers, search = excluded.search,
+         active = true, updated_at = now()
+       where mn_products.shop is not null`,
+      [JSON.stringify(chunk)],
+    );
+  }
+  if (rows.length) await sql.query(`update mn_products set active = false where shop is not null and active and not (id = any($1::text[]))`, [rows.map((r) => r.id)]);
 }
 
 const slug = (s: string) =>
@@ -86,7 +120,7 @@ export class CatalogueService {
       image_url: string | null; gallery: string[] | null; available: boolean }>`
       select p.id, p.category, p.emoji, p.name, p.why, mn_price(p) as price, p.price as base, p.promo_until, p.image_url, p.gallery,
         (${!SALES} or (p.stock is not null and p.stock > 0)) as available from mn_products p
-      where p.active and p.price > 0
+      where p.active and p.price > 0 and p.shop is null
         and (p.supplier_id is null or exists (select 1 from mn_suppliers s where s.user_id = p.supplier_id and s.status = 'active'))
       order by p.sort, p.id`;
     return rows.map((r) => {
@@ -101,7 +135,28 @@ export class CatalogueService {
 
   async list(): Promise<Product[]> {
     return this.sql<Product>`select id, category, emoji, name, why, price, stock, active, image_url, sort, promo_price,
-      to_char(promo_until at time zone 'Africa/Casablanca', 'YYYY-MM-DD') as promo_until from mn_products order by sort, id`;
+      to_char(promo_until at time zone 'Africa/Casablanca', 'YYYY-MM-DD') as promo_until from mn_products where shop is null order by sort, id`;
+  }
+
+  /**
+   * Recherche dans le catalogue des boutiques marocaines (des milliers de produits) : par mots (nom, marque, boutique)
+   * et/ou par sujet. Chaque mot doit se trouver dans le texte de recherche (sans accents). 48 résultats par page.
+   */
+  async search(q: string, category: string | null, page: number): Promise<ShopProduct[]> {
+    const words = normalizeSearch(q).split(" ").filter((w) => w.length > 1).slice(0, 6);
+    if (!words.length && !category) return [];
+    const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "")}%`);
+    const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; brand: string | null; shop: string | null; source_url: string | null }>`
+      select id, category, emoji, name, price, image_url, brand, shop, source_url from mn_products
+      where shop is not null and active and price > 0
+        and (${category}::text is null or category = ${category})
+        and search like all (${patterns}::text[])
+      order by (search like ${words[0] ? `${words[0]}%` : "%"}) desc, price, id
+      limit 48 offset ${Math.max(0, Math.min(page, 50)) * 48}`;
+    return rows.map((r) => ({
+      id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,
+      image: r.image_url, gallery: [], available: true, must: false, brand: r.brand, shop: r.shop, url: r.source_url,
+    }));
   }
 
   /** Crée ou modifie un produit depuis l'admin. Un champ laissé vide garde l'ancienne valeur. */
