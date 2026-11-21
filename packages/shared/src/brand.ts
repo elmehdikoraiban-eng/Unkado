@@ -4,5 +4,5 @@
  */
 export const BRAND = "unkado";
 
-/** Pixel Meta « unkado » (Mehdi Business, créé le 2026-11-21). Numéro public : il est aussi dans la page. */
-export const META_PIXEL_ID = "1132482366233573";
+/** Pixel Meta d'unkado, donné par El Mehdi le 2026-11-21. Numéro public : il est aussi dans la page. */
+export const META_PIXEL_ID = "1718718733005990";
