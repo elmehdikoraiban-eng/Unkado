@@ -177,7 +177,9 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const go = () => setIndex((i) => Math.min(i + 1, steps.length - 1));
   const productsKey = JSON.stringify([topics, answers]);
-  const shown = products?.some((p) => p.available) ? products.filter((p) => p.available) : products ?? [];
+  // Idées sans aucun produit en boutique : cachées, sauf si l'occasion n'a encore aucun produit (on garde alors nos idées).
+  const withModels = (list: PreviewProduct[]) => (list.some((p) => p.models) ? list.filter((p) => p.models) : list);
+  const shown = withModels(products?.some((p) => p.available) ? products.filter((p) => p.available) : products ?? []);
   // À chaque étape, on remonte en haut : sinon la nouvelle question s'ouvre à moitié cachée sous la barre.
   useEffect(() => { window.scrollTo({ top: 0 }); }, [index]);
   useEffect(() => {
@@ -190,7 +192,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
         if (r.ok) {
           setProducts(r.products);
           // Cochés d'avance : les indispensables et ce que les réponses mettent en avant (style, prix…), le reste au choix.
-          setPicked(new Set(r.products.filter((p) => p.pre).map((p) => p.id)));
+          setPicked(new Set(withModels(r.products).filter((p) => p.pre).map((p) => p.id)));
         } else setError(t.errorDb);
       })
       .catch(() => alive && setError(t.errorGeneric))
