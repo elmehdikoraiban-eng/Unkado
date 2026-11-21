@@ -54,7 +54,7 @@ import FaviconAnim from "@/components/FaviconAnim.astro";
     <link rel="icon" href="/icon.svg?v=u3" type="image/svg+xml" />
     <slot name="head" />
     {/* Lien d'affilié (?ref=code) : gardé 30 jours, puis lu par l'API à la création d'une liste. */}
-    <script is:inline>/* iPhone : sans cet écouteur, :active (rebond au toucher) ne se déclenche pas. */document.addEventListener("touchstart",function(){},{passive:true});try{var r=new URLSearchParams(location.search).get("ref");if(r&&/^[a-z0-9-]{3,20}$/i.test(r))document.cookie="mn_ref="+r.toLowerCase()+";path=/;max-age=2592000;samesite=lax"}catch(e){}</script>
+    <script is:inline>/* unkado.com tout court affiche l'accueil directement (sans redirection) : l'adresse devient /fr (ou /ar, /en) avant que la page ne s'anime. */if(location.pathname==="/")history.replaceState(history.state,"","/"+document.documentElement.lang.slice(0,2)+location.search+location.hash);/* iPhone : sans cet écouteur, :active (rebond au toucher) ne se déclenche pas. */document.addEventListener("touchstart",function(){},{passive:true});try{var r=new URLSearchParams(location.search).get("ref");if(r&&/^[a-z0-9-]{3,20}$/i.test(r))document.cookie="mn_ref="+r.toLowerCase()+";path=/;max-age=2592000;samesite=lax"}catch(e){}</script>
   </head>
   <body class="min-h-dvh antialiased">
     <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-pistache focus:px-4 focus:py-2 focus:text-white">{t.skip}</a>
