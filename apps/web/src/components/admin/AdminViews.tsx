@@ -215,6 +215,10 @@ const MSG: Record<string, [string, string]> = {
   money: ["Suppression refusée : ce compte a des cadeaux payés ou des reçus à vérifier (par lui ou sur ses listes).", "bg-sun-soft"],
   self: ["Le compte du propriétaire ne peut pas être supprimé.", "bg-sun-soft"],
   missing: ["Ce compte n'existe plus.", "bg-sun-soft"],
+  blocked: ["Compte bloqué : il est déconnecté et ne peut plus se connecter.", "bg-brand-soft"],
+  unblocked: ["Compte débloqué : il peut se connecter de nouveau.", "bg-brand-soft"],
+  pwChanged: ["Nouveau mot de passe enregistré. Ses anciennes connexions sont fermées : donne-lui le nouveau mot de passe.", "bg-brand-soft"],
+  pwShort: ["Le mot de passe doit faire au moins 8 caractères.", "bg-sun-soft"],
   ok: ["Accès à l'admin donné. La personne voit « Admin » dans son menu de compte.", "bg-brand-soft"],
   revoked: ["Accès à l'admin retiré.", "bg-brand-soft"],
   already: ["Ce compte a déjà accès à l'admin.", "bg-sun-soft"],
@@ -273,6 +277,7 @@ export function Users({ q = "", role = "", msg, all }: UsersParams & { all: Admi
                 <tr key={u.id} className="border-t border-line hover:bg-canvas/60">
                   <td className="px-3 py-2">
                     <Link href={`/fr/admin?onglet=utilisateurs&id=${u.id}`} className="font-semibold hover:text-brand">{u.name}</Link>
+                    {u.blocked && <span className="ms-1.5 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">Bloqué</span>}
                     <span className="block text-xs text-muted">{[u.email, u.phone].filter(Boolean).join(" · ") || "Sans contact"}</span>
                   </td>
                   <td className="px-3 py-2 text-ink-soft">{roleName(u.role)}</td>
@@ -282,10 +287,11 @@ export function Users({ q = "", role = "", msg, all }: UsersParams & { all: Admi
                   <td className="px-3 py-2 text-end tabular-nums">{u.paid_amount ? formatMad(u.paid_amount, "fr") : "—"}</td>
                   <td className="px-3 py-2 text-muted">{new Date(u.created_at).toLocaleDateString("fr-FR")}</td>
                   <td className="px-3 py-2">
-                    <div className="flex justify-end gap-1.5">
+                    <div className="ms-auto flex max-w-[17rem] flex-wrap justify-end gap-1.5">
                       {u.phone && <a href={waLink(u.phone)} target="_blank" rel="noopener noreferrer" className={iconBtn}>WhatsApp</a>}
                       {u.email && <a href={`mailto:${u.email}`} className={iconBtn}>E-mail</a>}
                       <Link href={`/fr/admin?onglet=utilisateurs&id=${u.id}`} className={iconBtn}>Voir</Link>
+                      <BlockUser id={u.id} blocked={u.blocked} />
                       <DeleteUser id={u.id} name={u.name} />
                     </div>
                   </td>
@@ -304,6 +310,18 @@ function SourceTag({ src }: { src: TrackSource | null }) {
   const label = sourceLabel(src);
   const paid = /^Pub /.test(label);
   return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${src ? (paid ? "bg-pistache text-on-pistache" : "bg-pistache/10 text-pistache-strong") : "text-muted"}`}>{label}</span>;
+}
+
+/** Bloquer / débloquer en un clic (réversible) : un compte bloqué est déconnecté et ne peut plus se connecter. */
+function BlockUser({ id, blocked }: { id: string; blocked: boolean }) {
+  return (
+    <form method="post">
+      <input type="hidden" name="_action" value="blockUser" />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="blocked" value={blocked ? "0" : "1"} />
+      <button className={iconBtn}>{blocked ? "Débloquer" : "Bloquer"}</button>
+    </form>
+  );
 }
 
 /** Supprimer depuis la liste : un premier clic ouvre la confirmation, rien n'est effacé sans « Oui, supprimer ». */
@@ -368,7 +386,7 @@ export function UserDetail({ u, msg }: { u: AdminUserDetail | null; msg?: string
       <section className={`${card} p-4`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">{u.name}</h2>
+            <h2 className="text-xl font-semibold">{u.name}{u.blocked && <span className="ms-2 rounded-full bg-danger-soft px-2.5 py-0.5 align-middle text-xs font-semibold text-danger">Bloqué</span>}</h2>
             <p className="text-sm text-ink-soft">{roleName(u.role)} · inscrit le {when(u.created_at)}</p>
             <p className="mt-1 text-sm text-ink-soft">{u.email ?? "Pas d'e-mail"} · <span dir="ltr">{u.phone ?? "pas de téléphone"}</span></p>
           </div>
@@ -376,8 +394,18 @@ export function UserDetail({ u, msg }: { u: AdminUserDetail | null; msg?: string
             {u.phone && <a href={waLink(u.phone)} target="_blank" rel="noopener noreferrer" className={iconBtn}>WhatsApp</a>}
             {u.phone && <a href={`tel:${u.phone}`} className={iconBtn}>Appeler</a>}
             {u.email && <a href={`mailto:${u.email}`} className={iconBtn}>E-mail</a>}
+            <BlockUser id={u.id} blocked={u.blocked} />
           </div>
         </div>
+        <form method="post" className="mt-4 flex flex-wrap items-end gap-2 rounded-[var(--radius-control)] border border-line p-3">
+          <input type="hidden" name="_action" value="userPassword" />
+          <input type="hidden" name="id" value={u.id} />
+          <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted">
+            Nouveau mot de passe (8 caractères au moins)
+            <input name="password" type="text" minLength={8} maxLength={100} required autoComplete="off" className={`${input} h-9`} />
+          </label>
+          <button className={`${btn} h-9`}>Changer le mot de passe</button>
+        </form>
         <dl className="mt-4 grid grid-cols-3 gap-3">
           {[["Listes", String(u.dossiers)], ["Cadeaux réservés", String(u.claims)], ["Payé", formatMad(u.paid_amount, "fr")]].map(([k, v]) => (
             <div key={k} className="rounded-[var(--radius-control)] border border-line p-3"><dt className="text-xs text-muted">{k}</dt><dd className="mt-0.5 text-lg font-bold tabular-nums">{v}</dd></div>

@@ -50,6 +50,10 @@ export const SignupInput = z.object({
   role: z.enum([...ACCOUNT_KINDS, ...ROLE_IDS] as [string, ...string[]]),
 });
 
+/** Admin → Utilisateurs : bloquer / débloquer un compte, lui donner un nouveau mot de passe. */
+export const UserBlockInput = z.object({ blocked: z.boolean() });
+export const UserPasswordInput = z.object({ password: Password });
+
 export const LoginInput = z.object({ identifier: z.string().trim().min(3).max(120), password: z.string().min(1).max(100) });
 
 export const AccountInput = z.object({

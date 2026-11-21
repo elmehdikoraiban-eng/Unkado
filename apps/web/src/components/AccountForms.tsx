@@ -31,6 +31,7 @@ function errorText(t: T, reason: string): string {
     case "phoneTaken": return t.authPhoneTaken;
     case "wrong": return t.authWrong;
     case "locked": return t.loginLocked;
+    case "blocked": return t.loginBlocked;
     case "passwordRequired": return t.authPasswordRequired;
     case "currentWrong": return t.authCurrentWrong;
     case "unavailable":
