@@ -464,12 +464,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                           <h3 className="line-clamp-2 text-sm font-semibold leading-snug sm:text-base">{item.productId ? shortName({ id: item.productId, name: item.name }, locale) : item.name[locale]}{item.qty > 1 && <span className="font-normal text-muted"> × {item.qty}</span>}</h3>
                         </button>
                         {/* Option B : le prix sert à choisir ; une fois réservé, on montre la personne, jamais le montant. */}
-                        <p className="mt-1 text-sm text-ink-soft">
+                        <p className="mt-auto pt-1 text-sm text-ink-soft">
                           {!cl ? (item.unitPrice > 0 ? <span className="font-semibold text-ink">{formatMad(item.qty * item.unitPrice, locale)}</span> : null) : offered ? (cl.mine ? "" : fill(M.by[locale], { name: cl.byName })) : cl.status === "paid" ? fill(t.offeredBy, { name: cl.mine ? t.you : cl.byName }) : cl.mine ? "" : cl.byName}
                         </p>
                         {cl?.note && <p className="mt-1.5 rounded-[var(--radius-small)] bg-sand px-2.5 py-1.5 text-sm italic text-ink-soft" dir="auto"><span className="line-clamp-3">« {cl.note} »</span></p>}
                         {item.url && <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 text-sm font-semibold text-pistache-strong underline-offset-4 hover:underline">{M.link[locale]} ↗</a>}
-                        <div className="mt-auto pt-3">
+                        <div className="pt-3 empty:hidden">
                           {!cl && item.available && canClaim && (
                             view.restPot && !view.finalized && pot && pot.open < item.qty * item.unitPrice
                               ? <p className="text-center text-xs font-semibold text-muted">{F.covered[locale]}</p>

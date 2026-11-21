@@ -76,6 +76,11 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
   }, [term]);
   const searching = term.length >= 2 && found?.q !== term;
   const myLists = lists.filter((d) => d.owner && d.status === "open").slice(0, 3);
+  // Plusieurs listes du même nom : la date de création les distingue.
+  const listLabel = (d: DossierSummary) => {
+    const twin = myLists.some((o) => o.code !== d.code && o.babyName.toLowerCase() === d.babyName.toLowerCase());
+    return twin ? `${d.babyName} · ${new Date(d.createdAt).toLocaleDateString(locale === "ar" ? "ar-MA" : locale, { day: "numeric", month: "short" })}` : d.babyName;
+  };
   const occs = useVisibleOccasions();
   const input = useRef<HTMLInputElement>(null);
 
@@ -188,12 +193,12 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
             {myLists.length === 0 && <Link href={`/${locale}`} onClick={onClose} className="btn btn-primary w-full">{T.createList[locale]}</Link>}
             {myLists.map((d) => addedTo === d.code ? (
               <p key={d.code} className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
-                {T.added[locale].replace("{name}", d.babyName)}
+                {T.added[locale].replace("{name}", listLabel(d))}
                 <Link href={`/${locale}/d/${d.code}`} onClick={onClose} className="text-pistache-strong underline-offset-4 hover:underline">{T.seeList[locale]}</Link>
               </p>
             ) : (
               <button key={d.code} type="button" disabled={busy} onClick={async () => { setBusy(true); const r = await addProductAction({ code: d.code, productId: open.id }); setBusy(false); if (r.ok) setAddedTo(d.code); }} className="btn btn-primary w-full disabled:opacity-50">
-                {T.addTo[locale].replace("{name}", d.babyName)}
+                {T.addTo[locale].replace("{name}", listLabel(d))}
               </button>
             ))}
           </ProductSheet>
