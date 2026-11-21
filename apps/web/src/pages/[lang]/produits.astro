@@ -1,0 +1,33 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import { ProductSearch } from "@/components/ProductSearch";
+import Base from "@/layouts/Base.astro";
+import { LOCALES, type Locale, type Me } from "@mamanona/shared";
+
+/** Catalogue des boutiques marocaines : des milliers de vrais produits, cherchés sur le serveur. */
+export const prerender = true;
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const me: Me = { signedIn: false };
+const t = {
+  title: { fr: "Produits", en: "Products", ar: "المنتوجات" },
+  sub: {
+    fr: "Des milliers de produits bébé des boutiques au Maroc. Ajoute ceux que tu aimes à ta liste.",
+    en: "Thousands of baby products from shops in Morocco. Add the ones you like to your list.",
+    ar: "آلاف المنتوجات ديال البيبي من الحوانت فالمغرب. زيدي اللي عجبوك للائحة ديالك.",
+  },
+};
+---
+
+<Base app lang={lang} title={t.title[lang]} description={t.sub[lang]} canonical={`/${lang}/produits`}>
+  <AppShell locale={lang} me={me} active="home" title={t.title[lang]}>
+    <div class="mx-auto max-w-5xl px-4 pb-16 pt-6 lg:pt-2">
+      <h1 class="page-title">{t.title[lang]}</h1>
+      <p class="page-sub">{t.sub[lang]}</p>
+      <div class="mt-6"><ProductSearch client:load locale={lang} /></div>
+    </div>
+  </AppShell>
+</Base>
