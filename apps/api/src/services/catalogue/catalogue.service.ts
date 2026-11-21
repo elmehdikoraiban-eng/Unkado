@@ -17,6 +17,26 @@ import {
 } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 
+/**
+ * Une seule fois (2026-11-21) : les idées du quiz qui avaient une photo ajoutée au hasard dans l'admin prennent la photo
+ * de leur premier vrai modèle en boutique (ou l'émoji s'il n'y en a pas). Les photos envoyées restent en base, juste plus utilisées.
+ */
+export async function photosFromModels(sql: Sql): Promise<number> {
+  let n = 0;
+  for (const id of Object.keys(MODEL_QUERIES)) {
+    const re = modelRegex(id);
+    if (!re) continue;
+    const rows = await sql<{ image_url: string | null }>`select image_url from mn_products where id = ${id} and shop is null and image_url like '/api/catalogue/photo/%'`;
+    if (!rows[0]) continue;
+    const top = (await sql<{ image_url: string }>`select image_url from mn_products
+      where shop is not null and active and price > 0 and image_url is not null and search ~ ${re.match} and (${re.exclude ?? ""} = '' or search !~ ${re.exclude ?? ""})
+      order by (search like ${`${MODEL_QUERIES[id].split(/[|!]/)[0].trim()}%`}) desc, (cardinality(gallery) > 0) desc, price, id limit 1`)[0];
+    await sql`update mn_products set image_url = ${top?.image_url ?? null}, gallery = '{}', updated_at = now() where id = ${id} and shop is null`;
+    n++;
+  }
+  return n;
+}
+
 /** Catalogue vendu (produits, photos) et réglages du site. Seul service qui écrit dans mn_products, mn_product_photos et mn_settings. */
 
 /** Ajoute au catalogue vendu les articles qui n'y sont pas encore, sans toucher à ceux modifiés dans l'admin.
