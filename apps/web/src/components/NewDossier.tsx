@@ -430,10 +430,10 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
             <h2 className="page-title">{t.pickTitle}</h2>
             <p className="page-sub">{t.pickHelp}</p>
             {loadingProducts || !products ? (
-              <ul aria-busy="true" className="mt-6 grid gap-3">
+              <ul aria-busy="true" className="mt-6 grid divide-y divide-line">
                 <li className="sr-only">{t.pickLoading}</li>
                 {[0, 1, 2, 3, 4].map((i) => (
-                  <li key={i} aria-hidden="true" className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+                  <li key={i} aria-hidden="true" className="flex items-center gap-3 py-4">
                     <span className="grid min-w-0 flex-1 gap-2">
                       <Skel className={`h-4 ${["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5"][i]}`} />
                       <Skel className="h-3 w-20" />
@@ -465,14 +465,14 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 {CATEGORIES.filter((c) => shown.some((p) => p.category === c.id)).map((c) => (
                   <section key={c.id} id={`sujet-${c.id}`} className="mt-6 scroll-mt-32">
                     {topics.length > 1 && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{c.name[locale]}</h3>}
-                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                    <ul className="grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
                       {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
                         const ms = chosenOf(p);
                         const m = ms[0];
                         return (
-                          <li key={p.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-                            <label className="flex cursor-pointer items-center gap-3">
+                          <li key={p.id} className="-mx-4 py-4 sm:mx-0">
+                            <label className="flex cursor-pointer items-center gap-3 px-4 sm:px-0">
                               <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="peer sr-only" />
                               <span className="min-w-0 flex-1">
                                 {m ? (
@@ -501,7 +501,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                             </label>
                             {/* Les vrais modèles des boutiques, directement sous l'idée (mêmes cartes que les produits). */}
                             {!!p.samples?.length && (
-                              <ul className="mt-2 flex snap-x gap-2.5 overflow-x-auto pb-2 [scrollbar-width:thin]">
+                              <ul className="mt-3 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:scroll-px-0 sm:px-0">
                                 {p.samples.slice(0, 11).map((sp) => (
                                   <li key={sp.id} className="w-36 shrink-0 snap-start sm:w-44"><ProductCard p={sp} locale={locale} hidePrice selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
                                 ))}
