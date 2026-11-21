@@ -93,6 +93,7 @@ const M = {
   save: { fr: "Ajouter à ma liste", en: "Add to my list", ar: "زيدها لليستة ديالي" },
   addShort: { fr: "Ajouter", en: "Add", ar: "زيد" },
   search: { fr: "Chercher un produit", en: "Search a product", ar: "قلب على منتوج" },
+  searchEx: { fr: "Chercher, ex :", en: "Search, e.g.", ar: "قلب، مثلا:" },
   pickTopic: { fr: "Choisis un sujet", en: "Pick a topic", ar: "ختار موضوع" },
   back: { fr: "Retour aux sujets", en: "Back to topics", ar: "رجع للمواضيع" },
   more: { fr: "Voir plus", en: "See more", ar: "شوف كثر" },
@@ -1207,6 +1208,26 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
     return () => { live = false; clearTimeout(t); };
   }, [topic, q, page]);
   const pick = (id: string | null) => { setTopic(id); setQ(""); setPage(0); setItems(null); };
+  // Le champ de recherche écrit tout seul des exemples pris dans les produits du sujet.
+  const examples = [...new Set((items ?? []).slice(0, 12).map((p) => p.name[locale].split(/\s+/).slice(0, 2).join(" ").replace(/[^\p{L}\p{N}' ]/gu, "").trim().toLowerCase()).filter((w) => w.length > 3))].slice(0, 5);
+  const exKey = examples.join("|");
+  const [typed, setTyped] = useState("");
+  useEffect(() => {
+    const list = exKey ? exKey.split("|") : [];
+    if (!list.length || q || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setTyped(""); return; }
+    let word = 0, n = 0, dir = 1, timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const w = list[word];
+      n += dir;
+      setTyped(w.slice(0, n));
+      let wait = dir > 0 ? 90 : 40;
+      if (n >= w.length) { dir = -1; wait = 1400; }
+      else if (n <= 0) { dir = 1; word = (word + 1) % list.length; wait = 350; }
+      timer = setTimeout(tick, wait);
+    };
+    timer = setTimeout(tick, 600);
+    return () => clearTimeout(timer);
+  }, [exKey, q]);
 
   function addIdea(id: string) {
     start(async () => {
@@ -1242,7 +1263,7 @@ function AddGiftDialog({ locale, view, onClose }: { locale: Locale; view: View; 
           </ul>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 pt-3">
-            <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder={M.search[locale]} className={`${field} !mt-0 !text-base`} />
+            <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder={typed ? `${M.searchEx[locale]} ${typed}` : M.search[locale]} className={`${field} !mt-0 !text-base`} />
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {!items && <p className="py-6 text-center text-sm text-muted">…</p>}
               {items && !list.length && !more && <p className="py-6 text-center text-sm text-muted">{M.none[locale]}</p>}
