@@ -13,12 +13,19 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const me: Me = { signedIn: false };
+
+// Occasions cachées dans l'admin, lues une fois au déploiement sur le site en ligne : la page préparée est tout de suite la bonne
+// (sinon « Qu'est-ce qu'on fête ? » s'affichait une seconde avant la page de l'occasion). En cas d'échec, le navigateur s'en charge comme avant.
+const hidden = await fetch(new URL("/api/catalogue/settings", Astro.site ?? "https://unkado.com"), { signal: AbortSignal.timeout(5000) })
+  .then((r) => (r.ok ? (r.json() as Promise<{ occasions_hidden?: string }>) : null))
+  .then((s) => (s ? s.occasions_hidden ?? "" : undefined))
+  .catch(() => undefined);
 ---
 
 <Base app lang={lang} canonical={`/${lang}`}>
   <AppShell locale={lang} me={me} active="home">
     <div class="mx-auto max-w-4xl px-4 lg:px-8">
-      <Occasions lang={lang} as="h1" single="intro" />
+      <Occasions lang={lang} as="h1" single="intro" hidden={hidden} />
     </div>
   </AppShell>
 </Base>
