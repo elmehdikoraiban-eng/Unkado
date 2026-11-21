@@ -4,10 +4,11 @@ import { useRouter } from "@/lib/router";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
+import { ModelPicker } from "@/components/ModelPicker";
 import { CATEGORIES, SALES, type CategoryId } from "@mamanona/shared";
 import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
-import type { PreviewProduct } from "@mamanona/shared";
+import type { PreviewProduct, ShopProduct } from "@mamanona/shared";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { QUESTIONS, type QuestionId } from "@mamanona/shared";
@@ -19,6 +20,8 @@ const PICK_T = {
   count: { fr: "{n} cadeau choisi", en: "{n} gift chosen", ar: "{n} هدية مختارة" },
   countMany: { fr: "{n} cadeaux choisis", en: "{n} gifts chosen", ar: "{n} هدايا مختارين" },
   go: { fr: "Créer ma liste", en: "Create my list", ar: "نصاوب الليستة ديالي" },
+  models: { fr: "Voir les {n} modèles", en: "See the {n} models", ar: "شوف {n} موديل" },
+  change: { fr: "Changer de modèle", en: "Change model", ar: "بدل الموديل" },
 } as const;
 /** Étape des sujets, en dernier : plusieurs au choix, ou tous d'un coup. */
 const TOPICS_T = {
@@ -93,6 +96,10 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   const [products, setProducts] = useState<PreviewProduct[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [loadingProducts, setLoadingProducts] = useState(false);
+  // Vrai modèle d'une boutique choisi pour une idée (« Voir les modèles ») : remplace l'idée dans la liste.
+  const [models, setModels] = useState<Record<string, ShopProduct>>({});
+  const [picking, setPicking] = useState<PreviewProduct | null>(null);
+  const priceOf = (p: PreviewProduct) => (models[p.id] ? models[p.id].price : p.price * p.qty);
 
   const steps: Step[] = useMemo(
     () => [
@@ -152,7 +159,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
         babyName: (isBaby && babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
-        products: [...picked],
+        products: [...picked].map((id) => models[id]?.id ?? id),
       });
       if (res.ok) {
         try { sessionStorage.setItem(NEW_LIST_KEY, res.code); } catch { /* stockage bloqué : pas de confettis */ }
@@ -394,19 +401,34 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                     <ul className="grid gap-2">
                       {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
+                        const m = models[p.id];
                         return (
                           <li key={p.id}>
                             <label className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] p-2.5 pe-4 transition ${on ? "bg-blush-soft" : "bg-surface hover:bg-sand/60"}`}>
                               <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="peer sr-only" />
-                              <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand text-3xl">
-                                {p.image ? <img src={p.image} alt="" className="size-full object-cover" /> : <span aria-hidden="true">{p.emoji}</span>}
+                              <span className={`flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl text-3xl ${m ? "bg-white" : "bg-sand"}`}>
+                                {m ? <img src={m.image ?? ""} alt="" className="size-full object-contain" /> : p.image ? <img src={p.image} alt="" className="size-full object-cover" /> : <span aria-hidden="true">{p.emoji}</span>}
                               </span>
                               <span className="min-w-0 flex-1">
-                                <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
-                                {p.must && <span className="mt-1 inline-block rounded-full bg-sun-soft px-2 py-0.5 text-xs font-semibold text-sun">★ {t.pickMust}</span>}
-                                {!p.available && <span title={t.soonHint} className="mt-1 inline-block rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-muted">⏳ {t.soon}</span>}
+                                {m ? (
+                                  <>
+                                    <span className="block text-xs font-semibold text-muted">{p.name[locale]}</span>
+                                    <span className="line-clamp-2 font-semibold leading-snug">{m.name[locale]}</span>
+                                    <span className="block text-xs text-muted">{[m.brand, m.shop].filter(Boolean).join(" · ")}</span>
+                                  </>
+                                ) : (
+                                  <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
+                                )}
+                                {p.must && <span className="me-1.5 mt-1 inline-block rounded-full bg-sun-soft px-2 py-0.5 text-xs font-semibold text-sun">★ {t.pickMust}</span>}
+                                {!p.available && <span title={t.soonHint} className="me-1.5 mt-1 inline-block rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-muted">⏳ {t.soon}</span>}
+                                {!!p.models && (
+                                  <button type="button" onClick={(e) => { e.preventDefault(); setPicking(p); }}
+                                    className="mt-1 inline-block whitespace-nowrap rounded-full border border-pistache px-2.5 py-0.5 text-xs font-semibold text-pistache hover:bg-pistache hover:text-white">
+                                    {m ? PICK_T.change[locale] : fill(PICK_T.models[locale], { n: p.models })} ›
+                                  </button>
+                                )}
                               </span>
-                              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatMad(p.price * p.qty, locale)}</span>
+                              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatMad(priceOf(p), locale)}</span>
                               <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                             </label>
                           </li>
@@ -415,11 +437,15 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                     </ul>
                   </section>
                 ))}
+                {picking && (
+                  <ModelPicker locale={locale} type={picking.id} title={picking.name[locale]} selected={models[picking.id]?.id ?? null} onClose={() => setPicking(null)}
+                    onPick={(m) => { setModels({ ...models, [picking.id]: m }); setPicked(new Set(picked).add(picking.id)); setPicking(null); }} />
+                )}
                 <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
                   {picked.size > 0 && (
                     <p className="mb-2.5 flex items-baseline justify-between">
                       <span className="text-sm text-ink-soft">{fill(picked.size > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: picked.size })}</span>
-                      <span className="text-lg font-bold tabular-nums">{formatMad(products.filter((p) => picked.has(p.id)).reduce((sum, p) => sum + p.price * p.qty, 0), locale)}</span>
+                      <span className="text-lg font-bold tabular-nums">{formatMad(products.filter((p) => picked.has(p.id)).reduce((sum, p) => sum + priceOf(p), 0), locale)}</span>
                     </p>
                   )}
                   <button

@@ -39,7 +39,9 @@ export type PreviewProduct = { id: string; category: CategoryId; emoji: string; 
   /** Stock validé (comme dans La boutique) : sinon « Bientôt disponible », jamais coché d'avance. */
   available: boolean;
   /** Coché d'avance : indispensable ou mis en avant par les réponses, en stock et dans le prix choisi. */
-  pre: boolean };
+  pre: boolean;
+  /** Nombre de vrais modèles des boutiques pour cette idée (bouton « Voir les modèles »). */
+  models?: number };
 
 export type PublicSettings = { bank_holder: string; bank_name: string; bank_rib: string; reservation_hours: string; delivery_city: string; delivery_note: string; pay_phone: string; pay_city: string; pay_wallet: string; pay_cash_holder: string; pay_intl_holder: string; pay_intl_phone: string; pay_intl_city: string; pay_inwi: string; pay_orange: string; pay_wallet_holder: string; occasions_hidden: string };
 
