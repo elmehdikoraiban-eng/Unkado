@@ -4,6 +4,8 @@ import Link from "@/components/Link";
 import { CATEGORIES, SALES, formatMad, occasionHref, type DossierSummary, type Locale, type ShopProduct } from "@mamanona/shared";
 import { useVisibleOccasions } from "@/lib/occasions";
 import { matches, searchWords } from "@/lib/searchText";
+import { addProductAction, searchShops } from "@/lib/actions";
+import { ProductSheet } from "@/components/ProductCards";
 
 /**
  * Recherche de la barre de gauche (comme « Rechercher » de ChatGPT) : une fenêtre en haut de l'écran,
@@ -27,6 +29,11 @@ const T = {
   seeAll: { fr: "Voir les {n} articles dans la boutique", en: "See all {n} items in the shop", ar: "شوف {n} ديال الحوايج فالحانوت" },
   noneHelp: { fr: "Essaie un autre mot, ou :", en: "Try another word, or:", ar: "جرب كلمة أخرى، ولا:" },
   browseShop: { fr: "Voir toute la boutique", en: "Browse the shop", ar: "شوف الحانوت كامل" },
+  products: { fr: "Produits", en: "Products", ar: "المنتوجات" },
+  addTo: { fr: "Ajouter à « {name} »", en: "Add to “{name}”", ar: "زيد ف « {name} »" },
+  added: { fr: "✓ Ajouté à « {name} »", en: "✓ Added to “{name}”", ar: "✓ تزاد ف « {name} »" },
+  seeList: { fr: "Voir la liste", en: "See the list", ar: "شوف الليستة" },
+  createList: { fr: "Créer une liste pour l'ajouter", en: "Create a list to add it", ar: "دير ليستة باش تزيدو" },
   askUs: { fr: "Nous écrire", en: "Write to us", ar: "كتب لينا" },
 } as const;
 
@@ -50,11 +57,25 @@ const match = matches;
 let shopCache: Promise<ShopProduct[]> | null = null;
 const loadShop = () => (shopCache ??= fetch("/api/catalogue/shop", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : [])).catch(() => []));
 
-type Hit = { key: string; href: string; label: string; sub?: string; img?: string | null; emoji?: string; more?: boolean };
+type Hit = { key: string; href: string; label: string; sub?: string; img?: string | null; emoji?: string; more?: boolean; product?: ShopProduct };
 
 export function SearchDialog({ locale, lists, guides, onClose }: { locale: Locale; lists: DossierSummary[]; guides: { slug: string; title: string }[]; onClose: () => void }) {
   const [q, setQ] = useState("");
   const [products, setProducts] = useState<ShopProduct[]>([]);
+  // Vrais produits des boutiques : cherchés sur le serveur dès 2 lettres, un peu après la frappe.
+  const [found, setFound] = useState<{ q: string; items: ShopProduct[] } | null>(null);
+  const [open, setOpen] = useState<ShopProduct | null>(null);
+  const [addedTo, setAddedTo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const term = q.trim();
+  useEffect(() => {
+    if (term.length < 2) { setFound(null); return; }
+    let live = true;
+    const t = setTimeout(() => searchShops(term).then((r) => { if (live) setFound({ q: term, items: r ?? [] }); }), 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [term]);
+  const searching = term.length >= 2 && found?.q !== term;
+  const myLists = lists.filter((d) => d.owner && d.status === "open").slice(0, 3);
   const occs = useVisibleOccasions();
   const input = useRef<HTMLInputElement>(null);
 
@@ -89,10 +110,11 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
       { title: T.lists[locale], hits: listHits },
       { title: T.occasions[locale], hits: occHits },
       { title: T.shop[locale], hits: shopHits },
+      { title: T.products[locale], hits: (found?.items ?? []).slice(0, 8).map((p) => ({ key: p.id, href: "", label: p.name[locale] || p.name.fr, sub: p.brand ?? undefined, img: p.image, product: p })) },
       { title: T.guides[locale], hits: guideHits },
       { title: T.pages[locale], hits: pageHits },
     ];
-  }, [q, lists, guides, products, occs.list, locale]);
+  }, [q, lists, guides, products, occs.list, locale, found]);
 
   const shown = groups.filter((g) => g.hits.length);
   // Flèches haut/bas : passer de la recherche aux résultats, puis d'un résultat à l'autre (Entrée ouvre).
@@ -126,7 +148,8 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
         {/* Annonce discrète pour les lecteurs d'écran : combien de résultats. */}
         <p aria-live="polite" className="sr-only">{q.trim() ? T.count[locale].replace("{n}", String(shown.reduce((n, g) => n + g.hits.length, 0))) : ""}</p>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {shown.length === 0 && (
+          {shown.length === 0 && searching && <p className="px-3 py-6 text-center text-sm text-muted">…</p>}
+          {shown.length === 0 && !searching && (
             <div className="px-3 py-6 text-center text-sm text-muted">
               <p className="font-medium text-ink">{T.none[locale].replace("{q}", q)}</p>
               <p className="mt-1">{T.noneHelp[locale]}</p>
@@ -139,7 +162,13 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
           {shown.map((g) => (
             <div key={g.title} className="mb-1">
               <p className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">{g.title}</p>
-              {g.hits.map((h) => (
+              {g.hits.map((h) => h.product ? (
+                <button key={h.key} type="button" data-hit onClick={() => { setAddedTo(null); setOpen(h.product!); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start outline-none hover:bg-sand focus-visible:bg-sand">
+                  <img src={h.img ?? ""} alt="" width={40} height={40} loading="lazy" className="size-10 shrink-0 rounded-md bg-white object-contain" />
+                  <span className="min-w-0 flex-1 truncate text-[0.95rem] text-ink">{h.label}</span>
+                  {h.sub && <span className="shrink-0 text-xs text-muted">{h.sub}</span>}
+                </button>
+              ) : (
                 <Link key={h.key} href={h.href} onClick={onClose} data-hit className={`flex items-center gap-3 rounded-xl px-3 py-2 outline-none hover:bg-sand focus-visible:bg-sand ${h.more ? "font-semibold text-pistache-strong" : ""}`}>
                   {h.more ? <span aria-hidden="true" className="w-7 shrink-0 text-center">→</span>
                     : h.img ? <img src={h.img} alt="" width={28} height={28} className="size-7 shrink-0 rounded-md object-contain" />
@@ -153,6 +182,23 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
           ))}
         </div>
       </div>
+      {open && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <ProductSheet p={open} locale={locale} onClose={() => setOpen(null)} closeLabel={T.close[locale]}>
+            {myLists.length === 0 && <Link href={`/${locale}`} onClick={onClose} className="btn btn-primary w-full">{T.createList[locale]}</Link>}
+            {myLists.map((d) => addedTo === d.code ? (
+              <p key={d.code} className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+                {T.added[locale].replace("{name}", d.babyName)}
+                <Link href={`/${locale}/d/${d.code}`} onClick={onClose} className="text-pistache-strong underline-offset-4 hover:underline">{T.seeList[locale]}</Link>
+              </p>
+            ) : (
+              <button key={d.code} type="button" disabled={busy} onClick={async () => { setBusy(true); const r = await addProductAction({ code: d.code, productId: open.id }); setBusy(false); if (r.ok) setAddedTo(d.code); }} className="btn btn-primary w-full disabled:opacity-50">
+                {T.addTo[locale].replace("{name}", d.babyName)}
+              </button>
+            ))}
+          </ProductSheet>
+        </div>
+      )}
     </div>
   );
 }
