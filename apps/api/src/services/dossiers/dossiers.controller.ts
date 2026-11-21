@@ -24,6 +24,7 @@ import type { z } from "zod";
 import { accessCookie, Domain } from "../../common/domain";
 import { CurrentUser, SignedIn, Viewer } from "../../common/guards";
 import { readCookie, sendDataImage, setCookie, Zod } from "../../common/http";
+import { sendMetaEvent } from "../../common/meta";
 import { AffiliationService } from "./affiliation.service";
 import { DossiersService } from "./dossiers.service";
 
@@ -49,7 +50,10 @@ export class DossiersController {
       ownerId: user.id, ownerRole: v.role, babyName: v.babyName, shared: v.shared, mode: v.mode, lang: v.lang, occasion: v.occasion,
       topics: v.topics as CategoryId[], answers: v.answers, products: v.products,
     });
-    return code ? { ok: true, code } : { ok: false, reason: "noproducts" };
+    if (!code) return { ok: false, reason: "noproducts" };
+    // Pub Meta : « liste créée » = Lead (même event_id que le pixel du navigateur).
+    await sendMetaEvent(req, "Lead", user);
+    return { ok: true, code };
   }
 
   @Get("mine")

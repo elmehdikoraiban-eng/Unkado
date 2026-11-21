@@ -1,3 +1,4 @@
+import { newMetaEventId, trackMeta, type MetaEvent } from "./meta";
 import type { CartView, PotContribution, PreviewProduct, PublicSettings, Result, SelfOrder, ShopProduct } from "@mamanona/shared";
 
 /**
@@ -6,12 +7,12 @@ import type { CartView, PotContribution, PreviewProduct, PublicSettings, Result,
 
 type Body = Record<string, unknown> | undefined;
 
-async function call<T = object>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: Body): Promise<Result<T>> {
+async function call<T = object>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: Body, extra?: Record<string, string>): Promise<Result<T>> {
   try {
     const res = await fetch(`/api/${path}`, {
       method,
       credentials: "same-origin",
-      headers: body ? { "content-type": "application/json" } : undefined,
+      headers: body || extra ? { ...(body ? { "content-type": "application/json" } : {}), ...extra } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = (await res.json().catch(() => null)) as (Result<T> & { field?: string }) | null;
@@ -31,9 +32,17 @@ function fieldReason<T>(r: Result<T> & { field?: string }): Result<T> {
 
 const enc = encodeURIComponent;
 
+/** Appel qui compte pour la pub Meta : pixel et API Conversions avec le même event_id. */
+async function tracked<T>(event: MetaEvent, method: "POST", path: string, body: Body): Promise<Result<T>> {
+  const eventId = newMetaEventId();
+  const r = await call<T>(method, path, body, { "x-meta-event-id": eventId });
+  if (r.ok) trackMeta(event, eventId);
+  return r;
+}
+
 // ——— Compte ———
 
-export const signupAction = async (input: Body) => fieldReason(await call("POST", "auth/signup", input));
+export const signupAction = async (input: Body) => fieldReason(await tracked("CompleteRegistration", "POST", "auth/signup", input));
 export const loginAction = async (input: Body) => {
   const r = await call("POST", "auth/login", input);
   return !r.ok && r.reason === "invalid" ? ({ ok: false, reason: "wrong" } as const) : r;
@@ -45,7 +54,7 @@ export const avatarAction = (input: { photo: string | null }) => call<{ url: str
 // ——— Liste ———
 
 export const previewProductsAction = (input: Body) => call<{ products: PreviewProduct[] }>("POST", "catalogue/preview", input);
-export const createDossierAction = (input: Body) => call<{ code: string }>("POST", "dossiers", input);
+export const createDossierAction = (input: Body) => tracked<{ code: string }>("Lead", "POST", "dossiers", input);
 export const unlockAction = async ({ code, password }: { code: string; password: string }) => {
   const r = await call("POST", `dossiers/${enc(code)}/unlock`, { password });
   return !r.ok && r.reason === "invalid" ? ({ ok: false, reason: "wrong" } as const) : r;
