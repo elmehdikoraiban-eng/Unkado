@@ -15,7 +15,7 @@ const TEXT = {
   close: { fr: "Fermer", en: "Close", ar: "سد" },
 } as const;
 
-/** Vidéo tutoriel (43 s, vrai enregistrement du site : liste créée, partagée, cadeau réservé par un proche) : ouverte par le bouton « Voir comment ça marche », lue dans une fenêtre, arrêtée à la fermeture. */
+/** Vidéo tutoriel (45 s, vrai enregistrement du site avec la voix off dans la langue de la page : liste créée, partagée, cadeau réservé par un proche) : ouverte par le bouton « Voir comment ça marche », lue dans une fenêtre, arrêtée à la fermeture. */
 const TUTO_SCRIPT = `(function(){var d=document.getElementById("tuto"),v=d&&d.querySelector("video");if(!d)return;
 document.addEventListener("click",function(e){var o=e.target.closest&&e.target.closest("[data-tuto-open]");if(o){e.preventDefault();d.showModal();v.currentTime=0;v.play().catch(function(){});return}
 if(e.target===d||(e.target.closest&&e.target.closest("[data-tuto-close]")))d.close()});
@@ -27,7 +27,7 @@ function TutoButton({ lang }: { lang: Locale }) {
       <span aria-hidden className="grid size-7 place-items-center rounded-full bg-ink text-canvas">
         <svg viewBox="0 0 24 24" className="ms-0.5 size-3.5" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z" /></svg>
       </span>
-      {TEXT.tuto[lang]} <span className="font-normal text-muted">· 43 s</span>
+      {TEXT.tuto[lang]} <span className="font-normal text-muted">· 45 s</span>
     </button>
   );
 }
@@ -38,7 +38,7 @@ function TutoDialog({ lang }: { lang: Locale }) {
       <button type="button" data-tuto-close="" aria-label={TEXT.close[lang]} className="absolute -top-11 end-0 grid size-9 place-items-center rounded-full bg-white/90 text-ink">
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
       </button>
-      <video src="/video/tutoriel.mp4" poster="/video/tutoriel.webp" controls playsInline preload="none" width={540} height={1168} className="block aspect-[540/1168] max-h-[82dvh] w-full rounded-[var(--radius-card)] bg-black object-contain" />
+      <video src={`/video/tutoriel-${lang}.mp4`} poster="/video/tutoriel.webp" controls playsInline preload="none" width={540} height={1168} className="block aspect-[540/1168] max-h-[82dvh] w-full rounded-[var(--radius-card)] bg-black object-contain" />
     </dialog>
   );
 }
