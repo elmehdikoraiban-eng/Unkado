@@ -3,6 +3,7 @@ import { ACCOUNT_KINDS, DOSSIER_MODES, DOSSIER_STATUSES, POT_MIN, ROLE_IDS, TOPI
 import { CATEGORIES } from "./catalog";
 import { LOCALES } from "./locales";
 import { OCCASION_IDS } from "./occasions";
+import { AFFILIATE_STATUSES, REF_CODE_RE, SUPPLIER_STATUSES } from "./partners";
 import { QUESTIONS } from "./quiz";
 
 /**
@@ -202,3 +203,27 @@ export const ShippingRatesInput = z.object({
   rates: z.array(z.object({ city: z.string().trim().min(1).max(60), price: z.number().int().min(0).max(10000).nullable() })).max(200),
   other: z.number().int().min(0).max(10000).nullable(),
 });
+
+/** Espaces partenaires (boutiques et affiliés). Rangés ici avec les autres schémas : le site ne charge pas zod. */
+export const SupplierApplyInput = z.object({
+  shop: z.string().trim().min(2).max(60),
+  city: z.string().trim().max(40).default(""),
+  phone: z.string().trim().max(24).default(""),
+  about: z.string().trim().max(300).default(""),
+});
+
+export const SupplierProductInput = z.object({
+  category: z.enum(CATEGORIES.map((c) => c.id) as [string, ...string[]]),
+  name: z.string().trim().min(2).max(120),
+  price: z.coerce.number().int().min(1).max(100000),
+  stock: z.coerce.number().int().min(0).max(100000),
+});
+
+export const SupplierStatusInput = z.object({ status: z.enum(SUPPLIER_STATUSES), commission: z.coerce.number().int().min(0).max(50).optional() });
+
+export const AffiliateJoinInput = z.object({
+  code: z.string().trim().toLowerCase().regex(REF_CODE_RE),
+  channel: z.string().trim().max(80).default(""),
+});
+
+export const AffiliateUpdateInput = z.object({ active: z.boolean(), status: z.enum(AFFILIATE_STATUSES).optional(), rate: z.coerce.number().int().min(0).max(30).optional() });
