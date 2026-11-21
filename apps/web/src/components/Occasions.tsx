@@ -10,38 +10,7 @@ const TEXT = {
     en: "Make your gift list, share it in a story or on WhatsApp: your loved ones give you what you really want.",
     ar: "ديري الليستة ديال الهدايا، بارطاجيها فالستوري ولا فالواتساب: الحباب يهديو ليك اللي بغيتي بصح.",
   },
-  tuto: { fr: "Voir comment ça marche", en: "See how it works", ar: "شوف كيفاش خدام" },
-  tutoTitle: { fr: "Comment ça marche", en: "How it works", ar: "كيفاش خدام" },
-  close: { fr: "Fermer", en: "Close", ar: "سد" },
 } as const;
-
-/** Vidéo tutoriel (45 s, vrai enregistrement du site avec la voix off dans la langue de la page : liste créée, partagée, cadeau réservé par un proche) : ouverte par le bouton « Voir comment ça marche », lue dans une fenêtre, arrêtée à la fermeture. */
-const TUTO_SCRIPT = `(function(){var d=document.getElementById("tuto"),v=d&&d.querySelector("video");if(!d)return;
-document.addEventListener("click",function(e){var o=e.target.closest&&e.target.closest("[data-tuto-open]");if(o){e.preventDefault();d.showModal();v.currentTime=0;v.play().catch(function(){});return}
-if(e.target===d||(e.target.closest&&e.target.closest("[data-tuto-close]")))d.close()});
-d.addEventListener("close",function(){v.pause()})})()`;
-
-function TutoButton({ lang }: { lang: Locale }) {
-  return (
-    <button type="button" data-tuto-open="" className="anim-press mx-auto mt-4 flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-ink-soft transition hover:bg-surface/70 hover:text-ink">
-      <span aria-hidden className="grid size-7 place-items-center rounded-full bg-ink text-canvas">
-        <svg viewBox="0 0 24 24" className="ms-0.5 size-3.5" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z" /></svg>
-      </span>
-      {TEXT.tuto[lang]} <span className="font-normal text-muted">· 45 s</span>
-    </button>
-  );
-}
-
-function TutoDialog({ lang }: { lang: Locale }) {
-  return (
-    <dialog id="tuto" aria-label={TEXT.tutoTitle[lang]} className="m-auto w-[min(92vw,24rem)] overflow-visible bg-transparent p-0 backdrop:bg-black/70">
-      <button type="button" data-tuto-close="" aria-label={TEXT.close[lang]} className="absolute -top-11 end-0 grid size-9 place-items-center rounded-full bg-white/90 text-ink">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-      </button>
-      <video src={`/video/tutoriel-${lang}.mp4`} poster="/video/tutoriel.webp" controls playsInline preload="none" width={540} height={1168} className="block aspect-[540/1168] max-h-[82dvh] w-full rounded-[var(--radius-card)] bg-black object-contain" />
-    </dialog>
-  );
-}
 
 // Lancé tout de suite sous l'accueil (avant l'affichage) : cache les occasions retirées dans l'admin (d'après le navigateur, puis le serveur).
 // S'il n'en reste qu'une, on montre sa page d'introduction (titre, phrase, bouton qui lance le questionnaire) à la place des occasions.
@@ -77,7 +46,6 @@ export function Occasions({ lang, as: H = "h2", single = "go", hidden }: { lang:
       <div data-occ-head hidden={!!one} className="mx-auto max-w-3xl text-center">
         <H className="page-title">{TEXT.title[lang]}</H>
         <p className="page-sub mx-auto max-w-xl text-balance">{TEXT.subtitle[lang]}</p>
-        {single === "intro" && <TutoButton lang={lang} />}
       </div>
       {/* Rangées de 4, centrées : quand l'admin cache des occasions, celles qui restent restent au milieu. */}
       <ul data-occ-list hidden={!!one} className="mt-8 flex flex-wrap justify-center gap-y-3 sm:mt-10 sm:gap-y-5">
@@ -114,10 +82,8 @@ export function Occasions({ lang, as: H = "h2", single = "go", hidden }: { lang:
           <H className="page-title mt-4">{o.title[lang]}</H>
           <p className="page-sub mx-auto max-w-lg text-balance">{o.intro[lang]}</p>
           <Link href={occasionHref(o, lang)} className="btn btn-primary anim-press mt-7 px-7 text-base">{o.cta[lang]}</Link>
-          <TutoButton lang={lang} />
         </div>
       ))}
-      {single === "intro" && <><TutoDialog lang={lang} /><script dangerouslySetInnerHTML={{ __html: TUTO_SCRIPT }} /></>}
       <script dangerouslySetInnerHTML={{ __html: HIDE_SCRIPT }} />
     </section>
   );

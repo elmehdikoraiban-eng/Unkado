@@ -57,7 +57,7 @@ const rootLang = [
 // Images, polices et icônes du dossier public (noms sans empreinte, contrairement à /_astro/) : gardées un jour par le
 // navigateur au lieu d'être revérifiées une par une à chaque page ; après un changement, la visite suivante les met à jour.
 const assets = {
-  src: "^/(?:(?:avatars|b|fonts|guides|illus|logos|occasions|photos|produits|quiz|video)/.+|hero-bebe\\.webp|icon\\.svg)$",
+  src: "^/(?:(?:avatars|b|fonts|guides|illus|logos|occasions|photos|produits|quiz)/.+|hero-bebe\\.webp|icon\\.svg)$",
   headers: { "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" },
   continue: true,
 };
