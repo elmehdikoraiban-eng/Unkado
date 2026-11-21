@@ -8,14 +8,14 @@ import { BRAND } from "@mamanona/shared";
 
 const L: Record<string, Text> = {
   explore: { fr: `${BRAND}`, en: `${BRAND}`, ar: `${BRAND}` },
-  contact: { fr: "Nous contacter", en: "Contact us", ar: "تواصلي معانا" },
-  guides: { fr: "Nos guides", en: "Our guides", ar: "النصائح ديالنا" },
-  share: { fr: "Faire connaître", en: "Spread the word", ar: "عرّفي بينا" },
-  shareWa: { fr: `Envoyer ${BRAND} à une amie sur WhatsApp`, en: `Send ${BRAND} to a friend on WhatsApp`, ar: `صيفطي ${BRAND} لصاحبتك فالواتساب` },
-  shareMsg: { fr: `Regarde ${BRAND} : tu crées ta liste de cadeaux en 3 minutes, pour une naissance, un mariage ou un anniversaire, et tes proches offrent.`, en: `Look at ${BRAND}: you make your gift list in 3 minutes, for a baby, a wedding or a birthday, and your loved ones give.`, ar: "شوفي هاد الموقع، كتصاوبي فيه ليستة الهدايا فـ 3 دقايق، للزيادة، العرس ولا عيد الميلاد:" },
-  valise: { fr: "Valise maternité", en: "Hospital bag", ar: "صاك الولادة" },
-  sbou3: { fr: "Organiser le Sbou3", en: "Planning the Sbou3", ar: "تنظيم السبوع" },
-  liste: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "ليستة الزيادة فالمغرب" },
+  contact: { fr: "Nous contacter", en: "Contact us", ar: "تواصلي معنا" },
+  guides: { fr: "Nos guides", en: "Our guides", ar: "نصائحنا" },
+  share: { fr: "Faire connaître", en: "Spread the word", ar: "عرّفي بنا" },
+  shareWa: { fr: `Envoyer ${BRAND} à une amie sur WhatsApp`, en: `Send ${BRAND} to a friend on WhatsApp`, ar: `أرسلي ${BRAND} لصديقتك عبر واتساب` },
+  shareMsg: { fr: `Regarde ${BRAND} : tu crées ta liste de cadeaux en 3 minutes, pour une naissance, un mariage ou un anniversaire, et tes proches offrent.`, en: `Look at ${BRAND}: you make your gift list in 3 minutes, for a baby, a wedding or a birthday, and your loved ones give.`, ar: "اطّلعي على هذا الموقع، تُنشئين فيه قائمة الهدايا في 3 دقائق، للولادة أو الزفاف أو عيد الميلاد:" },
+  valise: { fr: "Valise maternité", en: "Hospital bag", ar: "حقيبة الولادة" },
+  sbou3: { fr: "Organiser le Sbou3", en: "Planning the Sbou3", ar: "تنظيم حفل السبوع" },
+  liste: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "قائمة الولادة في المغرب" },
 };
 
 export function SiteFooter({ locale }: { locale: Locale }) {

@@ -4,11 +4,11 @@ import { OCCASIONS, occasionHref, type Locale } from "@mamanona/shared";
 import { OCC_KEY } from "@/lib/occasions";
 
 const TEXT = {
-  title: { fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "شنو كنحتافلو؟" },
+  title: { fr: "Qu’est-ce qu’on fête ?", en: "What are we celebrating?", ar: "ما المناسبة التي نحتفل بها؟" },
   subtitle: {
     fr: "Crée ta liste de cadeaux, partage-la en story ou sur WhatsApp : tes proches t’offrent ce que tu veux vraiment.",
     en: "Make your gift list, share it in a story or on WhatsApp: your loved ones give you what you really want.",
-    ar: "ديري الليستة ديال الهدايا، بارطاجيها فالستوري ولا فالواتساب: الحباب يهديو ليك اللي بغيتي بصح.",
+    ar: "أنشئي قائمة الهدايا، وشاركيها في القصص أو عبر واتساب: يهديك الأحبّة ما تريدينه حقًا.",
   },
 } as const;
 

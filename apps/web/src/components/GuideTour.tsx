@@ -7,43 +7,43 @@ import type { Locale } from "@mamanona/shared";
  * Guide de la plateforme : 5 bulles, une par grande zone (nouvelle liste, boutique, panier, compte, idées de cadeaux).
  * Le reste de l'écran s'assombrit, la bulle arrive avec un petit rebond et un « pop » joué par le navigateur (Web Audio).
  * Montré une seule fois, après la création de sa première liste ; « Revoir le guide » dans le menu du compte le relance (événement mn:guide).
- * Darija au masculin, comme dans l'espace connecté.
+ * Arabe au masculin, comme dans l'espace connecté.
  */
 type StepId = "new" | "shop" | "cart" | "account" | "ideas" | "menu";
 const TEXT: Record<StepId, { title: Record<Locale, string>; text: Record<Locale, string> }> = {
   new: {
-    title: { fr: "Crée ta liste", en: "Create your list", ar: "صاوب الليستة ديالك" },
-    text: { fr: "Choisis un sujet et réponds à quelques questions : ta liste de cadeaux est prête. Tu la partages ensuite sur WhatsApp.", en: "Pick a topic and answer a few questions: your gift list is ready. Then share it on WhatsApp.", ar: "ختار موضوع و جاوب على شي أسئلة و الليستة ديال الهدايا كتوجد. من بعد بارطاجيها فواتساب." },
+    title: { fr: "Crée ta liste", en: "Create your list", ar: "أنشئ قائمتك" },
+    text: { fr: "Choisis un sujet et réponds à quelques questions : ta liste de cadeaux est prête. Tu la partages ensuite sur WhatsApp.", en: "Pick a topic and answer a few questions: your gift list is ready. Then share it on WhatsApp.", ar: "اختر موضوعًا وأجب عن بضعة أسئلة فتُنشأ قائمة الهدايا. ثم شاركها عبر واتساب." },
   },
   shop: {
-    title: { fr: "Acheter pour moi", en: "Buy for myself", ar: "شري لراسي" },
-    text: { fr: "Achète pour toi, sans liste. Livraison gratuite dès 399 DH.", en: "Buy for yourself, no list needed. Free delivery from 399 DH.", ar: "شري لراسك بلا ليستة. التوصيل فابور من 399 درهم." },
+    title: { fr: "Acheter pour moi", en: "Buy for myself", ar: "اشترِ لنفسك" },
+    text: { fr: "Achète pour toi, sans liste. Livraison gratuite dès 399 DH.", en: "Buy for yourself, no list needed. Free delivery from 399 DH.", ar: "اشترِ لنفسك دون قائمة. التوصيل مجاني ابتداءً من 399 درهم." },
   },
   cart: {
-    title: { fr: "Ton panier", en: "Your cart", ar: "السلة ديالك" },
-    text: { fr: "Les cadeaux réservés et tes achats, payés en une seule fois.", en: "Reserved gifts and your purchases, paid in one go.", ar: "الهدايا لي حجزتي و المشتريات ديالك، كتخلصهم مرة وحدة." },
+    title: { fr: "Ton panier", en: "Your cart", ar: "سلتك" },
+    text: { fr: "Les cadeaux réservés et tes achats, payés en une seule fois.", en: "Reserved gifts and your purchases, paid in one go.", ar: "الهدايا التي حجزتها ومشترياتك، تدفع ثمنها مرة واحدة." },
   },
   account: {
-    title: { fr: "Ton compte", en: "Your account", ar: "الحساب ديالك" },
-    text: { fr: "Ton profil et ton historique d'achats sont ici.", en: "Your profile and purchase history are here.", ar: "البروفيل و تاريخ المشتريات ديالك هنا." },
+    title: { fr: "Ton compte", en: "Your account", ar: "حسابك" },
+    text: { fr: "Ton profil et ton historique d'achats sont ici.", en: "Your profile and purchase history are here.", ar: "ملفك الشخصي وسجل مشترياتك هنا." },
   },
   ideas: {
-    title: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار ديال الهدايا" },
-    text: { fr: "Des idées pour chaque occasion quand tu ne sais pas quoi offrir.", en: "Ideas for every occasion when you don't know what to give.", ar: "أفكار لكل مناسبة ملي ما كتعرفش أش تهدي." },
+    title: { fr: "Idées de cadeaux", en: "Gift ideas", ar: "أفكار هدايا" },
+    text: { fr: "Des idées pour chaque occasion quand tu ne sais pas quoi offrir.", en: "Ideas for every occasion when you don't know what to give.", ar: "أفكار لكل مناسبة حين لا تعرف ماذا تهدي." },
   },
   menu: {
     title: { fr: "Le menu", en: "The menu", ar: "القائمة" },
     // MVP sans vente : plus de boutique dans le menu.
     text: SALES
-      ? { fr: "Ici : la boutique, tes listes et les idées de cadeaux.", en: "Here: the shop, your lists and gift ideas.", ar: "هنا: المحل، الليستات ديالك و أفكار الهدايا." }
-      : { fr: "Ici : tes listes et les idées de cadeaux.", en: "Here: your lists and gift ideas.", ar: "هنا: الليستات ديالك و أفكار الهدايا." },
+      ? { fr: "Ici : la boutique, tes listes et les idées de cadeaux.", en: "Here: the shop, your lists and gift ideas.", ar: "هنا: المتجر، قوائمك وأفكار الهدايا." }
+      : { fr: "Ici : tes listes et les idées de cadeaux.", en: "Here: your lists and gift ideas.", ar: "هنا: قوائمك وأفكار الهدايا." },
   },
 };
 const UI = {
   of: { fr: "{n} sur {t}", en: "{n} of {t}", ar: "{n} من {t}" },
   next: { fr: "Suivant", en: "Next", ar: "التالي" },
-  done: { fr: "C'est parti", en: "Let's go", ar: "يلاه" },
-  skip: { fr: "Passer", en: "Skip", ar: "دوز" },
+  done: { fr: "C'est parti", en: "Let's go", ar: "هيا" },
+  skip: { fr: "Passer", en: "Skip", ar: "تخطَّ" },
 } as const;
 const ORDER: StepId[] = ["new", "shop", "cart", "account", "ideas"];
 const KEY = "mn_guide_v1";

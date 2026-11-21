@@ -394,7 +394,7 @@ export class PaiementsService {
       group by d.id, case when d.kind = 'self' then '' else coalesce(c.batch_ref, c.reference) end
       union all
       select 'gift', d.code, d.baby_name, d.occasion, d.status, coalesce(k.paid_at, k.created_at), k.status <> 'paid', k.amount, 0, null,
-        jsonb_build_array(jsonb_build_object('name', '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة فالكاغنوط"}'::jsonb, 'emoji', '💝', 'qty', 1))
+        jsonb_build_array(jsonb_build_object('name', '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة في صندوق المساهمة"}'::jsonb, 'emoji', '💝', 'qty', 1))
       from mn_contributions k join mn_dossiers d on d.id = k.dossier_id
       where k.user_id = ${userId} and k.status in ('review', 'paid')
     ) x order by date desc limit 100`;

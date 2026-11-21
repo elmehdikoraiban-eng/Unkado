@@ -2,9 +2,9 @@ import { AuthPanel } from "@/components/AccountForms";
 import type { Locale } from "@mamanona/shared";
 
 const INTRO = {
-  signup: { fr: "Garde tes listes et partage-les avec la famille.\nÇa prend une minute.", en: "Keep your lists and share them with the family.\nIt takes a minute.", ar: "حفظ الليستات ديالك وبارطاجهم مع العائلة.\nغير دقيقة." },
-  shop: { fr: "Crée ton compte pour ajouter au panier.\nIl sert à te livrer et à suivre ta commande.", en: "Create your account to add to your basket.\nWe use it to deliver and track your order.", ar: "دير الحساب ديالك باش تزيد للسلة.\nبيه كنوصلو ليك الطلبية وكتتبعها." },
-  login: { fr: "Te revoilà !\nConnecte-toi pour retrouver tes listes.", en: "Welcome back!\nSign in to find your lists.", ar: "مرحبا بيك من جديد.\nدخل باش تلقى الليستات ديالك." },
+  signup: { fr: "Garde tes listes et partage-les avec la famille.\nÇa prend une minute.", en: "Keep your lists and share them with the family.\nIt takes a minute.", ar: "احفظ قوائمك وشاركها مع العائلة.\nدقيقة واحدة فقط." },
+  shop: { fr: "Crée ton compte pour ajouter au panier.\nIl sert à te livrer et à suivre ta commande.", en: "Create your account to add to your basket.\nWe use it to deliver and track your order.", ar: "أنشئ حسابك لتضيف إلى السلة.\nبه نوصل إليك طلبك وتتابعه." },
+  login: { fr: "Te revoilà !\nConnecte-toi pour retrouver tes listes.", en: "Welcome back!\nSign in to find your lists.", ar: "مرحبًا بعودتك.\nسجّل الدخول لتجد قوائمك." },
 } as const;
 
 /** Pages Inscription et Connexion : une carte centrée dans l'écran, le titre est dans la barre du haut. */

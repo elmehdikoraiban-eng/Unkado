@@ -9,20 +9,20 @@ export const FEMALE_ROLES: string[] = ["maman", "grand-mere", "tante", "soeur", 
 export const MALE_ROLES: string[] = ["papa", "grand-pere", "oncle", "frere", "cousin", "amie", "autre"];
 
 export const ROLES = [
-  { id: "maman", emoji: "🤰", parent: true, label: { fr: "La maman", en: "Mum", ar: "الماما" } },
-  { id: "papa", emoji: "👨", parent: true, label: { fr: "Le papa", en: "Dad", ar: "البابا" } },
+  { id: "maman", emoji: "🤰", parent: true, label: { fr: "La maman", en: "Mum", ar: "الأم" } },
+  { id: "papa", emoji: "👨", parent: true, label: { fr: "Le papa", en: "Dad", ar: "الأب" } },
   { id: "grand-mere", emoji: "👵", parent: false, label: { fr: "Grand-mère", en: "Grandma", ar: "الجدة" } },
   { id: "grand-pere", emoji: "👴", parent: false, label: { fr: "Grand-père", en: "Grandpa", ar: "الجد" } },
-  { id: "tante", emoji: "👩", parent: false, label: { fr: "Tante", en: "Aunt", ar: "العمة ولا الخالة" } },
-  { id: "oncle", emoji: "🧔", parent: false, label: { fr: "Oncle", en: "Uncle", ar: "العم ولا الخال" } },
+  { id: "tante", emoji: "👩", parent: false, label: { fr: "Tante", en: "Aunt", ar: "العمة أو الخالة" } },
+  { id: "oncle", emoji: "🧔", parent: false, label: { fr: "Oncle", en: "Uncle", ar: "العم أو الخال" } },
   { id: "soeur", emoji: "👧", parent: false, label: { fr: "Sœur", en: "Sister", ar: "الأخت" } },
-  { id: "frere", emoji: "👦", parent: false, label: { fr: "Frère", en: "Brother", ar: "الخو" } },
-  { id: "cousine", emoji: "👩", parent: false, label: { fr: "Cousine", en: "Cousin", ar: "بنت العم ولا بنت الخال" } },
-  { id: "cousin", emoji: "🧑", parent: false, label: { fr: "Cousin", en: "Cousin", ar: "ولد العم ولا ولد الخال" } },
-  { id: "amie", emoji: "💐", parent: false, label: { fr: "Ami ou amie", en: "Friend", ar: "صاحب ولا صاحبة" } },
-  { id: "autre", emoji: "🤍", parent: false, label: { fr: "Autre proche", en: "Other relative", ar: "شي حد قريب" } },
+  { id: "frere", emoji: "👦", parent: false, label: { fr: "Frère", en: "Brother", ar: "الأخ" } },
+  { id: "cousine", emoji: "👩", parent: false, label: { fr: "Cousine", en: "Cousin", ar: "ابنة العم أو ابنة الخال" } },
+  { id: "cousin", emoji: "🧑", parent: false, label: { fr: "Cousin", en: "Cousin", ar: "ابن العم أو ابن الخال" } },
+  { id: "amie", emoji: "💐", parent: false, label: { fr: "Ami ou amie", en: "Friend", ar: "صديق أو صديقة" } },
+  { id: "autre", emoji: "🤍", parent: false, label: { fr: "Autre proche", en: "Other relative", ar: "شخص قريب" } },
   // Autres occasions : la liste est pour soi (mariage, anniversaire…) ou pour un proche (« autre »).
-  { id: "moi", emoji: "🎉", parent: true, label: { fr: "La personne fêtée", en: "Celebrating", ar: "مول الفرحة" } },
+  { id: "moi", emoji: "🎉", parent: true, label: { fr: "La personne fêtée", en: "Celebrating", ar: "صاحب المناسبة" } },
 ] as const satisfies ReadonlyArray<{ id: string; emoji: string; parent: boolean; label: Text }>;
 
 export type RoleId = (typeof ROLES)[number]["id"];

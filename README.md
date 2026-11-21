@@ -2,7 +2,7 @@
 
 La future maman choisit un sujet (valise maternité, Sbou3, sommeil…), répond à quelques questions et reçoit une liste
 de produits en MAD. Elle la partage par WhatsApp : la famille choisit un cadeau, paie par virement et envoie son reçu ;
-l'admin confirme et prépare la livraison. Interface en français, darija (de droite à gauche) et anglais.
+l'admin confirme et prépare la livraison. Interface en français, arabe (de droite à gauche) et anglais.
 
 Astro + îlots React, Tailwind CSS v4, API NestJS en 5 services, Postgres Neon, Zod, Vitest. Tout sur Vercel.
 

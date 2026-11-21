@@ -6,7 +6,7 @@ export function isLocale(value: string | undefined | null): value is Locale {
   return !!value && (LOCALES as readonly string[]).includes(value);
 }
 
-/** Texte disponible dans les trois langues du site. L'arabe est rédigé en darija, comme sur himynona. */
+/** Texte disponible dans les trois langues du site. L'arabe est en arabe classique (demande d'El Mehdi, 2026-11-21), pas en darija. */
 export type Text = Record<Locale, string>;
 
 export function dir(locale: Locale): "rtl" | "ltr" {

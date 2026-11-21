@@ -17,7 +17,7 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Locale;
 const { occ } = Astro.props as { occ: Occasion };
 const me: Me = { signedIn: false };
-const title = { fr: "Nouvelle liste", en: "New list", ar: "ليستة جديدة" }[lang];
+const title = { fr: "Nouvelle liste", en: "New list", ar: "قائمة جديدة" }[lang];
 ---
 
 <Base app lang={lang} title={occ.seo[lang]} description={occ.intro[lang]} canonical={`/${lang}/${occ.slug}`}>

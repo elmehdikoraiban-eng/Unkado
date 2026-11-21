@@ -2,9 +2,9 @@ import { useState } from "react";
 import { CITIES, knownCity, type Locale } from "@mamanona/shared";
 
 const T = {
-  pick: { fr: "Choisis ta ville", en: "Choose your city", ar: "ختار المدينة" },
+  pick: { fr: "Choisis ta ville", en: "Choose your city", ar: "اختر المدينة" },
   other: { fr: "Autre ville…", en: "Another city…", ar: "مدينة أخرى…" },
-  name: { fr: "Nom de la ville", en: "City name", ar: "سمية المدينة" },
+  name: { fr: "Nom de la ville", en: "City name", ar: "اسم المدينة" },
 };
 const OTHER = "__other";
 
