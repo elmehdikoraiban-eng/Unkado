@@ -159,7 +159,8 @@ const [review, unread, partners] = await Promise.all([
       else if (tab === "virements") data.claims = await api.get("admin/claims?jours=90");
       else if (tab === "dossiers") data.dossiers = await api.get("admin/dossiers");
       else if (tab === "livraison") [data.dossiers, data.shipping] = await Promise.all([api.get<AdminDossier[]>("admin/dossiers"), api.get<ShippingRate[]>("admin/shipping")]);
-      else if (tab === "produits" && sp.get("source") === "boutiques") {
+      // « Produits et stock » = les produits des boutiques (demande d'El Mehdi, 2026-11-21) ; les idées du quiz restent sur ?source=idees.
+      else if (tab === "produits" && sp.get("source") !== "idees") {
         const u = new URLSearchParams();
         for (const k of ["q", "sujet", "boutique", "etat", "page"]) if (sp.get(k)) u.set({ sujet: "cat", boutique: "shop" }[k as "sujet"] ?? k, sp.get(k)!);
         data.shop = await api.get<ShopAdmin>(`catalogue/admin/boutiques?${u}`);
@@ -313,14 +314,6 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
           )}
           {tab === "roles" && data.members && <Roles members={data.members} owner={me.owner} msg={msg} />}
           {tab === "reglages" && data.settings && <><Flash msg={msg} /><SettingsForm s={data.settings} part={sp.get("moyen")} /></>}
-          {tab === "produits" && (
-            <div class="mb-5">
-              <Pills items={[
-                { href: "/fr/admin?onglet=produits", label: "Nos idées", on: !data.shop },
-                { href: "/fr/admin?onglet=produits&source=boutiques", label: "Produits des boutiques", on: !!data.shop },
-              ]} />
-            </div>
-          )}
           {tab === "produits" && data.shop && (() => {
             const sh = data.shop;
             const page = Math.max(0, Number.parseInt(sp.get("page") ?? "0", 10) || 0);
@@ -333,8 +326,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
                 <p class="text-sm text-ink-soft">Les produits copiés des boutiques marocaines ({sh.shops.reduce((a, x) => a + x.n, 0).toLocaleString("fr-FR")}). Décoche « Visible » pour cacher un produit faux, ou change son sujet s'il est mal classé.</p>
                 <form method="get" class="mt-4 flex flex-wrap items-center gap-2">
                   <input type="hidden" name="onglet" value="produits" />
-                  <input type="hidden" name="source" value="boutiques" />
-                  <input name="q" value={sp.get("q") ?? ""} placeholder="Nom, marque…" aria-label="Rechercher un produit" class={`${input} h-10 min-w-0 basis-full sm:basis-0 sm:flex-1`} />
+                                    <input name="q" value={sp.get("q") ?? ""} placeholder="Nom, marque…" aria-label="Rechercher un produit" class={`${input} h-10 min-w-0 basis-full sm:basis-0 sm:flex-1`} />
                   <select name="boutique" aria-label="Boutique" class={`${input} h-10`}>
                     <option value="">Toutes les boutiques</option>
                     {sh.shops.map((x) => <option value={x.shop} selected={x.shop === sp.get("boutique")}>{x.shop} ({x.n})</option>)}
