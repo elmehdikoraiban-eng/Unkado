@@ -8,14 +8,14 @@ const T = {
   choose: { fr: "Choisir", en: "Choose", ar: "ختار" },
   chosen: { fr: "Choisi", en: "Chosen", ar: "مختار" },
   more: { fr: "Voir plus", en: "See more", ar: "شوف كثر" },
-  close: { fr: "Fermer", en: "Close", ar: "سد" },
+  done: { fr: "Terminé", en: "Done", ar: "صافي" },
   none: { fr: "Pas encore de modèle pour cette idée.", en: "No model yet for this idea.", ar: "مازال ما كاين حتى موديل لهاد الفكرة." },
-  sub: { fr: "Les modèles des boutiques au Maroc. Choisis celui que tu veux dans ta liste.", en: "Models from shops in Morocco. Pick the one you want on your list.", ar: "الموديلات ديال المحلات فالمغرب. ختار اللي بغيتي فاللائحة ديالك." },
+  sub: { fr: "Les modèles des boutiques au Maroc. Choisis ceux que tu veux dans ta liste.", en: "Models from shops in Morocco. Pick the ones you want on your list.", ar: "الموديلات ديال المحلات فالمغرب. ختار اللي بغيتي فاللائحة ديالك." },
 };
 
 /** « Voir les modèles » du quiz : tous les vrais produits d'une idée, avec les mêmes cartes que la page Produits. */
 export function ModelPicker({ locale, type, title, selected, onPick, onClose }: {
-  locale: Locale; type: string; title: string; selected: string | null; onPick: (p: ShopProduct) => void; onClose: () => void;
+  locale: Locale; type: string; title: string; selected: string[]; onPick: (p: ShopProduct) => void; onClose: () => void;
 }) {
   const [items, setItems] = useState<ShopProduct[] | null>(null);
   const [page, setPage] = useState(0);
@@ -43,7 +43,7 @@ export function ModelPicker({ locale, type, title, selected, onPick, onClose }: 
       <div className="sticky top-0 z-10 border-b border-line bg-canvas/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label={T.close[locale]} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sand text-lg">×</button>
+          <button type="button" onClick={onClose} className="btn btn-primary shrink-0 !px-5 !py-2">{T.done[locale]}{selected.length ? ` (${selected.length})` : ""}</button>
         </div>
       </div>
       <div className="mx-auto max-w-5xl px-4 pb-10 pt-4">
@@ -56,7 +56,7 @@ export function ModelPicker({ locale, type, title, selected, onPick, onClose }: 
           <p className="mt-10 text-center text-sm text-muted">{T.none[locale]}</p>
         ) : (
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {items.map((p) => <li key={p.id}><ProductCard p={p} locale={locale} selected={p.id === selected} onOpen={() => onPick(p)} action={p.id === selected ? `✓ ${T.chosen[locale]}` : T.choose[locale]} /></li>)}
+            {items.map((p) => <li key={p.id}><ProductCard p={p} locale={locale} selected={selected.includes(p.id)} onOpen={() => onPick(p)} action={selected.includes(p.id) ? `✓ ${T.chosen[locale]}` : `+ ${T.choose[locale]}`} /></li>)}
           </ul>
         )}
         {!!items?.length && !end && <div className="mt-6 text-center"><button type="button" onClick={more} className="btn btn-secondary">{T.more[locale]}</button></div>}
