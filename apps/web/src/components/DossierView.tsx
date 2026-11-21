@@ -9,6 +9,7 @@ import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
 import { CATEGORIES } from "@mamanona/shared";
+import { shortName } from "../lib/shortName";
 import { compressImage } from "@/lib/compress";
 import { roleLabel } from "@mamanona/shared";
 import { formatMad, type Locale } from "@mamanona/shared";
@@ -110,7 +111,7 @@ function rank(i: ViewItem): number {
 
 function Picture({ item, className }: { item: ViewItem; className: string }) {
   return item.imageUrl ? (
-    <img src={item.imageUrl} alt="" loading="lazy" className={`${className} object-cover`} />
+    <img src={item.imageUrl} alt="" loading="lazy" className={`${className} bg-white object-contain`} />
   ) : (
     <span aria-hidden="true" className={`${className} flex items-center justify-center text-5xl`}>{item.emoji}</span>
   );
@@ -314,11 +315,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         <div className="min-w-0">
           <h1 className="page-title truncate">{fill(t.dossierTitle, { name: view.babyName.charAt(0).toLocaleUpperCase(locale) + view.babyName.slice(1) })}</h1>
           <ul className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-            {topicList.map((c) => (
-              <li key={c.id} className="flex items-center gap-1">
-                <img src={`/illus/${c.id}.webp`} alt="" width={20} height={20} className="size-5" />
-                {c.name[locale]}
-              </li>
+            {topicList.map((c, i) => (
+              <li key={c.id}>{i > 0 && <span aria-hidden="true" className="me-3">·</span>}{c.name[locale]}</li>
             ))}
           </ul>
         </div>
@@ -435,7 +433,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           )}
           {groups.map((g) => (
             <section key={g.id} className="mt-6">
-              {g.title && <h2 className="mb-3 section-title">{g.title}</h2>}
+              {g.title && <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{g.title}</h2>}
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {g.items.map((item) => {
                   const cl = item.claim;
@@ -445,7 +443,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   return (
                     <li key={item.id} className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${bought ? "bg-sand/60 text-muted" : "bg-surface"} ${cl?.mine && cl.status === "reserved" ? "border-pistache" : "border-line"}`}>
                       <button type="button" onClick={() => openItem(item)} className="group relative block text-start" aria-label={item.name[locale]}>
-                        <span className={`block bg-sand ${soldOut && !potMode ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
+                        <span className={`block ${item.imageUrl ? "bg-white" : "bg-sand"} ${soldOut && !potMode ? "opacity-60" : ""} ${bought ? "opacity-50 grayscale" : ""}`}>
                           <Picture item={item} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                         </span>
                         {cl && offered && (
@@ -465,7 +463,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                       </button>
                       <div className="flex flex-1 flex-col p-3">
                         <button type="button" onClick={() => openItem(item)} className="text-start">
-                          <h3 className="line-clamp-2 text-sm font-semibold leading-snug sm:text-base">{item.name[locale]}{item.qty > 1 ? ` × ${item.qty}` : ""}</h3>
+                          <h3 className="line-clamp-2 text-sm font-semibold leading-snug sm:text-base">{item.productId ? shortName({ id: item.productId, name: item.name }, locale) : item.name[locale]}{item.qty > 1 && <span className="font-normal text-muted"> × {item.qty}</span>}</h3>
                         </button>
                         {/* Option B : le prix sert à choisir ; une fois réservé, on montre la personne, jamais le montant. */}
                         <p className="mt-1 text-sm text-ink-soft">
