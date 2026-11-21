@@ -39,7 +39,7 @@ export const normalizeSearch = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
 
 /** Une ligne de apps/api/data/boutiques.json (produit des boutiques marocaines, préparé par scripts/import-boutiques). */
-export type ShopImportRow = { id: string; category: string; name: string; brand: string | null; shop: string; url: string; price: number; image: string; offers: { shop: string; price: number; url: string }[] };
+export type ShopImportRow = { id: string; category: string; name: string; brand: string | null; shop: string; url: string; price: number; image: string; gallery?: string[]; offers: { shop: string; price: number; url: string }[] };
 
 /**
  * Met le catalogue des boutiques à jour depuis le fichier d'import : ajoute ou met à jour chaque produit,
@@ -48,14 +48,14 @@ export type ShopImportRow = { id: string; category: string; name: string; brand:
 export async function seedShopProducts(sql: Sql, rows: ShopImportRow[]) {
   for (let i = 0; i < rows.length; i += 1000) {
     const chunk = rows.slice(i, i + 1000).map((r) => ({
-      id: r.id, category: r.category, name: { fr: r.name, ar: r.name, en: r.name }, price: r.price, image_url: r.image,
+      id: r.id, category: r.category, name: { fr: r.name, ar: r.name, en: r.name }, price: r.price, image_url: r.image, gallery: r.gallery ?? [],
       brand: r.brand, shop: r.shop, source_url: r.url, offers: r.offers, search: normalizeSearch(`${r.name} ${r.brand ?? ""} ${r.shop}`),
     }));
     await sql.query(
-      `insert into mn_products (id, category, emoji, name, why, price, sort, image_url, brand, shop, source_url, offers, search, active)
-       select id, category, '🎁', name, '{}'::jsonb, price, 10000, image_url, brand, shop, source_url, offers, search, true
-       from jsonb_to_recordset($1::jsonb) as x(id text, category text, name jsonb, price int, image_url text, brand text, shop text, source_url text, offers jsonb, search text)
-       on conflict (id) do update set category = excluded.category, name = excluded.name, price = excluded.price, image_url = excluded.image_url,
+      `insert into mn_products (id, category, emoji, name, why, price, sort, image_url, gallery, brand, shop, source_url, offers, search, active)
+       select id, category, '🎁', name, '{}'::jsonb, price, 10000, image_url, array(select jsonb_array_elements_text(gallery)), brand, shop, source_url, offers, search, true
+       from jsonb_to_recordset($1::jsonb) as x(id text, category text, name jsonb, price int, image_url text, gallery jsonb, brand text, shop text, source_url text, offers jsonb, search text)
+       on conflict (id) do update set category = excluded.category, name = excluded.name, price = excluded.price, image_url = excluded.image_url, gallery = excluded.gallery,
          brand = excluded.brand, shop = excluded.shop, source_url = excluded.source_url, offers = excluded.offers, search = excluded.search,
          active = true, updated_at = now()
        where mn_products.shop is not null`,
@@ -146,8 +146,8 @@ export class CatalogueService {
     const words = normalizeSearch(q).split(" ").filter((w) => w.length > 1).slice(0, 6);
     if (!words.length && !category) return [];
     const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "")}%`);
-    const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; brand: string | null; shop: string | null; source_url: string | null }>`
-      select id, category, emoji, name, price, image_url, brand, shop, source_url from mn_products
+    const rows = await this.sql<{ id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; gallery: string[] | null; brand: string | null; shop: string | null; source_url: string | null }>`
+      select id, category, emoji, name, price, image_url, gallery, brand, shop, source_url from mn_products
       where shop is not null and active and price > 0
         and (${category}::text is null or category = ${category})
         and search like all (${patterns}::text[])
@@ -155,7 +155,7 @@ export class CatalogueService {
       limit 48 offset ${Math.max(0, Math.min(page, 50)) * 48}`;
     return rows.map((r) => ({
       id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,
-      image: r.image_url, gallery: [], available: true, must: false, brand: r.brand, shop: r.shop, url: r.source_url,
+      image: r.image_url, gallery: r.gallery ?? [], available: true, must: false, brand: r.brand, shop: r.shop, url: r.source_url,
     }));
   }
 

@@ -70,9 +70,15 @@ for await (const p of lines(file)) {
       skipped++; continue;
     }
   }
+  // Carrousel : jusqu'à 3 photos en plus, déjà sans doublons (préparées sur le PC).
+  const gallery = [];
+  for (const [i, g] of (p.gallery_webp ?? []).slice(0, 3).entries()) {
+    const from = join(SRC, g), to = join(OUT_IMG, `${id}-${i + 1}.webp`);
+    if (existsSync(from)) { if (!existsSync(to)) copyFileSync(from, to); gallery.push(`/b/${id}-${i + 1}.webp`); }
+  }
   rows.push({
     id, category: category(p), name: String(p.name).replace(/\s+/g, " ").trim().slice(0, 140), brand: p.brand ? String(p.brand).trim().slice(0, 60) : null,
-    shop: SHOPS[p.shop] ?? p.shop, url: p.url, price, image: `/b/${id}.webp`,
+    shop: SHOPS[p.shop] ?? p.shop, url: p.url, price, image: `/b/${id}.webp`, gallery,
     offers: (p.other_offers ?? []).map((o) => ({ shop: SHOPS[o.shop] ?? o.shop, price: Math.round(Number(o.price_mad ?? o.price)), url: o.url })),
   });
   if (rows.length % 500 === 0) console.log(rows.length, "produits…");
