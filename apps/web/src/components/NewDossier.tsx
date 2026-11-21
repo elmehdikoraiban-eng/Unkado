@@ -24,6 +24,7 @@ const PICK_T = {
   models: { fr: "Voir les {n} modèles", en: "See the {n} models", ar: "شوف {n} موديل" },
   change: { fr: "Changer de modèle", en: "Change model", ar: "بدل الموديل" },
   choose: { fr: "Choisir", en: "Choose", ar: "ختار" },
+  nModels: { fr: "{n} modèles choisis", en: "{n} models chosen", ar: "{n} موديلات مختارين" },
   chosen: { fr: "Choisi", en: "Chosen", ar: "مختار" },
 } as const;
 /** Étape des sujets, en dernier : plusieurs au choix, ou tous d'un coup. */
@@ -100,12 +101,19 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [loadingProducts, setLoadingProducts] = useState(false);
   // Vrai modèle d'une boutique choisi pour une idée (« Voir les modèles ») : remplace l'idée dans la liste.
-  const [models, setModels] = useState<Record<string, ShopProduct>>({});
+  const [models, setModels] = useState<Record<string, ShopProduct[]>>({});
   const [picking, setPicking] = useState<PreviewProduct | null>(null);
   // Un seul clic : la carte devient le modèle choisi (et l'idée est cochée) ; un 2e clic l'enlève.
-  const choose = (idea: PreviewProduct, m: ShopProduct) => { setModels({ ...models, [idea.id]: m }); setPicked(new Set(picked).add(idea.id)); };
-  const unchoose = (idea: PreviewProduct) => { const n = { ...models }; delete n[idea.id]; setModels(n); };
-  const priceOf = (p: PreviewProduct) => (models[p.id] ? models[p.id].price : p.price * p.qty);
+  // Plusieurs modèles possibles par idée : un clic ajoute le modèle (et coche l'idée), un 2e clic l'enlève.
+  const toggleModel = (idea: PreviewProduct, m: ShopProduct) => {
+    const list = models[idea.id] ?? [];
+    const has = list.some((x) => x.id === m.id);
+    setModels({ ...models, [idea.id]: has ? list.filter((x) => x.id !== m.id) : [...list, m] });
+    if (!has) setPicked(new Set(picked).add(idea.id));
+  };
+  const chosenOf = (p: PreviewProduct) => models[p.id] ?? [];
+  const priceOf = (p: PreviewProduct) => (chosenOf(p).length ? chosenOf(p).reduce((a, x) => a + x.price, 0) : p.price * p.qty);
+  const pickedCount = [...picked].reduce((n, id) => n + (models[id]?.length || 1), 0);
 
   const steps: Step[] = useMemo(
     () => [
@@ -165,7 +173,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
         babyName: (isBaby && babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
-        products: [...picked].map((id) => models[id]?.id ?? id),
+        products: [...picked].flatMap((id) => (models[id]?.length ? models[id].map((x) => x.id) : [id])),
       });
       if (res.ok) {
         try { sessionStorage.setItem(NEW_LIST_KEY, res.code); } catch { /* stockage bloqué : pas de confettis */ }
@@ -407,7 +415,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                     <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
                       {shown.filter((p) => p.category === c.id).map((p) => {
                         const on = picked.has(p.id);
-                        const m = models[p.id];
+                        const ms = chosenOf(p);
+                        const m = ms[0];
                         return (
                           <li key={p.id}>
                             <label className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] p-2.5 pe-4 transition ${on ? "bg-blush-soft" : "bg-surface hover:bg-sand/60"}`}>
@@ -419,8 +428,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                                 {m ? (
                                   <>
                                     <span className="block text-xs font-semibold text-muted">{p.name[locale]}</span>
-                                    <span className="line-clamp-2 font-semibold leading-snug">{m.name[locale]}</span>
-                                    <span className="block text-xs text-muted">{[m.brand, m.shop].filter(Boolean).join(" · ")}</span>
+                                    <span className="line-clamp-2 font-semibold leading-snug">{ms.length > 1 ? fill(PICK_T.nModels[locale], { n: ms.length }) : m.name[locale]}</span>
+                                    <span className="line-clamp-1 text-xs text-muted">{ms.length > 1 ? ms.map((x) => x.name[locale]).join(" · ") : [m.brand, m.shop].filter(Boolean).join(" · ")}</span>
                                   </>
                                 ) : (
                                   <span className="block font-semibold leading-snug">{p.name[locale]}{p.qty > 1 ? ` × ${p.qty}` : ""}</span>
@@ -430,7 +439,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                                 {!!p.models && (
                                   <button type="button" onClick={(e) => { e.preventDefault(); setPicking(p); }}
                                     className="mt-1 inline-block whitespace-nowrap rounded-full border border-pistache px-2.5 py-0.5 text-xs font-semibold text-pistache hover:bg-pistache hover:text-white">
-                                    {m ? PICK_T.change[locale] : fill(PICK_T.models[locale], { n: p.models })} ›
+                                    {fill(PICK_T.models[locale], { n: p.models })} ›
                                   </button>
                                 )}
                               </span>
@@ -441,7 +450,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                             {!!p.samples?.length && (
                               <ul className="mt-2 flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:thin] sm:grid sm:grid-cols-4 sm:overflow-visible lg:grid-cols-6">
                                 {p.samples.slice(0, 11).map((sp) => (
-                                  <li key={sp.id} className="w-36 shrink-0 sm:w-auto"><ProductCard p={sp} locale={locale} selected={m?.id === sp.id} onOpen={() => (m?.id === sp.id ? unchoose(p) : choose(p, sp))} action={m?.id === sp.id ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
+                                  <li key={sp.id} className="w-36 shrink-0 sm:w-auto"><ProductCard p={sp} locale={locale} selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
                                 ))}
                                 {(p.models ?? 0) > Math.min(11, p.samples.length) && (
                                   <li className="w-36 shrink-0 sm:w-auto">
@@ -459,13 +468,13 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                   </section>
                 ))}
                 {picking && (
-                  <ModelPicker locale={locale} type={picking.id} title={picking.name[locale]} selected={models[picking.id]?.id ?? null} onClose={() => setPicking(null)}
-                    onPick={(m) => { choose(picking, m); setPicking(null); }} />
+                  <ModelPicker locale={locale} type={picking.id} title={picking.name[locale]} selected={chosenOf(picking).map((x) => x.id)} onClose={() => setPicking(null)}
+                    onPick={(m) => toggleModel(picking, m)} />
                 )}
                 <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
                   {picked.size > 0 && (
                     <p className="mb-2.5 flex items-baseline justify-between">
-                      <span className="text-sm text-ink-soft">{fill(picked.size > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: picked.size })}</span>
+                      <span className="text-sm text-ink-soft">{fill(pickedCount > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: pickedCount })}</span>
                       <span className="text-lg font-bold tabular-nums">{formatMad(products.filter((p) => picked.has(p.id)).reduce((sum, p) => sum + priceOf(p), 0), locale)}</span>
                     </p>
                   )}
