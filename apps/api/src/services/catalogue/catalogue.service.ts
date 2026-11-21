@@ -116,7 +116,20 @@ export class CatalogueService {
       join mn_products p on p.shop is not null and p.active and p.price > 0 and p.search ~ q.m and (q.x = '' or p.search !~ q.x)
       group by q.id` : [];
     const models = new Map(counts.map((c) => [c.id, c.n]));
-    for (const p of suggested) (p as PreviewProduct).models = models.get(p.id) ?? 0;
+    // Les premiers modèles de chaque idée, montrés directement dans l'étape « Choisis tes produits ».
+    type Sample = { idea: string; id: string; category: string; emoji: string; name: Text; price: number; image_url: string | null; gallery: string[] | null; brand: string | null; shop: string | null };
+    const samples = specs.length ? await this.sql<Sample>`select q.id as idea, p.* from unnest(${specs.map((x) => x.id)}::text[], ${specs.map((x) => x.re!.match)}::text[],
+        ${specs.map((x) => x.re!.exclude ?? "")}::text[], ${specs.map((x) => `${MODEL_QUERIES[x.id].split(/[|!]/)[0].trim()}%`)}::text[]) as q(id, m, x, pre)
+      cross join lateral (select id, category, emoji, name, price, image_url, gallery, brand, shop from mn_products
+        where shop is not null and active and price > 0 and search ~ q.m and (q.x = '' or search !~ q.x)
+        order by (search like q.pre) desc, (cardinality(gallery) > 0) desc, price, id limit 12) p` : [];
+    for (const p of suggested as PreviewProduct[]) {
+      p.models = models.get(p.id) ?? 0;
+      p.samples = samples.filter((r) => r.idea === p.id).map((r) => ({
+        id: r.id, category: r.category, emoji: r.emoji, name: r.name, why: {}, price: r.price, oldPrice: null, promoUntil: null,
+        image: r.image_url, gallery: r.gallery ?? [], available: true, must: false, brand: r.brand, shop: r.shop,
+      }));
+    }
     return [...suggested, ...shops.map((p) => ({ id: p.id, category: p.category, emoji: p.emoji, name: p.name, price: p.price, qty: 1, image: p.image_url, must: false, available: p.available, pre: false }))];
   }
 
