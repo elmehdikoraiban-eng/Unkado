@@ -10,6 +10,7 @@ import { CATEGORIES, SALES, type CategoryId } from "@mamanona/shared";
 import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
 import { type Locale } from "@mamanona/shared";
 import type { PreviewProduct, ShopProduct } from "@mamanona/shared";
+import { shortName } from "../lib/shortName";
 import { fill } from "@/lib/i18n/messages";
 import { v2 } from "@/lib/i18n/v2";
 import { QUESTIONS, type QuestionId } from "@mamanona/shared";
@@ -17,25 +18,6 @@ import { NEW_LIST_KEY } from "@/lib/confetti";
 import { isBabyTopic, OCCASIONS, occasionOf, type Occasion, type OccasionId } from "@mamanona/shared";
 
 /** Étape « Choisis tes produits » : le nombre et le total au-dessus du bouton. */
-/** Titres courts des idées dans le quiz (le nom complet reste sur la liste). */
-const SHORT: Record<string, Record<Locale, string>> = {
-  "valise-pyjamas-bebe": { fr: "Pyjamas naissance", en: "Newborn pyjamas", ar: "بيجامات الولادة" },
-  "valise-chemises": { fr: "Chemises de nuit", en: "Nightgowns", ar: "قمجات النعاس" },
-  "valise-serviettes": { fr: "Serviettes maternité", en: "Maternity pads", ar: "فوط الولادة" },
-  "valise-culottes": { fr: "Culottes jetables", en: "Disposable briefs", ar: "سليبات ديال مرة وحدة" },
-  "valise-documents": { fr: "Pochette documents", en: "Documents pouch", ar: "ملف الوراق" },
-  matelas: { fr: "Matelas", en: "Mattress", ar: "ماطلة" },
-  lait: { fr: "Lait 1er âge", en: "First-stage milk", ar: "حليب المرحلة الأولى" },
-  couches: { fr: "Couches", en: "Diapers", ar: "ليكوش" },
-  lingettes: { fr: "Lingettes", en: "Wipes", ar: "المناديل المبللة" },
-  "serum-phy": { fr: "Sérum physiologique", en: "Saline", ar: "سيروم" },
-  ciseaux: { fr: "Ciseaux à ongles", en: "Nail scissors", ar: "مقص الضفار" },
-  bodies: { fr: "Bodies", en: "Bodysuits", ar: "بوديات" },
-  "siege-auto": { fr: "Siège auto", en: "Car seat", ar: "كرسي الطوموبيل" },
-  "trousse-soins": { fr: "Trousse de soins", en: "First-aid kit", ar: "صاك الإسعافات" },
-};
-const shortName = (p: { id: string; name: Record<Locale, string> }, l: Locale) => SHORT[p.id]?.[l] ?? p.name[l].replace(/\s*\([^)]*\)\s*$/, "");
-
 const PICK_T = {
   qty: { fr: "{n} conseillés", en: "{n} recommended", ar: "{n} منصوح بيهم" },
   count: { fr: "{n} cadeau choisi", en: "{n} gift chosen", ar: "{n} هدية مختارة" },
