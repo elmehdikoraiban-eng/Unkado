@@ -395,7 +395,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 <li className="sr-only">{t.pickLoading}</li>
                 {[0, 1, 2, 3, 4].map((i) => (
                   <li key={i} aria-hidden="true" className="flex items-center gap-3 py-3">
-                    <Skel className="size-16 shrink-0 rounded-xl" />
                     <span className="grid min-w-0 flex-1 gap-2">
                       <Skel className={`h-4 ${["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5"][i]}`} />
                       <Skel className="h-3 w-20" />
@@ -433,9 +432,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                           <li key={p.id} className="py-3">
                             <label className="flex cursor-pointer items-center gap-3">
                               <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="peer sr-only" />
-                              <span className={`flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl text-3xl ${m || p.image?.startsWith("/b/") ? "bg-white" : "bg-sand"}`}>
-                                {m ? <img src={m.image ?? ""} alt="" className="size-full object-contain" /> : p.image ? <img src={p.image} alt="" className={`size-full ${p.image.startsWith("/b/") ? "object-contain" : "object-cover"}`} /> : <span aria-hidden="true">{p.emoji}</span>}
-                              </span>
                               <span className="min-w-0 flex-1">
                                 {m ? (
                                   <>
