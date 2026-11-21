@@ -1,5 +1,5 @@
 ---
-import { BRAND } from "@mamanona/shared";
+import { BRAND, META_PIXEL_ID } from "@mamanona/shared";
 import "@/styles/globals.css";
 import SiteHeader from "@/components/SiteHeader.astro";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -27,6 +27,7 @@ const { lang, title, description, canonical, noindex = false, ogType = "website"
 const t = messages(lang);
 const fullTitle = title ? `${title} · ${BRAND}` : t.metaTitle;
 const desc = description ?? t.metaDescription;
+const pixelId = import.meta.env.PUBLIC_META_PIXEL_ID || META_PIXEL_ID;
 const rest = canonical?.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
 import FaviconAnim from "@/components/FaviconAnim.astro";
 ---
@@ -65,6 +66,8 @@ import FaviconAnim from "@/components/FaviconAnim.astro";
     <FaviconAnim />
     <!-- Chargement d'une page (lien, envoi de formulaire, rechargement) : fine barre en haut aux couleurs du logo, après 250 ms seulement. -->
     <div id="mn-loader" class="mn-loader" role="progressbar" aria-hidden="true"></div>
+    {/* Pixel Meta (pub) : la page s'affiche d'abord, le script de Meta arrive ensuite (au repos ou au premier geste) pour ne pas ralentir le site. Les évènements attendent dans la file. */}
+    {pixelId && <script is:inline define:vars={{ pixelId }}>(function(w,d){if(w.fbq)return;var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};w._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];n("init",pixelId);n("track","PageView");var done=0;function go(){if(done)return;done=1;var s=d.createElement("script");s.async=!0;s.src="https://connect.facebook.net/en_US/fbevents.js";d.head.appendChild(s)}function later(){(w.requestIdleCallback||function(f){setTimeout(f,1)})(go,{timeout:3000})}if(d.readyState==="complete")setTimeout(later,1500);else w.addEventListener("load",function(){setTimeout(later,1500)});["pointerdown","keydown","scroll"].forEach(function(e){w.addEventListener(e,go,{once:!0,passive:!0})})})(window,document);</script>}
     <script is:inline>(function(){var el=document.getElementById("mn-loader"),t=0;function on(){clearTimeout(t);t=setTimeout(function(){el.classList.add("on");el.removeAttribute("aria-hidden")},250)}function off(){clearTimeout(t);el.classList.remove("on");el.setAttribute("aria-hidden","true")}
 document.addEventListener("click",function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target&&a.target!=="_self"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname&&u.search===location.search)return;setTimeout(function(){if(!e.defaultPrevented)on()},0)});
 document.addEventListener("submit",function(e){setTimeout(function(){if(!e.defaultPrevented)on()},0)});addEventListener("beforeunload",on);addEventListener("pageshow",off);addEventListener("pagehide",function(){clearTimeout(t)})})();</script>

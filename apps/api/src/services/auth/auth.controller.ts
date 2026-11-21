@@ -6,6 +6,7 @@ import { CurrentUser, SignedIn } from "../../common/guards";
 import { clearCookie, sendDataImage, setCookie, Zod } from "../../common/http";
 import { isOwnerEmail, SessionReader, SESSION_COOKIE, SIGNED_IN_COOKIE, TWO_YEARS } from "../../common/session";
 import { AuthService } from "./auth.service";
+import { sendMetaEvent } from "../../common/meta";
 
 const UUID_RE = /^[0-9a-f-]{36}$/;
 
@@ -32,12 +33,13 @@ export class AuthController {
 
   @Post("signup")
   @HttpCode(200)
-  async signup(@Body(new Zod(SignupInput)) input: z.infer<typeof SignupInput>, @Res({ passthrough: true }) res: Response): Promise<Result> {
+  async signup(@Body(new Zod(SignupInput)) input: z.infer<typeof SignupInput>, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<Result> {
     const clash = await this.auth.taken(input);
     if (clash) return { ok: false, reason: clash === "email" ? "emailTaken" : "phoneTaken" };
     // Le compte ne garde que le genre ; le rôle de la liste est gardé sur la liste elle-même.
-    const { token } = await this.auth.create({ ...input, role: genderOf(input.role) === "m" ? "homme" : "femme" });
+    const { user, token } = await this.auth.create({ ...input, role: genderOf(input.role) === "m" ? "homme" : "femme" });
     this.startSession(res, token);
+    await sendMetaEvent(req, "CompleteRegistration", user);
     return { ok: true };
   }
 
