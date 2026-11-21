@@ -110,7 +110,7 @@ export class DossiersService {
     if (isOwner) await this.refillIfEmpty(d);
 
     // Cadeaux libres (sans produit) : nom, prix, lien et photo viennent de la ligne elle-même. Ils passent en premier.
-    const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, coalesce(i.custom_url, p.source_url) as custom_url, i.qty,
+    const itemRows = await this.sql<ItemRow>`select i.id, i.product_id, i.custom_url, i.qty,
         coalesce(p.category, ${d.topics[0] ?? "perso"}) as category, coalesce(p.emoji, '🎁') as emoji,
         coalesce(p.name, jsonb_build_object('fr', i.custom_name, 'en', i.custom_name, 'ar', i.custom_name)) as name,
         case when i.product_id is null then jsonb_build_object('fr', coalesce(i.custom_note, ''), 'en', coalesce(i.custom_note, ''), 'ar', coalesce(i.custom_note, '')) else p.why end as why,

@@ -13,7 +13,6 @@ const T = {
   more: { fr: "Voir plus", en: "See more", ar: "شوف كثر" },
   none: { fr: "Aucun produit trouvé. Essaie un autre mot.", en: "No product found. Try another word.", ar: "ما لقينا حتى منتوج. جرب كلمة أخرى." },
   start: { fr: "Tape un nom de produit ou de marque, ou choisis un rayon.", en: "Type a product or brand name, or pick a section.", ar: "كتب سمية منتوج ولا ماركة، ولا ختار قسم." },
-  at: { fr: "Voir chez {shop}", en: "See at {shop}", ar: "شوف عند {shop}" },
   add: { fr: "Ajouter à ma liste", en: "Add to my list", ar: "زيد للائحة ديالي" },
   added: { fr: "Dans ta liste", en: "In your list", ar: "فاللائحة ديالك" },
   also: { fr: "Aussi chez", en: "Also at", ar: "حتى عند" },
@@ -113,7 +112,6 @@ export function ProductSearch({ locale }: { locale: Locale }) {
               <button type="button" disabled={pending || added.has(open.id)} onClick={() => add(open)} className="btn btn-primary w-full disabled:opacity-60">
                 {added.has(open.id) ? `✓ ${T.added[locale]}` : `+ ${T.add[locale]}`}
               </button>
-              {open.url && <a href={open.url} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-secondary w-full">{T.at[locale].replace("{shop}", open.shop ?? "")} ↗</a>}
             </div>
           </div>
         </div>
