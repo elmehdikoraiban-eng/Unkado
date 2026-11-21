@@ -75,6 +75,28 @@ export class CatalogueController {
     return this.catalogue.list();
   }
 
+  /** Admin : les produits des boutiques marocaines (onglet Produits et stock → Boutiques). */
+  @Get("catalogue/admin/boutiques")
+  @UseGuards(AdminOnly)
+  shopProducts(@Query("q") q?: string, @Query("cat") cat?: string, @Query("shop") shop?: string, @Query("etat") etat?: string, @Query("page") page?: string) {
+    return this.catalogue.adminShopProducts({
+      q: String(q ?? "").slice(0, 80),
+      category: cat && /^[a-z0-9]{2,20}$/.test(cat) ? cat : null,
+      shop: shop ? String(shop).slice(0, 60) : null,
+      state: etat === "visible" || etat === "hidden" ? etat : "",
+      page: Number.parseInt(page ?? "0", 10) || 0,
+    });
+  }
+
+  @Post("catalogue/admin/boutiques/:id")
+  @HttpCode(200)
+  @UseGuards(AdminOnly)
+  async saveShopProduct(@Param("id") id: string, @Body() v: { active?: unknown; category?: unknown }): Promise<Result> {
+    const category = typeof v?.category === "string" && /^[a-z0-9]{2,20}$/.test(v.category) ? v.category : null;
+    if (!/^[a-z0-9-]{2,80}$/.test(id) || !category) return { ok: false, reason: "invalid" };
+    return (await this.catalogue.saveShopProduct(id, { active: v.active === true, category })) ? { ok: true } : { ok: false, reason: "invalid" };
+  }
+
   @Post("catalogue/products")
   @HttpCode(200)
   @UseGuards(AdminOnly)
