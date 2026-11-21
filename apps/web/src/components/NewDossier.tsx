@@ -479,7 +479,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                                   <>
                                     <span className="block text-xs font-semibold text-muted">{shortName(p, locale)}</span>
                                     <span className="line-clamp-2 font-semibold leading-snug">{ms.length > 1 ? fill(PICK_T.nModels[locale], { n: ms.length }) : m.name[locale]}</span>
-                                    <span className="line-clamp-1 text-xs text-muted">{ms.length > 1 ? ms.map((x) => x.name[locale]).join(" · ") : [m.brand, m.shop].filter(Boolean).join(" · ")}</span>
+                                    <span className="line-clamp-1 text-xs text-muted">{ms.length > 1 ? ms.map((x) => x.name[locale]).join(" · ") : m.brand ?? ""}</span>
                                   </>
                                 ) : (
                                   <span className="block font-semibold leading-snug">{shortName(p, locale)}</span>
