@@ -42,7 +42,7 @@ export const OCCASIONS: Occasion[] = [
     cta: { fr: "Créer ma liste de naissance", en: "Start my baby registry", ar: "أنشئي قائمة الولادة" },
     seo: { fr: "Liste de naissance au Maroc", en: "Baby registry in Morocco", ar: "قائمة الولادة في المغرب" },
     title: { fr: "Ta liste de naissance", en: "Your baby registry", ar: "قائمة ولادتك" },
-    intro: { fr: "Choisis un sujet, ta famille offre le reste.", en: "Pick a topic, your family gifts the rest.", ar: "اختاري موضوعًا، والعائلة تُهدي الباقي." },
+    intro: { fr: "Gratuit, prête en 1 minute. Partage ta liste sur WhatsApp : ta famille offre ce dont bébé a vraiment besoin, sans doublons.", en: "Free, ready in 1 minute. Share your list on WhatsApp: your family gives what baby really needs, with no duplicates.", ar: "مجانية وجاهزة في دقيقة. شاركي قائمتك عبر واتساب: تُهدي العائلة ما يحتاجه المولود حقًا، دون تكرار." },
     name: { fr: "Naissance", en: "New baby", ar: "الولادة" },
     hint: { fr: "Liste de naissance, Sbou3", en: "Baby registry, Sbou3", ar: "قائمة الولادة، السبوع" },
     nameTitle: { fr: "Comment s’appelle bébé ?", en: "What is the baby’s name?", ar: "ما اسم المولود؟" },
