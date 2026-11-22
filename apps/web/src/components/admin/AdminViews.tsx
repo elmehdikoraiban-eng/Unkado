@@ -1,6 +1,7 @@
 import { BRAND, cityKey, FREE_SHIPPING, OCCASIONS, occasionOf, sourceLabel, type ShippingRate, type TrackEvent, type TrackSource } from "@mamanona/shared";
 import { adminMatch } from "@/lib/searchText";
 import Link from "@/components/Link";
+import { PERIODE_CHOIX, periodeDates, type Periode } from "@/lib/periode";
 import { Bars, TimeChart } from "@/components/admin/AdminCharts";
 import {
   CATEGORIES,
@@ -33,13 +34,49 @@ const when = (d: string | null) => (d ? new Intl.DateTimeFormat("fr-FR", { dateS
 const CLAIM_LABEL = { reserved: "🟡 Réservé, sans reçu", review: "🔵 Reçu à vérifier", paid: "🟢 Payé", offered: "🎁 « Je l’offre »" } as const;
 const DOSSIER_LABEL = { open: "Ouvert", preparing: "En préparation", shipped: "Envoyé", delivered: "Livré" } as const;
 
-export const PERIODS = [
-  { days: 7, label: "7 derniers jours" },
-  { days: 30, label: "30 derniers jours" },
-  { days: 90, label: "90 derniers jours" },
-  { days: 365, label: "12 derniers mois" },
-  { days: 0, label: "Depuis le début" },
-];
+/**
+ * Choix de la période, comme dans le gestionnaire de pubs Meta : un bouton avec les dates,
+ * qui ouvre les choix rapides (un clic suffit) et deux dates au choix. Sans JavaScript (details + liens + formulaire).
+ */
+function PeriodPicker({ periode }: { periode: Periode }) {
+  const href = (id: string) => `/fr/admin?onglet=tableau&periode=${id}`;
+  return (
+    <details className="group relative mb-6 w-fit">
+      <summary className={`${card} flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm hover:border-line-strong [&::-webkit-details-marker]:hidden`}>
+        <span aria-hidden="true">📅</span>
+        <span className="font-semibold">{periode.label}</span>
+        <span className="text-ink-soft">{periodeDates(periode)}</span>
+        <span aria-hidden="true" className="text-muted transition group-open:rotate-180">▾</span>
+      </summary>
+      <div className={`${card} absolute start-0 z-20 mt-2 flex w-[min(92vw,34rem)] flex-col gap-4 p-3 shadow-lg sm:flex-row`}>
+        <ul className="grid grid-cols-2 gap-1 sm:flex sm:w-48 sm:shrink-0 sm:flex-col">
+          {PERIODE_CHOIX.map((p) => (
+            <li key={p.id}>
+              <a href={href(p.id)} aria-current={p.id === periode.id ? "true" : undefined}
+                className="block rounded-[var(--radius-small)] px-3 py-1.5 text-sm hover:bg-canvas aria-[current]:bg-pistache aria-[current]:font-semibold aria-[current]:text-on-pistache">
+                {p.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <form method="get" className="flex flex-1 flex-col gap-3 border-line sm:border-s sm:ps-4">
+          <input type="hidden" name="onglet" value="tableau" />
+          <input type="hidden" name="periode" value="perso" />
+          <p className="text-sm font-semibold">Dates au choix</p>
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+            Du
+            <input type="date" name="du" required defaultValue={periode.du || undefined} max={periode.au} className={`${input} h-10`} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+            Au
+            <input type="date" name="au" required defaultValue={periode.au} className={`${input} h-10`} />
+          </label>
+          <button className={`${btn} mt-auto h-10`}>Appliquer</button>
+        </form>
+      </div>
+    </details>
+  );
+}
 
 export const card = "rounded-[var(--radius-card)] border border-line bg-surface";
 const pct = (n: number, d: number) => (d > 0 ? `${((n / d) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "—");
@@ -98,7 +135,7 @@ function Funnel({ f }: { f: AdminDashboard["funnel"] }) {
   );
 }
 
-export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
+export function Dashboard({ periode, d }: { periode: Periode; d: AdminDashboard }) {
   const named = (rows: { key: string; count: number }[], name: (k: string) => string) => rows.map((r) => ({ name: name(r.key), count: r.count }));
   const todo = [
     { n: d.review, label: "reçu à vérifier", plural: "reçus à vérifier", href: "/fr/admin?onglet=virements&statut=review" },
@@ -125,17 +162,8 @@ export function Dashboard({ days, d }: { days: number; d: AdminDashboard }) {
           </ul>
         )}
       </section>
-      <p className="mb-4 text-sm text-ink-soft">Chiffres calculés en temps réel depuis la base de données.</p>
-      <form method="get" className={`${card} mb-6 flex flex-wrap items-end gap-3 p-3`}>
-        <input type="hidden" name="onglet" value="tableau" />
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Période
-          <select name="periode" defaultValue={String(days)} className={`${input} h-10`}>
-            {PERIODS.map((p) => <option key={p.days} value={p.days}>{p.label}</option>)}
-          </select>
-        </label>
-        <button className={`${btn} h-10`}>Appliquer</button>
-      </form>
+      <p className="mb-4 text-sm text-ink-soft">Chiffres calculés en temps réel depuis la base de données, sans les comptes de l’équipe (toi et les admins) : leurs listes, réservations et visites ne comptent pas.</p>
+      <PeriodPicker periode={periode} />
 
       <Funnel f={d.funnel} />
 

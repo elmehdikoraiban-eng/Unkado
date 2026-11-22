@@ -2,7 +2,8 @@
 import AppShell from "@/components/AppShell.astro";
 import { matches, searchWords } from "@/lib/searchText";
 import { AdminPhoto } from "@/components/AdminPhoto";
-import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, PERIODS, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
+import { periodeFrom } from "@/lib/periode";
+import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
 import { CATEGORIES, PASSWORD_MIN, OCCASION_IDS, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
 
@@ -148,7 +149,7 @@ if (Astro.request.method === "POST") {
 }
 
 // ——— Données de la rubrique ———
-const days = PERIODS.find((p) => String(p.days) === sp.get("periode"))?.days ?? 30;
+const periode = periodeFrom(sp);
 const msg = sp.get("msg") ?? undefined;
 let failure: string | null = null;
 const data: {
@@ -165,7 +166,7 @@ const [review, unread, partners] = await Promise.all([
     .catch(() => 0),
   (async () => {
     try {
-      if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?days=${days}`);
+      if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?du=${periode.du}&au=${periode.au}`);
       else if (tab === "virements") data.claims = await api.get("admin/claims?jours=90");
       else if (tab === "dossiers") data.dossiers = await api.get("admin/dossiers");
       else if (tab === "livraison") [data.dossiers, data.shipping] = await Promise.all([api.get<AdminDossier[]>("admin/dossiers"), api.get<ShippingRate[]>("admin/shipping")]);
@@ -237,7 +238,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
         </p>
       ) : (
         <>
-          {tab === "tableau" && data.dashboard && <Dashboard days={days} d={data.dashboard} />}
+          {tab === "tableau" && data.dashboard && <Dashboard periode={periode} d={data.dashboard} />}
           {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "livraison" && data.dossiers && <><Flash msg={msg} /><DeliveryByCity list={data.dossiers} rates={data.shipping ?? []} city={sp.get("ville") === "-" ? "" : sp.get("ville")} /></>}

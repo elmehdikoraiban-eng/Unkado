@@ -172,7 +172,12 @@ run("API Mamanona", () => {
 
   it("montre le tableau de bord et gère les rôles admin", async () => {
     const dash = await owner.get("/api/admin/dashboard?days=7");
-    expect(dash.body).toMatchObject({ users: 3, dossiers: 1, paid: 1 });
+    // Le compte du propriétaire (et ceux des admins) ne compte pas dans les chiffres.
+    expect(dash.body).toMatchObject({ users: 2, dossiers: 1, paid: 1 });
+    // Période choisie par dates (du … au, inclus) : une période passée est vide.
+    expect((await owner.get("/api/admin/dashboard?du=2020-01-01&au=2020-01-31")).body).toMatchObject({ newUsers: 0, newDossiers: 0, users: 2 });
+    const today = new Date().toISOString().slice(0, 10);
+    expect((await owner.get(`/api/admin/dashboard?du=${today}&au=${today}`)).body).toMatchObject({ newUsers: 2, newDossiers: 1 });
     expect(dash.body.series.length).toBeGreaterThan(0);
 
     expect((await owner.post("/api/admin/members").send({ email: AUNT.email })).body).toEqual({ ok: true });
@@ -260,7 +265,9 @@ run("API Mamanona", () => {
   });
 
   it("admin : tableau de bord, cagnotte comptée, dossiers à préparer et versements aux partenaires", async () => {
-    // Une cagnotte payée compte dans « encaissé ».
+    // Une cagnotte payée compte dans « encaissé ». Nadia redevient une invitée simple : les gestes des admins ne comptent pas.
+    const nadiaAdmin = ((await owner.get("/api/admin/members")).body as { id: string; email: string }[]).find((m) => m.email === AUNT.email)!;
+    expect((await owner.delete(`/api/admin/members/${nadiaAdmin.id}`)).status).toBe(200);
     const before = (await owner.get("/api/admin/dashboard?days=0")).body;
     const pot = await mom.post("/api/dossiers").send({ lang: "fr", role: "maman", shared: true, babyName: "Cagnotte", mode: "pot", topics: ["valise"], answers: {} });
     const view = await mom.get(`/api/dossiers/${pot.body.code}`);

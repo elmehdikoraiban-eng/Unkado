@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type TrackEvent } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
-import { hashToken, isOwnerEmail, newToken } from "../../common/session";
+import { hashToken, isOwnerEmail, newToken, OWNER_EMAILS } from "../../common/session";
 import { hashPassword } from "../auth/auth.service";
 
 /**
@@ -124,35 +124,51 @@ export class AdminService {
     await this.sql`update mn_dossiers set status = ${status} where code = ${code}`;
   }
 
-  /** Tous les chiffres du tableau de bord pour les `days` derniers jours (0 = depuis le début). */
-  async dashboard(days: number): Promise<AdminDashboard> {
+  /** Comptes de l'équipe (propriétaire et admins) : leurs listes, réservations et visites ne comptent pas dans le tableau de bord. */
+  async staffIds(): Promise<string[]> {
+    const rows = await this.sql<{ id: string }>`select id from mn_users where lower(email) = any(${OWNER_EMAILS}::text[])
+      union select user_id from mn_admins`;
+    return rows.map((r) => r.id);
+  }
+
+  /**
+   * Tous les chiffres du tableau de bord entre `from` (inclus) et `to` (exclu), dates ISO.
+   * Les comptes de l'équipe (staffIds) sont retirés : leurs comptes, listes, cadeaux et visites ne faussent pas les chiffres.
+   * « À faire » reste complet : ce sont des actions à mener, quel que soit le compte.
+   */
+  async dashboard(from: string, to: string): Promise<AdminDashboard> {
     const sql = this.sql;
-    const since = days > 0 ? new Date(Date.now() - days * 86400000).toISOString() : "2000-01-01T00:00:00Z";
-    type Kpis = Omit<AdminDashboard, "series" | "roles" | "occasions" | "topics" | "sex" | "babies" | "stage" | "langs" | "topProducts" | "latestUsers" | "latestDossiers">;
+    const ex = await this.staffIds();
+    type Kpis = Omit<AdminDashboard, "series" | "roles" | "occasions" | "topics" | "sex" | "babies" | "stage" | "langs" | "topProducts" | "latestUsers" | "latestDossiers" | "funnel">;
     const dist = async (q: Promise<Dist>) => (await q).filter((r) => r.key);
     const [[k], start, roles, occasions, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers] = await Promise.all([
-      sql<Kpis>`select
-        (select count(*)::int from mn_users) as users,
-        (select count(*)::int from mn_users where created_at >= ${since}) as "newUsers",
-        (select count(*)::int from mn_dossiers where kind = 'list') as dossiers,
-        (select count(*)::int from mn_dossiers where kind = 'list' and created_at >= ${since}) as "newDossiers",
+      sql<Kpis>`with u as (select * from mn_users where not (id = any(${ex}::uuid[]))),
+        d as (select * from mn_dossiers where not (owner_id = any(${ex}::uuid[]))),
+        -- Cadeaux et participations : ni ceux de l'équipe, ni ceux faits sur les listes de l'équipe.
+        c as (select c.* from mn_claims c join mn_dossier_items i on i.id = c.item_id join d on d.id = i.dossier_id where not (c.user_id = any(${ex}::uuid[]))),
+        k as (select k.* from mn_contributions k join d on d.id = k.dossier_id where not (k.user_id = any(${ex}::uuid[])))
+      select
+        (select count(*)::int from u) as users,
+        (select count(*)::int from u where created_at >= ${from} and created_at < ${to}) as "newUsers",
+        (select count(*)::int from d where kind = 'list') as dossiers,
+        (select count(*)::int from d where kind = 'list' and created_at >= ${from} and created_at < ${to}) as "newDossiers",
         -- Mêmes listes que « newDossiers » (pas les achats pour soi), pour que les taux restent sous 100 %.
-        (select count(*)::int from mn_dossiers where kind = 'list' and created_at >= ${since} and shared) as "sharedDossiers",
-        (select count(*)::int from mn_users u where u.created_at >= ${since}
-           and exists(select 1 from mn_dossiers d where d.owner_id = u.id and d.kind = 'list')) as "newUsersWithList",
-        (select count(*)::int from mn_dossier_items where created_at >= ${since}) as items,
-        (select count(*)::int from mn_claims where created_at >= ${since} and status = 'reserved') as reserved,
+        (select count(*)::int from d where kind = 'list' and created_at >= ${from} and created_at < ${to} and shared) as "sharedDossiers",
+        (select count(*)::int from u where u.created_at >= ${from} and u.created_at < ${to}
+           and exists(select 1 from d where d.owner_id = u.id and d.kind = 'list')) as "newUsersWithList",
+        (select count(*)::int from mn_dossier_items i join d on d.id = i.dossier_id where i.created_at >= ${from} and i.created_at < ${to}) as items,
+        (select count(*)::int from c where created_at >= ${from} and created_at < ${to} and status = 'reserved') as reserved,
         ((select count(*) from mn_claims where status = 'review') + (select count(*) from mn_contributions where status = 'review'))::int as review,
         -- Cadeaux payés et argent encaissé : les participations aux cagnottes comptent aussi.
-        ((select count(*) from mn_claims where status = 'paid' and paid_at >= ${since})
-          + (select count(*) from mn_contributions where status = 'paid' and paid_at >= ${since}))::int as paid,
-        ((select coalesce(sum(amount), 0) from mn_claims where status = 'paid' and paid_at >= ${since})
-          + (select coalesce(sum(amount), 0) from mn_contributions where status = 'paid' and paid_at >= ${since}))::int as "paidAmount",
-        ((select coalesce(sum(amount), 0) from mn_claims where status = 'paid')
-          + (select coalesce(sum(amount), 0) from mn_contributions where status = 'paid'))::int as "paidAmountAll",
-        (select count(*)::int from mn_dossiers d where d.kind = 'list' and d.created_at >= ${since} and (
-           exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id)
-           or exists(select 1 from mn_contributions k where k.dossier_id = d.id))) as "dossiersWithGift",
+        ((select count(*) from c where status = 'paid' and paid_at >= ${from} and paid_at < ${to})
+          + (select count(*) from k where status = 'paid' and paid_at >= ${from} and paid_at < ${to}))::int as paid,
+        ((select coalesce(sum(amount), 0) from c where status = 'paid' and paid_at >= ${from} and paid_at < ${to})
+          + (select coalesce(sum(amount), 0) from k where status = 'paid' and paid_at >= ${from} and paid_at < ${to}))::int as "paidAmount",
+        ((select coalesce(sum(amount), 0) from c where status = 'paid')
+          + (select coalesce(sum(amount), 0) from k where status = 'paid'))::int as "paidAmountAll",
+        (select count(*)::int from d where d.kind = 'list' and d.created_at >= ${from} and d.created_at < ${to} and (
+           exists(select 1 from c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id)
+           or exists(select 1 from k where k.dossier_id = d.id))) as "dossiersWithGift",
         -- « À faire » : ce qui attend une action de l'admin, quelle que soit la période.
         (select count(*)::int from mn_dossiers d where d.status = 'open' and (
            exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id and c.status = 'paid')
@@ -161,31 +177,39 @@ export class AdminService {
         (select count(*)::int from mn_messages where not done) as "unreadMessages",
         (select count(*)::int from mn_products where active and stock is null) as "toValidate"`,
       // Courbe : au plus 365 jours, à partir de la première donnée si la période est « depuis le début ».
-      sql<{ d: string }>`select to_char(greatest(${since}::timestamptz,
+      sql<{ d: string; e: string }>`select to_char(greatest(${from}::timestamptz,
           coalesce(least((select min(created_at) from mn_users), (select min(created_at) from mn_dossiers)), now()),
-          now() - interval '365 days')::date, 'YYYY-MM-DD') as d`,
-      dist(sql<Dist[number]>`select coalesce(owner_role, u.role) as key, count(*)::int as count from mn_dossiers d join mn_users u on u.id = d.owner_id where d.kind = 'list' and d.created_at >= ${since} group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select occasion as key, count(*)::int as count from mn_dossiers where kind = 'list' and created_at >= ${since} group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select t as key, count(*)::int as count from mn_dossiers, unnest(topics) t where created_at >= ${since} group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' and answers ? 'sex' group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${since} and occasion = 'naissance' group by 1 order by 2 desc`),
-      dist(sql<Dist[number]>`select lang as key, count(*)::int as count from mn_dossiers where kind = 'list' and created_at >= ${since} group by 1 order by 2 desc`),
+          least(${to}::timestamptz, now()) - interval '365 days')::date, 'YYYY-MM-DD') as d,
+        to_char((least(${to}::timestamptz, now() + interval '1 day') - interval '1 second')::date, 'YYYY-MM-DD') as e`,
+      dist(sql<Dist[number]>`select coalesce(owner_role, u.role) as key, count(*)::int as count from mn_dossiers d join mn_users u on u.id = d.owner_id
+        where d.kind = 'list' and d.created_at >= ${from} and d.created_at < ${to} and not (d.owner_id = any(${ex}::uuid[])) group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select occasion as key, count(*)::int as count from mn_dossiers where kind = 'list' and created_at >= ${from} and created_at < ${to} and not (owner_id = any(${ex}::uuid[])) group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select t as key, count(*)::int as count from mn_dossiers, unnest(topics) t where created_at >= ${from} and created_at < ${to} and not (owner_id = any(${ex}::uuid[])) group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'sex' as key, count(*)::int as count from mn_dossiers where created_at >= ${from} and created_at < ${to} and not (owner_id = any(${ex}::uuid[])) and occasion = 'naissance' and answers ? 'sex' group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'babies' as key, count(*)::int as count from mn_dossiers where created_at >= ${from} and created_at < ${to} and not (owner_id = any(${ex}::uuid[])) and occasion = 'naissance' group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select answers->>'stage' as key, count(*)::int as count from mn_dossiers where created_at >= ${from} and created_at < ${to} and not (owner_id = any(${ex}::uuid[])) and occasion = 'naissance' group by 1 order by 2 desc`),
+      dist(sql<Dist[number]>`select lang as key, count(*)::int as count from mn_dossiers where kind = 'list' and created_at >= ${from} and created_at < ${to} and not (owner_id = any(${ex}::uuid[])) group by 1 order by 2 desc`),
       sql<AdminDashboard["topProducts"][number]>`select p.id, p.name, count(*)::int as count from mn_claims c join mn_dossier_items i on i.id = c.item_id
-        join mn_products p on p.id = i.product_id where c.created_at >= ${since} group by p.id order by 3 desc limit 10`,
-      sql<AdminDashboard["latestUsers"][number]>`select id, name, role, email, created_at from mn_users order by created_at desc limit 6`,
+        join mn_dossiers d on d.id = i.dossier_id join mn_products p on p.id = i.product_id
+        where c.created_at >= ${from} and c.created_at < ${to} and not (c.user_id = any(${ex}::uuid[])) and not (d.owner_id = any(${ex}::uuid[]))
+        group by p.id order by 3 desc limit 10`,
+      sql<AdminDashboard["latestUsers"][number]>`select id, name, role, email, created_at from mn_users where not (id = any(${ex}::uuid[])) order by created_at desc limit 6`,
       sql<AdminDashboard["latestDossiers"][number]>`select d.code, d.baby_name, u.name as owner,
         (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as items, d.created_at
-        from mn_dossiers d join mn_users u on u.id = d.owner_id where d.kind = 'list' order by d.created_at desc limit 6`,
+        from mn_dossiers d join mn_users u on u.id = d.owner_id where d.kind = 'list' and not (d.owner_id = any(${ex}::uuid[])) order by d.created_at desc limit 6`,
     ]);
-    const series = await sql<AdminDashboard["series"][number]>`select to_char(day, 'YYYY-MM-DD') as day,
-        (select count(*)::int from mn_users where created_at::date = day) as signups,
-        (select count(*)::int from mn_dossiers where kind = 'list' and created_at::date = day) as dossiers,
-        (select count(*)::int from mn_claims where created_at::date = day) as claims,
-        ((select count(*) from mn_claims where status = 'paid' and paid_at::date = day)
-          + (select count(*) from mn_contributions where status = 'paid' and paid_at::date = day))::int as paid
-      from generate_series(${start[0].d}::date, now()::date, interval '1 day') as day order by day`;
-    const funnel = await this.funnel(since);
+    const series = await sql<AdminDashboard["series"][number]>`with u as (select * from mn_users where not (id = any(${ex}::uuid[]))),
+        d as (select * from mn_dossiers where not (owner_id = any(${ex}::uuid[]))),
+        c as (select c.* from mn_claims c join mn_dossier_items i on i.id = c.item_id join d on d.id = i.dossier_id where not (c.user_id = any(${ex}::uuid[]))),
+        k as (select k.* from mn_contributions k join d on d.id = k.dossier_id where not (k.user_id = any(${ex}::uuid[])))
+      select to_char(day, 'YYYY-MM-DD') as day,
+        (select count(*)::int from u where created_at::date = day) as signups,
+        (select count(*)::int from d where kind = 'list' and created_at::date = day) as dossiers,
+        (select count(*)::int from c where created_at::date = day) as claims,
+        ((select count(*) from c where status = 'paid' and paid_at::date = day)
+          + (select count(*) from k where status = 'paid' and paid_at::date = day))::int as paid
+      from generate_series(${start[0].d}::date, ${start[0].e}::date, interval '1 day') as day order by day`;
+    const funnel = await this.funnel(from, to, ex);
     return { ...k, funnel, series, roles, occasions, topics, sex, babies, stage, langs, topProducts, latestUsers, latestDossiers };
   }
 
@@ -242,37 +266,40 @@ export class AdminService {
    * Une liste est « partagée » si sa créatrice l'a ouverte dans la grille de partage, ou l'a rendue visible en famille.
    * Les proches = navigateurs qui ouvrent la page d'une liste sans être son créateur.
    */
-  async funnel(since: string): Promise<AdminFunnel> {
+  async funnel(from: string, to: string, ex: string[] = []): Promise<AdminFunnel> {
     const [f] = await this.sql<AdminFunnel>`with lists as (
-        select d.id, d.code, d.owner_id, d.shared from mn_dossiers d where d.kind = 'list' and d.created_at >= ${since}
+        select d.id, d.code, d.owner_id, d.shared from mn_dossiers d where d.kind = 'list' and d.created_at >= ${from} and d.created_at < ${to}
+          and not (d.owner_id = any(${ex}::uuid[]))
       ), list_views as (
         select substring(e.path from '^/[a-z]{2}/d/([A-Za-z0-9_-]+)') as code, e.visitor_id, coalesce(e.user_id, v.user_id) as user_id
         from mn_track_events e join mn_visitors v on v.id = e.visitor_id
-        where e.kind = 'view' and e.created_at >= ${since} and e.path ~ '^/[a-z]{2}/d/'
+        where e.kind = 'view' and e.created_at >= ${from} and e.created_at < ${to} and e.path ~ '^/[a-z]{2}/d/'
       ), guest_views as (
         select lv.code, lv.visitor_id from list_views lv join mn_dossiers d on d.code = lv.code
-        where lv.user_id is distinct from d.owner_id
+        where lv.user_id is distinct from d.owner_id and not (coalesce(lv.user_id = any(${ex}::uuid[]), false))
       ), shares as (
         select distinct substring(e.href from '/d/([A-Za-z0-9_-]+)') as code from mn_track_events e
-        where e.kind = 'share' and e.created_at >= ${since} and e.href ~ '/d/'
+        where e.kind = 'share' and e.created_at >= ${from} and e.created_at < ${to} and e.href ~ '/d/'
       )
       select
         (select min(created_at) from mn_visitors) as "trackingSince",
-        (select count(distinct visitor_id)::int from mn_track_events where created_at >= ${since}) as visitors,
-        (select count(*)::int from mn_users where created_at >= ${since}) as signups,
+        -- Visiteurs : sans les navigateurs reliés à un compte de l'équipe.
+        (select count(distinct e.visitor_id)::int from mn_track_events e join mn_visitors v on v.id = e.visitor_id
+          where e.created_at >= ${from} and e.created_at < ${to} and not (coalesce(coalesce(e.user_id, v.user_id) = any(${ex}::uuid[]), false))) as visitors,
+        (select count(*)::int from mn_users where created_at >= ${from} and created_at < ${to} and not (id = any(${ex}::uuid[]))) as signups,
         (select count(distinct owner_id)::int from lists) as "listCreators",
         (select count(*)::int from lists) as lists,
         (select count(*)::int from lists l where l.shared or l.code in (select code from shares)) as "sharedLists",
         (select count(*)::int from lists l where l.code in (select code from guest_views)) as "visitedLists",
         (select count(distinct visitor_id)::int from guest_views) as guests,
-        (select count(*)::int from lists l where exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = l.id)
-           or exists(select 1 from mn_contributions k where k.dossier_id = l.id)) as "reservedLists",
-        ((select count(*) from mn_claims c join mn_dossier_items i on i.id = c.item_id join lists l on l.id = i.dossier_id)
-           + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id))::int as reservations,
-        (select count(*)::int from lists l where exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = l.id and c.status = 'paid')
-           or exists(select 1 from mn_contributions k where k.dossier_id = l.id and k.status = 'paid')) as "paidLists",
-        ((select count(*) from mn_claims c join mn_dossier_items i on i.id = c.item_id join lists l on l.id = i.dossier_id where c.status = 'paid')
-           + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id where k.status = 'paid'))::int as paid`;
+        (select count(*)::int from lists l where exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = l.id and not (c.user_id = any(${ex}::uuid[])))
+           or exists(select 1 from mn_contributions k where k.dossier_id = l.id and not (k.user_id = any(${ex}::uuid[])))) as "reservedLists",
+        ((select count(*) from mn_claims c join mn_dossier_items i on i.id = c.item_id join lists l on l.id = i.dossier_id where not (c.user_id = any(${ex}::uuid[])))
+           + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id where not (k.user_id = any(${ex}::uuid[]))))::int as reservations,
+        (select count(*)::int from lists l where exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = l.id and c.status = 'paid' and not (c.user_id = any(${ex}::uuid[])))
+           or exists(select 1 from mn_contributions k where k.dossier_id = l.id and k.status = 'paid' and not (k.user_id = any(${ex}::uuid[])))) as "paidLists",
+        ((select count(*) from mn_claims c join mn_dossier_items i on i.id = c.item_id join lists l on l.id = i.dossier_id where c.status = 'paid' and not (c.user_id = any(${ex}::uuid[])))
+           + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id where k.status = 'paid' and not (k.user_id = any(${ex}::uuid[]))))::int as paid`;
     return f;
   }
 
