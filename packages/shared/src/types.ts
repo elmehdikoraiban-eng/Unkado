@@ -189,6 +189,29 @@ export type AdminFunnel = {
   trackingSince: string | null;
   visitors: number; signups: number; listCreators: number; lists: number; sharedLists: number;
   visitedLists: number; guests: number; reservedLists: number; reservations: number; paidLists: number; paid: number;
+  /** Comptes créés depuis la mise en route du suivi (dans la période) : seule base juste pour comparer aux visiteurs. */
+  signupsTracked: number;
+  /** Où les visiteurs s'arrêtent : seulement les nouveaux visiteurs (pas les proches venus voir une liste, pas l'équipe). */
+  dropoff: AdminDropoff;
+};
+
+export type AdminDropoff = {
+  /** Visiteurs dont la première page est une liste (/d/…) : des proches, on ne leur demande pas de compte. */
+  guestsOnly: number;
+  /** Nouveaux visiteurs : tous les autres. */
+  visitors: number;
+  /** Ont cliqué au moins une fois (les autres sont partis sans rien toucher). */
+  clicked: number;
+  /** Ont ouvert le questionnaire. */
+  quiz: number;
+  /** Écrans du questionnaire atteints (étiquette envoyée par le site : occasion, for, role, baby, question-1…, topics, products, me). */
+  steps: { label: string; count: number }[];
+  /** Nouveaux visiteurs qui ont créé leur compte. */
+  signups: number;
+  /** Par source de la première visite (étiquette brute ; nommée côté admin avec sourceLabel). */
+  sources: { source: TrackSource | null; visitors: number; clicked: number; quiz: number; signups: number }[];
+  /** Pages d'arrivée les plus fréquentes. */
+  landings: { path: string; visitors: number; clicked: number }[];
 };
 
 export type AdminUser = { id: string; name: string; role: string; email: string | null; phone: string | null; created_at: string; dossiers: number; claims: number; paid_amount: number;

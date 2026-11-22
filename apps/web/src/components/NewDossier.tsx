@@ -164,6 +164,11 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   const shown = withModels(products?.some((p) => p.available) ? products.filter((p) => p.available) : products ?? []);
   // À chaque étape, on remonte en haut : sinon la nouvelle question s'ouvre à moitié cachée sous la barre.
   useEffect(() => { window.scrollTo({ top: 0 }); }, [index]);
+  // Suivi : chaque écran du questionnaire atteint (Admin → Tableau de bord → « Où les visiteurs s'arrêtent »).
+  const stepLabel = step.kind === "question" ? `question-${steps.filter((x) => x.kind === "question").indexOf(step) + 1}` : step.kind;
+  useEffect(() => {
+    (window as { unTrack?: (k: string, l?: string) => void }).unTrack?.("step", stepLabel);
+  }, [stepLabel]);
   useEffect(() => {
     if (step.kind !== "products") return;
     let alive = true;
