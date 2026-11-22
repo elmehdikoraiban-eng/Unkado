@@ -144,6 +144,23 @@ details[open] .faq-plus { transform: rotate(45deg); }
 [dir="rtl"] .anim-slide { animation-name: mn-slide-rtl; }
 .anim-press { transition: transform .16s var(--ease-out), border-color .16s, background-color .16s; }
 .anim-press:active { transform: scale(.97); }
+/* Bouton principal de la page (« Créer ma liste », « Continuer »…) : un halo bleu part du bouton toutes les 2,6 s pour montrer où cliquer (demande d'El Mehdi, 2026-11-22). Pas quand le bouton est grisé. */
+@keyframes mn-cta { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-pistache) 45%, transparent); transform: scale(1); } 12% { transform: scale(1.03); } 24% { transform: scale(1); } 70%, 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--color-pistache) 0%, transparent); transform: scale(1); } }
+.anim-cta:not(:disabled) { animation: mn-cta 2.6s var(--ease-out) 1s infinite; }
+.anim-cta:not(:disabled):hover, .anim-cta:not(:disabled):active { animation: none; }
+/* Variante noire (bouton « + Choisir » des modèles dans le questionnaire). */
+@keyframes mn-cta-ink { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink) 40%, transparent); transform: scale(1); } 12% { transform: scale(1.04); } 24% { transform: scale(1); } 70%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-ink) 0%, transparent); transform: scale(1); } }
+.anim-cta.anim-cta-ink { animation-name: mn-cta-ink; }
+/* Bulle du guide pas à pas : flotte au-dessus de ce qu'il faut toucher, avec une petite pointe vers le bas. */
+@keyframes mn-hint { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.guide-hint { display: flex; justify-content: center; margin-bottom: .625rem; pointer-events: none; }
+.guide-hint > span { position: relative; display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: .875rem; font-weight: 600; line-height: 1.2; padding: .5rem 1rem; box-shadow: 0 6px 16px rgb(0 0 0 / .18); animation: mn-hint 1.6s ease-in-out infinite; }
+.guide-hint > span::after { content: ""; position: absolute; left: 50%; bottom: -6px; translate: -50% 0; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--color-ink); }
+/* Formulaire guidé : seule la première case encore vide s'allume ; le bouton s'anime quand tout est rempli. */
+@keyframes mn-field { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-pistache) 0%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-pistache) 35%, transparent); } }
+.guide-form > :has(input:invalid) input:invalid { animation: mn-field 1.6s ease-in-out infinite; }
+.guide-form > :has(input:invalid) ~ * input:invalid { animation: none; }
+.guide-form:has(input:invalid) .anim-cta { animation: none; }
 @keyframes mn-pop { 0% { transform: scale(1); } 40% { transform: scale(.95); } 100% { transform: scale(1); } }
 .anim-pop { animation: mn-pop .26s var(--ease-pop); }
 /* 3. Liste : la barre se remplit, et le tampon « Payé » se pose la première fois qu'on le voit. */
@@ -186,7 +203,7 @@ details[open] .faq-plus { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   .group:active .anim-sway { scale: none; }
-  .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .skel-shimmer, .drawer-panel, .drawer-backdrop { animation: none !important; }
+  .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .anim-cta, .guide-hint > span, .guide-form input, .skel-shimmer, .drawer-panel, .drawer-backdrop { animation: none !important; }
   .confetti-layer { display: none; }
   .anim-press:active { transform: none; }
 }

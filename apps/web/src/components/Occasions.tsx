@@ -1,5 +1,6 @@
 import type React from "react";
 import Link from "@/components/Link";
+import { GuideHint } from "@/components/GuideHint";
 import { OCCASIONS, occasionHref, type Locale } from "@mamanona/shared";
 import { OCC_KEY } from "@/lib/occasions";
 
@@ -81,7 +82,8 @@ export function Occasions({ lang, as: H = "h2", single = "go", hidden }: { lang:
           <img src={o.icon} alt="" width={128} height={128} className="anim-sway mx-auto size-24 sm:size-32" />
           <H className="page-title mt-4">{o.title[lang]}</H>
           <p className="page-sub mx-auto max-w-lg text-balance">{o.intro[lang]}</p>
-          <Link href={occasionHref(o, lang)} className="btn btn-primary anim-press mt-7 px-7 text-base">{o.cta[lang]}</Link>
+          <GuideHint text="start" locale={lang} className="mt-7" />
+          <Link href={occasionHref(o, lang)} className="btn btn-primary anim-press anim-cta px-7 text-base">{o.cta[lang]}</Link>
         </div>
       ))}
       <script dangerouslySetInnerHTML={{ __html: HIDE_SCRIPT }} />

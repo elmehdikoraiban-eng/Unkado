@@ -19,6 +19,7 @@ import { FREE_SHIPPING, POT_MIN, SALES, type ShopProduct, type DossierView as Vi
 import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 import { PayMethods, type Bank } from "@/components/PayMethods";
 import { ShareGrid, ShareSheet } from "@/components/ShareSheet";
+import { GuideHint } from "@/components/GuideHint";
 import { createPortal } from "react-dom";
 import { CitySelect } from "@/components/CitySelect";
 import { useDialogFocus } from "@/lib/useDialogFocus";
@@ -211,6 +212,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}${password ? `\n${fill(t.sharePasswordLine, { password })}` : ""}`;
   const sharePublic = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}`;
   const [shareOpen, setShareOpen] = useState(false);
+  // Guide pas à pas : tant que la créatrice n'a jamais ouvert le partage de cette liste, le bouton « Inviter » s'anime avec sa bulle.
+  const SHARED_KEY = `un_shared:${view.code}`;
+  const [guideShare, setGuideShare] = useState(false);
+  useEffect(() => { try { setGuideShare(view.isOwner && !localStorage.getItem(SHARED_KEY)); } catch { /* stockage bloqué : pas de guide */ } }, [view.isOwner, SHARED_KEY]);
+  useEffect(() => { if (shareOpen && guideShare) { setGuideShare(false); try { localStorage.setItem(SHARED_KEY, "1"); } catch { /* rien */ } } }, [shareOpen, guideShare, SHARED_KEY]);
   const [adding, setAdding] = useState(false);
   const shareProps = { t, url: shareUrl, message: shareBody, publicText: sharePublic, hasCode: !!password };
 
@@ -354,7 +360,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
             {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> {t.accessTitle} <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <button type="button" onClick={() => setShareOpen(true)} className="btn btn-sm bg-blush-soft !font-semibold text-pistache-strong hover:bg-blush-soft/70"><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
+            <button type="button" onClick={() => setShareOpen(true)} className={`btn btn-sm bg-blush-soft !font-semibold text-pistache-strong hover:bg-blush-soft/70 ${guideShare ? "anim-cta" : ""}`}><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
           </div>
         )}
       </div>
@@ -511,7 +517,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : view.isOwner && view.shared && tab === "list" ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
-            <button type="button" onClick={() => setShareOpen(true)} className="btn w-full bg-blush-soft !py-3.5 !font-semibold text-pistache-strong hover:bg-blush-soft/70"><Icon name="share" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</button>
+            {guideShare && <GuideHint text="share" locale={locale} />}
+            <button type="button" onClick={() => setShareOpen(true)} className={`btn w-full bg-blush-soft !py-3.5 !font-semibold text-pistache-strong hover:bg-blush-soft/70 ${guideShare ? "anim-cta" : ""}`}><Icon name="share" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</button>
             {password && <p className="mt-1.5 text-center text-xs text-muted"><Icon name="lock" /> {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
         </div>

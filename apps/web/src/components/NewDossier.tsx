@@ -4,6 +4,7 @@ import { useRouter } from "@/lib/router";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
+import { GuideHint } from "@/components/GuideHint";
 import { ModelPicker } from "@/components/ModelPicker";
 import { ProductCard } from "@/components/ProductCards";
 import { CATEGORIES, SALES, type CategoryId } from "@mamanona/shared";
@@ -294,6 +295,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 ))}
               </div>
             )}
+            <GuideHint text="pick" locale={locale} className="mt-5 -mb-3" />
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               {ROLES.filter((r) => r.id === "autre" || (gender === "f" ? FEMALE : MALE).includes(r.id)).map((r) => (
                 <button key={r.id} type="button" aria-pressed={role === r.id} className={`${choice(role === r.id)} max-sm:!gap-2 max-sm:!px-2.5`} onClick={() => { setRole(r.id); go(); }}>
@@ -327,6 +329,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
           <form onSubmit={(e) => { e.preventDefault(); go(); }}>
             <label htmlFor="baby" className="block page-title">{isBaby ? t.babyTitle : occInfo.nameTitle[locale]}</label>
             <p className="page-sub">{isBaby ? t.babyHelp : OCC_T.nameHelp[locale]}</p>
+            {!baby.trim() && !(isBaby && babyUnknown) && <GuideHint text="name" locale={locale} className="mt-6 -mb-4" />}
             <input
               id="baby"
               maxLength={40}
@@ -343,7 +346,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 {t.babyUnknown}
               </label>
             )}
-            <button type="submit" disabled={!(isBaby && babyUnknown) && !baby.trim()} className="btn btn-primary mt-8 w-full disabled:opacity-50">{t.next}</button>
+            {(!!baby.trim() || (isBaby && babyUnknown)) && <GuideHint text="next" locale={locale} className="mt-8 -mb-6" />}
+            <button type="submit" disabled={!(isBaby && babyUnknown) && !baby.trim()} className="btn btn-primary anim-cta mt-8 w-full disabled:opacity-50">{t.next}</button>
           </form>
         )}
 
@@ -360,6 +364,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               );
             })()}
             {/* 3 par ligne, carte verticale : les 12 sujets tiennent dans l'écran. */}
+            {topics.length === 0 && <GuideHint text="topics" locale={locale} className="mt-4 -mb-1" />}
             <div className="mt-3 grid grid-cols-3 gap-2">
               {occInfo.topics.map((id) => CATEGORIES.find((c) => c.id === id)!).map((c) => {
                 const on = topics.includes(c.id);
@@ -373,7 +378,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 );
               })}
             </div>
-            <button type="button" disabled={topics.length === 0} onClick={go} className="btn btn-primary mt-6 w-full disabled:opacity-50">{t.next}</button>
+            {topics.length > 0 && <GuideHint text="next" locale={locale} className="mt-6 -mb-4" />}
+            <button type="button" disabled={topics.length === 0} onClick={go} className="btn btn-primary anim-cta mt-6 w-full disabled:opacity-50">{t.next}</button>
           </fieldset>
         )}
 
@@ -388,6 +394,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               <legend className="page-title">{adult ? SEX_ADULT.title[locale] : q.title[locale]}</legend>
               {q.help && <p className="page-sub">{q.help[locale]}</p>}
               {/* L'âge a beaucoup de choix : deux colonnes dès que la place le permet. */}
+              <GuideHint text="pick" locale={locale} className="mt-6 -mb-4" />
               <div className={`mt-6 grid gap-3 ${q.id === "age" ? "sm:grid-cols-2" : ""}`}>
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
                 {/* Anniversaire : l'enfant est né, « On ne sait pas encore » n'a pas de sens.
@@ -491,8 +498,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                             {/* Les vrais modèles des boutiques, directement sous l'idée (mêmes cartes que les produits). */}
                             {!!p.samples?.length && (
                               <ul className="mt-3 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:scroll-px-0 sm:px-0">
-                                {p.samples.slice(0, 11).map((sp) => (
-                                  <li key={sp.id} className="w-36 shrink-0 snap-start sm:w-44"><ProductCard p={sp} locale={locale} hidePrice selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
+                                {p.samples.slice(0, 11).map((sp, si) => (
+                                  <li key={sp.id} className="w-36 shrink-0 snap-start sm:w-44"><ProductCard p={sp} locale={locale} hidePrice dark guide={si === 0 && ms.length === 0} selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
                                 ))}
                                 {(p.models ?? 0) > Math.min(11, p.samples.length) && (
                                   <li className="w-36 shrink-0 snap-start sm:w-44">
@@ -519,11 +526,12 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                       <span className="text-sm text-ink-soft">{fill(pickedCount > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: pickedCount })}</span>
                     </p>
                   )}
+                  {picked.size > 0 && <GuideHint text="create" locale={locale} />}
                   <button
                     type="button"
                     disabled={picked.size === 0 || pending}
                     onClick={() => (user ? submit() : go())}
-                    className="btn btn-primary w-full disabled:opacity-50"
+                    className="btn btn-primary anim-cta w-full disabled:opacity-50"
                   >
                     {pending ? t.creating : picked.size === 0 ? t.pickNone : PICK_T.go[locale]}
                   </button>
@@ -539,7 +547,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
             {user || joined ? (
               <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
                 {user && <p className="page-title">{fill(t.meAlready, { name: user.name })}</p>}
-                <button type="submit" disabled={pending} className="btn btn-primary mt-8 w-full disabled:opacity-50">
+                <button type="submit" disabled={pending} className="btn btn-primary anim-cta mt-8 w-full disabled:opacity-50">
                   {pending ? t.creating : t.create}
                 </button>
               </form>
@@ -548,7 +556,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 <h2 className="page-title">{t.meTitle}</h2>
                 <p className="page-sub">{t.meHelp}</p>
                 <div className="mt-6">
-                  {pending ? <p className="py-8 text-center font-semibold text-ink-soft">{t.creating}</p> : <AuthPanel locale={locale} role={isBaby ? role : null} onDone={() => { setJoined(true); submit(); }} />}
+                  {!pending && <GuideHint text="account" locale={locale} />}
+                  {pending ? <p className="py-8 text-center font-semibold text-ink-soft">{t.creating}</p> : <AuthPanel guide locale={locale} role={isBaby ? role : null} onDone={() => { setJoined(true); submit(); }} />}
                 </div>
               </>
             )}
