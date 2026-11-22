@@ -359,7 +359,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
         {view.isOwner && view.shared && tab === "list" && (
           <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
             {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> {t.accessTitle} <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <button type="button" onClick={() => setShareOpen(true)} className={`btn btn-sm bg-blush-soft !font-semibold text-pistache-strong hover:bg-blush-soft/70 ${guideShare ? "anim-cta" : ""}`}><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
+            <button type="button" onClick={() => setShareOpen(true)} className={`btn btn-sm bg-blush-soft !font-semibold text-pistache-strong hover:bg-blush-soft/70 ${guideShare ? "anim-logo" : ""}`}><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
           </div>
         )}
       </div>
@@ -516,7 +516,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : view.isOwner && view.shared && tab === "list" ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
-            <button type="button" onClick={() => setShareOpen(true)} className={`btn w-full bg-blush-soft !py-3.5 !font-semibold text-pistache-strong hover:bg-blush-soft/70 ${guideShare ? "anim-cta" : ""}`}><Icon name="share" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</button>
+            <button type="button" onClick={() => setShareOpen(true)} className={`btn w-full bg-blush-soft !py-3.5 !font-semibold text-pistache-strong hover:bg-blush-soft/70 ${guideShare ? "anim-logo" : ""}`}><Icon name="share" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</button>
             {password && <p className="mt-1.5 text-center text-xs text-muted"><Icon name="lock" /> {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
         </div>
