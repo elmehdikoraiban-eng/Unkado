@@ -98,9 +98,10 @@ const optionLabel = (q: string, v: string) => QUESTIONS.find((x) => x.id === q)?
  * Les étapes marquées « suivi » ne comptent que depuis la mise en route du suivi des visites.
  */
 function Funnel({ f }: { f: AdminDashboard["funnel"] }) {
-  const steps: { label: string; value: number; of?: number; ofLabel?: string; hint?: string; tracked?: boolean }[] = [
+  const steps: { label: string; value: number; of?: number; rate?: string; ofLabel?: string; hint?: string; tracked?: boolean }[] = [
     { label: "Visiteurs", value: f.visitors, hint: "navigateurs différents", tracked: true },
-    { label: "Comptes créés", value: f.signups, of: f.visitors, ofLabel: "des visiteurs" },
+    // Le % ne compare que ce qui est comparable : comptes créés depuis la mise en route du suivi / nouveaux visiteurs (sans les proches).
+    { label: "Comptes créés", value: f.signups, rate: `${pct(f.signupsTracked, f.dropoff.visitors)}`, ofLabel: `des nouveaux visiteurs (${f.signupsTracked} compte${f.signupsTracked > 1 ? "s" : ""} depuis le suivi)` },
     { label: "Ont créé une liste", value: f.listCreators, of: f.signups, ofLabel: "des comptes", hint: `${f.lists} liste${f.lists > 1 ? "s" : ""} au total` },
     { label: "Listes partagées", value: f.sharedLists, of: f.lists, ofLabel: "des listes", hint: "WhatsApp, lien copié… ou visible en famille", tracked: true },
     { label: "Listes ouvertes par des proches", value: f.visitedLists, of: f.sharedLists, ofLabel: "des listes partagées", hint: `${f.guests} proche${f.guests > 1 ? "s" : ""} venu${f.guests > 1 ? "s" : ""} voir`, tracked: true },
@@ -125,12 +126,107 @@ function Funnel({ f }: { f: AdminDashboard["funnel"] }) {
               <span className="text-sm font-bold tabular-nums">{s.value}</span>
             </span>
             <span className="col-start-2 text-xs text-muted sm:col-start-auto sm:text-end">
+              {s.rate !== undefined && <><span className="font-semibold text-pistache-strong">{s.rate}</span> {s.ofLabel}</>}
               {s.of !== undefined && s.value <= s.of && <><span className="font-semibold text-pistache-strong">{pct(s.value, s.of)}</span> {s.ofLabel}</>}
               {s.hint && <span className="block">{s.hint}</span>}
             </span>
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+/** Écrans du questionnaire, dans l'ordre (étiquettes envoyées par NewDossier). */
+const QUIZ_STEPS: [string, string][] = [
+  ["occasion", "Choix de l'occasion"], ["for", "Pour qui"], ["role", "Rôle (maman, tante…)"], ["mode", "Un cadeau chacun ou cagnotte"], ["baby", "Prénom / nom de la liste"],
+  ["question-1", "Question 1"], ["question-2", "Question 2"], ["question-3", "Question 3"], ["question-4", "Question 4"],
+  ["topics", "Choix des thèmes"], ["products", "Choix des cadeaux"], ["me", "Écran « ton compte »"],
+];
+
+/**
+ * Où les nouveaux visiteurs s'arrêtent (demande d'El Mehdi, 2026-11-22 : « pourquoi ils ne continuent pas ? »).
+ * Chaque ligne : combien sont arrivés jusque-là, et combien s'arrêtent là (n'atteignent pas la ligne suivante).
+ */
+function Dropoff({ d }: { d: AdminDashboard["funnel"]["dropoff"] }) {
+  const got = new Map(d.steps.map((x) => [x.label, x.count]));
+  const rows: { label: string; value: number; quiz?: boolean }[] = [
+    { label: "Nouveaux visiteurs", value: d.visitors },
+    { label: "Ont cliqué au moins une fois", value: d.clicked },
+    { label: "Ont ouvert le questionnaire", value: d.quiz },
+    // « Pour qui » et « Rôle » : l'un ou l'autre selon l'occasion ; on ne montre que les écrans vus par quelqu'un.
+    ...QUIZ_STEPS.filter(([k]) => (got.get(k) ?? 0) > 0).map(([k, label]) => ({ label, value: got.get(k) ?? 0, quiz: true })),
+    { label: "Compte créé", value: d.signups },
+  ];
+  const max = Math.max(1, d.visitors);
+  const sources = new Map<string, { visitors: number; clicked: number; quiz: number; signups: number }>();
+  for (const s of d.sources) {
+    const k = sourceLabel(s.source);
+    const o = sources.get(k) ?? { visitors: 0, clicked: 0, quiz: 0, signups: 0 };
+    o.visitors += s.visitors; o.clicked += s.clicked; o.quiz += s.quiz; o.signups += s.signups;
+    sources.set(k, o);
+  }
+  const th = "px-2 py-1.5 text-start text-xs font-medium text-muted";
+  const td = "px-2 py-1.5 whitespace-nowrap tabular-nums";
+  return (
+    <section className={`${card} mb-6 p-4`}>
+      <h2 className="font-semibold">Où les visiteurs s&apos;arrêtent</h2>
+      <p className="mt-1 text-xs text-muted">
+        « Sans clic » : partis sans rien toucher. Nouveaux visiteurs de la période, sans l&apos;équipe et sans les {d.guestsOnly} proche{d.guestsOnly > 1 ? "s" : ""} arrivé{d.guestsOnly > 1 ? "s" : ""} directement sur une liste (on ne leur demande pas de compte).
+        Les écrans du questionnaire sont comptés depuis la mise en ligne de ce bloc.
+      </p>
+      {d.visitors === 0 ? (
+        <p className="mt-4 text-sm text-muted">Pas encore de visiteurs sur la période.</p>
+      ) : (
+        <ol className="mt-4 space-y-2">
+          {rows.map((r, i) => {
+            const next = rows[i + 1];
+            const stop = next ? Math.max(0, r.value - next.value) : 0;
+            return (
+              <li key={r.label} className="grid grid-cols-[1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[14rem_1fr_13rem]">
+                <span className={`text-sm ${r.quiz ? "ps-3 text-ink-soft" : "font-medium"}`}>{r.label}</span>
+                <span className="flex items-center gap-2">
+                  <span className="h-5 rounded-md bg-pistache" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} />
+                  <span className="text-sm font-bold tabular-nums">{r.value}</span>
+                </span>
+                <span className="text-xs text-muted sm:text-end">
+                  {next && stop > 0 && <><span className="font-semibold text-danger">{stop} s&apos;arrêtent ici</span> ({pct(stop, r.value)})</>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {d.visitors > 0 && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <div className="overflow-x-auto">
+            <h3 className="text-sm font-semibold">D&apos;où ils viennent</h3>
+            <table className="mt-2 w-full text-sm">
+              <thead><tr><th className={th}>Venu par</th><th className={th}>Visiteurs</th><th className={th}>Sans clic</th><th className={th}>Quiz</th><th className={th}>Comptes</th></tr></thead>
+              <tbody>
+                {[...sources.entries()].sort((a, b) => b[1].visitors - a[1].visitors).map(([k, o]) => (
+                  <tr key={k} className="border-t border-line">
+                    <td className="px-2 py-1.5">{k}</td><td className={td}>{o.visitors}</td><td className={td}>{pct(o.visitors - o.clicked, o.visitors)}</td><td className={td}>{o.quiz}</td><td className={td}>{o.signups}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="overflow-x-auto">
+            <h3 className="text-sm font-semibold">Pages d&apos;arrivée</h3>
+            <table className="mt-2 w-full text-sm">
+              <thead><tr><th className={th}>Page</th><th className={th}>Visiteurs</th><th className={th}>Sans clic</th></tr></thead>
+              <tbody>
+                {d.landings.map((l) => (
+                  <tr key={l.path} className="border-t border-line">
+                    <td className="px-2 py-1.5 break-all">{l.path}</td><td className={td}>{l.visitors}</td><td className={td}>{pct(l.visitors - l.clicked, l.visitors)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -143,6 +239,7 @@ export function Dashboard({ periode, d }: { periode: Periode; d: AdminDashboard 
       <PeriodPicker periode={periode} />
 
       <Funnel f={d.funnel} />
+      <Dropoff d={d.funnel.dropoff} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Comptes (total)" value={d.users} />

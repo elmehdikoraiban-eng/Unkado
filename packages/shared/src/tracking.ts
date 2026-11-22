@@ -19,7 +19,8 @@ export const TrackSource = z.object({
 });
 export type TrackSource = z.infer<typeof TrackSource>;
 
-export const TRACK_KINDS = ["view", "click", "share"] as const;
+/** « step » : écran du questionnaire atteint (occasion, pour qui, question-1…, sujets, produits, compte). */
+export const TRACK_KINDS = ["view", "click", "share", "step"] as const;
 export type TrackKind = (typeof TRACK_KINDS)[number];
 
 export const TrackInput = z.object({

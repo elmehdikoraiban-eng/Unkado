@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type TrackEvent } from "@mamanona/shared";
+import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type AdminDropoff, type TrackEvent, type TrackSource } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
 import { hashToken, isOwnerEmail, newToken, OWNER_EMAILS } from "../../common/session";
@@ -329,8 +329,60 @@ export class AdminService {
         (select count(*)::int from lists l where exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = l.id and c.status = 'paid' and not (c.user_id = any(${ex}::uuid[])))
            or exists(select 1 from mn_contributions k where k.dossier_id = l.id and k.status = 'paid' and not (k.user_id = any(${ex}::uuid[])))) as "paidLists",
         ((select count(*) from mn_claims c join mn_dossier_items i on i.id = c.item_id join lists l on l.id = i.dossier_id where c.status = 'paid' and not (c.user_id = any(${ex}::uuid[])))
-           + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id where k.status = 'paid' and not (k.user_id = any(${ex}::uuid[]))))::int as paid`;
-    return f;
+           + (select count(*) from mn_contributions k join lists l on l.id = k.dossier_id where k.status = 'paid' and not (k.user_id = any(${ex}::uuid[]))))::int as paid,
+        (select count(*)::int from mn_users where created_at >= greatest(${from}::timestamptz, (select min(created_at) from mn_visitors)) and created_at < ${to}
+           and not (id = any(${ex}::uuid[]))) as "signupsTracked"`;
+    return { ...f, dropoff: await this.dropoff(from, to, ex) };
+  }
+
+  /**
+   * Où les nouveaux visiteurs s'arrêtent : partis sans cliquer, questionnaire ouvert, chaque écran du questionnaire, compte créé.
+   * Un visiteur dont la première page de la période est une liste (/d/…) est un proche : compté à part.
+   * L'équipe (comptes exclus) n'est jamais comptée.
+   */
+  async dropoff(from: string, to: string, ex: string[] = []): Promise<AdminDropoff> {
+    const rows = await this.sql<{ visitor_id: string; first_path: string; clicked: boolean; quiz: boolean; source: TrackSource | null; signed: boolean }>`
+      with per as (select e.visitor_id,
+        (array_agg(e.path order by e.created_at, e.id))[1] as first_path,
+        bool_or(e.kind = 'click') as clicked,
+        bool_or(e.kind = 'step' or (e.kind = 'view' and e.path ~ '^/[a-z]{2}/quiz')) as quiz,
+        bool_or(coalesce(coalesce(e.user_id, v.user_id) = any(${ex}::uuid[]), false)) as staff
+      from mn_track_events e join mn_visitors v on v.id = e.visitor_id
+      where e.created_at >= ${from} and e.created_at < ${to}
+      group by e.visitor_id)
+      select p.visitor_id, p.first_path, p.clicked, p.quiz, v.source,
+        exists(select 1 from mn_users u where u.id = v.user_id and u.created_at >= ${from} and u.created_at < ${to} and u.created_at >= v.created_at - interval '1 minute') as signed
+      from per p join mn_visitors v on v.id = p.visitor_id
+      where not p.staff`;
+    const guests = rows.filter((r) => /^\/[a-z]{2}\/d\//.test(r.first_path));
+    const fresh = rows.filter((r) => !/^\/[a-z]{2}\/d\//.test(r.first_path));
+    const ids = fresh.map((r) => r.visitor_id);
+    const steps = ids.length
+      ? await this.sql<{ label: string; count: number }>`select e.label, count(distinct e.visitor_id)::int as count from mn_track_events e
+          where e.kind = 'step' and e.created_at >= ${from} and e.created_at < ${to} and e.visitor_id = any(${ids}::uuid[]) and e.label is not null
+          group by e.label`
+      : [];
+    const bySource = new Map<string, AdminDropoff["sources"][number]>();
+    const byLanding = new Map<string, AdminDropoff["landings"][number]>();
+    for (const r of fresh) {
+      const key = JSON.stringify(r.source ?? null);
+      const s = bySource.get(key) ?? { source: r.source ?? null, visitors: 0, clicked: 0, quiz: 0, signups: 0 };
+      s.visitors++; if (r.clicked) s.clicked++; if (r.quiz) s.quiz++; if (r.signed) s.signups++;
+      bySource.set(key, s);
+      const l = byLanding.get(r.first_path) ?? { path: r.first_path, visitors: 0, clicked: 0 };
+      l.visitors++; if (r.clicked) l.clicked++;
+      byLanding.set(r.first_path, l);
+    }
+    return {
+      guestsOnly: guests.length,
+      visitors: fresh.length,
+      clicked: fresh.filter((r) => r.clicked).length,
+      quiz: fresh.filter((r) => r.quiz).length,
+      steps,
+      signups: fresh.filter((r) => r.signed).length,
+      sources: [...bySource.values()].sort((a, b) => b.visitors - a.visitors),
+      landings: [...byLanding.values()].sort((a, b) => b.visitors - a.visitors).slice(0, 8),
+    };
   }
 
   /** Bloque (sessions fermées, connexion refusée) ou débloque un compte. Jamais le sien ni celui du propriétaire. */

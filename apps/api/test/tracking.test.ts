@@ -97,6 +97,27 @@ run("Suivi des visites", () => {
     expect(f.trackingSince).toBeTruthy();
   });
 
+  it("montre où les nouveaux visiteurs s'arrêtent (sans les proches ni l'équipe)", async () => {
+    const BOUNCE = "aaaaaaaa-2222-4333-8444-555555555555";
+    const QUIZ = "bbbbbbbb-2222-4333-8444-555555555555";
+    // Arrivé d'Instagram, reparti sans rien toucher.
+    await request(server()).post("/api/track").send({ v: BOUNCE, src: { r: "l.instagram.com", l: "/fr" }, e: [{ k: "view", p: "/fr" }] });
+    // Entré dans le questionnaire, arrêté aux thèmes.
+    await request(server()).post("/api/track").send({ v: QUIZ, e: [
+      { k: "view", p: "/fr" }, { k: "click", p: "/fr", l: "Anniversaire" }, { k: "view", p: "/fr/quiz" },
+      { k: "step", p: "/fr/quiz", l: "for" }, { k: "step", p: "/fr/quiz", l: "question-1" }, { k: "step", p: "/fr/quiz", l: "topics" }, { k: "step", p: "/fr/quiz", l: "topics" },
+    ] });
+    const owner = request.agent(server());
+    await owner.post("/api/auth/login").send({ identifier: OWNER.email, password: OWNER.password });
+    const f = ((await owner.get("/api/admin/dashboard?days=0")).body as AdminDashboard).funnel;
+    expect(f.signupsTracked).toBe(1);
+    const d = f.dropoff;
+    expect(d).toMatchObject({ guestsOnly: 1, visitors: 3, clicked: 2, quiz: 2, signups: 1 });
+    expect(Object.fromEntries(d.steps.map((x) => [x.label, x.count]))).toEqual({ for: 1, "question-1": 1, topics: 1 });
+    expect(sourceLabel(d.sources.find((x) => x.visitors === 1 && x.clicked === 0)!.source)).toBe("Instagram");
+    expect(d.landings[0]).toMatchObject({ path: "/fr", visitors: 3 });
+  });
+
   it("Admin : bloque, débloque et change le mot de passe d'un compte", async () => {
     const owner = request.agent(server());
     await owner.post("/api/auth/login").send({ identifier: OWNER.email, password: OWNER.password });
