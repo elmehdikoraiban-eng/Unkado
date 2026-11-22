@@ -240,6 +240,7 @@ const waLink = (phone: string) => {
 const iconBtn = "inline-flex h-8 whitespace-nowrap items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold text-ink-soft hover:bg-sand hover:text-ink";
 const MSG: Record<string, [string, string]> = {
   deleted: ["Compte supprimé, avec ses listes et ses réservations.", "bg-brand-soft"],
+  listsDeleted: ["Listes supprimées : le compte repart à zéro liste.", "bg-brand-soft"],
   money: ["Suppression refusée : ce compte a des cadeaux payés ou des reçus à vérifier (par lui ou sur ses listes).", "bg-sun-soft"],
   self: ["Le compte du propriétaire ne peut pas être supprimé.", "bg-sun-soft"],
   missing: ["Ce compte n'existe plus.", "bg-sun-soft"],
@@ -489,6 +490,17 @@ export function UserDetail({ u, msg }: { u: AdminUserDetail | null; msg?: string
           </ul>
         ) : <p className="text-sm text-muted">Aucun cadeau réservé.</p>}
       </section>
+
+      {u.dossiers > 0 && (
+        <details className="mt-4 rounded-[var(--radius-card)] border border-danger-line bg-danger-soft p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-danger">Supprimer ses {u.dossiers} liste(s)…</summary>
+          <p className="mt-2 text-sm text-ink-soft">Toutes les listes de ce compte seront effacées pour de bon, avec les cadeaux réservés ou payés dessus. Le compte reste et repart à zéro liste.</p>
+          <form method="post" className="mt-3"><input type="hidden" name="_action" value="deleteUserLists" />
+            <input type="hidden" name="id" value={u.id} />
+            <button className="rounded-[var(--radius-control)] bg-danger px-4 py-2 text-sm font-bold text-white hover:brightness-95">Oui, supprimer ses {u.dossiers} liste(s)</button>
+          </form>
+        </details>
+      )}
 
       <details className="mt-4 rounded-[var(--radius-card)] border border-danger-line bg-danger-soft p-4">
         <summary className="cursor-pointer text-sm font-semibold text-danger">Supprimer ce compte…</summary>

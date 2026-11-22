@@ -261,6 +261,21 @@ export class AdminService {
   }
 
   /**
+   * Vide un compte de ses listes (et achats pour soi), sans toucher au compte : demandé par El Mehdi pour
+   * repartir de zéro sur un compte de test. Réservations en attente sur ces listes : le stock revient.
+   */
+  async deleteUserLists(id: string): Promise<number | "missing"> {
+    const [u] = await this.sql<{ id: string }>`select id from mn_users where id = ${id}`;
+    if (!u) return "missing";
+    const held = await this.sql<{ product_id: string; qty: number }>`select i.product_id, c.qty from mn_claims c
+      join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
+      where c.status = 'reserved' and d.owner_id = ${id}`;
+    const gone = await this.sql`delete from mn_dossiers where owner_id = ${id} returning id`;
+    if (gone.length) await this.domain.restock(held);
+    return gone.length;
+  }
+
+  /**
    * Étapes du parcours sur la période, chacune comptée sur les listes (ou comptes) de la période :
    * visiteurs → comptes → listes créées → listes partagées → listes ouvertes par des proches → listes avec une réservation → payées.
    * Une liste est « partagée » si sa créatrice l'a ouverte dans la grille de partage, ou l'a rendue visible en famille.
