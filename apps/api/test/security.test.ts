@@ -203,4 +203,13 @@ run("Audit de sécurité", () => {
     expect((await aunt.get(`/api/dossiers/${code}`)).body).toEqual({ state: "private" });
     expect((await owner.get(`/api/dossiers/${code}`)).body.state).toBe("open");
   });
+  it("L'admin vide un compte de ses listes, le compte reste", async () => {
+    const before = (await sql<{ n: number }>`select count(*)::int as n from mn_dossiers d join mn_users u on u.id = d.owner_id where u.email = ${MOM.email}`)[0].n;
+    expect(before).toBeGreaterThan(0);
+    const momId = (await sql<{ id: string }>`select id from mn_users where email = ${MOM.email}`)[0].id;
+    expect((await mom.delete(`/api/admin/users/${momId}/dossiers`)).status).toBe(403);
+    expect((await owner.delete(`/api/admin/users/${momId}/dossiers`)).body).toEqual({ ok: true, count: before });
+    expect((await sql`select 1 from mn_dossiers where owner_id = ${momId}`)).toHaveLength(0);
+    expect((await mom.get("/api/auth/me")).body.signedIn).toBe(true);
+  });
 });

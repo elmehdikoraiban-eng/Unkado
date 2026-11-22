@@ -101,6 +101,13 @@ export class AdminController {
     return r === "ok" ? { ok: true } : { ok: false, reason: r };
   }
 
+  /** Supprime toutes les listes d'un compte ; le compte reste. */
+  @Delete("users/:id/dossiers")
+  async deleteUserLists(@Param("id", Id) id: string): Promise<Result<{ count: number }>> {
+    const r = await this.admin.deleteUserLists(id);
+    return r === "missing" ? { ok: false, reason: "missing" } : { ok: true, count: r };
+  }
+
   @Put("users/:id/blocked")
   async block(@Param("id", Id) id: string, @CurrentUser() actor: User, @Body(new Zod(UserBlockInput)) v: z.infer<typeof UserBlockInput>): Promise<Result> {
     const r = await this.admin.setBlocked(id, v.blocked, actor.id);

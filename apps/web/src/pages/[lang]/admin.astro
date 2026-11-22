@@ -106,6 +106,9 @@ if (Astro.request.method === "POST") {
       r = await api.send<Result>("DELETE", `admin/users/${id}?force=1`);
       if (r.ok) back.searchParams.delete("id");
       msg = r.ok ? "deleted" : r.reason;
+    } else if (action === "deleteUserLists") {
+      r = await api.send<Result>("DELETE", `admin/users/${id}/dossiers`);
+      msg = r.ok ? "listsDeleted" : r.reason;
     } else if (action === "blockUser") {
       r = await api.send<Result>("PUT", `admin/users/${id}/blocked`, { blocked: f("blocked") === "1" });
       msg = r.ok ? (f("blocked") === "1" ? "blocked" : "unblocked") : r.reason;
