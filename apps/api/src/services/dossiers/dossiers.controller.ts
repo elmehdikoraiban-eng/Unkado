@@ -23,6 +23,7 @@ import {
 import type { z } from "zod";
 import { accessCookie, Domain } from "../../common/domain";
 import { CurrentUser, SignedIn, Viewer } from "../../common/guards";
+import { SessionReader } from "../../common/session";
 import { readCookie, sendDataImage, setCookie, Zod } from "../../common/http";
 import { sendMetaEvent } from "../../common/meta";
 import { AffiliationService } from "./affiliation.service";
@@ -37,6 +38,7 @@ export class DossiersController {
     @Inject(DossiersService) private readonly dossiers: DossiersService,
     @Inject(Domain) private readonly domain: Domain,
     @Inject(AffiliationService) private readonly affiliation: AffiliationService,
+    @Inject(SessionReader) private readonly session: SessionReader,
   ) {}
 
   @Post()
@@ -106,9 +108,11 @@ export class DossiersController {
   async view(@Param("code") code: string, @CurrentUser() user: User | null, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<DossierPage> {
     res.setHeader("cache-control", "no-store");
     if (!Code.safeParse(code).success) return { state: "missing" };
-    const access = await this.domain.accessState(req, code, user?.id ?? null);
+    // L'admin ouvre toutes les listes sans taper le code d'accès.
+    const admin = await this.session.isAdmin(user);
+    const access = await this.domain.accessState(req, code, user?.id ?? null, admin);
     if (access !== "open") return { state: access };
-    const dossier = await this.dossiers.view(code, user?.id ?? null);
+    const dossier = await this.dossiers.view(code, user?.id ?? null, admin);
     if (!dossier) return { state: "missing" };
     if (dossier === "private") return { state: "private" };
     return { state: "open", dossier };
