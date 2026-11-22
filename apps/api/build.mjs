@@ -53,6 +53,8 @@ const routes = [
   { src: "^/api/photo/.*$", dest: `/api/${FUNCTION}` },
   // Page Contact : servie par le service admin, qui range les messages.
   { src: "^/api/contact/?$", dest: `/api/${FUNCTION}` },
+  // Suivi des visites (pages vues, clics) : servi par le service admin, mais à l'adresse /api/track.
+  { src: "^/api/track/?$", dest: `/api/${FUNCTION}` },
   { handle: "filesystem" },
 ];
 await mkdir(`${OUT}/static`, { recursive: true });
