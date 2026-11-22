@@ -151,13 +151,12 @@ details[open] .faq-plus { transform: rotate(45deg); }
 /* Variante noire (bouton « + Choisir » des modèles dans le questionnaire). */
 @keyframes mn-cta-ink { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink) 40%, transparent); transform: scale(1); } 12% { transform: scale(1.04); } 24% { transform: scale(1); } 70%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-ink) 0%, transparent); transform: scale(1); } }
 .anim-cta.anim-cta-ink { animation-name: mn-cta-ink; }
-/* Bouton « Inviter mes proches » : un anneau aux 4 couleurs du logo qui tourne, avec une lueur douce (El Mehdi, 2026-11-22). */
-@property --mn-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-@keyframes mn-spin { to { --mn-angle: 360deg; } }
-.anim-logo { position: relative; isolation: isolate; overflow: hidden; }
-.anim-logo::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: .3; filter: blur(14px);
-  background: conic-gradient(from var(--mn-angle), var(--color-logo-blue), var(--color-logo-pink), var(--color-logo-yellow), var(--color-logo-green), var(--color-logo-blue));
-  animation: mn-spin 3s linear infinite; }
+/* Bouton « Inviter mes proches » : le bouton entier aux couleurs du logo, qui glissent doucement, texte blanc (El Mehdi, 2026-11-22, proposition 3). */
+.anim-logo, .anim-logo:hover { position: relative; isolation: isolate; overflow: hidden; color: #fff !important; border-color: transparent !important; }
+.anim-logo::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(90deg, var(--color-logo-blue), #e0407a, #e09a00, #1d9e63, var(--color-logo-blue)); background-size: 300% 100%;
+  animation: mn-colors 6s linear infinite; }
+@keyframes mn-colors { to { background-position: -300% 0; } }
 /* Signal du guide sur un choix ou une case à toucher : même halo bleu, sans grossir ; les choix d'une grille pulsent l'un après l'autre. */
 @keyframes mn-signal { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-pistache) 40%, transparent); } 70%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-pistache) 0%, transparent); } }
 .anim-signal { animation: mn-signal 2.6s var(--ease-out) 1s infinite; }
