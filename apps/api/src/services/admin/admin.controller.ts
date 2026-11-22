@@ -49,8 +49,8 @@ export class AdminController {
   }
 
   @Get("counts")
-  counts(): Promise<{ toPrepare: number; toValidate: number }> {
-    return this.admin.counts();
+  counts(@Query("depuis") since?: string): Promise<{ toPrepare: number; toValidate: number; newUsers: number }> {
+    return this.admin.counts(since);
   }
 
   @Get("claims")

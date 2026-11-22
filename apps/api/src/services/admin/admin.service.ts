@@ -124,9 +124,15 @@ export class AdminService {
     await this.sql`update mn_dossiers set status = ${status} where code = ${code}`;
   }
 
-  /** Pastilles de la barre admin : dossiers payés à préparer, produits sans stock validé. */
-  async counts(): Promise<{ toPrepare: number; toValidate: number }> {
-    const [r] = await this.sql<{ toPrepare: number; toValidate: number }>`select
+  /**
+   * Pastilles de la barre admin : dossiers payés à préparer, produits sans stock validé,
+   * et nouveaux comptes créés depuis `since` (dernière visite de l'onglet Utilisateurs), sans les comptes de l'équipe.
+   */
+  async counts(since?: string): Promise<{ toPrepare: number; toValidate: number; newUsers: number }> {
+    const ex = await this.staffIds();
+    const from = since && !Number.isNaN(Date.parse(since)) ? new Date(since).toISOString() : new Date(Date.now() - 86_400_000).toISOString();
+    const [r] = await this.sql<{ toPrepare: number; toValidate: number; newUsers: number }>`select
+      (select count(*)::int from mn_users u where u.created_at > ${from}::timestamptz and not (u.id = any(${ex}::uuid[]))) as "newUsers",
       (select count(*)::int from mn_dossiers d where d.status = 'open' and (
          exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id and c.status = 'paid')
          or exists(select 1 from mn_contributions k where k.dossier_id = d.id and k.status = 'paid'))) as "toPrepare",
