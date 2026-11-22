@@ -14,7 +14,12 @@ if (Astro.url.searchParams.get("onglet") === "connexion") return Astro.redirect(
 const t = v2(lang);
 const me = await Astro.locals.api.me();
 // Connecté : ses listes (les occasions pour démarrer s'il n'en a pas encore). Visiteur : l'inscription.
-const lists = me.signedIn ? await Astro.locals.api.myDossiers() : [];
+const [lists, settings] = me.signedIn
+  ? await Promise.all([Astro.locals.api.myDossiers(), Astro.locals.api.settings().catch(() => null)])
+  : [[], null];
+// Occasions cachées dans l'admin, connues dès le serveur : avec une seule occasion ouverte, sa page d'intro s'affiche tout de suite
+// (avant, « Qu'est-ce qu'on fête ? » apparaissait d'abord, signalé par El Mehdi le 2026-11-22).
+const hidden = settings ? settings.occasions_hidden ?? "" : undefined;
 ---
 
 <Base app lang={lang} title={t.meTitlePage} noindex>
@@ -22,7 +27,7 @@ const lists = me.signedIn ? await Astro.locals.api.myDossiers() : [];
     <AppShell locale={lang} me={me} active="home" title={t.meTitlePage} lists={lists}>
       <div class="mx-auto max-w-4xl px-4 pb-16 pt-4 lg:px-8 lg:pt-2">
         <h1 class="sr-only">{t.meTitlePage}</h1>
-        {lists.length > 0 ? <MyLists lang={lang} lists={lists} /> : <Occasions lang={lang} />}
+        {lists.length > 0 ? <MyLists lang={lang} lists={lists} /> : <Occasions lang={lang} single="intro" hidden={hidden} />}
       </div>
     </AppShell>
   ) : (
