@@ -47,6 +47,7 @@ function errorText(t: T, reason: string): string {
 export function AuthPanel({
   locale,
   start: initial = "signup",
+  guide = false,
   role,
   next,
   onDone,
@@ -54,6 +55,8 @@ export function AuthPanel({
 }: {
   locale: Locale;
   start?: "signup" | "login";
+  /** Questionnaire : guide pas à pas (la première case vide s'allume, puis le bouton). */
+  guide?: boolean;
   role?: string | null;
   next?: string;
   onDone?: () => void;
@@ -141,7 +144,7 @@ export function AuthPanel({
           {tabBtn("login", t.authLogin)}
         </div>
       )}
-      <form onSubmit={submit} noValidate className="grid gap-3">
+      <form onSubmit={submit} noValidate className={`grid gap-3 ${guide ? "guide-form" : ""}`}>
         {tab === "signup" ? (
           <>
             <label className={label}>{t.authFullName}<input name="name" required minLength={2} maxLength={40} autoComplete="name" aria-invalid={!!errs.name} value={name} onChange={(e) => { setName(e.target.value); clear("name"); }} className={field + bad(!!errs.name)} /><Err text={errs.name} /></label>
@@ -184,7 +187,7 @@ export function AuthPanel({
           </>
         )}
         {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
-        <button type="submit" disabled={pending} className="btn btn-primary mt-1 w-full disabled:opacity-50">
+        <button type="submit" disabled={pending} className={`btn btn-primary mt-1 w-full disabled:opacity-50 ${guide ? "anim-cta" : ""}`}>
           {pending ? "…" : tab === "signup" ? t.authSignupGo : t.authLogin}
         </button>
         <p className="text-center text-sm text-muted">
