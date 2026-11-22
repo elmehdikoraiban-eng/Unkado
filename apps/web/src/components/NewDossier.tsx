@@ -367,7 +367,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 return (
                   // Plusieurs choix : fond bleu clair et coche, sans cadre épais (comme « Choisis tes produits »).
                   <button key={c.id} type="button" aria-pressed={on} className={`anim-press relative flex flex-col items-center gap-1 rounded-[var(--radius-control)] px-2 py-2.5 text-center transition ${on ? "bg-blush-soft" : "bg-surface hover:bg-sand/60"} ${topics.length === 0 ? "anim-signal" : ""}`} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
-                    <span aria-hidden="true" className={`absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full border-2 text-[0.7rem] font-bold ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
+                    <span aria-hidden="true" className={`absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-md border-2 text-[0.7rem] font-bold ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                     <img src={`/illus/${c.id}.webp`} alt="" width={44} height={44} className="size-11 shrink-0" />
                     <span className="text-sm font-semibold leading-tight">{c.name[locale]}</span>
                   </button>
@@ -487,7 +487,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                                   </span>
                                 )}
                               </span>
-                              <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
+                              <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                             </label>
                             {/* Les vrais modèles des boutiques, directement sous l'idée (mêmes cartes que les produits). */}
                             {!!p.samples?.length && (

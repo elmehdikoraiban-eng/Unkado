@@ -6,7 +6,7 @@ import type { Locale } from "@mamanona/shared";
 /**
  * Guide de la plateforme : 5 bulles, une par grande zone (nouvelle liste, boutique, panier, compte, idées de cadeaux).
  * Le reste de l'écran s'assombrit, la bulle arrive avec un petit rebond et un « pop » joué par le navigateur (Web Audio).
- * Montré une seule fois, après la création de sa première liste ; « Revoir le guide » dans le menu du compte le relance (événement mn:guide).
+ * Plus montré tout seul (El Mehdi, 2026-11-22 : « annule ça », le bouton Inviter guide déjà) ; « Revoir le guide » dans le menu du compte le relance (événement mn:guide).
  * Arabe au masculin, comme dans l'espace connecté.
  */
 type StepId = "new" | "shop" | "cart" | "account" | "ideas" | "menu";
