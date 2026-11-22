@@ -4,7 +4,6 @@ import { useRouter } from "@/lib/router";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
-import { GuideHint } from "@/components/GuideHint";
 import { ModelPicker } from "@/components/ModelPicker";
 import { ProductCard } from "@/components/ProductCards";
 import { CATEGORIES, SALES, type CategoryId } from "@mamanona/shared";
@@ -69,9 +68,10 @@ const SEX_ADULT = {
 
 type Step = { kind: "occasion" } | { kind: "for" } | { kind: "role" } | { kind: "mode" } | { kind: "baby" } | { kind: "topics" } | { kind: "question"; id: QuestionId } | { kind: "products" } | { kind: "me" };
 
+// Guide (El Mehdi, 2026-11-22) : les choix pas encore touchés envoient un halo bleu, l'un après l'autre.
 const choice = (selected: boolean) =>
   `anim-press flex w-full items-center gap-2.5 rounded-[var(--radius-control)] border-2 px-3 py-2.5 text-start sm:gap-3 sm:px-3.5 ${
-    selected ? "anim-pop border-pistache bg-blush-soft" : "border-transparent bg-surface hover:border-line-strong"
+    selected ? "anim-pop border-pistache bg-blush-soft" : "anim-signal border-transparent bg-surface hover:border-line-strong"
   }`;
 
 export function NewDossier({ locale, user, topic, occasion, occasions = OCCASIONS, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; occasion?: OccasionId; occasions?: readonly Occasion[]; loading?: boolean }) {
@@ -295,7 +295,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 ))}
               </div>
             )}
-            <GuideHint text="pick" locale={locale} className="mt-5 -mb-3" />
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               {ROLES.filter((r) => r.id === "autre" || (gender === "f" ? FEMALE : MALE).includes(r.id)).map((r) => (
                 <button key={r.id} type="button" aria-pressed={role === r.id} className={`${choice(role === r.id)} max-sm:!gap-2 max-sm:!px-2.5`} onClick={() => { setRole(r.id); go(); }}>
@@ -329,7 +328,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
           <form onSubmit={(e) => { e.preventDefault(); go(); }}>
             <label htmlFor="baby" className="block page-title">{isBaby ? t.babyTitle : occInfo.nameTitle[locale]}</label>
             <p className="page-sub">{isBaby ? t.babyHelp : OCC_T.nameHelp[locale]}</p>
-            {!baby.trim() && !(isBaby && babyUnknown) && <GuideHint text="name" locale={locale} className="mt-6 -mb-4" />}
             <input
               id="baby"
               maxLength={40}
@@ -337,7 +335,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               disabled={isBaby && babyUnknown}
               onChange={(e) => setBaby(e.target.value)}
               placeholder={isBaby ? t.babyPlaceholder : occInfo.namePlaceholder[locale]}
-              className="mt-6 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3.5 text-lg disabled:opacity-50"
+              className={`mt-6 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 py-3.5 text-lg disabled:opacity-50 ${!baby.trim() && !(isBaby && babyUnknown) ? "anim-field" : ""}`}
             />
             {/* « Pas encore choisi » n'a de sens que pour le prénom de bébé. */}
             {isBaby && (
@@ -346,7 +344,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 {t.babyUnknown}
               </label>
             )}
-            {(!!baby.trim() || (isBaby && babyUnknown)) && <GuideHint text="next" locale={locale} className="mt-8 -mb-6" />}
             <button type="submit" disabled={!(isBaby && babyUnknown) && !baby.trim()} className="btn btn-primary anim-cta mt-8 w-full disabled:opacity-50">{t.next}</button>
           </form>
         )}
@@ -364,13 +361,12 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               );
             })()}
             {/* 3 par ligne, carte verticale : les 12 sujets tiennent dans l'écran. */}
-            {topics.length === 0 && <GuideHint text="topics" locale={locale} className="mt-4 -mb-1" />}
             <div className="mt-3 grid grid-cols-3 gap-2">
               {occInfo.topics.map((id) => CATEGORIES.find((c) => c.id === id)!).map((c) => {
                 const on = topics.includes(c.id);
                 return (
                   // Plusieurs choix : fond bleu clair et coche, sans cadre épais (comme « Choisis tes produits »).
-                  <button key={c.id} type="button" aria-pressed={on} className={`anim-press relative flex flex-col items-center gap-1 rounded-[var(--radius-control)] px-2 py-2.5 text-center transition ${on ? "bg-blush-soft" : "bg-surface hover:bg-sand/60"}`} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
+                  <button key={c.id} type="button" aria-pressed={on} className={`anim-press relative flex flex-col items-center gap-1 rounded-[var(--radius-control)] px-2 py-2.5 text-center transition ${on ? "bg-blush-soft" : "bg-surface hover:bg-sand/60"} ${topics.length === 0 ? "anim-signal" : ""}`} onClick={() => setTopics(on ? topics.filter((x) => x !== c.id) : [...topics, c.id])}>
                     <span aria-hidden="true" className={`absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full border-2 text-[0.7rem] font-bold ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                     <img src={`/illus/${c.id}.webp`} alt="" width={44} height={44} className="size-11 shrink-0" />
                     <span className="text-sm font-semibold leading-tight">{c.name[locale]}</span>
@@ -378,7 +374,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 );
               })}
             </div>
-            {topics.length > 0 && <GuideHint text="next" locale={locale} className="mt-6 -mb-4" />}
             <button type="button" disabled={topics.length === 0} onClick={go} className="btn btn-primary anim-cta mt-6 w-full disabled:opacity-50">{t.next}</button>
           </fieldset>
         )}
@@ -394,7 +389,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
               <legend className="page-title">{adult ? SEX_ADULT.title[locale] : q.title[locale]}</legend>
               {q.help && <p className="page-sub">{q.help[locale]}</p>}
               {/* L'âge a beaucoup de choix : deux colonnes dès que la place le permet. */}
-              <GuideHint text="pick" locale={locale} className="mt-6 -mb-4" />
               <div className={`mt-6 grid gap-3 ${q.id === "age" ? "sm:grid-cols-2" : ""}`}>
                 {/* Fille ou garçon : les choix suivent la réponse « un bébé / des jumeaux ». */}
                 {/* Anniversaire : l'enfant est né, « On ne sait pas encore » n'a pas de sens.
@@ -526,7 +520,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                       <span className="text-sm text-ink-soft">{fill(pickedCount > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: pickedCount })}</span>
                     </p>
                   )}
-                  {picked.size > 0 && <GuideHint text="create" locale={locale} />}
                   <button
                     type="button"
                     disabled={picked.size === 0 || pending}
@@ -556,7 +549,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 <h2 className="page-title">{t.meTitle}</h2>
                 <p className="page-sub">{t.meHelp}</p>
                 <div className="mt-6">
-                  {!pending && <GuideHint text="account" locale={locale} />}
                   {pending ? <p className="py-8 text-center font-semibold text-ink-soft">{t.creating}</p> : <AuthPanel guide locale={locale} role={isBaby ? role : null} onDone={() => { setJoined(true); submit(); }} />}
                 </div>
               </>
