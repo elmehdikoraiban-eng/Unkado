@@ -26,7 +26,8 @@ import { sendDataImage, Zod } from "../../common/http";
 import { AdminService } from "./admin.service";
 
 const Id = new Zod(Uuid);
-const PERIODS = new Set([0, 7, 30, 90, 365]);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = (v?: string): v is string => !!v && DAY_RE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 
 @Controller("admin")
 @UseGuards(AdminOnly)
@@ -34,9 +35,17 @@ export class AdminController {
   constructor(@Inject(AdminService) private readonly admin: AdminService) {}
 
   @Get("dashboard")
-  dashboard(@Query("days") days?: string): Promise<AdminDashboard> {
-    const n = Number(days ?? 30);
-    return this.admin.dashboard(PERIODS.has(n) ? n : 30);
+  /** Période du `du` au `au` inclus (AAAA-MM-JJ). Sans `du` : depuis le début. Sans rien : les 30 derniers jours. */
+  dashboard(@Query("du") du?: string, @Query("au") au?: string, @Query("days") days?: string): Promise<AdminDashboard> {
+    const day = 86_400_000;
+    const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z").getTime();
+    const end = isDay(au) ? Date.parse(`${au}T00:00:00Z`) + day : today + day;
+    let start: number;
+    if (isDay(du)) start = Date.parse(`${du}T00:00:00Z`);
+    else if (du === "" || days === "0") start = Date.parse("2000-01-01T00:00:00Z");
+    else start = end - (Number(days) > 0 && Number(days) <= 3660 ? Number(days) : 30) * day;
+    if (start >= end) start = end - day;
+    return this.admin.dashboard(new Date(start).toISOString(), new Date(end).toISOString());
   }
 
   @Get("claims")

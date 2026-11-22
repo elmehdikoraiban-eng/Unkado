@@ -86,7 +86,8 @@ run("Suivi des visites", () => {
     const owner = request.agent(server());
     await owner.post("/api/auth/login").send({ identifier: OWNER.email, password: OWNER.password });
     const before = ((await owner.get("/api/admin/dashboard?days=0")).body as AdminDashboard).funnel;
-    expect(before).toMatchObject({ visitors: 1, signups: 2, listCreators: 1, lists: 1, sharedLists: 0, visitedLists: 0 });
+    // Le propriétaire (« Admin ») ne compte pas : ni son inscription ni ses visites.
+    expect(before).toMatchObject({ visitors: 1, signups: 1, listCreators: 1, lists: 1, sharedLists: 0, visitedLists: 0 });
 
     // La créatrice partage et revoit sa liste (ne compte pas comme un proche) ; un proche l'ouvre depuis WhatsApp.
     await mom.set("Cookie", `un_vid=${VID}`).post("/api/track").send({ v: VID, e: [{ k: "share", p: `/fr/d/${code}`, l: "whatsapp", h: `https://unkado.com/fr/d/${code}` }, { k: "view", p: `/fr/d/${code}` }] });
