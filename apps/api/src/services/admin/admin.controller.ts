@@ -48,6 +48,11 @@ export class AdminController {
     return this.admin.dashboard(new Date(start).toISOString(), new Date(end).toISOString());
   }
 
+  @Get("counts")
+  counts(): Promise<{ toPrepare: number; toValidate: number }> {
+    return this.admin.counts();
+  }
+
   @Get("claims")
   claims(@Query("jours") days?: string): Promise<AdminClaim[]> {
     // « jours=90 » : l'onglet Virements montre aussi l'historique des paiements confirmés.
