@@ -160,13 +160,15 @@ const data: {
   users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; payouts?: AdminPayout[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
   shop?: ShopAdmin;
 } = {};
-const [review, unread, partners] = await Promise.all([
+const [review, unread, partners, counts] = await Promise.all([
   api.get<AdminClaim[]>("admin/claims").then((c) => c.filter((x) => x.status === "review").length).catch(() => 0),
   api.get<{ count: number }>("admin/messages/unread").then((r) => r.count).catch(() => 0),
   // Demandes de boutiques et d'affiliés en attente : compteur sur « Partenaires ».
   Promise.all([api.get<AdminSupplier[]>("catalogue/admin/fournisseurs"), api.get<AdminAffiliate[]>("dossiers/admin/affilies")])
     .then(([s, a]) => s.filter((x) => x.status === "pending").length + a.filter((x) => x.status === "pending").length)
     .catch(() => 0),
+  // Pastilles « Dossiers » (payés à préparer) et « Produits et stock » (sans stock validé) : remplacent le bloc « À faire ».
+  api.get<{ toPrepare: number; toValidate: number }>("admin/counts").catch(() => ({ toPrepare: 0, toValidate: 0 })),
   (async () => {
     try {
       if (tab === "tableau") data.dashboard = await api.get(`admin/dashboard?du=${periode.du}&au=${periode.au}`);
@@ -193,7 +195,7 @@ const [review, unread, partners] = await Promise.all([
 ]);
 
 const due = (base: number, percent: number) => Math.round((base * percent) / 100);
-const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : t.id === "messages" ? unread : t.id === "partenaires" ? partners : 0 }));
+const adminNav = TABS.map((t) => ({ href: `/fr/admin?onglet=${t.id}`, label: t.label, icon: t.icon, on: tab === t.id, count: t.id === "virements" ? review : t.id === "messages" ? unread : t.id === "partenaires" ? partners : t.id === "dossiers" ? counts.toPrepare : t.id === "produits" ? counts.toValidate : 0 }));
 const label = TABS.find((t) => t.id === tab)!.label;
 // Onglets qui ont un export Excel (fichier CSV) ; la fiche d'un seul compte n'en a pas.
 const exportType = (["virements", "dossiers", "produits"] as string[]).includes(tab) || (tab === "utilisateurs" && !sp.get("id")) ? tab : null;

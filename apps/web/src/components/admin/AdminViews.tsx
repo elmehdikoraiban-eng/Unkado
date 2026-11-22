@@ -137,31 +137,8 @@ function Funnel({ f }: { f: AdminDashboard["funnel"] }) {
 
 export function Dashboard({ periode, d }: { periode: Periode; d: AdminDashboard }) {
   const named = (rows: { key: string; count: number }[], name: (k: string) => string) => rows.map((r) => ({ name: name(r.key), count: r.count }));
-  const todo = [
-    { n: d.review, label: "reçu à vérifier", plural: "reçus à vérifier", href: "/fr/admin?onglet=virements&statut=review" },
-    { n: d.toPrepare, label: "dossier payé à préparer", plural: "dossiers payés à préparer", href: "/fr/admin?onglet=dossiers&statut=todo" },
-    { n: d.pendingPartners, label: "demande de partenaire", plural: "demandes de partenaires", href: "/fr/admin?onglet=partenaires" },
-    { n: d.unreadMessages, label: "message à traiter", plural: "messages à traiter", href: "/fr/admin?onglet=messages" },
-    { n: d.toValidate, label: "produit sans stock validé", plural: "produits sans stock validé", href: "/fr/admin?onglet=produits&etat=valider&vue=stock" },
-  ].filter((t) => t.n > 0);
   return (
     <>
-      <section className={`${card} mb-6 p-4`}>
-        <h2 className="font-semibold">À faire</h2>
-        {todo.length === 0 ? <p className="mt-2 text-sm text-ink-soft">Rien en attente, tout est à jour.</p> : (
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {todo.map((t) => (
-              <li key={t.href}>
-                <a href={t.href} className="flex items-center gap-3 rounded-[var(--radius-control)] border border-line p-3 hover:border-line-strong hover:bg-canvas">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-pistache text-sm font-bold tabular-nums text-on-pistache">{t.n}</span>
-                  <span className="min-w-0 flex-1 text-sm font-medium">{t.n > 1 ? t.plural : t.label}</span>
-                  <span aria-hidden="true" className="text-muted">→</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
       <p className="mb-4 text-sm text-ink-soft">Chiffres calculés en temps réel depuis la base de données, sans les comptes de l’équipe (toi et les admins) : leurs listes, réservations et visites ne comptent pas.</p>
       <PeriodPicker periode={periode} />
 
@@ -240,7 +217,7 @@ const waLink = (phone: string) => {
 const iconBtn = "inline-flex h-8 whitespace-nowrap items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold text-ink-soft hover:bg-sand hover:text-ink";
 const MSG: Record<string, [string, string]> = {
   deleted: ["Compte supprimé, avec ses listes et ses réservations.", "bg-brand-soft"],
-  listsDeleted: ["Listes supprimées : le compte repart à zéro liste.", "bg-brand-soft"],
+  listsDeleted: ["Compte remis à zéro : plus de listes, de réservations, de paiements ni d’historique.", "bg-brand-soft"],
   money: ["Suppression refusée : ce compte a des cadeaux payés ou des reçus à vérifier (par lui ou sur ses listes).", "bg-sun-soft"],
   self: ["Le compte du propriétaire ne peut pas être supprimé.", "bg-sun-soft"],
   missing: ["Ce compte n'existe plus.", "bg-sun-soft"],
@@ -491,13 +468,13 @@ export function UserDetail({ u, msg }: { u: AdminUserDetail | null; msg?: string
         ) : <p className="text-sm text-muted">Aucun cadeau réservé.</p>}
       </section>
 
-      {u.dossiers > 0 && (
+      {(u.dossiers > 0 || u.claims > 0 || u.paid_amount > 0) && (
         <details className="mt-4 rounded-[var(--radius-card)] border border-danger-line bg-danger-soft p-4">
-          <summary className="cursor-pointer text-sm font-semibold text-danger">Supprimer ses {u.dossiers} liste(s)…</summary>
-          <p className="mt-2 text-sm text-ink-soft">Toutes les listes de ce compte seront effacées pour de bon, avec les cadeaux réservés ou payés dessus. Le compte reste et repart à zéro liste.</p>
+          <summary className="cursor-pointer text-sm font-semibold text-danger">Remettre ce compte à zéro…</summary>
+          <p className="mt-2 text-sm text-ink-soft">Effacé pour de bon : ses {u.dossiers} liste(s) avec les cadeaux réservés ou payés dessus, les {u.claims} cadeau(x) qu&apos;il a réservés, ses paiements et participations, et l&apos;historique de ses visites. Le compte, son mot de passe et ses accès restent.</p>
           <form method="post" className="mt-3"><input type="hidden" name="_action" value="deleteUserLists" />
             <input type="hidden" name="id" value={u.id} />
-            <button className="rounded-[var(--radius-control)] bg-danger px-4 py-2 text-sm font-bold text-white hover:brightness-95">Oui, supprimer ses {u.dossiers} liste(s)</button>
+            <button className="rounded-[var(--radius-control)] bg-danger px-4 py-2 text-sm font-bold text-white hover:brightness-95">Oui, tout effacer pour {u.name}</button>
           </form>
         </details>
       )}

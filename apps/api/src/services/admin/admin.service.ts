@@ -124,6 +124,16 @@ export class AdminService {
     await this.sql`update mn_dossiers set status = ${status} where code = ${code}`;
   }
 
+  /** Pastilles de la barre admin : dossiers payés à préparer, produits sans stock validé. */
+  async counts(): Promise<{ toPrepare: number; toValidate: number }> {
+    const [r] = await this.sql<{ toPrepare: number; toValidate: number }>`select
+      (select count(*)::int from mn_dossiers d where d.status = 'open' and (
+         exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id and c.status = 'paid')
+         or exists(select 1 from mn_contributions k where k.dossier_id = d.id and k.status = 'paid'))) as "toPrepare",
+      (select count(*)::int from mn_products where active and stock is null) as "toValidate"`;
+    return r;
+  }
+
   /** Comptes de l'équipe (propriétaire et admins) : leurs listes, réservations et visites ne comptent pas dans le tableau de bord. */
   async staffIds(): Promise<string[]> {
     const rows = await this.sql<{ id: string }>`select id from mn_users where lower(email) = any(${OWNER_EMAILS}::text[])
@@ -261,17 +271,22 @@ export class AdminService {
   }
 
   /**
-   * Vide un compte de ses listes (et achats pour soi), sans toucher au compte : demandé par El Mehdi pour
-   * repartir de zéro sur un compte de test. Réservations en attente sur ces listes : le stock revient.
+   * Remet un compte à zéro sans le supprimer (demandé par El Mehdi pour repartir de zéro sur son compte de test) :
+   * ses listes (et achats pour soi), les cadeaux qu'il a réservés ou payés, ses participations aux cagnottes,
+   * et l'historique de ses visites. Le compte, son mot de passe et ses rôles restent. Réservations en attente : le stock revient.
    */
   async deleteUserLists(id: string): Promise<number | "missing"> {
     const [u] = await this.sql<{ id: string }>`select id from mn_users where id = ${id}`;
     if (!u) return "missing";
     const held = await this.sql<{ product_id: string; qty: number }>`select i.product_id, c.qty from mn_claims c
       join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id
-      where c.status = 'reserved' and d.owner_id = ${id}`;
+      where c.status = 'reserved' and (d.owner_id = ${id} or c.user_id = ${id})`;
     const gone = await this.sql`delete from mn_dossiers where owner_id = ${id} returning id`;
-    if (gone.length) await this.domain.restock(held);
+    const claims = await this.sql`delete from mn_claims where user_id = ${id} returning id`;
+    await this.sql`delete from mn_contributions where user_id = ${id}`;
+    await this.sql`delete from mn_visitors where user_id = ${id}`;
+    await this.sql`delete from mn_track_events where user_id = ${id}`;
+    if (gone.length || claims.length) await this.domain.restock(held);
     return gone.length;
   }
 
