@@ -2,7 +2,7 @@ import type { Locale } from "@mamanona/shared";
 
 /**
  * Guide pas à pas (demande d'El Mehdi, 2026-11-22 : « un guide un par un, fais ça, fais ça ») :
- * une petite bulle bleue qui flotte juste au-dessus de la seule chose à toucher maintenant
+ * une petite bulle noire (choix d'El Mehdi, 2026-11-22) qui flotte juste au-dessus de la seule chose à toucher maintenant
  * (choix, champ ou bouton), de l'accueil jusqu'au partage de la liste.
  */
 export const GUIDE = {
@@ -19,7 +19,7 @@ export const GUIDE = {
 export function GuideHint({ text, locale, className = "" }: { text: keyof typeof GUIDE; locale: Locale; className?: string }) {
   return (
     <p className={`guide-hint ${className}`}>
-      <span>{GUIDE[text][locale]}</span>
+      <span><span aria-hidden="true">👇</span>{GUIDE[text][locale]}</span>
     </p>
   );
 }

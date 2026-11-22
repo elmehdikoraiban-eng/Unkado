@@ -13,9 +13,9 @@ export function path(locale: Locale, p = ""): string {
  * Liens provisoires : remplacer chaque adresse par le vrai compte. Supprimer une ligne cache l'icône.
  */
 export const SOCIAL_LINKS = [
-  { name: "instagram", label: "Instagram", href: "https://www.instagram.com/mamanona" },
-  { name: "facebook", label: "Facebook", href: "https://www.facebook.com/mamanona" },
-  { name: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/company/mamanona" },
+  { name: "instagram", label: "Instagram", href: "https://www.instagram.com/unkado.ma" },
+  { name: "facebook", label: "Facebook", href: "https://www.facebook.com/unkado.ma" },
+  { name: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/company/unkado" },
   { name: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@mamanona" },
   { name: "substack", label: "Substack", href: "https://mamanona.substack.com" },
   // Google : ajoute Mamanona aux « sources préférées » de la personne (Google Actualités / À la une).
