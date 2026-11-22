@@ -19,7 +19,6 @@ import { FREE_SHIPPING, POT_MIN, SALES, type ShopProduct, type DossierView as Vi
 import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 import { PayMethods, type Bank } from "@/components/PayMethods";
 import { ShareGrid, ShareSheet } from "@/components/ShareSheet";
-import { GuideHint } from "@/components/GuideHint";
 import { createPortal } from "react-dom";
 import { CitySelect } from "@/components/CitySelect";
 import { useDialogFocus } from "@/lib/useDialogFocus";
@@ -517,7 +516,6 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : view.isOwner && view.shared && tab === "list" ? (
         <div className="fixed bottom-0 end-0 start-0 z-30 lg:start-[var(--side-w,0px)] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:hidden">
           <div className="mx-auto max-w-5xl">
-            {guideShare && <GuideHint text="share" locale={locale} />}
             <button type="button" onClick={() => setShareOpen(true)} className={`btn w-full bg-blush-soft !py-3.5 !font-semibold text-pistache-strong hover:bg-blush-soft/70 ${guideShare ? "anim-cta" : ""}`}><Icon name="share" className="me-1.5 size-5 align-[-0.3em]" />{t.inviteFamily}</button>
             {password && <p className="mt-1.5 text-center text-xs text-muted"><Icon name="lock" /> {t.accessTitle} : <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></p>}
           </div>
