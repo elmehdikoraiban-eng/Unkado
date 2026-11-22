@@ -4,7 +4,8 @@ import { formatMad, type Locale, type ShopProduct } from "@mamanona/shared";
 
 /** Carte produit des boutiques (page Produits et « Voir les modèles » du quiz) : photo, marque, nom, prix, boutique. */
 /** « action » : texte d'un bouton en bas de la carte (un clic sur la carte fait l'action, sans fenêtre). */
-export function ProductCard({ p, locale, onOpen, selected = false, action, hidePrice = false }: { p: ShopProduct; locale: Locale; onOpen: () => void; selected?: boolean; action?: string; hidePrice?: boolean }) {
+/** `dark` : bouton noir (questionnaire, choix d'El Mehdi 2026-11-22) ; `guide` : il s'anime pour montrer où toucher. */
+export function ProductCard({ p, locale, onOpen, selected = false, action, hidePrice = false, dark = false, guide = false }: { p: ShopProduct; locale: Locale; onOpen: () => void; selected?: boolean; action?: string; hidePrice?: boolean; dark?: boolean; guide?: boolean }) {
   return (
     <button type="button" onClick={onOpen} className={`relative flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface text-start hover:border-pistache ${selected ? "border-pistache ring-2 ring-pistache/40" : "border-line"}`}>
       <img src={p.image ?? ""} alt="" loading="lazy" width="320" height="320" className="aspect-square w-full bg-white object-contain" />
@@ -13,7 +14,7 @@ export function ProductCard({ p, locale, onOpen, selected = false, action, hideP
         {p.brand && <span className="text-xs font-semibold uppercase tracking-wide text-muted">{p.brand}</span>}
         <span className="line-clamp-2 text-sm font-semibold leading-snug">{p.name[locale]}</span>
         {!hidePrice && <span className="mt-auto pt-1 text-sm"><b>{formatMad(p.price, locale)}</b></span>}
-        {action && <span className={`mt-2 rounded-full py-1.5 text-center text-sm font-semibold ${selected ? "bg-pistache text-white" : "border border-pistache text-pistache"}`}>{action}</span>}
+        {action && <span className={`mt-2 rounded-full py-1.5 text-center text-sm font-semibold ${selected ? "bg-pistache text-white" : dark ? "bg-ink text-white" : "border border-pistache text-pistache"} ${guide && !selected ? "anim-cta anim-cta-ink" : ""}`}>{action}</span>}
       </span>
     </button>
   );

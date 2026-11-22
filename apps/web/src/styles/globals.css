@@ -148,6 +148,9 @@ details[open] .faq-plus { transform: rotate(45deg); }
 @keyframes mn-cta { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-pistache) 45%, transparent); transform: scale(1); } 12% { transform: scale(1.03); } 24% { transform: scale(1); } 70%, 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--color-pistache) 0%, transparent); transform: scale(1); } }
 .anim-cta:not(:disabled) { animation: mn-cta 2.6s var(--ease-out) 1s infinite; }
 .anim-cta:not(:disabled):hover, .anim-cta:not(:disabled):active { animation: none; }
+/* Variante noire (bouton « + Choisir » des modèles dans le questionnaire). */
+@keyframes mn-cta-ink { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink) 40%, transparent); transform: scale(1); } 12% { transform: scale(1.04); } 24% { transform: scale(1); } 70%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-ink) 0%, transparent); transform: scale(1); } }
+.anim-cta.anim-cta-ink { animation-name: mn-cta-ink; }
 /* Bulle du guide pas à pas : flotte au-dessus de ce qu'il faut toucher, avec une petite pointe vers le bas. */
 @keyframes mn-hint { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 .guide-hint { display: flex; justify-content: center; margin-bottom: .625rem; pointer-events: none; }

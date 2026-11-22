@@ -498,8 +498,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                             {/* Les vrais modèles des boutiques, directement sous l'idée (mêmes cartes que les produits). */}
                             {!!p.samples?.length && (
                               <ul className="mt-3 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:scroll-px-0 sm:px-0">
-                                {p.samples.slice(0, 11).map((sp) => (
-                                  <li key={sp.id} className="w-36 shrink-0 snap-start sm:w-44"><ProductCard p={sp} locale={locale} hidePrice selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
+                                {p.samples.slice(0, 11).map((sp, si) => (
+                                  <li key={sp.id} className="w-36 shrink-0 snap-start sm:w-44"><ProductCard p={sp} locale={locale} hidePrice dark guide={si === 0 && ms.length === 0} selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
                                 ))}
                                 {(p.models ?? 0) > Math.min(11, p.samples.length) && (
                                   <li className="w-36 shrink-0 snap-start sm:w-44">
