@@ -154,13 +154,10 @@ details[open] .faq-plus { transform: rotate(45deg); }
 /* Bouton « Inviter mes proches » : un anneau aux 4 couleurs du logo qui tourne, avec une lueur douce (El Mehdi, 2026-11-22). */
 @property --mn-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes mn-spin { to { --mn-angle: 360deg; } }
-@keyframes mn-glow { 0%, 100% { opacity: .35; } 50% { opacity: .8; } }
-.anim-logo { position: relative; isolation: isolate; }
-.anim-logo::before, .anim-logo::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none;
+.anim-logo { position: relative; isolation: isolate; overflow: hidden; }
+.anim-logo::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: .3; filter: blur(14px);
   background: conic-gradient(from var(--mn-angle), var(--color-logo-blue), var(--color-logo-pink), var(--color-logo-yellow), var(--color-logo-green), var(--color-logo-blue));
   animation: mn-spin 3s linear infinite; }
-.anim-logo::before { padding: 3px; -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.anim-logo::after { z-index: -1; inset: -14px; padding: 11px; filter: blur(8px); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: mn-spin 3s linear infinite, mn-glow 2.6s ease-in-out infinite; }
 /* Signal du guide sur un choix ou une case à toucher : même halo bleu, sans grossir ; les choix d'une grille pulsent l'un après l'autre. */
 @keyframes mn-signal { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-pistache) 40%, transparent); } 70%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-pistache) 0%, transparent); } }
 .anim-signal { animation: mn-signal 2.6s var(--ease-out) 1s infinite; }
@@ -220,7 +217,7 @@ details[open] .faq-plus { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   .group:active .anim-sway { scale: none; }
-  .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .anim-cta, .anim-signal, .anim-field, .anim-logo::before, .anim-logo::after, .guide-form input, .skel-shimmer, .drawer-panel, .drawer-backdrop { animation: none !important; }
+  .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .anim-cta, .anim-signal, .anim-field, .anim-logo::before, .guide-form input, .skel-shimmer, .drawer-panel, .drawer-backdrop { animation: none !important; }
   .confetti-layer { display: none; }
   .anim-press:active { transform: none; }
 }
