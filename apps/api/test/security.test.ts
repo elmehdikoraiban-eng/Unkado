@@ -190,4 +190,17 @@ run("Audit de sécurité", () => {
     expect((await mom.post("/api/admin/members").send({ email: MOM.email })).status).toBe(403);
     expect((await mom.put("/api/catalogue/settings").send({ bank_rib: "FR76 PIRATE" })).status).toBe(403);
   });
+  it("L'admin ouvre une liste protégée ou privée sans le code d'accès, pas les autres comptes", async () => {
+    const { code } = await listWithStock(mom);
+    await sql`update mn_dossiers set access_code = '123456' where code = ${code}`;
+    expect((await aunt.get(`/api/dossiers/${code}`)).body).toEqual({ state: "locked" });
+    expect((await request(server()).get(`/api/dossiers/${code}`)).body).toEqual({ state: "locked" });
+    const seen = (await owner.get(`/api/dossiers/${code}`)).body;
+    expect(seen.state).toBe("open");
+    // En lecture : l'admin n'a ni le code ni les droits de la créatrice.
+    expect(seen.dossier).toMatchObject({ isOwner: false, accessCode: null });
+    await sql`update mn_dossiers set shared = false where code = ${code}`;
+    expect((await aunt.get(`/api/dossiers/${code}`)).body).toEqual({ state: "private" });
+    expect((await owner.get(`/api/dossiers/${code}`)).body.state).toBe("open");
+  });
 });

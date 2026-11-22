@@ -102,12 +102,13 @@ export class Domain {
    * Ouvert pour la créatrice, pour un dossier non partagé (la page dit déjà « privé »),
    * pour qui a déjà réservé un cadeau, et pour qui a le cookie signé du bon mot de passe.
    */
-  async accessState(req: Request, code: string, viewerId: string | null): Promise<AccessState> {
+  /** `admin` : un compte admin ouvre toutes les listes sans le code d'accès. */
+  async accessState(req: Request, code: string, viewerId: string | null, admin = false): Promise<AccessState> {
     const rows = await this.sql<{ id: string; owner_id: string; shared: boolean; access_code: string | null }>`
       select id, owner_id, shared, access_code from mn_dossiers where code = ${code}`;
     const d = rows[0];
     if (!d) return "missing";
-    if (viewerId === d.owner_id || !d.shared || !d.access_code) return "open";
+    if (admin || viewerId === d.owner_id || !d.shared || !d.access_code) return "open";
     if (viewerId) {
       const mine = await this.sql`select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id
         where i.dossier_id = ${d.id} and c.user_id = ${viewerId}

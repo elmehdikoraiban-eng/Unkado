@@ -100,7 +100,8 @@ export class DossiersService {
     if (rows[0]) await this.addLines(d.id, linesFor(rows[0].topics ?? [], rows[0].answers ?? {}));
   }
 
-  async view(code: string, viewerId: string | null): Promise<DossierView | "private" | null> {
+  /** `admin` : un compte admin voit aussi les listes privées (en lecture, sans les droits de la créatrice). */
+  async view(code: string, viewerId: string | null, admin = false): Promise<DossierView | "private" | null> {
     await this.domain.releaseExpired();
     const rows = await this.sql<DossierRow>`select d.id, d.code, d.baby_name, d.occasion, d.shared, d.mode, d.status, d.topics, d.owner_id, d.access_code,
         d.rest_pot, d.finalized_at, d.credit, d.kind, d.delivery_city, d.delivery_address, d.delivery_phone, u.name as owner_name,
@@ -109,7 +110,7 @@ export class DossiersService {
     const d = rows[0];
     if (!d) return null;
     const isOwner = viewerId === d.owner_id;
-    if (!d.shared && !isOwner) return "private";
+    if (!d.shared && !isOwner && !admin) return "private";
     if (isOwner) await this.refillIfEmpty(d);
 
     // Cadeaux libres (sans produit) : nom, prix, lien et photo viennent de la ligne elle-même. Ils passent en premier.
