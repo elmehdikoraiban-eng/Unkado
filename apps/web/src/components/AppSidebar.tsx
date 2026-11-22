@@ -140,7 +140,7 @@ export function AppSidebar({ locale, user, loading = false, lists, active, curre
   return (
     <>
       {/* Le guide part tout seul seulement pour qui a déjà créé sa liste : jamais chez une invitée en train d'offrir un cadeau. */}
-      {user && !adminNav && !loading && <GuideTour locale={locale} auto={lists.some((d) => d.owner)} />}
+      {user && !adminNav && !loading && <GuideTour locale={locale} auto={false} />}
       {/* Ordinateur : barre fixe à gauche, repliable. z-40 : ses menus (Langue…) passent au-dessus de la barre « à payer » du bas (z-30), sous les fenêtres (z-50). */}
       <aside
         style={{ width: collapsed ? NARROW : WIDE }}
