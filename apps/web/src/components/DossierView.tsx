@@ -211,7 +211,9 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const transferTotal = toTransfer.reduce((sum, i) => sum + (i.claim?.amount ?? 0), 0);
   const transferDeadline = toTransfer.map((i) => i.claim?.expiresAt).filter((d): d is string => !!d).sort()[0];
   const current = open ? view.items.find((i) => i.id === open.id) ?? null : null;
-  const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}${password ? `\n${fill(t.sharePasswordLine, { password })}` : ""}`;
+  // Le code voyage dans le lien (#c=…, jamais envoyé au serveur) : le proche ouvre la liste sans rien taper.
+  const privateUrl = password && shareUrl ? `${shareUrl}#c=${password}` : shareUrl;
+  const shareBody = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${privateUrl}`;
   const sharePublic = `${fill(t.shareMessage, { name: view.babyName, topics: topicNames })} ${shareUrl}`;
   const [shareOpen, setShareOpen] = useState(false);
   // Guide pas à pas : tant que la créatrice n'a jamais ouvert le partage de cette liste, le bouton « Inviter » s'anime avec sa bulle.
@@ -220,7 +222,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   useEffect(() => { try { setGuideShare(view.isOwner && !localStorage.getItem(SHARED_KEY)); } catch { /* stockage bloqué : pas de guide */ } }, [view.isOwner, SHARED_KEY]);
   useEffect(() => { if (shareOpen && guideShare) { setGuideShare(false); try { localStorage.setItem(SHARED_KEY, "1"); } catch { /* rien */ } } }, [shareOpen, guideShare, SHARED_KEY]);
   const [adding, setAdding] = useState(false);
-  const shareProps = { t, url: shareUrl, message: shareBody, publicText: sharePublic, hasCode: !!password };
+  const shareProps = { t, url: shareUrl, message: shareBody, publicText: sharePublic, hasCode: !!password, privateUrl };
 
   const dateFmt = (iso: string) =>
     new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -527,7 +529,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
 
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} {...shareProps} />
       {created && (
-        <CreatedShare locale={locale} name={view.babyName} url={shareUrl} password={password} baby={view.occasion === "naissance"}
+        <CreatedShare locale={locale} name={view.babyName} url={privateUrl} password={null} baby={view.occasion === "naissance"}
           onClose={() => setCreated(false)}
           onSent={() => { setCreated(false); setGuideShare(false); try { localStorage.setItem(SHARED_KEY, "1"); } catch { /* rien */ } }} />
       )}

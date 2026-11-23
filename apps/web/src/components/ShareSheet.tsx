@@ -49,7 +49,7 @@ function Glyph({ net }: { net: Net }) {
  * Grille « Inviter mes proches » : tous les réseaux. `message` = texte privé complet (avec le code),
  * `publicText` = sans le code d accès, pour ce qui peut être publié (Facebook, X, LinkedIn, Snapchat).
  */
-export function ShareGrid({ t, url, message, publicText, hasCode }: { t: T; url: string; message: string; publicText: string; hasCode: boolean }) {
+export function ShareGrid({ t, url, message, publicText, hasCode, privateUrl = url }: { t: T; url: string; message: string; publicText: string; hasCode: boolean; privateUrl?: string }) {
   const [note, setNote] = useState("");
   const copy = async (v: string) => { try { await navigator.clipboard.writeText(v); return true; } catch { return false; } };
   const e = encodeURIComponent;
@@ -64,12 +64,12 @@ export function ShareGrid({ t, url, message, publicText, hasCode }: { t: T; url:
     track(net);
     switch (net) {
       case "whatsapp": return window.open(`https://wa.me/?text=${e(message)}`, "_blank", "noopener");
-      case "telegram": return window.open(`https://t.me/share/url?url=${e(url)}&text=${e(message.replace(url, "").trim())}`, "_blank", "noopener");
+      case "telegram": return window.open(`https://t.me/share/url?url=${e(privateUrl)}&text=${e(message.replace(privateUrl, "").trim())}`, "_blank", "noopener");
       case "facebook": return window.open(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "_blank", "noopener");
       case "x": return window.open(`https://x.com/intent/post?text=${e(publicText)}`, "_blank", "noopener");
       case "linkedin": return window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${e(url)}`, "_blank", "noopener");
       case "snapchat": return window.open(`https://www.snapchat.com/scan?attachmentUrl=${e(url)}`, "_blank", "noopener");
-      case "messenger": return mobile() ? (window.location.href = `fb-messenger://share/?link=${e(url)}`) : pasteIn("Messenger", "https://www.messenger.com/");
+      case "messenger": return mobile() ? (window.location.href = `fb-messenger://share/?link=${e(privateUrl)}`) : pasteIn("Messenger", "https://www.messenger.com/");
       case "instagram": return pasteIn("Instagram", "https://www.instagram.com/direct/inbox/");
       case "tiktok": return pasteIn("TikTok", "https://www.tiktok.com/messages");
       case "sms": return (window.location.href = `sms:?&body=${e(message)}`);
@@ -104,7 +104,7 @@ export function ShareGrid({ t, url, message, publicText, hasCode }: { t: T; url:
 }
 
 /** Même grille dans une fenêtre (boutons « Inviter » de la liste). */
-export function ShareSheet({ open, onClose, t, ...rest }: { open: boolean; onClose: () => void; t: T; url: string; message: string; publicText: string; hasCode: boolean }) {
+export function ShareSheet({ open, onClose, t, ...rest }: { open: boolean; onClose: () => void; t: T; url: string; message: string; publicText: string; hasCode: boolean; privateUrl?: string }) {
   const box = useDialogFocus<HTMLDivElement>(open, onClose);
   if (!open) return null;
   // Portail dans <body> : le voile couvre tout l'écran, barre de gauche comprise.

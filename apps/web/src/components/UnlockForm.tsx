@@ -1,6 +1,6 @@
 
 import { useRouter } from "@/lib/router";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { unlockAction } from "@/lib/actions";
 import type { Locale } from "@mamanona/shared";
 import { v2 } from "@/lib/i18n/v2";
@@ -12,6 +12,22 @@ export function UnlockForm({ locale, code }: { locale: Locale; code: string }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [auto, setAuto] = useState(false);
+  const submit = (value: string) => start(async () => {
+    setError(null);
+    const res = await unlockAction({ code, password: value });
+    if (res.ok) {
+      try { history.replaceState(null, "", location.pathname + location.search); } catch { /* rien */ }
+      router.refresh();
+    } else setError(res.reason === "locked" ? t.lockedTooMany : res.reason === "error" ? t.errorDb : t.lockedWrong);
+  });
+  // Lien partagé avec le code (#c=123456) : on ouvre la liste tout de suite, sans rien demander au proche.
+  useEffect(() => {
+    const m = /[#&]c=(\d{6})/.exec(location.hash);
+    if (m) { setAuto(true); setPassword(m[1]); submit(m[1]); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (auto && !error) return <div className="py-16 text-center"><div className="mx-auto h-1 w-40 overflow-hidden rounded-full bg-line"><div className="h-full w-1/2 animate-pulse rounded-full bg-[var(--color-logo-blue)]" /></div></div>;
   return (
     <div className="rounded-[var(--radius-card)] bg-surface p-6 text-center sm:p-8">
       <p className="text-5xl" aria-hidden="true">🔐</p>
@@ -21,12 +37,7 @@ export function UnlockForm({ locale, code }: { locale: Locale; code: string }) {
         className="mt-6 grid gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          setError(null);
-          start(async () => {
-            const res = await unlockAction({ code, password });
-            if (res.ok) router.refresh();
-            else setError(res.reason === "locked" ? t.lockedTooMany : res.reason === "error" ? t.errorDb : t.lockedWrong);
-          });
+          submit(password);
         }}
       >
         <label className="text-sm font-semibold" htmlFor="dossier-password">{t.lockedLabel}</label>
