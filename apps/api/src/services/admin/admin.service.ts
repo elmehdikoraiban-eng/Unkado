@@ -235,11 +235,13 @@ export class AdminService {
 
   /** Inscriptions commencées : e-mail donné à la première étape, aucun compte avec cet e-mail depuis. */
   leads(): Promise<AdminLead[]> {
-    return this.sql<AdminLead>`select v.lead_email as email, v.lead_at as at, v.source,
+    return this.sql<AdminLead>`select l.*, (select o.name from mn_dossiers d join mn_users o on o.id = d.owner_id
+          where d.code = lower(substring(coalesce(l.source->>'l', l."firstPath") from '^/(?:fr|ar|en)/d/([a-zA-Z0-9]+)'))) as "viaOwner"
+      from (select v.lead_email as email, v.lead_at as at, v.source,
         (select e.path from mn_track_events e where e.visitor_id = v.id and e.kind = 'view' order by e.created_at, e.id limit 1) as "firstPath"
       from mn_visitors v
       where v.lead_email is not null and not exists (select 1 from mn_users u where lower(u.email) = v.lead_email)
-      order by v.lead_at desc limit 200`;
+      order by v.lead_at desc limit 200) l order by l.at desc`;
   }
 
   async user(id: string): Promise<AdminUserDetail | null> {
