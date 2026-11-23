@@ -236,7 +236,7 @@ export class AdminService {
   async user(id: string): Promise<AdminUserDetail | null> {
     const [u] = await this.sql.query<AdminUser>(`select ${USER_STATS} from mn_users u where u.id = $1`, [id]);
     if (!u) return null;
-    const [lists, gifts, events, [seen]] = await Promise.all([
+    const [lists, gifts, events, [seen], [first]] = await Promise.all([
       this.sql<AdminUserDetail["lists"][number]>`select d.code, d.baby_name, d.shared, d.status, d.created_at,
           (select count(*)::int from mn_dossier_items i where i.dossier_id = d.id) as items,
           (select count(*)::int from mn_dossier_items i join mn_claims c on c.item_id = i.id where i.dossier_id = d.id and c.status = 'paid') as paid
@@ -246,8 +246,18 @@ export class AdminService {
         where c.user_id = ${id} order by c.created_at desc`,
       this.sql<TrackEvent>`select kind, path, label, href, source, created_at from mn_track_events where user_id = ${id} order by created_at desc, id desc limit 500`,
       this.sql<{ first: string | null }>`select min(created_at) as first from mn_visitors where user_id = ${id}`,
+      this.sql<{ path: string }>`select path from mn_track_events where user_id = ${id} and kind = 'view' order by created_at asc, id asc limit 1`,
     ]);
-    return { ...u, lists, gifts, events, firstSeen: seen?.first ?? null };
+    return { ...u, lists, gifts, events, firstSeen: seen?.first ?? null, via: await this.via(u.source?.l ?? first?.path, id) };
+  }
+
+  /** « Venu par la liste de X » : la première page vue est la liste partagée d'une autre personne. */
+  private async via(path: string | undefined, userId: string): Promise<AdminUserDetail["via"]> {
+    const code = path?.match(/^\/(?:fr|ar|en)\/d\/([a-z0-9]+)/i)?.[1];
+    if (!code) return null;
+    const [d] = await this.sql<{ code: string; list: string; owner: string; owner_id: string }>`select d.code, d.baby_name as list, o.name as owner, o.id as owner_id
+      from mn_dossiers d join mn_users o on o.id = d.owner_id where d.code = ${code.toLowerCase()}`;
+    return d && d.owner_id !== userId ? { code: d.code, list: d.list, owner: d.owner } : null;
   }
 
   /**
