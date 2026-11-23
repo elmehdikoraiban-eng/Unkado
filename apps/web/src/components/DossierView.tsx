@@ -19,6 +19,7 @@ import { FREE_SHIPPING, POT_MIN, SALES, type ShopProduct, type DossierView as Vi
 import { confetti, NEW_LIST_KEY } from "@/lib/confetti";
 import { PayMethods, type Bank } from "@/components/PayMethods";
 import { ShareGrid, ShareSheet } from "@/components/ShareSheet";
+import { CreatedShare } from "@/components/CreatedShare";
 import { createPortal } from "react-dom";
 import { CitySelect } from "@/components/CitySelect";
 import { useDialogFocus } from "@/lib/useDialogFocus";
@@ -165,11 +166,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       localStorage.setItem(key, paid.join(","));
     } catch { /* stockage bloqué : pas d'animation */ }
   }, [view.code, paidKey]);
+  // Liste qui vient d'être créée : écran « Ta liste est créée » avec un seul bouton WhatsApp (CreatedShare).
+  const [created, setCreated] = useState(false);
   // Confettis : liste qui vient d'être créée, ou cadeau payé depuis la dernière visite.
   useEffect(() => {
     let fresh = freshPaid.size > 0;
     try {
-      if (sessionStorage.getItem(NEW_LIST_KEY) === view.code) { sessionStorage.removeItem(NEW_LIST_KEY); fresh = true; }
+      if (sessionStorage.getItem(NEW_LIST_KEY) === view.code) { sessionStorage.removeItem(NEW_LIST_KEY); fresh = true; if (view.isOwner) setCreated(true); }
     } catch { /* stockage bloqué */ }
     if (fresh) confetti();
   }, [view.code, freshPaid]);
@@ -523,6 +526,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : null)}
 
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} {...shareProps} />
+      {created && (
+        <CreatedShare locale={locale} name={view.babyName} url={shareUrl} password={password} baby={view.occasion === "naissance"}
+          onClose={() => setCreated(false)}
+          onSent={() => { setCreated(false); setGuideShare(false); try { localStorage.setItem(SHARED_KEY, "1"); } catch { /* rien */ } }} />
+      )}
       {adding && <AddGiftDialog locale={locale} view={view} onClose={(changed) => { setAdding(false); if (changed) router.refresh(); }} />}
       {finalizing && <FinalizeDialog locale={locale} view={view} onClose={() => setFinalizing(false)} />}
 
