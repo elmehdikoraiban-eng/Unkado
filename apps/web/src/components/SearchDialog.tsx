@@ -59,7 +59,7 @@ const loadShop = () => (shopCache ??= fetch("/api/catalogue/shop", { headers: { 
 
 type Hit = { key: string; href: string; label: string; sub?: string; img?: string | null; emoji?: string; more?: boolean; product?: ShopProduct };
 
-export function SearchDialog({ locale, lists, guides, onClose }: { locale: Locale; lists: DossierSummary[]; guides: { slug: string; title: string }[]; onClose: () => void }) {
+export function SearchDialog({ locale, lists, guides, onClose }: { locale: Locale; lists: DossierSummary[]; guides: { slug: string; href?: string; title: string }[]; onClose: () => void }) {
   const [q, setQ] = useState("");
   const [products, setProducts] = useState<ShopProduct[]>([]);
   // Vrais produits des boutiques : cherchés sur le serveur dès 2 lettres, un peu après la frappe.
@@ -109,7 +109,7 @@ export function SearchDialog({ locale, lists, guides, onClose }: { locale: Local
     const shopHits: Hit[] = !SALES ? [] : shopAll.slice(0, 6)
       .map((p) => ({ key: p.id, href: `/${locale}/acheter?produit=${encodeURIComponent(p.id)}`, label: p.name[locale] || p.name.fr, sub: formatMad(p.price, locale), img: p.image, emoji: p.emoji }));
     if (SALES && shopAll.length > 6) shopHits.push({ key: "all", href: `/${locale}/acheter?q=${encodeURIComponent(q.trim())}`, label: T.seeAll[locale].replace("{n}", String(shopAll.length)), more: true });
-    const guideHits: Hit[] = guides.filter((g) => match(words, g.title)).slice(0, 4).map((g) => ({ key: g.slug, href: `/${locale}/guides/${g.slug}`, label: g.title }));
+    const guideHits: Hit[] = guides.filter((g) => match(words, g.title)).slice(0, 4).map((g) => ({ key: g.slug, href: g.href ?? `/${locale}/guides/${g.slug}`, label: g.title }));
     const pageHits: Hit[] = PAGES.filter((p) => match(words, p.label[locale], p.label.fr, p.k)).map((p) => ({ key: p.href, href: `/${locale}/${p.href}`, label: p.label[locale] }));
     return [
       { title: T.lists[locale], hits: listHits },

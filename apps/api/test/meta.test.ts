@@ -38,9 +38,17 @@ describe("API Conversions Meta", () => {
   it("envoie au pixel unkado avec l'event_id du navigateur, et n'échoue jamais", async () => {
     const f = vi.fn().mockRejectedValue(new Error("réseau"));
     vi.stubGlobal("fetch", f);
-    await expect(sendMetaEvent(req({ "x-meta-event-id": "abcdef12-3456" }), "CompleteRegistration", user, { META_CAPI_TOKEN: "t" })).resolves.toBeUndefined();
+    await expect(sendMetaEvent(req({ "x-meta-event-id": "abcdef12-3456", cookie: "un_consent=yes" }), "CompleteRegistration", user, { META_CAPI_TOKEN: "t" })).resolves.toBeUndefined();
     const [url, init] = f.mock.calls[0];
     expect(url).toContain("/1718718733005990/events?access_token=t");
     expect(JSON.parse(init.body).data[0]).toMatchObject({ event_name: "CompleteRegistration", event_id: "abcdef12-3456" });
+  });
+
+  it("n'envoie rien sans « Accepter » sur la bannière cookies", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    await sendMetaEvent(req({ "x-meta-event-id": "abcdef12-3456" }), "Lead", user, { META_CAPI_TOKEN: "t" });
+    await sendMetaEvent(req({ cookie: "un_consent=no" }), "Lead", user, { META_CAPI_TOKEN: "t" });
+    expect(f).not.toHaveBeenCalled();
   });
 });

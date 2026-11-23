@@ -2,7 +2,7 @@
 import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, type Locale, type Me } from "@mamanona/shared";
-import { GUIDES } from "@/lib/guides";
+import { guideHref, guideImage, guideLang, guidesFor } from "@/lib/guides";
 import { fill, messages } from "@/lib/i18n/messages";
 
 /** Page préparée au déploiement pour chaque langue, servie depuis le cache ; le compte se charge dans le navigateur. */
@@ -14,6 +14,7 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Locale;
 const t = messages(lang);
 const me: Me = { signedIn: false };
+const list = guidesFor(lang);
 ---
 
 <Base app lang={lang} title={t.guidesTitle} description={t.guidesIntro} canonical={`/${lang}/guides`}>
@@ -21,20 +22,23 @@ const me: Me = { signedIn: false };
     <div class="mx-auto max-w-3xl px-4 pb-16 pt-6 lg:pt-2">
       <h1 class="page-title">{t.guidesTitle}</h1>
       <p class="page-sub">{t.guidesIntro}</p>
-      {lang !== "fr" && <p class="mt-3 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm text-sun">{t.guidesOnlyFr}</p>}
+      {list.some((g) => guideLang(g) !== lang) && <p class="mt-3 rounded-[var(--radius-control)] bg-sun-soft px-4 py-3 text-sm text-sun">{t.guidesOnlyFr}</p>}
       <ul class="mt-8 grid gap-4">
-        {GUIDES.map((g) => (
+        {list.map((g) => {
+          const gl = guideLang(g);
+          return (
           <li>
-            <a href={`/fr/guides/${g.slug}`} hreflang="fr" class="flex gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 hover:border-pistache">
-              <img src={`/guides/${g.slug}.webp`} alt="" width="96" height="96" class="size-20 shrink-0 rounded-xl object-cover sm:size-24" />
+            <a href={guideHref(g)} hreflang={gl} class="flex gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 hover:border-pistache">
+              <img src={guideImage(g)} alt="" width="96" height="96" class="size-20 shrink-0 rounded-xl object-cover sm:size-24" />
               <span class="min-w-0">
-                <h2 class="text-lg font-bold" lang="fr" dir="ltr">{g.title}</h2>
-                <p class="mt-1 text-sm text-ink-soft" lang="fr" dir="ltr">{g.description}</p>
+                <h2 class="text-lg font-bold" lang={gl} dir={gl === "ar" ? "rtl" : "ltr"}>{g.title}</h2>
+                <p class="mt-1 text-sm text-ink-soft" lang={gl} dir={gl === "ar" ? "rtl" : "ltr"}>{g.description}</p>
                 <p class="mt-3 text-sm font-bold text-pistache">{t.readGuide} · {fill(t.readingTime, { n: g.minutes })}</p>
               </span>
             </a>
           </li>
-        ))}
+        );
+        })}
       </ul>
     </div>
   </AppShell>

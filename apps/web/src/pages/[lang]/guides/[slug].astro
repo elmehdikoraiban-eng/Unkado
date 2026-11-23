@@ -3,20 +3,22 @@ import { BRAND } from "@mamanona/shared";
 import AppShell from "@/components/AppShell.astro";
 import { Rich } from "@/components/Rich";
 import Base from "@/layouts/Base.astro";
-import { GUIDES, getGuide } from "@/lib/guides";
-import type { Me } from "@mamanona/shared";
+import { GUIDES, getGuide, guideImage, guideLang } from "@/lib/guides";
+import type { Locale, Me } from "@mamanona/shared";
 import { fill, messages } from "@/lib/i18n/messages";
 import { SITE_URL } from "@/lib/site";
 
-/** Guides préparés au déploiement, servis depuis le cache. Ils n'existent qu'en français pour l'instant. */
+/** Guides préparés au déploiement, servis depuis le cache, chacun dans sa langue (français, et quelques-uns en arabe). */
 export const prerender = true;
 export function getStaticPaths() {
-  return GUIDES.map((g) => ({ params: { lang: "fr", slug: g.slug } }));
+  return GUIDES.map((g) => ({ params: { lang: guideLang(g), slug: g.slug } }));
 }
 
-const g = getGuide(Astro.params.slug ?? "")!;
-const t = messages("fr");
-const date = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(new Date(g.updated));
+const lang = Astro.params.lang as Locale;
+const g = getGuide(Astro.params.slug ?? "", lang)!;
+const t = messages(lang);
+const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { dateStyle: "long" }).format(new Date(g.updated));
+const cta = `/${lang}${g.cta ?? "/quiz"}`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Article",
@@ -25,21 +27,21 @@ const jsonLd = {
   datePublished: g.updated,
   dateModified: g.updated,
   author: { "@type": "Organization", name: `${BRAND}`, url: SITE_URL },
-  image: `${SITE_URL}/guides/${g.slug}.webp`,
-  inLanguage: "fr-MA",
-  mainEntityOfPage: `${SITE_URL}/fr/guides/${g.slug}`,
+  image: `${SITE_URL}${guideImage(g)}`,
+  inLanguage: lang === "ar" ? "ar-MA" : lang === "en" ? "en" : "fr-MA",
+  mainEntityOfPage: `${SITE_URL}/${lang}/guides/${g.slug}`,
   publisher: { "@type": "Organization", name: `${BRAND}`, url: SITE_URL },
 };
 const me: Me = { signedIn: false };
 ---
 
-<Base app lang="fr" title={g.title} description={g.description} canonical={`/fr/guides/${g.slug}`} ogType="article">
+<Base app lang={lang} title={g.title} description={g.description} canonical={`/${lang}/guides/${g.slug}`} ogType="article">
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
   <!-- Même mise en page que le reste du site : barre de gauche (le guide ouvert en surbrillance), titre « Guides » en haut. -->
-  <AppShell locale="fr" me={me} active="guide" title={t.navGuides}>
+  <AppShell locale={lang} me={me} active="guide" title={t.navGuides}>
     <article class="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
-      <nav class="text-sm text-muted lg:hidden"><a href="/fr/guides" class="hover:text-pistache">{t.navGuides}</a></nav>
-      <img src={`/guides/${g.slug}.webp`} alt="" width="672" height="280" class="mt-4 aspect-[12/5] w-full rounded-[var(--radius-card)] object-cover" />
+      <nav class="text-sm text-muted lg:hidden"><a href={`/${lang}/guides`} class="hover:text-pistache">{t.navGuides}</a></nav>
+      <img src={guideImage(g)} alt="" width="672" height="280" class="mt-4 aspect-[12/5] w-full rounded-[var(--radius-card)] object-cover" />
       <h1 class="page-title mt-6">{g.title}</h1>
       <p class="mt-3 text-sm text-muted">{fill(t.updated, { date })} · {fill(t.readingTime, { n: g.minutes })}</p>
       <div class="prose-guide mt-6">
@@ -51,8 +53,8 @@ const me: Me = { signedIn: false };
         )}
       </div>
       <div class="mt-10 rounded-[var(--radius-card)] bg-blush-soft p-6">
-        <p class="font-bold">{t.heroTitle}</p>
-        <a href="/fr/quiz" class="mt-4 inline-block rounded-[var(--radius-control)] bg-pistache px-6 py-3 font-bold text-on-pistache hover:brightness-95">{t.guideCta}</a>
+        {!g.cta && <p class="font-bold">{t.heroTitle}</p>}
+        <a href={cta} class:list={["inline-block rounded-[var(--radius-control)] bg-pistache px-6 py-3 font-bold text-on-pistache hover:brightness-95", !g.cta && "mt-4"]}>{g.cta ? t.guideCtaFree : t.guideCta}</a>
       </div>
       <p class="mt-6 text-xs text-muted">{t.disclaimer}</p>
     </article>

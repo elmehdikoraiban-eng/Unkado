@@ -95,7 +95,7 @@ type User = { id: string; name: string; role: string; avatarUrl: string | null; 
 /** Rubriques de l'admin : elles remplacent les listes et les guides dans la barre de gauche. */
 export type AdminLink = { href: string; label: string; icon: IconName; on: boolean; count?: number };
 type Props = { locale: Locale; user: User | null; loading?: boolean; lists: DossierSummary[]; active: "home" | "account" | "list" | "new" | "admin" | "guide" | "shop"; current?: string; startCollapsed: boolean; greeting: string; guides: GuideLink[]; adminNav?: AdminLink[]; back?: string };
-type GuideLink = { slug: string; title: string };
+type GuideLink = { slug: string; href?: string; title: string };
 
 /** Accueil : l'espace pour un compte, la page publique pour un visiteur. */
 const homeOf = (locale: Locale, _user: User | null) => `/${locale}`;
