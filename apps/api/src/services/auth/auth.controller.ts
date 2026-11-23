@@ -1,7 +1,8 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { AccountInput, AvatarInput, genderOf, LoginInput, SignupInput, type Me, type Result, type User } from "@mamanona/shared";
-import type { z } from "zod";
+import { z } from "zod";
+import { normalizeEmail } from "@mamanona/shared";
 import { CurrentUser, SignedIn } from "../../common/guards";
 import { clearCookie, sendDataImage, setCookie, Zod } from "../../common/http";
 import { isOwnerEmail, SessionReader, SESSION_COOKIE, SIGNED_IN_COOKIE, TWO_YEARS } from "../../common/session";
@@ -9,6 +10,7 @@ import { AuthService } from "./auth.service";
 import { sendMetaEvent } from "../../common/meta";
 import { Tracking } from "../../common/tracking";
 
+const EmailCheck = z.object({ email: z.string().trim().email().max(120) });
 const UUID_RE = /^[0-9a-f-]{36}$/;
 
 @Controller("auth")
@@ -43,6 +45,13 @@ export class AuthController {
     this.startSession(res, token);
     await Promise.all([sendMetaEvent(req, "CompleteRegistration", user), this.tracking.link(req, user.id, true)]);
     return { ok: true };
+  }
+
+  /** Création de compte en deux temps : l'e-mail seul d'abord. Déjà un compte → la page propose de se connecter. */
+  @Post("email")
+  @HttpCode(200)
+  async email(@Body(new Zod(EmailCheck)) input: z.infer<typeof EmailCheck>): Promise<Result<{ exists: boolean }>> {
+    return { ok: true, exists: await this.auth.hasAccount(normalizeEmail(input.email)) };
   }
 
   @Post("login")

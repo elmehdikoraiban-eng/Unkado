@@ -47,6 +47,8 @@ export const loginAction = async (input: Body) => {
   const r = await call("POST", "auth/login", input);
   return !r.ok && r.reason === "invalid" ? ({ ok: false, reason: "wrong" } as const) : r;
 };
+/** L'e-mail a-t-il déjà un compte (avec mot de passe) ? Création de compte en deux temps : l'e-mail d'abord. */
+export const emailCheckAction = (email: string) => call<{ exists: boolean }>("POST", "auth/email", { email });
 export const logoutAction = () => call("POST", "auth/logout");
 export const updateAccountAction = async (input: Body) => fieldReason(await call("PUT", "auth/account", input));
 export const avatarAction = (input: { photo: string | null }) => call<{ url: string | null }>("PUT", "auth/avatar", input);
