@@ -6,7 +6,7 @@ const fr = {
   tagline: "La liste de cadeaux pensée pour le Maroc",
   metaTitle: `${BRAND} : la liste de cadeaux que tes proches offrent`,
   metaDescription:
-    "Naissance, mariage, anniversaire, crémaillère… Crée ta liste de cadeaux en 3 minutes, avec des prix en dirhams, puis partage-la sur WhatsApp : chacun offre un cadeau, sans doublon.",
+    "Naissance, mariage, anniversaire… Crée ta liste de cadeaux gratuite au Maroc, avec des prix en dirhams, et partage-la sur WhatsApp. Zéro doublon.",
   navQuiz: "Créer ma liste",
   navGuides: "Guides",
   navList: "Mes listes",
@@ -115,7 +115,7 @@ const en: Messages = {
   tagline: "The gift list made for Morocco",
   metaTitle: `${BRAND}: the gift list your loved ones give`,
   metaDescription:
-    "Birth, wedding, birthday, housewarming… Make your gift list in 3 minutes, with prices in dirhams, then share it on WhatsApp: everyone gives one gift, no duplicates.",
+    "Birth, wedding, birthday… Make a free gift list in Morocco, with prices in dirhams, and share it on WhatsApp. No duplicate gifts.",
   navQuiz: "Create my list",
   navGuides: "Guides",
   navList: "My lists",

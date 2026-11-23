@@ -9,9 +9,16 @@ export type TextBlock = { h: string; p: string[]; link?: { to: string; label: st
 interface Props { lang: Locale; slug: string; title: string; intro: string; blocks: TextBlock[]; note?: string }
 const { lang, slug, title, intro, blocks, note } = Astro.props;
 const me: Me = { signedIn: false };
+// Page FAQ : les questions et réponses aussi pour Google (audit SEO 2026-11-23).
+const faqLd = slug === "faq" ? {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: blocks.map((b) => ({ "@type": "Question", name: b.h, acceptedAnswer: { "@type": "Answer", text: b.p.join(" ") } })),
+} : null;
 ---
 
 <Base app lang={lang} title={title} canonical={`/${lang}/${slug}`}>
+  {faqLd && <script type="application/ld+json" slot="head" set:html={JSON.stringify(faqLd).replace(/</g, "\\u003c")} />}
   <AppShell locale={lang} me={me} active="home" title={title}>
     <div class="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
       <h1 class="page-title">{title}</h1>
