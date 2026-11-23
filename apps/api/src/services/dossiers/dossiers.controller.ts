@@ -1,3 +1,4 @@
+import { CatalogueService } from "../catalogue/catalogue.service";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import {
@@ -41,6 +42,7 @@ export class DossiersController {
     @Inject(Domain) private readonly domain: Domain,
     @Inject(AffiliationService) private readonly affiliation: AffiliationService,
     @Inject(SessionReader) private readonly session: SessionReader,
+    @Inject(CatalogueService) private readonly catalogue: CatalogueService,
   ) {}
 
   @Post()
@@ -50,9 +52,18 @@ export class DossiersController {
     // Venue par le lien d'un affilié (cookie posé par le site) : la liste garde son code.
     const ref = readCookie(req, REF_COOKIE);
     const refCode = await this.affiliation.validRef(ref && REF_CODE_RE.test(ref) ? ref : null, user.id);
+    // Rien de choisi (le questionnaire n'a plus l'écran des produits) : les indispensables qui ont de vrais produits en boutique,
+    // comme cochés d'avance avant ; sinon le serveur reprenait l'ancienne liste par défaut (ex. seulement « Chemises de nuit »).
+    let products = v.products;
+    if (!products?.length) {
+      const list = await this.catalogue.preview(v.topics as CategoryId[], v.answers).catch(() => []);
+      const withModels = list.some((p) => p.models) ? list.filter((p) => p.models) : list;
+      const pre = withModels.filter((p) => p.pre).map((p) => p.id);
+      if (pre.length) products = pre;
+    }
     const code = await this.dossiers.create({ refCode,
       ownerId: user.id, ownerRole: v.role, babyName: v.babyName, shared: v.shared, mode: v.mode, lang: v.lang, occasion: v.occasion,
-      topics: v.topics as CategoryId[], answers: v.answers, products: v.products,
+      topics: v.topics as CategoryId[], answers: v.answers, products,
     });
     if (!code) return { ok: false, reason: "noproducts" };
     // Pub Meta : « liste créée » = Lead (même event_id que le pixel du navigateur).

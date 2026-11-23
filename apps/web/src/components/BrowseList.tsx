@@ -85,13 +85,7 @@ export function BrowseList({ locale, code, items, onChange }: { locale: Locale; 
     if (ok && b.ok) onChange(b.links.length - (start.current ?? b.links.length));
   };
 
-  const toggle = (p: PreviewProduct) => {
-    const mine = linksOf(p);
-    if (!mine.length) return run(p.id, async () => (await addProductAction({ code, productId: p.id, qty: p.qty })).ok, T.added[locale]);
-    const free = mine.filter((l) => !l.claimed);
-    if (!free.length) return say(T.taken[locale], false);
-    return run(p.id, async () => { for (const l of free) await removeItemAction({ code, itemId: l.itemId }); return true; }, T.removed[locale]);
-  };
+
 
   // Un modèle choisi remplace l'idée générale (« Couches » devient « Pampers Premium ») ; un 2e toucher l'enlève.
   const pickModel = (p: PreviewProduct, m: ShopProduct) => {
@@ -133,9 +127,7 @@ export function BrowseList({ locale, code, items, onChange }: { locale: Locale; 
   // En-tête d'une idée : nom, conseils, case pour mettre l'idée sans modèle précis.
   const head = (p: PreviewProduct, big = false) => {
     const mine = linksOf(p);
-    const on = mine.length > 0;
     const models = mine.filter((l) => l.productId !== p.id);
-    const loading = busy === p.id;
     return (
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
@@ -146,10 +138,6 @@ export function BrowseList({ locale, code, items, onChange }: { locale: Locale; 
             {p.must && <span className="font-medium text-sun">★ {T.must[locale]}</span>}
           </p>
         </div>
-        <button type="button" role="checkbox" aria-checked={on} aria-label={shortName(p, locale)} disabled={loading} onClick={() => toggle(p)}
-          className={`flex size-7 shrink-0 items-center justify-center rounded-lg border-2 transition ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>
-          {loading ? <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> : on ? <Icon name="check" className="size-4" /> : null}
-        </button>
       </div>
     );
   };
