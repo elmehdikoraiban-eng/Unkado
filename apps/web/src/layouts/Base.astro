@@ -39,9 +39,9 @@ const desc = description ?? (rest ? PAGE_DESC[rest]?.[lang] : undefined) ?? t.me
 const ogImage = image ?? DEFAULT_OG_IMAGE;
 // Textes de la bannière cookies.
 const ck = {
-  fr: { label: "Cookies", text: `On utilise des cookies pour mesurer nos pubs et améliorer ${BRAND}.`, more: "En savoir plus", no: "Refuser", yes: "Accepter" },
-  en: { label: "Cookies", text: `We use cookies to measure our ads and improve ${BRAND}.`, more: "Learn more", no: "Decline", yes: "Accept" },
-  ar: { label: "ملفات تعريف الارتباط", text: `نستخدم ملفات تعريف الارتباط لقياس إعلاناتنا وتحسين ${BRAND}.`, more: "اعرفي المزيد", no: "رفض", yes: "قبول" },
+  fr: { label: "Cookies", text: `🍪 Avec quelques cookies, ${BRAND} te montre des idées de cadeaux qui te ressemblent et s’améliore chaque jour.`, no: "Non", yes: "Oui, ça me va" },
+  en: { label: "Cookies", text: `🍪 With a few cookies, ${BRAND} shows you gift ideas that suit you and gets better every day.`, no: "No", yes: "Yes, sounds good" },
+  ar: { label: "ملفات تعريف الارتباط", text: `🍪 ببعض ملفات تعريف الارتباط، يعرض لك ${BRAND} أفكار هدايا تناسبك ويتحسّن كل يوم.`, no: "لا", yes: "نعم، موافق" },
 }[lang];
 import FaviconAnim from "@/components/FaviconAnim.astro";
 ---
@@ -89,12 +89,13 @@ import FaviconAnim from "@/components/FaviconAnim.astro";
     <FaviconAnim />
     <!-- Chargement d'une page (lien, envoi de formulaire, rechargement) : fine barre en haut aux couleurs du logo, après 250 ms seulement. -->
     <div id="mn-loader" class="mn-loader" role="progressbar" aria-hidden="true"></div>
-    {/* Bannière cookies (2026-11-23, choix d'El Mehdi) : petite, bleu ciel, en bas à droite sur ordinateur et en bas au centre sur mobile. Cachée tant que le script n'a pas vu qu'aucun choix n'est fait. Le choix est gardé 6 mois (cookie un_consent). */}
+    {/* Bannière cookies (2026-11-23, choix d'El Mehdi) : petite, bleu ciel, texte positif, en bas à droite sur ordinateur et en bas au centre sur mobile. Cachée tant que le script n'a pas vu qu'aucun choix n'est fait. Le choix est gardé 6 mois (cookie un_consent). */}
     <div id="un-cookies" hidden role="dialog" aria-live="polite" aria-label={ck.label} dir={dir(lang)} class="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[400px] rounded-2xl border border-[#bfdcff] bg-[#e3f0ff] p-4 text-[13px] leading-snug text-ink shadow-[0_8px_30px_rgba(47,123,245,0.18)] md:inset-x-auto md:bottom-5 md:right-5 md:mx-0 md:w-[340px]">
-      <p>{ck.text} <a href={`/${lang}/confidentialite`} class="font-semibold underline">{ck.more}</a></p>
-      <div class="mt-3 flex justify-end gap-2">
-        <button type="button" data-no class="rounded-full bg-white px-4 py-1.5 font-semibold text-ink active:scale-95">{ck.no}</button>
-        <button type="button" data-yes class="rounded-full bg-[#2f7bf5] px-4 py-1.5 font-semibold text-white active:scale-95">{ck.yes}</button>
+      <p class="text-[14px] leading-relaxed">{ck.text}</p>
+      {/* Choix d'El Mehdi (2026-11-23) : « Oui » en grand bouton, « Non » en petit lien à côté (le refus reste possible en un clic, exigé en Europe). */}
+      <div class="mt-3 flex items-center gap-3">
+        <button type="button" data-no class="shrink-0 px-2 py-2 text-[13px] text-muted underline underline-offset-2 active:scale-95">{ck.no}</button>
+        <button type="button" data-yes class="flex-1 rounded-full bg-[#2f7bf5] px-4 py-2.5 text-[14px] font-bold text-white active:scale-95">{ck.yes}</button>
       </div>
     </div>
     <script is:inline>(function(w,d){var b=d.getElementById("un-cookies");if(!b)return;function set(v){d.cookie="un_consent="+v+";path=/;max-age=15552000;samesite=lax";b.hidden=true;if(v==="yes"){try{w.gtag&&w.gtag("consent","update",{ad_storage:"granted",analytics_storage:"granted",ad_user_data:"granted",ad_personalization:"granted"});w.fbq&&w.fbq("consent","grant");w.__unFbLoad&&w.__unFbLoad()}catch(e){}}}b.querySelector("[data-yes]").addEventListener("click",function(){set("yes")});b.querySelector("[data-no]").addEventListener("click",function(){set("no")});w.unCookies=function(){b.hidden=false};if(!/(?:^|; )un_consent=/.test(d.cookie)&&!navigator.webdriver)b.hidden=false})(window,document);</script>
