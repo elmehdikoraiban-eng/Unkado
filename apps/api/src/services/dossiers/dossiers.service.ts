@@ -3,7 +3,9 @@ import {
   completeAnswers,
   FREE_SHIPPING,
   linesFor,
-  OCCASION_IDS,
+  isLocale,
+  isOccasion,
+  type DossierPreview,
   SALES,
   shippingFee,
   type Answers,
@@ -102,11 +104,26 @@ export class DossiersService {
   }
 
   /** `admin` : un compte admin voit aussi les listes privées (en lecture, sans les droits de la créatrice). */
-  /** Occasion d'une liste, pour l'image de l'aperçu du lien quand la liste est verrouillée (rien de personnel). */
-  async occasionOf(code: string): Promise<OccasionId | undefined> {
-    const rows = await this.sql<{ occasion: string }>`select occasion from mn_dossiers where code = ${code}`;
-    const o = rows[0]?.occasion;
-    return o && (OCCASION_IDS as readonly string[]).includes(o) ? (o as OccasionId) : undefined;
+  /**
+   * Infos de l'image d'aperçu du lien (WhatsApp, Instagram…), même pour une liste verrouillée :
+   * prénom, occasion, fille/garçon, sujets, langue, prénom et photo de la créatrice (choix d'El Mehdi, 2026-11-23).
+   * Jamais les cadeaux, ni le code d'accès.
+   */
+  async preview(code: string): Promise<DossierPreview | null> {
+    const rows = await this.sql<{ baby_name: string; occasion: string; topics: string[] | null; lang: string | null; sex: string | null; shared: boolean; owner_id: string; owner_name: string; owner_avatar_v: string | null }>`
+      select d.baby_name, d.occasion, d.topics, d.lang, d.answers->>'sex' as sex, d.shared, d.owner_id, u.name as owner_name, u.avatar_v as owner_avatar_v
+      from mn_dossiers d join mn_users u on u.id = d.owner_id where d.code = ${code}`;
+    const d = rows[0];
+    if (!d || !d.shared) return null;
+    return {
+      occasion: isOccasion(d.occasion) ? d.occasion : "autre",
+      name: d.baby_name ?? "",
+      sex: d.sex === "girl" || d.sex === "boy" ? d.sex : "unknown",
+      topics: (d.topics ?? []).slice(0, 4),
+      lang: isLocale(d.lang) ? d.lang : "fr",
+      by: (d.owner_name ?? "").trim().split(/\s+/)[0] ?? "",
+      avatarUrl: avatarUrl(d.owner_id, d.owner_avatar_v),
+    };
   }
 
   async view(code: string, viewerId: string | null, admin = false): Promise<DossierView | "private" | null> {

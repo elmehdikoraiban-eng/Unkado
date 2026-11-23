@@ -21,5 +21,7 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     server: { proxy: { "/api": process.env.API_URL || "http://localhost:4000" } },
+    // Image d'aperçu des listes (lib/og) : modules avec binaires natifs, laissés hors du paquet et copiés tels quels dans la fonction.
+    ssr: { external: ["@resvg/resvg-js", "sharp", "satori"] },
   },
 });

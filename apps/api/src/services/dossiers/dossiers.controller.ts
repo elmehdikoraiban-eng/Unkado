@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import {
+  type DossierPreview,
   AddProductInput,
   Code,
   GiftInput,
@@ -102,6 +103,14 @@ export class DossiersController {
     return (await this.dossiers.addProduct(code, user.id, v.productId)) ? { ok: true } : { ok: false, reason: "missing" };
   }
 
+  /** Infos de l'image d'aperçu du lien (voir DossiersService.preview). */
+  @Get(":code/preview")
+  async preview(@Param("code") code: string, @Res({ passthrough: true }) res: Response): Promise<DossierPreview | { missing: true }> {
+    res.setHeader("cache-control", "no-store");
+    if (!Code.safeParse(code).success) return { missing: true };
+    return (await this.dossiers.preview(code)) ?? { missing: true };
+  }
+
   /** Page d'un dossier : son contenu, ou pourquoi on ne peut pas le voir. */
   @Get(":code")
   @UseGuards(Viewer)
@@ -111,7 +120,6 @@ export class DossiersController {
     // L'admin ouvre toutes les listes sans taper le code d'accès.
     const admin = await this.session.isAdmin(user);
     const access = await this.domain.accessState(req, code, user?.id ?? null, admin);
-    if (access === "locked") return { state: "locked", occasion: await this.dossiers.occasionOf(code) };
     if (access !== "open") return { state: access };
     const dossier = await this.dossiers.view(code, user?.id ?? null, admin);
     if (!dossier) return { state: "missing" };

@@ -15,11 +15,14 @@
     "@fontsource-variable/figtree": "^5.3.0",
     "@fontsource-variable/noto-sans-arabic": "^5.3.0",
     "@mamanona/shared": "*",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.7",
     "cookie": "^2.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "satori": "^0.12.2",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
