@@ -121,7 +121,7 @@ export const GiftInput = z.object({
   photo: z.union([z.null(), z.string().max(400_000).regex(IMAGE_DATA_RE)]).optional(),
 });
 /** Ajouter une de nos idées (produit du catalogue) à sa liste. */
-export const AddProductInput = z.object({ productId: ProductId });
+export const AddProductInput = z.object({ productId: ProductId, qty: z.number().int().min(1).max(20).optional() });
 /** La capture est réduite dans le navigateur en JPEG (environ 100 à 300 Ko). */
 /** note : petit mot facultatif écrit au moment du paiement, affiché sur la liste. */
 export const ReceiptInput = z.object({ receipt: z.string().max(1_400_000).regex(IMAGE_DATA_RE), note: z.string().trim().max(200).optional() });

@@ -7,6 +7,7 @@ import { addProductAction, searchShops, offerAction, unofferAction, batchAction,
 import { openCart } from "@/lib/cart";
 import { AuthPanel } from "@/components/AccountForms";
 import { Icon } from "@/components/Icon";
+import { BrowseList } from "@/components/BrowseList";
 import { Avatar, AvatarPicker } from "@/components/Avatar";
 import { CATEGORIES, occasionOf } from "@mamanona/shared";
 import { shortName } from "../lib/shortName";
@@ -64,6 +65,13 @@ const F = {
   errPot: { fr: "La cagnotte couvre déjà le reste de la liste : participe plutôt à la cagnotte.", en: "The group gift already covers the rest: chip in instead.", ar: "صندوق المساهمة يغطي الباقي بالفعل: ساهم فيه." },
 } as const;
 /** MVP « outil seulement » (2026-11-20) : pas de paiement sur le site, la famille dit « Je l'offre » et achète où elle veut. */
+/** Onglets de la créatrice (choix d'El Mehdi, 2026-11-23). */
+const BROWSE_T = {
+  mine: { fr: "Ma liste", en: "My list", ar: "قائمتي" },
+  browse: { fr: "Parcourir", en: "Browse", ar: "تصفّح" },
+  tip: { fr: "Ta liste est prête avec l'essentiel. Tu veux ajouter ou changer des cadeaux ?", en: "Your list is ready with the essentials. Want to add or change gifts?", ar: "قائمتك جاهزة بالأساسيات. تريد إضافة هدايا أو تغييرها؟" },
+} as const;
+
 const M = {
   give: { fr: "Je l’offre", en: "I’ll give it", ar: "سأهديه أنا" },
   mine: { fr: "Tu l’offres", en: "You’re giving it", ar: "أنت من سيهديه" },
@@ -128,6 +136,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const router = useRouter();
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<"list" | "settings">("list");
+  // Créatrice : « Ma liste » (ses cadeaux) ou « Parcourir » (tout ce qu'on propose pour ses sujets, à cocher).
+  const [browse, setBrowse] = useState(false);
+  // Changements faits dans « Parcourir » : écart du nombre d'articles (null = rien changé). Retour à « Ma liste » = page rechargée.
+  const [browseDelta, setBrowseDelta] = useState<number | null>(null);
   const [open, setOpen] = useState<{ id: string; step: Step } | null>(null);
   // Virement groupé : plusieurs articles réservés payés en une fois, avec une seule référence.
   const [batch, setBatch] = useState<{ step: "pay" | "thanks"; reference: string } | null>(null);
@@ -168,11 +180,13 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   }, [view.code, paidKey]);
   // Liste qui vient d'être créée : écran « Ta liste est créée » avec un seul bouton WhatsApp (CreatedShare).
   const [created, setCreated] = useState(false);
+  // Liste tout juste créée : on rappelle qu'elle peut compléter avec « Parcourir ».
+  const [newList, setNewList] = useState(false);
   // Confettis : liste qui vient d'être créée, ou cadeau payé depuis la dernière visite.
   useEffect(() => {
     let fresh = freshPaid.size > 0;
     try {
-      if (sessionStorage.getItem(NEW_LIST_KEY) === view.code) { sessionStorage.removeItem(NEW_LIST_KEY); fresh = true; if (view.isOwner) setCreated(true); }
+      if (sessionStorage.getItem(NEW_LIST_KEY) === view.code) { sessionStorage.removeItem(NEW_LIST_KEY); fresh = true; if (view.isOwner) { setCreated(true); setNewList(true); } }
     } catch { /* stockage bloqué */ }
     if (fresh) confetti();
   }, [view.code, freshPaid]);
@@ -329,25 +343,43 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   return (
     <div className="mx-auto max-w-5xl">
     <div className={`min-w-0 flex-1 px-4 pt-6 lg:px-8 lg:pt-2 ${toTransfer.length ? "pb-32" : view.isOwner && view.shared && tab === "list" ? "pb-32 sm:pb-16" : "pb-16"}`}>
-      {/* ——— En-tête : titre discret, la liste reste au premier plan ——— */}
+      {/* ——— En-tête (2026-11-23, revue UX) : un titre, une seule action principale (Inviter), une seule rangée d'onglets ——— */}
       <div className="flex items-center justify-between gap-3">
         <h1 className="page-title min-w-0 truncate">{fill(t.dossierTitle, { name: view.babyName.charAt(0).toLocaleUpperCase(locale) + view.babyName.slice(1) })}</h1>
-        <div className="flex shrink-0 items-center gap-2">
-        {canAdd && tab === "list" && (
-          <button type="button" onClick={() => setAdding(true)} aria-label={M.add[locale]} title={M.add[locale]} className="anim-press flex size-11 items-center justify-center rounded-full bg-pistache text-2xl leading-none text-white hover:bg-pistache-strong">+</button>
+        {view.isOwner && view.shared && (
+          <span className="hidden shrink-0 sm:block"><button type="button" onClick={() => setShareOpen(true)} className={`btn btn-primary btn-sm ${guideShare ? "anim-logo" : ""}`}><Icon name="share" className="me-1.5 size-[1.15rem]" />{t.inviteShort}</button></span>
         )}
-        {view.isOwner && (
-          <div role="tablist" className="inline-flex shrink-0 gap-1 rounded-[var(--radius-control)] bg-sand p-1">
-            {(["list", "settings"] as const).map((id) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={id === "list" ? t.tabList : t.tabSettings} title={id === "list" ? t.tabList : t.tabSettings} onClick={() => setTab(id)} className={`flex size-9 items-center justify-center rounded-[var(--radius-small)] transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
-                <Icon name={id === "list" ? "list" : "settings"} className="size-5" />
-              </button>
-            ))}
-          </div>
-        )}
-        </div>
       </div>
 
+      {view.isOwner && (
+        <div role="tablist" aria-label={view.babyName} className="-mx-4 mt-4 flex gap-6 overflow-x-auto border-b border-line px-4 lg:mx-0 lg:px-0">
+          {([
+            ["mine", BROWSE_T.mine[locale], view.items.length + (browseDelta ?? 0)],
+            ...(canAdd ? [["browse", BROWSE_T.browse[locale], null]] : []),
+            ["settings", t.tabSettings, null],
+          ] as [string, string, number | null][]).map(([id, label, n]) => {
+            const on = id === "settings" ? tab === "settings" : tab === "list" && browse === (id === "browse");
+            return (
+              <button key={id} type="button" role="tab" aria-selected={on}
+                onClick={() => {
+                  if (id === "settings") return setTab("settings");
+                  if (id === "mine" && browseDelta !== null) return window.location.reload();
+                  setTab("list"); setBrowse(id === "browse"); window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 pt-1 text-[0.95rem] font-semibold transition ${on ? "border-pistache text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+                {id === "settings" && <Icon name="settings" className="size-4" />}
+                {label}
+                {n !== null && <span className={`rounded-full px-1.5 text-xs font-bold ${on ? "bg-pistache text-white" : "bg-sand text-ink-soft"}`}>{n}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {canAdd && tab === "list" && newList && !browse && (
+        <p className="mt-3 rounded-[var(--radius-control)] bg-blush-soft px-4 py-3 text-sm text-ink-soft">{BROWSE_T.tip[locale]} <button type="button" onClick={() => setBrowse(true)} className="font-semibold text-pistache underline-offset-4 hover:underline">{BROWSE_T.browse[locale]} {locale === "ar" ? "‹" : "›"}</button></p>
+      )}
+      {/* Avancement : seulement sur « Ma liste », et pour la créatrice seulement quand quelque chose a été offert (0 sur 23 n'aide personne). */}
+      {tab === "list" && !browse && (!view.isOwner || view.progress.paid > 0 || (potMode && !!pot?.paid)) && (
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-[10rem] flex-1">
           <p className="text-sm font-semibold text-ink-soft">{potMode && pot ? fill(t.potProgress, { paid: formatMad(pot.paid, locale), total: formatMad(pot.total, locale) }) : fill(SALES ? t.progress : M.progress[locale], { paid: view.progress.paid, total: view.progress.total })}</p>
@@ -355,19 +387,14 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             <div className="anim-fill h-full rounded-sm bg-pistache" style={{ width: `${pct}%` }} />
           </div>
         </div>
-        {view.shared && view.members.length > 0 && (
+        {view.shared && view.members.length > 1 && (
           <div className="flex -space-x-2 rtl:space-x-reverse" title={view.members.map((m) => `${m.name} · ${roleLabel(m.role)?.[locale] ?? ""}`).join(", ")}>
             {view.members.slice(0, 5).map((m, i) => <Avatar key={i} name={m.name} url={m.avatar} role={m.role} seed={m.id} className="size-8 text-[0.65rem]" star={m.id === view.owner.id} starLabel={t.ownerStar} />)}
             {view.members.length > 5 && <span className="flex size-8 items-center justify-center rounded-full border-2 border-surface bg-sand text-[0.65rem] font-bold text-ink-soft">+{view.members.length - 5}</span>}
           </div>
         )}
-        {view.isOwner && view.shared && tab === "list" && (
-          <div className="hidden items-center gap-3 border-s border-line ps-5 sm:flex">
-            {password && <span className="text-sm text-muted" title={t.accessTitle}><Icon name="lock" /> {t.accessTitle} <span className="font-semibold tracking-widest text-ink-soft" dir="ltr">{password}</span></span>}
-            <button type="button" onClick={() => setShareOpen(true)} className={`btn btn-sm bg-blush-soft !font-semibold text-pistache-strong hover:bg-blush-soft/70 ${guideShare ? "anim-logo" : ""}`}><Icon name="share" className="me-1.5 size-[1.15rem] align-[-0.25em]" />{t.inviteShort}</button>
-          </div>
-        )}
       </div>
+      )}
 
       {!view.isOwner && view.finalized && <p className="mt-3 rounded-xl bg-sand px-4 py-3 text-sm text-ink-soft"><Icon name="lock" className="me-1.5 size-4" />{F.closed[locale]}</p>}
       {!view.isOwner && view.shared && view.status === "open" && !view.finalized && (
@@ -437,9 +464,10 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             <OwnerPanel locale={locale} view={view} pending={pending} onRestPot={(on) => run(() => setRestPotAction({ code: view.code, on }))} onFinalize={() => setFinalizing(true)} />
           )}
           {SALES && pot && !(view.restPot && view.finalized) && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
+          {canAdd && browse && <BrowseList locale={locale} code={view.code} items={view.items} onChange={setBrowseDelta} onAddOwn={() => setAdding(true)} />}
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && !canAdd && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
-          {groups.map((g) => (
+          {!(canAdd && browse) && groups.map((g) => (
             <section key={g.id} className="mt-6">
               {g.title && <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{g.title}</h2>}
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
