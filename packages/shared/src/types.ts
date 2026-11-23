@@ -221,7 +221,9 @@ export type AdminUser = { id: string; name: string; role: string; email: string 
   /** Source de la première visite (gardée à l'inscription) ; null pour les comptes créés avant le suivi. */
   source: TrackSource | null;
   /** Bloqué par l'admin : ne peut plus se connecter. */
-  blocked: boolean };
+  blocked: boolean;
+  /** Venu par la liste d'une autre personne (première page vue, ou sinon la liste de son premier cadeau) : son prénom. */
+  viaOwner: string | null };
 
 export type AdminUserDetail = AdminUser & {
   /** Ce que la personne a fait sur le site (le plus récent d'abord), avant et après l'inscription. */

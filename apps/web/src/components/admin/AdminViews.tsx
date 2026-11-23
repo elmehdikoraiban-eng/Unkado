@@ -387,7 +387,7 @@ export function Users({ q = "", role = "", msg, all, leads = [] }: UsersParams &
                     <span className="block text-xs text-muted">{[u.email, u.phone].filter(Boolean).join(" · ") || "Sans contact"}</span>
                   </td>
                   <td className="px-3 py-2 text-ink-soft">{roleName(u.role)}</td>
-                  <td className="px-3 py-2"><SourceTag src={u.source} /></td>
+                  <td className="px-3 py-2">{u.viaOwner ? <ViaTag via={{ code: "", list: "", owner: u.viaOwner }} src={u.source} /> : <SourceTag src={u.source} />}</td>
                   <td className="px-3 py-2 text-end tabular-nums">{u.dossiers}</td>
                   <td className="px-3 py-2 text-end tabular-nums">{u.claims}</td>
                   <td className="px-3 py-2 text-end tabular-nums">{u.paid_amount ? formatMad(u.paid_amount, "fr") : "—"}</td>
@@ -598,7 +598,7 @@ export function UserDetail({ u, msg }: { u: AdminUserDetail | null; msg?: string
         <h2 className="mb-2 font-semibold">D&apos;où il vient</h2>
         {u.source ? (
           <>
-            <p className="flex flex-wrap items-center gap-2 text-sm">{u.via ? <ViaTag via={u.via} src={u.source} /> : <SourceTag src={u.source} />}{u.firstSeen && <span className="text-muted">première visite le {when(u.firstSeen)}</span>}</p>
+            <p className="flex flex-wrap items-center gap-2 text-sm">{u.via ? <ViaTag via={u.via} src={u.source} /> : u.viaOwner ? <ViaTag via={{ code: "", list: "", owner: u.viaOwner }} src={u.source} /> : <SourceTag src={u.source} />}{u.firstSeen && <span className="text-muted">première visite le {when(u.firstSeen)}</span>}</p>
             {u.via && <p className="mt-2 text-sm text-ink-soft">Arrivé par la liste « {u.via.list} » partagée par {u.via.owner} (<a href={`/fr/d/${u.via.code}`} target="_blank" rel="noopener" className="underline">voir la liste</a>).</p>}
             {!u.via && sourceLabel(u.source) === "Direct" && <p className="mt-2 text-sm text-ink-soft">Aucun site ni pub avant : lien tapé, copié, ou ouvert depuis une appli qui ne le dit pas (souvent WhatsApp).</p>}
             <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
