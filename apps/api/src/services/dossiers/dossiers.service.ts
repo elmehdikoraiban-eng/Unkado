@@ -98,12 +98,6 @@ export class DossiersService {
     return rows.length;
   }
 
-  /** Dossier resté vide : on le remplit à nouveau à partir de ses sujets et réponses. */
-  private async refillIfEmpty(d: { id: string }) {
-    const rows = await this.sql<{ topics: CategoryId[]; answers: Partial<Answers> }>`select topics, answers from mn_dossiers d
-      where d.id = ${d.id} and not exists (select 1 from mn_dossier_items i where i.dossier_id = d.id)`;
-    if (rows[0]) await this.addLines(d.id, linesFor(rows[0].topics ?? [], rows[0].answers ?? {}));
-  }
 
   /** `admin` : un compte admin voit aussi les listes privées (en lecture, sans les droits de la créatrice). */
   /**
@@ -138,7 +132,6 @@ export class DossiersService {
     if (!d) return null;
     const isOwner = viewerId === d.owner_id;
     if (!d.shared && !isOwner && !admin) return "private";
-    if (isOwner) await this.refillIfEmpty(d);
 
     // Cadeaux libres (sans produit) : nom, prix, lien et photo viennent de la ligne elle-même. Ils passent en premier.
     // Un modèle de boutique rangé dans un sujet hors liste prend le sujet de la liste dont il est un modèle (pyjama choisi pour la valise).

@@ -67,6 +67,7 @@ const F = {
 /** MVP « outil seulement » (2026-11-20) : pas de paiement sur le site, la famille dit « Je l'offre » et achète où elle veut. */
 /** Onglets de la créatrice (choix d'El Mehdi, 2026-11-23). */
 const BROWSE_T = {
+  empty: { fr: "Ta liste est vide pour l'instant.", en: "Your list is empty for now.", ar: "قائمتك فارغة حاليًا." },
   mine: { fr: "Ma liste", en: "My list", ar: "قائمتي" },
   browse: { fr: "Parcourir", en: "Browse", ar: "تصفّح" },
   tip: { fr: "Ta liste est prête avec l'essentiel. Tu veux ajouter ou changer des cadeaux ?", en: "Your list is ready with the essentials. Want to add or change gifts?", ar: "قائمتك جاهزة بالأساسيات. تريد إضافة هدايا أو تغييرها؟" },
@@ -467,6 +468,12 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           {canAdd && browse && <BrowseList locale={locale} code={view.code} items={view.items} onChange={setBrowseDelta} />}
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && !canAdd && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
+          {sorted.length === 0 && canAdd && !browse && (
+            <div className="mt-12 text-center">
+              <p className="text-muted">{BROWSE_T.empty[locale]}</p>
+              <button type="button" onClick={() => { setBrowse(true); window.scrollTo({ top: 0 }); }} className="btn btn-primary mt-4">{BROWSE_T.browse[locale]} {locale === "ar" ? "‹" : "›"}</button>
+            </div>
+          )}
           {!(canAdd && browse) && groups.map((g) => (
             <section key={g.id} className="mt-6">
               {g.title && <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{g.title}</h2>}
