@@ -22,9 +22,11 @@ type Props = {
   image?: string | null;
   /** Page de l'espace connecté (barre de gauche) : ni en-tête ni pied de page du site, même un instant pendant le chargement. */
   app?: boolean;
+  /** Titre de l'aperçu du lien (WhatsApp…) s'il doit différer du titre de l'onglet. */
+  ogTitle?: string;
 };
 
-const { lang, title, description, canonical, noindex = false, ogType = "website", app = false, image = null } = Astro.props;
+const { lang, title, description, canonical, noindex = false, ogType = "website", app = false, image = null, ogTitle } = Astro.props;
 const t = messages(lang);
 const fullTitle = title ? `${title} · ${BRAND}` : t.metaTitle;
 
@@ -59,7 +61,7 @@ import FaviconAnim from "@/components/FaviconAnim.astro";
     {canonical && rest !== undefined && !rest.startsWith("/guides/") && <link rel="alternate" hreflang="x-default" href={`${SITE_URL}/fr${rest}`} />}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={`${BRAND}`} />
-    <meta property="og:title" content={title ?? t.metaTitle} />
+    <meta property="og:title" content={ogTitle ?? title ?? t.metaTitle} />
     <meta property="og:description" content={desc} />
     <meta property="og:locale" content={lang === "ar" ? "ar_MA" : lang === "en" ? "en_US" : "fr_MA"} />
     {canonical && <meta property="og:url" content={`${SITE_URL}${canonical}`} />}

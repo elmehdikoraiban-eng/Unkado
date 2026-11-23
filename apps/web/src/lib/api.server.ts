@@ -1,4 +1,4 @@
-import type { DossierPage, DossierSummary, Me, Settings } from "@mamanona/shared";
+import type { DossierPage, DossierPreview, DossierSummary, Me, Settings } from "@mamanona/shared";
 
 /**
  * Appels à l'API depuis le serveur, au nom de la personne qui regarde la page : on transmet son cookie,
@@ -36,6 +36,11 @@ export function serverApi(request: Request) {
     myDossiers: () => get<DossierSummary[]>("dossiers/mine").catch((): DossierSummary[] => []),
     dossier: (code: string) => get<DossierPage>(`dossiers/${encodeURIComponent(code)}`),
     settings: () => get<Settings>("catalogue/settings"),
+    /** Infos de l'image d'aperçu du lien d'une liste ; null si la liste n'existe pas ou n'est pas partagée. */
+    preview: (code: string) =>
+      get<DossierPreview | { missing: true }>(`dossiers/${encodeURIComponent(code)}/preview`)
+        .then((r) => ("missing" in r ? null : r))
+        .catch(() => null),
   };
 }
 

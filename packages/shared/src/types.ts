@@ -1,7 +1,7 @@
 import type { TrackEvent, TrackSource } from "./tracking";
 import type { CategoryId } from "./catalog";
 import type { ClaimStatus, DossierKind, DossierMode, DossierStatus } from "./dossier";
-import type { Text } from "./locales";
+import type { Locale, Text } from "./locales";
 import type { OccasionId } from "./occasions";
 
 /** Formes des réponses de l'API, lues telles quelles par le site. */
@@ -137,6 +137,9 @@ export type DossierView = {
 
 /** « locked » : il faut le mot de passe du dossier. « private » : la maman ne le partage pas. */
 export type DossierPage = { state: "open"; dossier: DossierView } | { state: "locked" | "private" | "missing" };
+
+/** Image d'aperçu du lien d'une liste (WhatsApp, Instagram…). Pas de cadeaux ni de code d'accès. */
+export type DossierPreview = { occasion: OccasionId; name: string; sex: "girl" | "boy" | "unknown"; topics: string[]; lang: Locale; by: string; avatarUrl: string | null };
 
 /** paid / total : nombre d'articles payés, ou en dirhams pour une cagnotte (pot). */
 export type DossierSummary = { code: string; babyName: string; occasion: OccasionId; owner: boolean; pot: boolean; paid: number; total: number; topics: string[]; createdAt: string; status: DossierStatus; pinned: boolean };
