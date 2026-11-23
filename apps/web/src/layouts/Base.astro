@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { dir, LOCALES, type Locale } from "@mamanona/shared";
 import { messages } from "@/lib/i18n/messages";
 import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, PAGE_DESC, homeJsonLd } from "@/lib/seo";
 
 type Props = {
   lang: Locale;
@@ -26,10 +27,14 @@ type Props = {
 const { lang, title, description, canonical, noindex = false, ogType = "website", app = false, image = null } = Astro.props;
 const t = messages(lang);
 const fullTitle = title ? `${title} · ${BRAND}` : t.metaTitle;
-const desc = description ?? t.metaDescription;
+
 const pixelId = import.meta.env.PUBLIC_META_PIXEL_ID || META_PIXEL_ID;
 const gtmId = import.meta.env.PUBLIC_GTM_ID || GTM_ID;
 const rest = canonical?.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
+// Description propre à la page si elle n'en donne pas (audit SEO 2026-11-23), sinon celle de l'accueil.
+const desc = description ?? (rest ? PAGE_DESC[rest]?.[lang] : undefined) ?? t.metaDescription;
+// Image d'aperçu par défaut quand la page n'en donne pas (WhatsApp, Facebook…), y compris le lien d'une liste partagée.
+const ogImage = image ?? DEFAULT_OG_IMAGE;
 import FaviconAnim from "@/components/FaviconAnim.astro";
 ---
 
@@ -51,8 +56,12 @@ import FaviconAnim from "@/components/FaviconAnim.astro";
     <meta property="og:title" content={title ?? t.metaTitle} />
     <meta property="og:description" content={desc} />
     <meta property="og:locale" content={lang === "ar" ? "ar_MA" : lang === "en" ? "en_US" : "fr_MA"} />
-    {image && <meta property="og:image" content={image.startsWith("http") ? image : `${SITE_URL}${image}`} />}
-    {image && <meta name="twitter:card" content="summary_large_image" />}
+    {canonical && <meta property="og:url" content={`${SITE_URL}${canonical}`} />}
+    {ogImage && <meta property="og:image" content={ogImage.startsWith("http") ? ogImage : `${SITE_URL}${ogImage}`} />}
+    {ogImage === DEFAULT_OG_IMAGE && <meta property="og:image:width" content="1200" />}
+    {ogImage === DEFAULT_OG_IMAGE && <meta property="og:image:height" content="630" />}
+    <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
+    {rest === "" && <script type="application/ld+json" set:html={JSON.stringify(homeJsonLd(lang))} />}
     <link rel="icon" href="/icon.svg?v=u3" type="image/svg+xml" />
     <slot name="head" />
     {/* Lien d'affilié (?ref=code) : gardé 30 jours, puis lu par l'API à la création d'une liste. */}

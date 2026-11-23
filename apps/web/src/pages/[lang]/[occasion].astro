@@ -3,6 +3,7 @@ import AppShell from "@/components/AppShell.astro";
 import { QuizIsland } from "@/components/islands";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, OCCASIONS, type Locale, type Me, type Occasion } from "@mamanona/shared";
+import { OCC_FAQ, OCC_FAQ_TITLE, OCC_SEO } from "@/lib/occasionSeo";
 
 /**
  * Page de chaque occasion (liste de naissance, de mariage…) : le quiz commence tout de suite,
@@ -17,6 +18,7 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Locale;
 const { occ } = Astro.props as { occ: Occasion };
 const me: Me = { signedIn: false };
+const seo = OCC_SEO[occ.id];
 const title = { fr: "Nouvelle liste", en: "New list", ar: "قائمة جديدة" }[lang];
 ---
 
@@ -24,5 +26,20 @@ const title = { fr: "Nouvelle liste", en: "New list", ar: "قائمة جديدة
   <AppShell locale={lang} me={me} active="new" title={title} back="event">
     <h1 class="sr-only">{occ.title[lang]}</h1>
     <QuizIsland client:load locale={lang} occasion={occ.id} />
+    {/* Texte pour Google, sous le quiz (audit SEO 2026-11-23) : ce qu'est la page, 3 questions, lien vers les idées. */}
+    {seo && (
+      <section data-occ-seo class="mx-auto max-w-2xl px-4 pb-16 pt-12 text-sm text-muted">
+        <h2 class="text-base font-bold text-ink">{seo.h[lang]}</h2>
+        <p class="mt-2 leading-relaxed">{seo.p[lang]}</p>
+        <p class="mt-2"><a href={`/${lang}/idees-cadeaux/${occ.id}`} class="font-semibold text-ink underline">{seo.ideas[lang]}</a></p>
+        <h2 class="mt-6 text-base font-bold text-ink">{OCC_FAQ_TITLE[lang]}</h2>
+        {OCC_FAQ[lang].map((f) => (
+          <>
+            <h3 class="mt-3 font-semibold text-ink">{f.q}</h3>
+            <p class="mt-1 leading-relaxed">{f.a}</p>
+          </>
+        ))}
+      </section>
+    )}
   </AppShell>
 </Base>

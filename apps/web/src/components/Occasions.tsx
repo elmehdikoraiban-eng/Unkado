@@ -79,7 +79,8 @@ export function Occasions({ lang, as: H = "h2", single = "go", hidden }: { lang:
             ))}
           </div>
           <img src={o.icon} alt="" width={128} height={128} className="anim-sway mx-auto size-24 sm:size-32" />
-          <H className="page-title mt-4">{o.title[lang]}</H>
+          {/* Un seul H1 par page (audit SEO 2026-11-23) : les pages d'intro des occasions, cachées, en h2. */}
+          <h2 className="page-title mt-4">{o.title[lang]}</h2>
           <p className="page-sub mx-auto max-w-lg text-balance">{o.intro[lang]}</p>
           <Link href={occasionHref(o, lang)} className="btn btn-primary anim-press anim-cta mt-7 px-7 text-base">{o.cta[lang]}</Link>
         </div>

@@ -26,6 +26,10 @@ const jsonLd = {
   description: a.intro,
   inLanguage: lang === "ar" ? "ar-MA" : lang === "en" ? "en" : "fr-MA",
   mainEntityOfPage: `${SITE_URL}/${lang}/idees-cadeaux/${a.id}`,
+  // Date de mise en ligne des pages idées et auteur : demandés par Google pour un Article (audit SEO 2026-11-23).
+  datePublished: "2026-11-21",
+  author: { "@type": "Organization", name: `${BRAND}`, url: SITE_URL },
+  image: `${SITE_URL}/og-unkado.jpg`,
   publisher: { "@type": "Organization", name: `${BRAND}`, url: SITE_URL },
 };
 ---
