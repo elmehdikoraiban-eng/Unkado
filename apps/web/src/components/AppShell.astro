@@ -3,7 +3,7 @@ import type { AdminLink } from "@/components/AppSidebar";
 import { SidebarIsland, TopBarIsland } from "@/components/islands";
 import type { DossierSummary, Locale, Me } from "@mamanona/shared";
 import { greetingFor } from "@/lib/greeting";
-import { GUIDES } from "@/lib/guides";
+import { guideHref, guidesFor } from "@/lib/guides";
 
 type Props = {
   locale: Locale;
@@ -32,7 +32,7 @@ const collapsed = !live && Astro.cookies.get("mn_side")?.value === "0";
 const greeting = greetingFor(locale, user?.name ?? null);
 // Les guides, en titre court (avant les « : »), listés dans la barre comme les listes.
 const url = { pathname: Astro.url.pathname, search: Astro.url.search };
-const guides = GUIDES.map((g) => ({ slug: g.slug, title: g.title.split(" : ")[0] }));
+const guides = guidesFor(locale).map((g) => ({ slug: g.slug, href: guideHref(g), title: g.title.split(/ : |: /)[0] }));
 ---
 
 <div id="app-shell" data-app-shell="" data-side={collapsed ? "closed" : "open"} class="group/shell lg:flex" style={{ "--side-w": collapsed ? "4.25rem" : "17rem" }}>

@@ -1,9 +1,16 @@
-import { BRAND } from "@mamanona/shared";
+import { BRAND, type Locale } from "@mamanona/shared";
+import { GIFT_GUIDES } from "@/lib/guides-cadeaux";
 /** Guides SEO. Rédigés en français pour l'instant ; les versions arabe et anglaise viendront ensuite. */
 export type Block = { h2: string } | { h3: string } | { p: string } | { ul: string[] };
 
 export type Guide = {
   slug: string;
+  /** Langue du guide (français par défaut). Un même slug peut exister en plusieurs langues. */
+  lang?: Locale;
+  /** Nom de l'image dans /public/guides (le slug par défaut). */
+  image?: string;
+  /** Page du bouton en bas du guide, sans la langue (« /liste-de-mariage ») ; le quiz par défaut. */
+  cta?: string;
   title: string;
   description: string;
   emoji: string;
@@ -123,8 +130,19 @@ export const GUIDES: Guide[] = [
       { p: `Dans ${BRAND}, la catégorie Sbou3 apparaît si vous la choisissez dans le questionnaire. Elle reste séparée du reste de la liste, pour que vous voyiez d'un coup d'œil ce que coûte la fête. La décoration ou le coin photo sont aussi de jolis cadeaux à partager entre plusieurs membres de la famille.` },
     ],
   },
+  ...GIFT_GUIDES,
 ];
 
-export function getGuide(slug: string): Guide | undefined {
-  return GUIDES.find((g) => g.slug === slug);
+export function getGuide(slug: string, lang: Locale = "fr"): Guide | undefined {
+  return GUIDES.find((g) => g.slug === slug && (g.lang ?? "fr") === lang);
+}
+
+export const guideLang = (g: Guide): Locale => g.lang ?? "fr";
+export const guideImage = (g: Guide) => `/guides/${g.image ?? g.slug}.webp`;
+export const guideHref = (g: Guide) => `/${guideLang(g)}/guides/${g.slug}`;
+
+/** Guides à montrer dans une langue : ceux de cette langue d'abord, puis ceux en français. */
+export function guidesFor(lang: Locale): Guide[] {
+  const own = GUIDES.filter((g) => guideLang(g) === lang);
+  return lang === "fr" ? own : [...own, ...GUIDES.filter((g) => guideLang(g) === "fr" && !own.some((o) => o.slug === g.slug))];
 }
