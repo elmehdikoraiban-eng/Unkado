@@ -3,6 +3,7 @@ import {
   completeAnswers,
   FREE_SHIPPING,
   linesFor,
+  OCCASION_IDS,
   SALES,
   shippingFee,
   type Answers,
@@ -101,6 +102,13 @@ export class DossiersService {
   }
 
   /** `admin` : un compte admin voit aussi les listes privées (en lecture, sans les droits de la créatrice). */
+  /** Occasion d'une liste, pour l'image de l'aperçu du lien quand la liste est verrouillée (rien de personnel). */
+  async occasionOf(code: string): Promise<OccasionId | undefined> {
+    const rows = await this.sql<{ occasion: string }>`select occasion from mn_dossiers where code = ${code}`;
+    const o = rows[0]?.occasion;
+    return o && (OCCASION_IDS as readonly string[]).includes(o) ? (o as OccasionId) : undefined;
+  }
+
   async view(code: string, viewerId: string | null, admin = false): Promise<DossierView | "private" | null> {
     await this.domain.releaseExpired();
     const rows = await this.sql<DossierRow>`select d.id, d.code, d.baby_name, d.occasion, d.shared, d.mode, d.status, d.topics, d.owner_id, d.access_code,

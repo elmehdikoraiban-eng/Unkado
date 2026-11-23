@@ -136,7 +136,8 @@ export type DossierView = {
 };
 
 /** « locked » : il faut le mot de passe du dossier. « private » : la maman ne le partage pas. */
-export type DossierPage = { state: "open"; dossier: DossierView } | { state: "locked" | "private" | "missing" };
+/** `occasion` sur une liste verrouillée : seulement pour l'aperçu du lien (WhatsApp…), rien de personnel. */
+export type DossierPage = { state: "open"; dossier: DossierView } | { state: "locked"; occasion?: OccasionId } | { state: "private" | "missing" };
 
 /** paid / total : nombre d'articles payés, ou en dirhams pour une cagnotte (pot). */
 export type DossierSummary = { code: string; babyName: string; occasion: OccasionId; owner: boolean; pot: boolean; paid: number; total: number; topics: string[]; createdAt: string; status: DossierStatus; pinned: boolean };

@@ -111,6 +111,7 @@ export class DossiersController {
     // L'admin ouvre toutes les listes sans taper le code d'accès.
     const admin = await this.session.isAdmin(user);
     const access = await this.domain.accessState(req, code, user?.id ?? null, admin);
+    if (access === "locked") return { state: "locked", occasion: await this.dossiers.occasionOf(code) };
     if (access !== "open") return { state: access };
     const dossier = await this.dossiers.view(code, user?.id ?? null, admin);
     if (!dossier) return { state: "missing" };

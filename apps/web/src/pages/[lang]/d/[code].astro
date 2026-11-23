@@ -4,7 +4,7 @@ import { DossierView } from "@/components/DossierView";
 import { bankFrom } from "@/components/PayMethods";
 import { UnlockForm } from "@/components/UnlockForm";
 import Base from "@/layouts/Base.astro";
-import { isLocale } from "@mamanona/shared";
+import { isLocale, type Locale, type OccasionId } from "@mamanona/shared";
 import { v2 } from "@/lib/i18n/v2";
 
 const { lang, code = "" } = Astro.params;
@@ -21,11 +21,20 @@ const viewer = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUr
 // Titre de l'onglet : « Liste protégée » seulement tant que le code n'est pas saisi (rien du dossier ne sort avant).
 const pageTitle = page.state === "locked" ? t.lockedTitle : page.state === "private" ? t.privateTitle : page.state === "missing" ? t.notFound : t.listTabTitle;
 Astro.response.headers.set("cache-control", "private, no-store");
+// Aperçu du lien (WhatsApp, Instagram…) : une image et un titre selon l'occasion, rien de personnel.
+const occ = page.state === "open" ? page.dossier.occasion : page.state === "locked" ? page.occasion : undefined;
+const OG: Record<Locale, Record<OccasionId, string> & { desc: string }> = {
+  fr: { naissance: "Liste de naissance", mariage: "Liste de mariage", fiancailles: "Liste de fiançailles", anniversaire: "Liste d’anniversaire", maison: "Liste de crémaillère", aid: "Liste de l’Aïd", diplome: "Liste de diplôme", autre: "Liste de cadeaux", desc: "Choisis le cadeau que tu veux offrir. Zéro doublon." },
+  en: { naissance: "Baby registry", mariage: "Wedding registry", fiancailles: "Engagement list", anniversaire: "Birthday list", maison: "Housewarming list", aid: "Eid gift list", diplome: "Graduation list", autre: "Gift list", desc: "Pick the gift you want to give. No duplicates." },
+  ar: { naissance: "قائمة الولادة", mariage: "قائمة الزفاف", fiancailles: "قائمة الخطوبة", anniversaire: "قائمة عيد الميلاد", maison: "قائمة المنزل الجديد", aid: "قائمة العيد", diplome: "قائمة التخرّج", autre: "قائمة الهدايا", desc: "اختاروا الهدية التي تودّون تقديمها، دون تكرار." },
+};
+const ogImage = occ ? `/og/d/${occ}-${lang}.jpg` : null;
+const ogTitle = occ ? OG[lang][occ] : undefined;
 ---
 
-<!-- Aperçu WhatsApp : rien du dossier (pas même le prénom du bébé) avant le mot de passe. -->
+<!-- Aperçu WhatsApp : seulement l'occasion (image, titre), rien de personnel (pas même le prénom du bébé) avant le mot de passe. -->
 <!-- Toutes les vues (verrouillée, privée, visiteur, connecté) dans la même mise en page que le reste du site : barre de gauche. -->
-<Base app lang={lang} title={pageTitle} description={t.lockedText} noindex>
+<Base app lang={lang} title={pageTitle} description={occ ? OG[lang].desc : t.lockedText} ogTitle={ogTitle} image={ogImage} noindex>
   <AppShell locale={lang} me={me} active="list" current={view && viewer ? code : undefined}>
     {page.state === "locked" && (
       <div class="mx-auto max-w-md px-4 py-16">
