@@ -464,7 +464,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             <OwnerPanel locale={locale} view={view} pending={pending} onRestPot={(on) => run(() => setRestPotAction({ code: view.code, on }))} onFinalize={() => setFinalizing(true)} />
           )}
           {SALES && pot && !(view.restPot && view.finalized) && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
-          {canAdd && browse && <BrowseList locale={locale} code={view.code} items={view.items} onChange={setBrowseDelta} onAddOwn={() => setAdding(true)} />}
+          {canAdd && browse && <BrowseList locale={locale} code={view.code} items={view.items} onChange={setBrowseDelta} />}
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && !canAdd && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
           {!(canAdd && browse) && groups.map((g) => (

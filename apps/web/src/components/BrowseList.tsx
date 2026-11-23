@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { addProductAction, browseAction, previewProductsAction, removeItemAction } from "@/lib/actions";
-import { ModelPicker } from "@/components/ModelPicker";
+import { addProductAction, browseAction, previewProductsAction, removeItemAction, searchShops } from "@/lib/actions";
+import { ProductCard } from "@/components/ProductCards";
 import { Icon } from "@/components/Icon";
 import { Skel } from "@/components/Skel";
 import { fill } from "@/lib/i18n/messages";
@@ -19,6 +19,11 @@ const T = {
   taken: { fr: "Déjà offert : il reste dans ta liste", en: "Already given: it stays on your list", ar: "تم إهداؤه: يبقى في قائمتك" },
   error: { fr: "Ça n'a pas marché, réessaie.", en: "That didn't work, try again.", ar: "لم ينجح ذلك، حاول مرة أخرى." },
   own: { fr: "Ajouter mon propre cadeau", en: "Add my own gift", ar: "أضف هديتي الخاصة" },
+  all: { fr: "Tout", en: "All", ar: "الكل" },
+  help2: { fr: "Touche un produit pour l'ajouter à ta liste, ou coche une idée sans choisir de modèle.", en: "Tap a product to add it to your list, or tick an idea without picking a model.", ar: "المس منتجاً لإضافته إلى قائمتك، أو حدّد فكرة دون اختيار طراز." },
+  add: { fr: "Ajouter", en: "Add", ar: "أضف" },
+  inList: { fr: "Dans ma liste", en: "On my list", ar: "في قائمتي" },
+  more: { fr: "Voir plus", en: "See more", ar: "عرض المزيد" },
   nModels: { fr: "{n} modèles choisis", en: "{n} models chosen", ar: "{n} طرازات مختارة" },
 } as const;
 
@@ -28,14 +33,14 @@ type Link = DossierBrowse["links"][number];
  * Onglet « Parcourir » de la créatrice (choix d'El Mehdi, 2026-11-23) : l'ancien écran « Ta liste est prête » du questionnaire,
  * mais sur sa liste. Cocher ajoute tout de suite, décocher enlève, « Voir les modèles » remplace l'idée par le vrai produit.
  */
-export function BrowseList({ locale, code, items, onChange, onAddOwn }: { locale: Locale; code: string; items: { productId: string | null; name: { fr: string; en: string; ar: string }; imageUrl: string | null }[]; onChange: (delta: number) => void; onAddOwn: () => void }) {
+export function BrowseList({ locale, code, items, onChange }: { locale: Locale; code: string; items: { productId: string | null; name: { fr: string; en: string; ar: string }; imageUrl: string | null }[]; onChange: (delta: number) => void }) {
   // Pas de rechargement de page pendant qu'elle parcourt : on garde ici les modèles choisis (nom + photo) et l'écart de nombre d'articles.
   const [known, setKnown] = useState(() => items.filter((i) => i.productId).map((i) => ({ productId: i.productId, name: i.name, imageUrl: i.imageUrl })));
   const start = useRef<number | null>(null);
   const [products, setProducts] = useState<PreviewProduct[] | null>(null);
   const [links, setLinks] = useState<Link[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [picking, setPicking] = useState<PreviewProduct | null>(null);
+  const [idea, setIdea] = useState<string>("all");
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [topicsOrder, setTopicsOrder] = useState<string[]>([]);
@@ -121,81 +126,102 @@ export function BrowseList({ locale, code, items, onChange, onAddOwn }: { locale
 
   const cats = CATEGORIES.filter((c) => products.some((p) => p.category === c.id))
     .sort((a, b) => (topicsOrder.indexOf(a.id) + 99) % 99 - (topicsOrder.indexOf(b.id) + 99) % 99);
+  const ordered = cats.flatMap((c) => products.filter((p) => p.category === c.id));
+  const current = idea === "all" ? null : ordered.find((p) => p.id === idea) ?? null;
+  const pick = (id: string) => { setIdea(id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  // En-tête d'une idée : nom, conseils, case pour mettre l'idée sans modèle précis.
+  const head = (p: PreviewProduct, big = false) => {
+    const mine = linksOf(p);
+    const on = mine.length > 0;
+    const models = mine.filter((l) => l.productId !== p.id);
+    const loading = busy === p.id;
+    return (
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className={`font-bold leading-snug ${big ? "text-lg" : ""}`}>{shortName(p, locale)}</h3>
+          <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
+            {models.length > 0 && <span className="font-semibold text-pistache">{fill(T.nModels[locale], { n: models.length })}</span>}
+            {p.qty > 1 && <span className="text-muted">{fill(T.qty[locale], { n: p.qty })}</span>}
+            {p.must && <span className="font-medium text-sun">★ {T.must[locale]}</span>}
+          </p>
+        </div>
+        <button type="button" role="checkbox" aria-checked={on} aria-label={shortName(p, locale)} disabled={loading} onClick={() => toggle(p)}
+          className={`flex size-7 shrink-0 items-center justify-center rounded-lg border-2 transition ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>
+          {loading ? <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> : on ? <Icon name="check" className="size-4" /> : null}
+        </button>
+      </div>
+    );
+  };
+  const selectedOf = (p: PreviewProduct) => linksOf(p).map((l) => l.productId).filter((id) => id !== p.id);
+
   return (
     <div className="mt-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-sm text-ink-soft">{T.help[locale]}</p>
-        <button type="button" onClick={onAddOwn} className="anim-press inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-semibold text-pistache hover:border-pistache"><span className="text-lg leading-none">+</span>{T.own[locale]}</button>
-      </div>
-      {cats.length > 1 && (
-        <nav className="sticky top-14 z-20 -mx-4 mt-3 flex gap-2 overflow-x-auto border-b border-line bg-canvas/95 px-4 py-2.5 backdrop-blur lg:top-16">
-          {cats.map((c) => {
-            const n = products.filter((p) => p.category === c.id && linksOf(p).length).length;
-            return (
-              <a key={c.id} href={`#parcourir-${c.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(`parcourir-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
-                className="anim-press shrink-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink-soft hover:border-pistache">
-                {c.emoji} {c.name[locale]}{n ? <span className="ms-1.5 rounded-full bg-pistache px-1.5 text-xs text-white">{n}</span> : null}
-              </a>
-            );
-          })}
-        </nav>
-      )}
-      {cats.map((c) => (
-        <section key={c.id} id={`parcourir-${c.id}`} className="mt-5 scroll-mt-32">
-          <h2 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{c.name[locale]}</h2>
-          <ul className="grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
-            {products.filter((p) => p.category === c.id).map((p) => {
-              const mine = linksOf(p);
-              const on = mine.length > 0;
-              const models = mine.filter((l) => l.productId !== p.id);
-              const chosen = models.map((l) => known.find((i) => i.productId === l.productId)).filter((x): x is (typeof known)[number] => !!x);
-              const img = chosen[0]?.imageUrl ?? p.samples?.[0]?.image ?? p.image;
-              const loading = busy === p.id;
-              return (
-                <li key={p.id} className={`py-3.5 transition-opacity ${loading ? "opacity-60" : ""}`}>
-                  <div className="flex items-center gap-3">
-                    <button type="button" disabled={loading} onClick={() => toggle(p)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
-                      <span className={`size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-white transition-opacity ${on ? "" : "opacity-60"}`}>
-                        {img ? <img src={img} alt="" loading="lazy" className="size-full object-contain" /> : <span className="flex size-full items-center justify-center text-2xl">{p.emoji}</span>}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold leading-snug">{shortName(p, locale)}</span>
-                        {models.length > 0 && (
-                          <span className="line-clamp-1 text-xs text-muted">{models.length > 1 ? fill(T.nModels[locale], { n: models.length }) : chosen[0]?.name[locale] ?? ""}</span>
-                        )}
-                        {(p.must || p.qty > 1) && (
-                          <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
-                            {p.qty > 1 && <span className="text-muted">{fill(T.qty[locale], { n: p.qty })}</span>}
-                            {p.must && <span className="font-medium text-sun">★ {T.must[locale]}</span>}
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                    <button type="button" role="checkbox" aria-checked={on} aria-label={shortName(p, locale)} disabled={loading} onClick={() => toggle(p)}
-                      className={`flex size-7 shrink-0 items-center justify-center rounded-lg border-2 transition ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>
-                      {loading ? <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> : on ? <Icon name="check" className="size-4" /> : null}
-                    </button>
-                  </div>
-                  {!!p.models && (
-                    <button type="button" onClick={() => setPicking(p)} className="ms-[4.75rem] mt-1 inline-flex items-center gap-1 text-sm font-semibold text-pistache hover:underline">
-                      {models.length ? <><Icon name="refresh" className="size-3.5" />{T.change[locale]}</> : <>{fill(T.models[locale], { n: p.models })} {locale === "ar" ? "‹" : "›"}</>}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+      {/* Sections : Tout, puis une par idée (Pyjamas, Serviettes…), le chiffre = modèles déjà dans la liste. */}
+      <nav className="no-scrollbar sticky top-14 z-20 -mx-4 flex gap-2 overflow-x-auto border-b border-line bg-canvas/95 px-4 py-2.5 backdrop-blur lg:top-16">
+        {[{ id: "all", label: T.all[locale], n: 0 }, ...ordered.map((p) => ({ id: p.id, label: shortName(p, locale), n: linksOf(p).length }))].map((c) => (
+          <button key={c.id} type="button" onClick={() => pick(c.id)} aria-pressed={idea === c.id}
+            className={`anim-press shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${idea === c.id ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink-soft hover:border-pistache"}`}>
+            {c.label}{c.n ? <span className={`ms-1.5 rounded-full px-1.5 text-xs ${idea === c.id ? "bg-white text-ink" : "bg-pistache text-white"}`}>{c.n}</span> : null}
+          </button>
+        ))}
+      </nav>
+      {current ? (
+        <section className="mt-5">
+          {head(current, true)}
+          <ModelGrid locale={locale} type={current.id} selected={selectedOf(current)} onPick={(m) => pickModel(current, m)} />
+        </section>
+      ) : cats.map((c) => (
+        <section key={c.id} className="mt-6">
+          <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">{c.emoji} {c.name[locale]}</h2>
+          <div className="grid gap-7">
+            {products.filter((p) => p.category === c.id).map((p) => (
+              <div key={p.id}>
+                {head(p)}
+                {p.models ? (
+                  <>
+                    <ModelGrid locale={locale} type={p.id} limit={4} selected={selectedOf(p)} onPick={(m) => pickModel(p, m)} />
+                    {p.models > 4 && <button type="button" onClick={() => pick(p.id)} className="mt-2 text-sm font-semibold text-pistache hover:underline">{fill(T.models[locale], { n: p.models })} {locale === "ar" ? "‹" : "›"}</button>}
+                  </>
+                ) : null}
+              </div>
+            ))}
+          </div>
         </section>
       ))}
-      {picking && (
-        <ModelPicker locale={locale} type={picking.id} title={shortName(picking, locale)} selected={linksOf(picking).map((l) => l.productId).filter((id) => id !== picking.id)} onClose={() => setPicking(null)}
-          onPick={(m) => pickModel(picking, m)} />
-      )}
       {toast && (
         <p role="status" className={`fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full px-4 py-2.5 text-sm font-semibold text-white shadow-lg ${toast.ok ? "bg-ink" : "bg-danger"}`}>
           {toast.ok ? "✓ " : ""}{toast.text}
         </p>
       )}
     </div>
+  );
+}
+
+/** Les vrais produits d'une idée en grille : toucher une carte l'ajoute à la liste (ou l'enlève). */
+function ModelGrid({ locale, type, limit, selected, onPick }: { locale: Locale; type: string; limit?: number; selected: string[]; onPick: (m: ShopProduct) => void }) {
+  const [items, setItems] = useState<ShopProduct[] | null>(null);
+  const [page, setPage] = useState(0);
+  const [end, setEnd] = useState(false);
+  useEffect(() => {
+    setItems(null); setPage(0);
+    searchShops("", undefined, 0, type).then((r) => { setItems(r ?? []); setEnd((r ?? []).length < 48); });
+  }, [type]);
+  const more = () => searchShops("", undefined, page + 1, type).then((r) => {
+    if (!r) return;
+    setItems((old) => [...(old ?? []), ...r]); setPage(page + 1); setEnd(r.length < 48);
+  });
+  const list = items && limit ? items.slice(0, limit) : items;
+  return (
+    <>
+      <ul aria-busy={!items} className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {!list ? [0, 1, 2, 3].map((i) => <li key={i} className="aspect-[3/4] animate-pulse rounded-[var(--radius-card)] bg-sand" />)
+          : list.map((m) => {
+            const on = selected.includes(m.id);
+            return <li key={m.id}><ProductCard p={m} locale={locale} hidePrice selected={on} onOpen={() => onPick(m)} action={on ? `✓ ${T.inList[locale]}` : `+ ${T.add[locale]}`} /></li>;
+          })}
+      </ul>
+      {!limit && items && !end && <div className="mt-5 text-center"><button type="button" onClick={more} className="btn btn-ghost">{T.more[locale]}</button></div>}
+    </>
   );
 }
