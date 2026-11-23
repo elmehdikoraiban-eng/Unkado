@@ -431,7 +431,7 @@ function Leads({ leads }: { leads: AdminLead[] }) {
               <tr key={l.email + l.at} className="border-t border-line">
                 <td className="py-2 pe-3"><a href={`mailto:${l.email}`} dir="ltr" className="font-semibold underline-offset-4 hover:underline">{l.email}</a></td>
                 <td className="whitespace-nowrap py-2 pe-3 text-ink-soft">{when(l.at)}</td>
-                <td className="py-2 pe-3"><SourceTag src={l.source} /></td>
+                <td className="py-2 pe-3">{l.viaOwner ? <ViaTag via={{ code: "", list: "", owner: l.viaOwner }} src={l.source} /> : <SourceTag src={l.source} />}</td>
                 <td dir="ltr" className="py-2 text-start text-ink-soft">{l.firstPath ?? "—"}</td>
               </tr>
             ))}
