@@ -72,7 +72,7 @@ export function homeJsonLd(lang: Locale) {
         "@id": `${SITE_URL}/#organization`,
         name: BRAND,
         url: SITE_URL,
-        logo: `${SITE_URL}/icon.svg`,
+        logo: `${SITE_URL}/icon-512.png`,
         sameAs: ["https://www.facebook.com/unkado.ma", "https://www.instagram.com/unkado.ma", "https://www.linkedin.com/unkado"],
       },
       {

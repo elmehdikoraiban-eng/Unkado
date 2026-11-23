@@ -35,6 +35,12 @@ const rest = canonical?.replace(/^\/(fr|ar|en)(?=\/|$)/, "");
 const desc = description ?? (rest ? PAGE_DESC[rest]?.[lang] : undefined) ?? t.metaDescription;
 // Image d'aperçu par défaut quand la page n'en donne pas (WhatsApp, Facebook…), y compris le lien d'une liste partagée.
 const ogImage = image ?? DEFAULT_OG_IMAGE;
+// Textes de la bannière cookies.
+const ck = {
+  fr: { label: "Cookies", text: `On utilise des cookies pour mesurer nos pubs et améliorer ${BRAND}.`, more: "En savoir plus", no: "Refuser", yes: "Accepter" },
+  en: { label: "Cookies", text: `We use cookies to measure our ads and improve ${BRAND}.`, more: "Learn more", no: "Decline", yes: "Accept" },
+  ar: { label: "ملفات تعريف الارتباط", text: `نستخدم ملفات تعريف الارتباط لقياس إعلاناتنا وتحسين ${BRAND}.`, more: "اعرفي المزيد", no: "رفض", yes: "قبول" },
+}[lang];
 import FaviconAnim from "@/components/FaviconAnim.astro";
 ---
 
@@ -63,6 +69,10 @@ import FaviconAnim from "@/components/FaviconAnim.astro";
     <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
     {rest === "" && <script type="application/ld+json" set:html={JSON.stringify(homeJsonLd(lang))} />}
     <link rel="icon" href="/icon.svg?v=u3" type="image/svg+xml" />
+    {/* Google n'affiche pas toujours un favicon SVG dans ses résultats : on donne aussi favicon.ico (48 px) et des PNG. */}
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <slot name="head" />
     {/* Lien d'affilié (?ref=code) : gardé 30 jours, puis lu par l'API à la création d'une liste. */}
     <script is:inline>/* unkado.com tout court affiche l'accueil directement (sans redirection) : l'adresse devient /fr (ou /ar, /en) avant que la page ne s'anime. */if(location.pathname==="/")history.replaceState(history.state,"","/"+document.documentElement.lang.slice(0,2)+location.search+location.hash);/* iPhone : sans cet écouteur, :active (rebond au toucher) ne se déclenche pas. */document.addEventListener("touchstart",function(){},{passive:true});try{var r=new URLSearchParams(location.search).get("ref");if(r&&/^[a-z0-9-]{3,20}$/i.test(r))document.cookie="mn_ref="+r.toLowerCase()+";path=/;max-age=2592000;samesite=lax"}catch(e){}</script>
@@ -77,11 +87,20 @@ import FaviconAnim from "@/components/FaviconAnim.astro";
     <FaviconAnim />
     <!-- Chargement d'une page (lien, envoi de formulaire, rechargement) : fine barre en haut aux couleurs du logo, après 250 ms seulement. -->
     <div id="mn-loader" class="mn-loader" role="progressbar" aria-hidden="true"></div>
-    {/* Google Tag Manager : extrait standard (async, ne bloque pas l'affichage), pour que Google le détecte. */}
-    {gtmId && <script is:inline define:vars={{ gtmId }}>window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){dataLayer.push(arguments)};gtag("js",new Date());dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});</script>}
+    {/* Bannière cookies (2026-11-23, choix d'El Mehdi) : petite, bleu ciel, en bas à droite sur ordinateur et en bas au centre sur mobile. Cachée tant que le script n'a pas vu qu'aucun choix n'est fait. Le choix est gardé 6 mois (cookie un_consent). */}
+    <div id="un-cookies" hidden role="dialog" aria-live="polite" aria-label={ck.label} dir={dir(lang)} class="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[400px] rounded-2xl border border-[#bfdcff] bg-[#e3f0ff] p-4 text-[13px] leading-snug text-ink shadow-[0_8px_30px_rgba(47,123,245,0.18)] md:inset-x-auto md:bottom-5 md:right-5 md:mx-0 md:w-[340px]">
+      <p>{ck.text} <a href={`/${lang}/confidentialite`} class="font-semibold underline">{ck.more}</a></p>
+      <div class="mt-3 flex justify-end gap-2">
+        <button type="button" data-no class="rounded-full bg-white px-4 py-1.5 font-semibold text-ink active:scale-95">{ck.no}</button>
+        <button type="button" data-yes class="rounded-full bg-[#2f7bf5] px-4 py-1.5 font-semibold text-white active:scale-95">{ck.yes}</button>
+      </div>
+    </div>
+    <script is:inline>(function(w,d){var b=d.getElementById("un-cookies");if(!b)return;function set(v){d.cookie="un_consent="+v+";path=/;max-age=15552000;samesite=lax";b.hidden=true;if(v==="yes"){try{w.gtag&&w.gtag("consent","update",{ad_storage:"granted",analytics_storage:"granted",ad_user_data:"granted",ad_personalization:"granted"});w.fbq&&w.fbq("consent","grant");w.__unFbLoad&&w.__unFbLoad()}catch(e){}}}b.querySelector("[data-yes]").addEventListener("click",function(){set("yes")});b.querySelector("[data-no]").addEventListener("click",function(){set("no")});w.unCookies=function(){b.hidden=false};if(!/(?:^|; )un_consent=/.test(d.cookie)&&!navigator.webdriver)b.hidden=false})(window,document);</script>
+    {/* Google Tag Manager : extrait standard (async, ne bloque pas l'affichage), pour que Google le détecte. Mode consentement de Google : tout « refusé » tant que la bannière cookies n'a pas reçu « Accepter ». */}
+    {gtmId && <script is:inline define:vars={{ gtmId }}>window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){dataLayer.push(arguments)};gtag("consent","default",{ad_storage:"denied",analytics_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",wait_for_update:500});if(/(?:^|; )un_consent=yes/.test(document.cookie))gtag("consent","update",{ad_storage:"granted",analytics_storage:"granted",ad_user_data:"granted",ad_personalization:"granted"});gtag("js",new Date());dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});</script>}
     {gtmId && <script async src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}></script>}
-    {/* Pixel Meta (pub) : la page s'affiche d'abord, le script de Meta arrive ensuite (au repos ou au premier geste) pour ne pas ralentir le site. Les évènements attendent dans la file. */}
-    {pixelId && <script is:inline define:vars={{ pixelId }}>(function(w,d){if(w.fbq)return;var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};w._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];n("init",pixelId);n("track","PageView");var done=0;function go(){if(done)return;done=1;var s=d.createElement("script");s.async=!0;s.src="https://connect.facebook.net/en_US/fbevents.js";d.head.appendChild(s)}function later(){(w.requestIdleCallback||function(f){setTimeout(f,1)})(go,{timeout:3000})}if(d.readyState==="complete")setTimeout(later,1500);else w.addEventListener("load",function(){setTimeout(later,1500)});["pointerdown","keydown","scroll"].forEach(function(e){w.addEventListener(e,go,{once:!0,passive:!0})})})(window,document);</script>}
+    {/* Pixel Meta (pub) : rien n'est chargé ni envoyé avant « Accepter » sur la bannière cookies. La page s'affiche d'abord, le script de Meta arrive ensuite (au repos ou au premier geste) pour ne pas ralentir le site. Les évènements attendent dans la file. */}
+    {pixelId && <script is:inline define:vars={{ pixelId }}>(function(w,d){if(w.fbq)return;var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};w._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];var ok=/(?:^|; )un_consent=yes/.test(d.cookie);n("consent",ok?"grant":"revoke");n("init",pixelId);n("track","PageView");var done=0;function go(){if(done)return;done=1;var s=d.createElement("script");s.async=!0;s.src="https://connect.facebook.net/en_US/fbevents.js";d.head.appendChild(s)}w.__unFbLoad=go;if(!ok)return;function later(){(w.requestIdleCallback||function(f){setTimeout(f,1)})(go,{timeout:3000})}if(d.readyState==="complete")setTimeout(later,1500);else w.addEventListener("load",function(){setTimeout(later,1500)});["pointerdown","keydown","scroll"].forEach(function(e){w.addEventListener(e,go,{once:!0,passive:!0})})})(window,document);</script>}
     <script is:inline>(function(){var el=document.getElementById("mn-loader"),t=0;function on(){clearTimeout(t);t=setTimeout(function(){el.classList.add("on");el.removeAttribute("aria-hidden")},250)}function off(){clearTimeout(t);el.classList.remove("on");el.setAttribute("aria-hidden","true")}
 document.addEventListener("click",function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target&&a.target!=="_self"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname&&u.search===location.search)return;setTimeout(function(){if(!e.defaultPrevented)on()},0)});
 document.addEventListener("submit",function(e){setTimeout(function(){if(!e.defaultPrevented)on()},0)});addEventListener("beforeunload",on);addEventListener("pageshow",off);addEventListener("pagehide",function(){clearTimeout(t)})})();</script>

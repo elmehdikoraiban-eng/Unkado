@@ -68,6 +68,8 @@ export async function sendMetaEvent(
   const pixel = env.META_PIXEL_ID || META_PIXEL_ID;
   const token = env.META_CAPI_TOKEN;
   if (!pixel || !token) return;
+  // Bannière cookies : rien ne part chez Meta sans « Accepter » (cookie un_consent=yes).
+  if (readCookie(req, "un_consent") !== "yes") return;
   // Sans event_id du navigateur (ancienne page en cache) : un nouveau, rien à dédoublonner.
   const eventId = metaEventId(req) ?? randomUUID();
   const body: Record<string, unknown> = { data: [buildMetaEvent(req, name, user, eventId)] };
