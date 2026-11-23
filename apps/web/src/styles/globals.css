@@ -213,8 +213,15 @@ details[open] .faq-plus { transform: rotate(45deg); }
 ::view-transition-new(mn-page) { animation: mn-slide .3s var(--ease-out) .14s both; }
 :root[dir="rtl"]::view-transition-new(mn-page) { animation-name: mn-slide-rtl; }
 
+/* Cadeau 3D de la liste vide : flotte doucement et se balance, son ombre suit. */
+@keyframes mn-float { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
+@keyframes mn-float-shadow { 0%,100% { transform: scaleX(1); opacity: .22; } 50% { transform: scaleX(.75); opacity: .12; } }
+.anim-float { animation: mn-float 3.2s ease-in-out infinite; }
+.anim-float-shadow { animation: mn-float-shadow 3.2s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
+  .anim-float, .anim-float-shadow { animation: none !important; }
   .group:active .anim-sway { scale: none; }
   .anim-rise, .anim-sway, .group:hover .anim-sway, .anim-breathe, .anim-slide, .anim-pop, .anim-fill, .anim-stamp, .anim-hop, .anim-beat, .anim-cta, .anim-signal, .anim-field, .anim-logo::before, .guide-form input, .skel-shimmer, .drawer-panel, .drawer-backdrop { animation: none !important; }
   .confetti-layer { display: none; }

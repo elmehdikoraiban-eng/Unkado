@@ -469,7 +469,11 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && !canAdd && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
           {sorted.length === 0 && canAdd && !browse && (
-            <div className="mt-12 text-center">
+            <div className="mt-10 text-center">
+              <div aria-hidden="true" className="mx-auto mb-5 flex w-28 flex-col items-center">
+                <img src="/illus/cadeau-3d.webp" alt="" width="112" height="112" className="anim-float size-28" />
+                <span className="anim-float-shadow mt-1 h-2.5 w-16 rounded-[50%] bg-ink" />
+              </div>
               <p className="text-muted">{BROWSE_T.empty[locale]}</p>
               <button type="button" onClick={() => { setBrowse(true); window.scrollTo({ top: 0 }); }} className="btn btn-primary mt-4">{BROWSE_T.browse[locale]} {locale === "ar" ? "‹" : "›"}</button>
             </div>
