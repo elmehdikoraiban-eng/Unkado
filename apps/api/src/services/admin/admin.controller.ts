@@ -17,6 +17,7 @@ import {
   type AdminPayout,
   type AdminUser,
   type AdminUserDetail,
+  type AdminLead,
   type Result,
   type User,
 } from "@mamanona/shared";
@@ -93,6 +94,11 @@ export class AdminController {
   @Get("users")
   users(): Promise<AdminUser[]> {
     return this.admin.users();
+  }
+
+  @Get("leads")
+  leads(): Promise<AdminLead[]> {
+    return this.admin.leads();
   }
 
   @Get("users/:id")

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type AdminDropoff, type TrackEvent, type TrackSource } from "@mamanona/shared";
+import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type AdminLead, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type AdminDropoff, type TrackEvent, type TrackSource } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
 import { hashToken, isOwnerEmail, newToken, OWNER_EMAILS } from "../../common/session";
@@ -231,6 +231,15 @@ export class AdminService {
 
   users(): Promise<AdminUser[]> {
     return this.sql.query<AdminUser>(`select ${USER_STATS} from mn_users u order by u.created_at desc limit 500`);
+  }
+
+  /** Inscriptions commencées : e-mail donné à la première étape, aucun compte avec cet e-mail depuis. */
+  leads(): Promise<AdminLead[]> {
+    return this.sql<AdminLead>`select v.lead_email as email, v.lead_at as at, v.source,
+        (select e.path from mn_track_events e where e.visitor_id = v.id and e.kind = 'view' order by e.created_at, e.id limit 1) as "firstPath"
+      from mn_visitors v
+      where v.lead_email is not null and not exists (select 1 from mn_users u where lower(u.email) = v.lead_email)
+      order by v.lead_at desc limit 200`;
   }
 
   async user(id: string): Promise<AdminUserDetail | null> {

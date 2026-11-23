@@ -5,7 +5,7 @@ import { AdminPhoto } from "@/components/AdminPhoto";
 import { periodeFrom } from "@/lib/periode";
 import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, Roles, SettingsForm, UserDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, PASSWORD_MIN, OCCASION_IDS, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
+import { CATEGORIES, PASSWORD_MIN, OCCASION_IDS, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminLead, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
 
 /**
  * Admin : rubriques dans la barre de gauche, contenu rendu sur le serveur.
@@ -157,7 +157,7 @@ const msg = sp.get("msg") ?? undefined;
 let failure: string | null = null;
 const data: {
   dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; shipping?: ShippingRate[]; products?: Product[];
-  users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; payouts?: AdminPayout[]; user?: AdminUserDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
+  users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; payouts?: AdminPayout[]; user?: AdminUserDetail | null; leads?: AdminLead[]; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
   shop?: ShopAdmin;
 } = {};
 // Pastille « Utilisateurs » : comptes créés depuis la dernière ouverture de l'onglet (cookie propre à ce navigateur).
@@ -186,7 +186,7 @@ const [review, unread, partners, counts] = await Promise.all([
       }
       else if (tab === "produits") data.products = await api.get("catalogue/products");
       else if (tab === "utilisateurs" && sp.get("id")) data.user = /^[0-9a-f-]{36}$/.test(sp.get("id")!) ? await api.get(`admin/users/${sp.get("id")}`) : null;
-      else if (tab === "utilisateurs") data.users = await api.get("admin/users");
+      else if (tab === "utilisateurs") [data.users, data.leads] = await Promise.all([api.get<AdminUser[]>("admin/users"), api.get<AdminLead[]>("admin/leads").catch(() => [])]);
       else if (tab === "partenaires") [data.suppliers, data.affiliates, data.payouts] = await Promise.all([api.get<AdminSupplier[]>("catalogue/admin/fournisseurs"), api.get<AdminAffiliate[]>("dossiers/admin/affilies"), api.get<AdminPayout[]>("admin/payouts")]);
       else if (tab === "roles") data.members = await api.get("admin/members");
       else if (tab === "reglages") data.settings = await api.settings();
@@ -250,7 +250,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
           {tab === "virements" && data.claims && <><Flash msg={msg} /><Claims claims={data.claims} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "dossiers" && data.dossiers && <><Flash msg={msg} /><Dossiers list={data.dossiers} status={sp.get("statut") ?? ""} q={sp.get("q") ?? ""} /></>}
           {tab === "livraison" && data.dossiers && <><Flash msg={msg} /><DeliveryByCity list={data.dossiers} rates={data.shipping ?? []} city={sp.get("ville") === "-" ? "" : sp.get("ville")} /></>}
-          {tab === "utilisateurs" && data.users && <Users all={data.users} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
+          {tab === "utilisateurs" && data.users && <Users all={data.users} leads={data.leads ?? []} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
           {tab === "utilisateurs" && !data.users && <UserDetail u={data.user ?? null} msg={msg} />}
           {tab === "messages" && data.messages && <Messages list={data.messages} msg={msg} />}
           {tab === "partenaires" && data.suppliers && data.affiliates && (

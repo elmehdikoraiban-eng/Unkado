@@ -15,6 +15,7 @@ import {
   type AdminMessage,
   type AdminUser,
   type AdminUserDetail,
+  type AdminLead,
   type Settings,
   type SettingKey,
 } from "@mamanona/shared";
@@ -341,7 +342,7 @@ const MSG: Record<string, [string, string]> = {
 };
 export const Flash = ({ msg }: { msg?: string }) => (msg && MSG[msg] ? <p role="status" className={`mb-4 rounded-[var(--radius-card)] px-4 py-3 text-sm font-medium ${MSG[msg][1]}`}>{MSG[msg][0]}</p> : null);
 
-export function Users({ q = "", role = "", msg, all }: UsersParams & { all: AdminUser[] }) {
+export function Users({ q = "", role = "", msg, all, leads = [] }: UsersParams & { all: AdminUser[]; leads?: AdminLead[] }) {
   const needle = q.trim().toLowerCase();
   const users = all.filter((u) =>
     (!role || (role === "listes" ? u.dossiers > 0 : role === "payeurs" ? u.paid_amount > 0 : u.role === role)) &&
@@ -368,6 +369,7 @@ export function Users({ q = "", role = "", msg, all }: UsersParams & { all: Admi
         <button className={`${btn} h-10`}>Filtrer</button>
         {(q || role) && <Link href="/fr/admin?onglet=utilisateurs" className="flex h-10 items-center text-sm font-semibold text-ink-soft underline">Effacer</Link>}
       </form>
+      {leads.length > 0 && !q && !role && <Leads leads={leads} />}
       <p className="mb-2 text-sm text-muted">{users.length} compte{users.length > 1 ? "s" : ""}{users.length !== all.length ? ` sur ${all.length}` : ""}</p>
       {users.length === 0 ? <p className="text-ink-soft">Aucun compte ne correspond.</p> : (
         <div className={`${card} overflow-x-auto`}>
@@ -413,6 +415,31 @@ function SourceTag({ src }: { src: TrackSource | null }) {
   const label = sourceLabel(src);
   const paid = /^Pub /.test(label);
   return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${src ? (paid ? "bg-pistache text-on-pistache" : "bg-pistache/10 text-pistache-strong") : "text-muted"}`}>{label}</span>;
+}
+
+/** E-mails donnés à la 1re étape de la création de compte, sans compte ensuite : à relancer. */
+function Leads({ leads }: { leads: AdminLead[] }) {
+  return (
+    <details open className={`${card} mb-4 p-4`}>
+      <summary className="cursor-pointer font-semibold">Inscriptions commencées <span className="font-normal text-muted">· {leads.length} e-mail{leads.length > 1 ? "s" : ""} sans compte</span></summary>
+      <p className="mt-1 text-sm text-muted">La personne a tapé son e-mail puis n&apos;a pas fini son compte.</p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead><tr className="text-start text-xs text-muted"><th className="py-1.5 pe-3 text-start font-medium">E-mail</th><th className="py-1.5 pe-3 text-start font-medium">Quand</th><th className="py-1.5 pe-3 text-start font-medium">Venu par</th><th className="py-1.5 text-start font-medium">Arrivé sur</th></tr></thead>
+          <tbody>
+            {leads.map((l) => (
+              <tr key={l.email + l.at} className="border-t border-line">
+                <td className="py-2 pe-3"><a href={`mailto:${l.email}`} dir="ltr" className="font-semibold underline-offset-4 hover:underline">{l.email}</a></td>
+                <td className="whitespace-nowrap py-2 pe-3 text-ink-soft">{when(l.at)}</td>
+                <td className="py-2 pe-3"><SourceTag src={l.source} /></td>
+                <td dir="ltr" className="py-2 text-start text-ink-soft">{l.firstPath ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
 }
 
 /** « Liste de X » quand la personne est arrivée par la liste partagée de quelqu'un (et l'appli, si elle est connue). */
