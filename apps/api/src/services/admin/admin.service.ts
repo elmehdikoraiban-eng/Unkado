@@ -14,7 +14,12 @@ const USER_STATS = `u.id, u.name, u.role, u.email, u.phone, u.created_at, u.sour
   (select count(*)::int from mn_dossiers d where d.owner_id = u.id) as dossiers,
   (select count(*)::int from mn_claims c where c.user_id = u.id) as claims,
   ((select coalesce(sum(amount), 0) from mn_claims c where c.user_id = u.id and c.status = 'paid')
-    + (select coalesce(sum(amount), 0) from mn_contributions k where k.user_id = u.id and k.status = 'paid'))::int as paid_amount`;
+    + (select coalesce(sum(amount), 0) from mn_contributions k where k.user_id = u.id and k.status = 'paid'))::int as paid_amount,
+  coalesce(
+    (select o.name from mn_dossiers d join mn_users o on o.id = d.owner_id where o.id <> u.id and d.code = lower(substring(coalesce(u.source->>'l',
+      (select e.path from mn_track_events e where e.user_id = u.id and e.kind = 'view' order by e.created_at, e.id limit 1)) from '^/(?:fr|ar|en)/d/([a-zA-Z0-9]+)'))),
+    (select o.name from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_dossiers d on d.id = i.dossier_id join mn_users o on o.id = d.owner_id
+      where c.user_id = u.id and o.id <> u.id order by c.created_at limit 1)) as "viaOwner"`;
 
 @Injectable()
 export class AdminService {
