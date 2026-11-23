@@ -228,6 +228,8 @@ export type AdminUserDetail = AdminUser & {
   events: TrackEvent[];
   /** Première visite connue de ce compte (tous ses navigateurs). */
   firstSeen: string | null;
+  /** Arrivé par la liste d'une autre personne (première page vue = /xx/d/<code>) : son code, son nom et celui de qui l'a créée. */
+  via: { code: string; list: string; owner: string } | null;
   lists: { code: string; baby_name: string; shared: boolean; status: DossierStatus; items: number; paid: number; created_at: string }[];
   gifts: { reference: string; status: ClaimStatus; amount: number; product: Text; code: string; baby_name: string; created_at: string }[];
 };

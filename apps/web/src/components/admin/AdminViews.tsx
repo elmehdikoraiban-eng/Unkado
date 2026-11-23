@@ -415,6 +415,12 @@ function SourceTag({ src }: { src: TrackSource | null }) {
   return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${src ? (paid ? "bg-pistache text-on-pistache" : "bg-pistache/10 text-pistache-strong") : "text-muted"}`}>{label}</span>;
 }
 
+/** « Liste de X » quand la personne est arrivée par la liste partagée de quelqu'un (et l'appli, si elle est connue). */
+function ViaTag({ via, src }: { via: NonNullable<AdminUserDetail["via"]>; src: TrackSource | null }) {
+  const app = sourceLabel(src);
+  return <span className="inline-block whitespace-nowrap rounded-full bg-pistache/10 px-2 py-0.5 text-xs font-semibold text-pistache-strong">Liste de {via.owner}{src && app !== "Direct" ? ` · ${app}` : ""}</span>;
+}
+
 /** Bloquer / débloquer en un clic (réversible) : un compte bloqué est déconnecté et ne peut plus se connecter. */
 function BlockUser({ id, blocked }: { id: string; blocked: boolean }) {
   return (
@@ -520,8 +526,9 @@ export function UserDetail({ u, msg }: { u: AdminUserDetail | null; msg?: string
         <h2 className="mb-2 font-semibold">D&apos;où il vient</h2>
         {u.source ? (
           <>
-            <p className="flex flex-wrap items-center gap-2 text-sm"><SourceTag src={u.source} />{u.firstSeen && <span className="text-muted">première visite le {when(u.firstSeen)}</span>}</p>
-            {sourceLabel(u.source) === "Direct" && <p className="mt-2 text-sm text-ink-soft">Aucun site ni pub avant : lien tapé, copié, ou ouvert depuis une appli qui ne le dit pas (souvent WhatsApp).</p>}
+            <p className="flex flex-wrap items-center gap-2 text-sm">{u.via ? <ViaTag via={u.via} src={u.source} /> : <SourceTag src={u.source} />}{u.firstSeen && <span className="text-muted">première visite le {when(u.firstSeen)}</span>}</p>
+            {u.via && <p className="mt-2 text-sm text-ink-soft">Arrivé par la liste « {u.via.list} » partagée par {u.via.owner} (<a href={`/fr/d/${u.via.code}`} target="_blank" rel="noopener" className="underline">voir la liste</a>).</p>}
+            {!u.via && sourceLabel(u.source) === "Direct" && <p className="mt-2 text-sm text-ink-soft">Aucun site ni pub avant : lien tapé, copié, ou ouvert depuis une appli qui ne le dit pas (souvent WhatsApp).</p>}
             <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
               {SOURCE_FIELDS.filter(([k]) => u.source?.[k]).map(([k, label]) => (
                 <div key={k} className="contents"><dt className="text-muted">{label}</dt><dd dir="ltr" className="break-all text-start">{String(u.source?.[k])}</dd></div>
