@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createDossierAction, previewProductsAction } from "@/lib/actions";
 import { AuthPanel } from "@/components/AccountForms";
 import { ModelPicker } from "@/components/ModelPicker";
-import { ProductCard } from "@/components/ProductCards";
 import { CATEGORIES, SALES, type CategoryId } from "@mamanona/shared";
 import { FEMALE_ROLES, genderOf, MALE_ROLES, questionsFor, ROLES } from "@mamanona/shared";
 import { type Locale } from "@mamanona/shared";
@@ -424,6 +423,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 <li className="sr-only">{t.pickLoading}</li>
                 {[0, 1, 2, 3, 4].map((i) => (
                   <li key={i} aria-hidden="true" className="flex items-center gap-3 py-4">
+                    <Skel className="size-16 shrink-0 rounded-xl" />
                     <span className="grid min-w-0 flex-1 gap-2">
                       <Skel className={`h-4 ${["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5"][i]}`} />
                       <Skel className="h-3 w-20" />
@@ -464,7 +464,11 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                           <li key={p.id} className="-mx-4 py-4 sm:mx-0">
                             <label className="flex cursor-pointer items-center gap-3 px-4 sm:px-0">
                               <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(p.id); else n.add(p.id); setPicked(n); }} className="peer sr-only" />
-                              <span className="min-w-0 flex-1">
+                              {/* Une ligne par produit (El Mehdi, 2026-11-23) : petite photo (le modèle choisi, sinon un modèle des boutiques), les modèles s'ouvrent avec « Voir les modèles ». */}
+                              {(m?.image || p.samples?.[0]?.image) && (
+                                <img src={(m?.image || p.samples?.[0]?.image)!} alt="" loading="lazy" width="64" height="64" className={`size-16 shrink-0 rounded-xl border border-line bg-white object-contain transition-opacity ${on ? "" : "opacity-50"}`} />
+                              )}
+                              <span className={`min-w-0 flex-1 transition-opacity ${on ? "" : "opacity-70"}`}>
                                 {m ? (
                                   <>
                                     <span className="block text-xs font-semibold text-muted">{shortName(p, locale)}</span>
@@ -489,21 +493,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                               </span>
                               <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-pistache/40 ${on ? "border-pistache bg-pistache text-white" : "border-line-strong bg-surface"}`}>{on ? "✓" : ""}</span>
                             </label>
-                            {/* Les vrais modèles des boutiques, directement sous l'idée (mêmes cartes que les produits). */}
-                            {!!p.samples?.length && (
-                              <ul className="mt-3 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:scroll-px-0 sm:px-0">
-                                {p.samples.slice(0, 11).map((sp, si) => (
-                                  <li key={sp.id} className="w-36 shrink-0 snap-start sm:w-44"><ProductCard p={sp} locale={locale} hidePrice dark guide={si === 0 && ms.length === 0} selected={ms.some((x) => x.id === sp.id)} onOpen={() => toggleModel(p, sp)} action={ms.some((x) => x.id === sp.id) ? `✓ ${PICK_T.chosen[locale]}` : `+ ${PICK_T.choose[locale]}`} /></li>
-                                ))}
-                                {(p.models ?? 0) > Math.min(11, p.samples.length) && (
-                                  <li className="w-36 shrink-0 snap-start sm:w-44">
-                                    <button type="button" onClick={() => setPicking(p)} className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-card)] border border-dashed border-pistache bg-surface p-3 text-center text-sm font-semibold text-pistache hover:bg-blush-soft">
-                                      <span className="text-2xl" aria-hidden="true">›</span>{fill(PICK_T.models[locale], { n: p.models ?? 0 })}
-                                    </button>
-                                  </li>
-                                )}
-                              </ul>
-                            )}
                           </li>
                         );
                       })}
@@ -515,18 +504,13 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                     onPick={(m) => toggleModel(picking, m)} />
                 )}
                 <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur">
-                  {picked.size > 0 && (
-                    <p className="mb-2.5 text-center">
-                      <span className="text-sm text-ink-soft">{fill(pickedCount > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: pickedCount })}</span>
-                    </p>
-                  )}
                   <button
                     type="button"
                     disabled={picked.size === 0 || pending}
                     onClick={() => (user ? submit() : go())}
                     className="btn btn-primary anim-cta w-full disabled:opacity-50"
                   >
-                    {pending ? t.creating : picked.size === 0 ? t.pickNone : PICK_T.go[locale]}
+                    {pending ? t.creating : picked.size === 0 ? t.pickNone : <>{PICK_T.go[locale]} <span className="font-normal opacity-90">· {fill(pickedCount > 1 ? PICK_T.countMany[locale] : PICK_T.count[locale], { n: pickedCount })}</span></>}
                   </button>
                   {error && <p role="alert" className="mt-2 text-sm font-semibold text-danger">{error}</p>}
                 </div>
