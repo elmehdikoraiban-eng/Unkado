@@ -1,5 +1,5 @@
 import { newMetaEventId, trackMeta, type MetaEvent } from "./meta";
-import type { CartView, PotContribution, PreviewProduct, PublicSettings, Result, SelfOrder, ShopProduct } from "@mamanona/shared";
+import type { CartView, DossierBrowse, PotContribution, PreviewProduct, PublicSettings, Result, SelfOrder, ShopProduct } from "@mamanona/shared";
 
 /**
  * Appels à l'API depuis le navigateur. Le site et l'API sont servis à la même adresse sur Vercel, donc le cookie de session part tout seul avec chaque appel.
@@ -76,7 +76,9 @@ export const finalizeAction = ({ code }: { code: string }) => call("POST", `doss
 export const offerAction = (input: { code: string; itemId: string; note?: string }) => call("POST", "dossiers/offer", input);
 export const unofferAction = ({ itemId }: { itemId: string }) => call("DELETE", `dossiers/offer/${enc(itemId)}`);
 export const addGiftAction = ({ code, ...v }: { code: string; name: string; price?: number; url?: string; note?: string; photo?: string | null }) => call("POST", `dossiers/${enc(code)}/gifts`, v);
-export const addProductAction = ({ code, productId }: { code: string; productId: string }) => call("POST", `dossiers/${enc(code)}/products`, { productId });
+export const addProductAction = ({ code, productId, qty }: { code: string; productId: string; qty?: number }) => call("POST", `dossiers/${enc(code)}/products`, qty && qty > 1 ? { productId, qty } : { productId });
+/** Onglet « Parcourir » de la créatrice : sujets, réponses et idée de chaque article. */
+export const browseAction = (code: string) => call<DossierBrowse>("GET", `dossiers/${enc(code)}/browse`);
 
 export const claimAction = (input: { code: string; itemId: string }) => call("POST", "paiements/claims", input);
 export const receiptAction = ({ itemId, receipt, note }: { code: string; itemId: string; receipt: string; note?: string }) => call("PUT", `paiements/claims/${enc(itemId)}/receipt`, { receipt, note });

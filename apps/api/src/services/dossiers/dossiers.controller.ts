@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req,
 import type { Request, Response } from "express";
 import {
   type DossierPreview,
+  type DossierBrowse,
   AddProductInput,
   Code,
   GiftInput,
@@ -100,7 +101,15 @@ export class DossiersController {
   @HttpCode(200)
   @UseGuards(SignedIn)
   async addProduct(@Param("code", CodeParam) code: string, @CurrentUser() user: User, @Body(new Zod(AddProductInput)) v: z.infer<typeof AddProductInput>): Promise<Result> {
-    return (await this.dossiers.addProduct(code, user.id, v.productId)) ? { ok: true } : { ok: false, reason: "missing" };
+    return (await this.dossiers.addProduct(code, user.id, v.productId, v.qty)) ? { ok: true } : { ok: false, reason: "missing" };
+  }
+
+  /** Onglet « Parcourir » de la créatrice (voir DossiersService.browse). */
+  @Get(":code/browse")
+  @UseGuards(SignedIn)
+  async browse(@Param("code", CodeParam) code: string, @CurrentUser() user: User): Promise<Result<DossierBrowse>> {
+    const b = await this.dossiers.browse(code, user.id);
+    return b ? { ok: true, ...b } : { ok: false, reason: "missing" };
   }
 
   /** Infos de l'image d'aperçu du lien (voir DossiersService.preview). */

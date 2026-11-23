@@ -243,6 +243,10 @@ export type AdminLead = { id: string; email: string; at: string; source: TrackSo
 export type AdminLeadDetail = { id: string; email: string; at: string; source: TrackSource | null; firstSeen: string;
   via: { code: string; list: string; owner: string } | null; events: TrackEvent[] };
 
+/** Onglet « Parcourir » de la créatrice : sujets et réponses de la liste, et à quelle idée se rattache chaque article. */
+export type DossierBrowse = { topics: CategoryId[]; answers: Record<string, string>;
+  links: { itemId: string; productId: string; idea: string; claimed: boolean }[] };
+
 export type AdminMessage = { id: string; user_id: string | null; name: string; email: string; phone: string | null; topic: string; message: string; lang: string; done: boolean; created_at: string };
 
 export type AdminMember = { id: string; name: string; email: string | null; added_at: string | null };

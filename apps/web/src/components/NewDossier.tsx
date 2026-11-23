@@ -156,8 +156,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
       // Les 4 questions de l'occasion, utiles à tous ses sujets ; puis le choix des sujets (plusieurs possibles).
       ...questionsFor(occInfo.id).map((id) => ({ kind: "question" as const, id })),
       { kind: "topics" as const },
-      { kind: "products" as const },
-      // Déjà connecté : on crée la liste directement depuis le choix des produits.
+      // Plus d'écran « Ta liste est prête » (El Mehdi, 2026-11-23) : la liste est créée avec l'essentiel,
+      // la créatrice complète ensuite dans l'onglet « Parcourir » de sa liste. Déjà connecté : création dès les sujets.
       ...(user ? [] : [{ kind: "me" as const }]),
     ],
     [user, given, isBaby, occInfo.id],
@@ -233,6 +233,12 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   function submit() {
     setError(null);
     start(async () => {
+      // L'essentiel coché d'avance (comme l'ancien écran des produits) ; rien à cocher : le serveur prend la liste par défaut.
+      let chosen = [...picked].flatMap((id) => (models[id]?.length ? models[id].map((x) => x.id) : [id]));
+      if (!products) {
+        const r = await previewProductsAction({ topics, answers }).catch(() => null);
+        if (r?.ok) chosen = withModels(r.products).filter((p) => p.pre).map((p) => p.id);
+      }
       const res = await createDossierAction({
         lang: locale,
         role,
@@ -242,7 +248,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
         babyName: (isBaby && babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
-        products: [...picked].flatMap((id) => (models[id]?.length ? models[id].map((x) => x.id) : [id])),
+        ...(chosen.length ? { products: chosen } : {}),
       });
       if (res.ok) {
         try { sessionStorage.setItem(NEW_LIST_KEY, res.code); localStorage.removeItem(DRAFT_KEY); } catch { /* stockage bloqué : pas de confettis */ }
@@ -428,7 +434,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
                 );
               })}
             </div>
-            <button type="button" disabled={topics.length === 0} onClick={go} className="btn btn-primary anim-cta mt-6 w-full disabled:opacity-50">{t.next}</button>
+            <button type="button" disabled={topics.length === 0 || pending} onClick={() => (user ? submit() : go())} className="btn btn-primary anim-cta mt-6 w-full disabled:opacity-50">{pending ? t.creating : user ? PICK_T.go[locale] : t.next}</button>
+            {user && error && <p role="alert" className="mt-2 text-sm font-semibold text-danger">{error}</p>}
           </fieldset>
         )}
 

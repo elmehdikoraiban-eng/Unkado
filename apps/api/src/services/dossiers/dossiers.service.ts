@@ -6,6 +6,8 @@ import {
   isLocale,
   isOccasion,
   type DossierPreview,
+  type DossierBrowse,
+  QuizAnswers,
   SALES,
   shippingFee,
   type Answers,
@@ -362,11 +364,27 @@ export class DossiersService {
     return true;
   }
 
+  /** Onglet « Parcourir » : sujets, réponses, et l'idée de chaque article (un modèle de boutique se rattache à son idée). */
+  async browse(code: string, ownerId: string): Promise<DossierBrowse | null> {
+    const d = (await this.sql<{ id: string; topics: CategoryId[]; answers: Record<string, string> | null }>`select id, topics, answers from mn_dossiers
+      where code = ${code} and owner_id = ${ownerId} and kind = 'list'`)[0];
+    if (!d) return null;
+    const links = await this.sql<DossierBrowse["links"][number]>`select i.id as "itemId", i.product_id as "productId",
+        coalesce((select m.idea from mn_idea_models m where m.product_id = i.product_id order by m.rank limit 1), i.product_id) as idea,
+        exists (select 1 from mn_claims c where c.item_id = i.id) as claimed
+      from mn_dossier_items i where i.dossier_id = ${d.id} and i.product_id is not null`;
+    // Réponses gardées complétées (completeAnswers) : on ne renvoie que ce que l'aperçu du catalogue accepte.
+    const keys = new Set(Object.keys(QuizAnswers.shape));
+    const raw = Object.fromEntries(Object.entries(d.answers ?? {}).filter(([k]) => keys.has(k)));
+    const parsed = QuizAnswers.safeParse(raw);
+    return { topics: d.topics ?? [], answers: parsed.success ? (parsed.data as Record<string, string>) : {}, links };
+  }
+
   /** Une de nos idées (produit du catalogue) ajoutée à la liste par la créatrice. */
-  async addProduct(code: string, ownerId: string, productId: string): Promise<boolean> {
+  async addProduct(code: string, ownerId: string, productId: string, qty = 1): Promise<boolean> {
     const d = (await this.sql<{ id: string }>`select id from mn_dossiers where code = ${code} and owner_id = ${ownerId} and kind = 'list'`)[0];
     if (!d) return false;
-    return (await this.addLines(d.id, [{ productId, qty: 1 }])) > 0
+    return (await this.addLines(d.id, [{ productId, qty }])) > 0
       || (await this.sql`select 1 from mn_dossier_items where dossier_id = ${d.id} and product_id = ${productId}`).length > 0;
   }
 
