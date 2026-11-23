@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type AdminLead, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type AdminDropoff, type TrackEvent, type TrackSource } from "@mamanona/shared";
+import { cityKey, type AdminPayout, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminUser, type AdminUserDetail, type AdminLead, type AdminLeadDetail, type Dist, type DossierStatus, type ShippingRate, type AdminFunnel, type AdminDropoff, type TrackEvent, type TrackSource } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
 import { Domain } from "../../common/domain";
 import { hashToken, isOwnerEmail, newToken, OWNER_EMAILS } from "../../common/session";
@@ -237,11 +237,23 @@ export class AdminService {
   leads(): Promise<AdminLead[]> {
     return this.sql<AdminLead>`select l.*, (select o.name from mn_dossiers d join mn_users o on o.id = d.owner_id
           where d.code = lower(substring(coalesce(l.source->>'l', l."firstPath") from '^/(?:fr|ar|en)/d/([a-zA-Z0-9]+)'))) as "viaOwner"
-      from (select v.lead_email as email, v.lead_at as at, v.source,
+      from (select v.id, v.lead_email as email, v.lead_at as at, coalesce(v.source, '{}'::jsonb) as source,
         (select e.path from mn_track_events e where e.visitor_id = v.id and e.kind = 'view' order by e.created_at, e.id limit 1) as "firstPath"
       from mn_visitors v
       where v.lead_email is not null and not exists (select 1 from mn_users u where lower(u.email) = v.lead_email)
       order by v.lead_at desc limit 200) l order by l.at desc`;
+  }
+
+  /** Fiche d'une inscription commencée (visiteur sans compte) : source, liste d'arrivée, tout ce qu'il a fait. */
+  async lead(id: string): Promise<AdminLeadDetail | null> {
+    const [v] = await this.sql<{ id: string; email: string; at: string; source: TrackSource | null; firstSeen: string }>`
+      select id, lead_email as email, lead_at as at, coalesce(source, '{}'::jsonb) as source, created_at as "firstSeen"
+      from mn_visitors where id = ${id} and lead_email is not null`;
+    if (!v) return null;
+    const events = await this.sql<TrackEvent>`select kind, path, label, href, source, created_at from mn_track_events
+      where visitor_id = ${id} order by created_at desc, id desc limit 500`;
+    const first = [...events].reverse().find((e) => e.kind === "view")?.path;
+    return { ...v, events, via: await this.via(v.source?.l ?? first, "") };
   }
 
   async user(id: string): Promise<AdminUserDetail | null> {
