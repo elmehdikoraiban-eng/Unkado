@@ -235,9 +235,13 @@ export type AdminUserDetail = AdminUser & {
 };
 
 /** E-mail tapé à la création de compte, sans compte créé ensuite (Admin → Utilisateurs). */
-export type AdminLead = { email: string; at: string; source: TrackSource | null; firstPath: string | null;
+export type AdminLead = { id: string; email: string; at: string; source: TrackSource | null; firstPath: string | null;
   /** Arrivé par la liste partagée de quelqu'un : son prénom (« Liste de X »). */
   viaOwner: string | null };
+
+/** Fiche d'une inscription commencée : mêmes infos qu'un compte (source, liste d'arrivée, historique). */
+export type AdminLeadDetail = { id: string; email: string; at: string; source: TrackSource | null; firstSeen: string;
+  via: { code: string; list: string; owner: string } | null; events: TrackEvent[] };
 
 export type AdminMessage = { id: string; user_id: string | null; name: string; email: string; phone: string | null; topic: string; message: string; lang: string; done: boolean; created_at: string };
 

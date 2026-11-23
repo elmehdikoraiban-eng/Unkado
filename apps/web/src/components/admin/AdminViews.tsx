@@ -16,6 +16,7 @@ import {
   type AdminUser,
   type AdminUserDetail,
   type AdminLead,
+  type AdminLeadDetail,
   type Settings,
   type SettingKey,
 } from "@mamanona/shared";
@@ -429,7 +430,7 @@ function Leads({ leads }: { leads: AdminLead[] }) {
           <tbody>
             {leads.map((l) => (
               <tr key={l.email + l.at} className="border-t border-line">
-                <td className="py-2 pe-3"><a href={`mailto:${l.email}`} dir="ltr" className="font-semibold underline-offset-4 hover:underline">{l.email}</a></td>
+                <td className="py-2 pe-3"><Link href={`/fr/admin?onglet=utilisateurs&inscription=${l.id}`} dir="ltr" className="font-semibold underline underline-offset-4">{l.email}</Link></td>
                 <td className="whitespace-nowrap py-2 pe-3 text-ink-soft">{when(l.at)}</td>
                 <td className="py-2 pe-3">{l.viaOwner ? <ViaTag via={{ code: "", list: "", owner: l.viaOwner }} src={l.source} /> : <SourceTag src={l.source} />}</td>
                 <td dir="ltr" className="py-2 text-start text-ink-soft">{l.firstPath ?? "—"}</td>
@@ -510,6 +511,50 @@ function History({ events }: { events: TrackEvent[] }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** Fiche d'une inscription commencée : comme un compte, sans les listes ni les paiements. */
+export function LeadDetail({ l }: { l: AdminLeadDetail | null }) {
+  const back = <Link href="/fr/admin?onglet=utilisateurs" className="text-sm font-semibold text-ink-soft hover:text-ink">← Tous les comptes</Link>;
+  if (!l) return <><Flash msg="missing" />{back}</>;
+  const lastStep = l.events.find((e) => e.kind === "step");
+  return (
+    <>
+      {back}
+      <section className={`${card} mt-3 p-4`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 dir="ltr" className="text-xl font-bold">{l.email}</h1>
+            <p className="mt-1 text-sm text-ink-soft">Inscription commencée le {when(l.at)} · compte pas encore créé</p>
+          </div>
+          <a href={`mailto:${l.email}`} className={iconBtn}>E-mail</a>
+        </div>
+        <dl className="mt-4 grid grid-cols-2 gap-3">
+          {[["Mouvements", String(l.events.length)], ["Écran le plus loin", lastStep?.label ?? "—"]].map(([k, v]) => (
+            <div key={k} className="rounded-[var(--radius-control)] border border-line p-3"><dt className="text-xs text-muted">{k}</dt><dd className="mt-0.5 text-lg font-bold">{v}</dd></div>
+          ))}
+        </dl>
+      </section>
+
+      <section className={`${card} mt-4 p-4`}>
+        <h2 className="mb-2 font-semibold">D&apos;où il vient</h2>
+        <p className="flex flex-wrap items-center gap-2 text-sm">{l.via ? <ViaTag via={l.via} src={l.source} /> : <SourceTag src={l.source} />}<span className="text-muted">première visite le {when(l.firstSeen)}</span></p>
+        {l.via && <p className="mt-2 text-sm text-ink-soft">Arrivé par la liste « {l.via.list} » partagée par {l.via.owner} (<a href={`/fr/d/${l.via.code}`} target="_blank" rel="noopener" className="underline">voir la liste</a>).</p>}
+        {!l.via && sourceLabel(l.source) === "Direct" && <p className="mt-2 text-sm text-ink-soft">Aucun site ni pub avant : lien tapé, copié, ou ouvert depuis une appli qui ne le dit pas (souvent WhatsApp).</p>}
+        <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+          {SOURCE_FIELDS.filter(([k]) => l.source?.[k]).map(([k, label]) => (
+            <div key={k} className="contents"><dt className="text-muted">{label}</dt><dd dir="ltr" className="break-all text-start">{String(l.source?.[k])}</dd></div>
+          ))}
+          {l.source?.fb && <div className="contents"><dt className="text-muted">Clic Meta</dt><dd>Oui (lien venu de Facebook ou Instagram)</dd></div>}
+        </dl>
+      </section>
+
+      <section className={`${card} mt-4 p-4`}>
+        <h2 className="mb-2 font-semibold">Historique <span className="font-normal text-muted">· {l.events.length} mouvement{l.events.length > 1 ? "s" : ""}</span></h2>
+        {l.events.length ? <History events={l.events} /> : <p className="text-sm text-muted">Rien de noté pour ce navigateur.</p>}
+      </section>
+    </>
   );
 }
 
