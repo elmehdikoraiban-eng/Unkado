@@ -73,6 +73,16 @@ const choice = (selected: boolean) =>
     selected ? "anim-pop border-pistache bg-blush-soft" : "anim-signal border-transparent bg-surface hover:border-line-strong"
   }`;
 
+/** Brouillon du questionnaire gardé sur le téléphone (localStorage), pour reprendre plus tard. */
+type Draft = { at: number; index: number; occ: OccasionId | null; role: string | null; gender: "f" | "m"; mode: "items" | "pot" | null; baby: string; babyUnknown: boolean; topics: CategoryId[]; answers: Partial<Record<QuestionId, string>> };
+const RESUME_T = {
+  title: { fr: "Reprendre ma liste de {name}", en: "Resume my list for {name}", ar: "متابعة قائمة {name}" },
+  titleNoName: { fr: "Reprendre ma liste", en: "Resume my list", ar: "متابعة قائمتي" },
+  sub: { fr: "Tu en étais à l'étape {n} sur {total}. Tes réponses sont gardées.", en: "You were at step {n} of {total}. Your answers are saved.", ar: "كنتِ عند الخطوة {n} من {total}. إجاباتك محفوظة." },
+  go: { fr: "Reprendre", en: "Resume", ar: "متابعة" },
+  restart: { fr: "Recommencer", en: "Start over", ar: "البدء من جديد" },
+};
+
 export function NewDossier({ locale, user, topic, occasion, occasions = OCCASIONS, loading = false }: { locale: Locale; user: { name: string; role: string } | null; topic?: CategoryId; occasion?: OccasionId; occasions?: readonly Occasion[]; loading?: boolean }) {
   // Une seule occasion visible : rien à choisir avant, donc pas de « Retour » vers l'accueil depuis la première étape.
   const single = occasions.length === 1;
@@ -168,7 +178,39 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   const stepLabel = step.kind === "question" ? `question-${steps.filter((x) => x.kind === "question").indexOf(step) + 1}` : step.kind;
   useEffect(() => {
     (window as { unTrack?: (k: string, l?: string) => void }).unTrack?.("step", stepLabel);
-  }, [stepLabel]);
+    // Pixel Meta : chaque étape (QuizEtape) et l'écran des cadeaux (QuizCadeaux), pour recibler ceux qui partent sans compte.
+    try {
+      window.fbq?.("trackCustom", "QuizEtape", { etape: stepLabel, occasion: occInfo.id });
+      if (stepLabel === "products") window.fbq?.("trackCustom", "QuizCadeaux", { occasion: occInfo.id });
+      window.dataLayer?.push({ event: "quiz_step", quiz_step: stepLabel, occasion: occInfo.id });
+    } catch { /* pixel bloqué */ }
+  }, [stepLabel, occInfo.id]);
+  // Brouillon gardé sur ce téléphone : en revenant, on reprend là où on s'était arrêté (« Reprendre ma liste de … »).
+  const DRAFT_KEY = `un_quiz:${given ?? "choix"}`;
+  const [draft, setDraft] = useState<Draft | null>(null);
+  useEffect(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as Draft | null;
+      if (d && d.index > 0 && Date.now() - d.at < 30 * 86_400_000) setDraft(d);
+      else localStorage.removeItem(DRAFT_KEY);
+    } catch { /* stockage bloqué */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (index === 0) return;
+    // Elle a ignoré « Reprendre » et avancé : le nouveau questionnaire remplace l'ancien brouillon.
+    if (draft) setDraft(null);
+    try {
+      const d: Draft = { at: Date.now(), index, occ, role, gender, mode, baby, babyUnknown, topics, answers };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    } catch { /* stockage bloqué */ }
+  }, [DRAFT_KEY, draft, index, occ, role, gender, mode, baby, babyUnknown, topics, answers]);
+  const resume = (d: Draft) => {
+    setOcc(d.occ ?? given ?? null); setRole(d.role); setGender(d.gender); setMode(d.mode);
+    setBaby(d.baby); setBabyUnknown(d.babyUnknown); setTopics(d.topics); setAnswers(d.answers);
+    setIndex(d.index); setDraft(null);
+  };
+  const restart = () => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* rien */ } setDraft(null); };
   useEffect(() => {
     if (step.kind !== "products") return;
     let alive = true;
@@ -203,7 +245,7 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
         products: [...picked].flatMap((id) => (models[id]?.length ? models[id].map((x) => x.id) : [id])),
       });
       if (res.ok) {
-        try { sessionStorage.setItem(NEW_LIST_KEY, res.code); } catch { /* stockage bloqué : pas de confettis */ }
+        try { sessionStorage.setItem(NEW_LIST_KEY, res.code); localStorage.removeItem(DRAFT_KEY); } catch { /* stockage bloqué : pas de confettis */ }
         router.push(`/${locale}/d/${res.code}`);
       }
       else setError(res.reason === "unavailable" ? t.errorDb : res.reason === "noname" ? t.authNeed : t.errorGeneric);
@@ -236,6 +278,19 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-label={fill(t.stepOf, { n: index + 1, total: steps.length })} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%`, background: barColor }} />
       </div>
+
+      {draft && index === 0 && (
+        <div className="mt-6 flex flex-col gap-3 rounded-[var(--radius-card)] border border-pistache/30 bg-blush-soft p-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{draft.baby.trim() ? fill(RESUME_T.title[locale], { name: draft.baby.trim() }) : RESUME_T.titleNoName[locale]}</p>
+            <p className="text-sm text-ink-soft">{fill(RESUME_T.sub[locale], { n: Math.min(draft.index, steps.length - 1) + 1, total: steps.length })}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => resume(draft)} className="btn btn-primary anim-cta px-5">{RESUME_T.go[locale]}</button>
+            <button type="button" onClick={restart} className="text-sm font-semibold text-muted hover:text-ink">{RESUME_T.restart[locale]}</button>
+          </div>
+        </div>
+      )}
 
       <div className="anim-slide mt-8" key={step.kind === "question" ? step.id : step.kind}>
         {step.kind === "occasion" && (
