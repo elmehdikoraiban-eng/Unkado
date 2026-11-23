@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import type { DossierPreview } from "@mamanona/shared";
+import type { Locale } from "@mamanona/shared";
 import { renderListImage } from "@/lib/og/listImage";
 
 /**
@@ -9,8 +9,11 @@ import { renderListImage } from "@/lib/og/listImage";
 export const prerender = false;
 
 export const GET: APIRoute = async ({ params, locals, url, redirect }) => {
-  const code = params.code ?? "";
-  const p = await locals.api.preview(code);
+  // /og/l/<code>.jpg ou /og/l/<code>-ar.jpg : la langue du lien partagé (/ar/d/…) passe avant celle de la liste.
+  const m = /^(.+?)(?:-(fr|ar|en))?$/.exec(params.code ?? "");
+  const code = m?.[1] ?? "";
+  const found = await locals.api.preview(code);
+  const p = found && m?.[2] ? { ...found, lang: m[2] as Locale } : found;
   if (!p) return redirect("/og-unkado.jpg", 302);
   try {
     const body = await renderListImage(p, url.origin);

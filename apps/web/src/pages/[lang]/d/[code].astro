@@ -23,8 +23,9 @@ const viewer = me.signedIn ? { id: me.id, name: me.name, role: me.role, avatarUr
 const pageTitle = page.state === "locked" ? t.lockedTitle : page.state === "private" ? t.privateTitle : page.state === "missing" ? t.notFound : t.listTabTitle;
 Astro.response.headers.set("cache-control", "private, no-store");
 // Aperçu du lien (WhatsApp, Instagram…) : image fabriquée pour cette liste (prénom, couleur, sujets, photo), dans la langue de la liste.
-const preview = page.state === "open" || page.state === "locked" ? shared : null;
-const ogImage = preview ? `/og/l/${encodeURIComponent(code)}.jpg` : null;
+// Langue du lien partagé (/ar/d/…), pas celle choisie à la création de la liste.
+const preview = (page.state === "open" || page.state === "locked") && shared ? { ...shared, lang } : null;
+const ogImage = preview ? `/og/l/${encodeURIComponent(code)}-${lang}.jpg` : null;
 const ogTitle = preview ? previewTitle(preview) : undefined;
 const ogDesc: Record<Locale, string> = {
   fr: "Choisis le cadeau que tu veux offrir. Zéro doublon.",
