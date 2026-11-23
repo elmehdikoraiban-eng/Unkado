@@ -1,7 +1,7 @@
 
 import { useRouter } from "@/lib/router";
 import { useState, useTransition } from "react";
-import { loginAction, signupAction, updateAccountAction } from "@/lib/actions";
+import { emailCheckAction, loginAction, signupAction, updateAccountAction } from "@/lib/actions";
 import { AvatarPicker } from "@/components/Avatar";
 
 import type { Locale } from "@mamanona/shared";
@@ -73,6 +73,9 @@ export function AuthPanel({
   const [myRole, setMyRole] = useState(role ?? "");
   const [gender, setGender] = useState<"f" | "m" | null>(null);
   const [identifier, setIdentifier] = useState("");
+  // Création de compte en deux temps (choix d'El Mehdi, 2026-11-23) : l'e-mail seul d'abord, puis le reste.
+  const [stage, setStage] = useState<"email" | "more">("email");
+  const [notice, setNotice] = useState<string | null>(null);
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Errs>({});
@@ -93,6 +96,27 @@ export function AuthPanel({
     e.preventDefault();
     setError(null);
     const found: Errs = {};
+    if (tab === "signup" && stage === "email") {
+      const form = e.currentTarget as HTMLFormElement;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setErrs({ email: t.authEmailBad });
+        form.querySelector<HTMLElement>('[name="email"]')?.focus();
+        return;
+      }
+      setErrs({});
+      start(async () => {
+        const r = await emailCheckAction(email.trim());
+        if (r.ok && r.exists) {
+          // Déjà un compte : on passe à la connexion, l'e-mail déjà rempli.
+          setTab("login"); setIdentifier(email.trim()); setPassword(""); setNotice(t.authEmailKnown);
+          setTimeout(() => form.querySelector<HTMLElement>('[name="password"]')?.focus(), 0);
+        } else {
+          setStage("more");
+          setTimeout(() => form.querySelector<HTMLElement>('[name="name"]')?.focus(), 0);
+        }
+      });
+      return;
+    }
     if (tab === "signup") {
       if (name.trim().length < 2) found.name = t.authNameBad;
       if (!role && !myRole) found.role = t.genderAsk;
@@ -129,7 +153,7 @@ export function AuthPanel({
       type="button"
       role="tab"
       aria-selected={tab === id}
-      onClick={() => { setTab(id); setError(null); setErrs({}); setPassword(""); }}
+      onClick={() => { setTab(id); setError(null); setErrs({}); setPassword(""); setNotice(null); }}
       className={`flex-1 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
     >
       {text}
@@ -145,8 +169,15 @@ export function AuthPanel({
         </div>
       )}
       <form onSubmit={submit} noValidate className={`grid gap-3 ${guide ? "guide-form" : ""}`}>
-        {tab === "signup" ? (
+        {tab === "signup" && stage === "email" ? (
+          <label className={label}>{t.authEmail}<input name="email" type="email" required maxLength={120} dir="ltr" autoComplete="email" aria-invalid={!!errs.email} value={email} onChange={(e) => { setEmail(e.target.value); clear("email"); }} className={field + bad(!!errs.email)} /><Err text={errs.email} /></label>
+        ) : tab === "signup" ? (
           <>
+            <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-sand px-3 py-2 text-sm">
+              <span dir="ltr" className="min-w-0 truncate font-semibold text-ink">{email.trim()}</span>
+              <button type="button" onClick={() => { setStage("email"); setErrs({}); setError(null); }} className="shrink-0 font-semibold text-pistache underline-offset-4 hover:underline">{t.authChange}</button>
+            </div>
+            <Err text={errs.email} />
             <label className={label}>{t.authFullName}<input name="name" required minLength={2} maxLength={40} autoComplete="name" aria-invalid={!!errs.name} value={name} onChange={(e) => { setName(e.target.value); clear("name"); }} className={field + bad(!!errs.name)} /><Err text={errs.name} /></label>
             {!role && (
               <div className="grid gap-2">
@@ -167,7 +198,6 @@ export function AuthPanel({
                 <Err text={errs.role} />
               </div>
             )}
-            <label className={label}>{t.authEmail}<input name="email" type="email" required maxLength={120} dir="ltr" autoComplete="email" aria-invalid={!!errs.email} value={email} onChange={(e) => { setEmail(e.target.value); clear("email"); }} className={field + bad(!!errs.email)} /><Err text={errs.email} /></label>
             <label className={label}>{t.authPhone}<input name="phone" type="tel" required maxLength={24} dir="ltr" autoComplete="tel" placeholder="06 12 34 56 78" aria-invalid={!!errs.phone} value={phone} onChange={(e) => { setPhone(e.target.value); clear("phone"); }} className={field + bad(!!errs.phone)} /><Err text={errs.phone} /></label>
             <div>
               <label className={label}>
@@ -186,13 +216,14 @@ export function AuthPanel({
             <a href={`/${locale}/contact?sujet=account`} className="-mt-1 justify-self-end text-sm font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline">{t.authForgot}</a>
           </>
         )}
+        {notice && tab === "login" && <p className="text-sm font-semibold text-ink-soft">{notice}</p>}
         {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
         <button type="submit" disabled={pending} className={`btn btn-primary mt-1 w-full disabled:opacity-50 ${guide ? "anim-cta" : ""}`}>
-          {pending ? "…" : tab === "signup" ? t.authSignupGo : t.authLogin}
+          {pending ? "…" : tab === "signup" ? (stage === "email" ? t.authContinue : t.authSignupGo) : t.authLogin}
         </button>
         <p className="text-center text-sm text-muted">
           {tab === "signup" ? t.authHaveAccount : t.authNoAccount}{" "}
-          <button type="button" onClick={() => { if (!tabs && !onDone) { router.push(tab === "signup" ? `/${locale}/connexion` : `/${locale}/moi`); return; } setTab(tab === "signup" ? "login" : "signup"); setError(null); setErrs({}); }} className="font-semibold text-pistache underline-offset-4 hover:underline">
+          <button type="button" onClick={() => { if (!tabs && !onDone) { router.push(tab === "signup" ? `/${locale}/connexion` : `/${locale}/moi`); return; } setTab(tab === "signup" ? "login" : "signup"); setError(null); setErrs({}); setNotice(null); }} className="font-semibold text-pistache underline-offset-4 hover:underline">
             {tab === "signup" ? t.authLogin : t.authSignup}
           </button>
         </p>

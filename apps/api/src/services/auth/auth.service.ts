@@ -38,6 +38,12 @@ export class AuthService {
     await this.sql`delete from mn_sessions where token_hash = ${hashToken(token)}`;
   }
 
+  /** Un compte avec mot de passe existe pour cet e-mail (déjà normalisé). */
+  async hasAccount(email: string): Promise<boolean> {
+    const rows = await this.sql`select 1 from mn_users where lower(email) = ${email} and password_hash is not null limit 1`;
+    return rows.length > 0;
+  }
+
   /** Email ou téléphone déjà pris par un autre compte. */
   async taken(v: { email: string; phone: string }, exceptUserId?: string): Promise<"email" | "phone" | null> {
     const rows = await this.sql<{ id: string; email: string | null; phone: string | null }>`
