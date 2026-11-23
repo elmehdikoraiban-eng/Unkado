@@ -12,9 +12,9 @@ export function ProductCard({ p, locale, onOpen, selected = false, action, hideP
       {selected && <span aria-hidden="true" className="absolute end-2 top-2 flex size-7 items-center justify-center rounded-full bg-pistache text-sm font-bold text-white">✓</span>}
       <span className="flex flex-1 flex-col gap-0.5 p-3">
         {p.brand && <span className="text-xs font-semibold uppercase tracking-wide text-muted">{p.brand}</span>}
-        <span className="line-clamp-2 text-sm font-semibold leading-snug">{p.name[locale]}</span>
+        <span className="mb-1.5 line-clamp-2 text-sm font-semibold leading-snug">{p.name[locale]}</span>
         {!hidePrice && <span className="mt-auto pt-1 text-sm"><b>{formatMad(p.price, locale)}</b></span>}
-        {action && <span className={`mt-2 rounded-full py-1.5 text-center text-sm font-semibold ${selected ? "bg-pistache text-white" : dark ? "bg-ink text-white" : "border border-pistache text-pistache"} ${guide && !selected ? "anim-cta anim-cta-ink" : ""}`}>{action}</span>}
+        {action && <span className={`${hidePrice ? "mt-auto" : "mt-2"} rounded-full py-1.5 text-center text-sm font-semibold ${selected ? "bg-pistache text-white" : dark ? "bg-ink text-white" : "border border-pistache text-pistache"} ${guide && !selected ? "anim-cta anim-cta-ink" : ""}`}>{action}</span>}
       </span>
     </button>
   );

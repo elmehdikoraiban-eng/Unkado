@@ -352,7 +352,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       </div>
 
       {view.isOwner && (
-        <div role="tablist" aria-label={view.babyName} className="-mx-4 mt-4 flex gap-6 overflow-x-auto border-b border-line px-4 lg:mx-0 lg:px-0">
+        <div role="tablist" aria-label={view.babyName} className="-mx-4 mt-4 no-scrollbar flex gap-6 overflow-x-auto overflow-y-hidden border-b border-line px-4 lg:mx-0 lg:px-0">
           {([
             ["mine", BROWSE_T.mine[locale], view.items.length + (browseDelta ?? 0)],
             ...(canAdd ? [["browse", BROWSE_T.browse[locale], null]] : []),
@@ -366,7 +366,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
                   if (id === "mine" && browseDelta !== null) return window.location.reload();
                   setTab("list"); setBrowse(id === "browse"); window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 pt-1 text-[0.95rem] font-semibold transition ${on ? "border-pistache text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+                className={`flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 pt-1 text-[0.95rem] font-semibold transition ${on ? "border-pistache text-ink" : "border-transparent text-muted hover:text-ink"}`}>
                 {id === "settings" && <Icon name="settings" className="size-4" />}
                 {label}
                 {n !== null && <span className={`rounded-full px-1.5 text-xs font-bold ${on ? "bg-pistache text-white" : "bg-sand text-ink-soft"}`}>{n}</span>}
@@ -464,7 +464,7 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
             <OwnerPanel locale={locale} view={view} pending={pending} onRestPot={(on) => run(() => setRestPotAction({ code: view.code, on }))} onFinalize={() => setFinalizing(true)} />
           )}
           {SALES && pot && !(view.restPot && view.finalized) && <PotPanel locale={locale} view={view} bank={bank} signedIn={signedIn || authed} onAuthed={() => setAuthed(true)} thanks={thanks} dateFmt={dateFmt} />}
-          {canAdd && browse && <BrowseList locale={locale} code={view.code} items={view.items} onChange={setBrowseDelta} onAddOwn={() => setAdding(true)} />}
+          {canAdd && browse && <BrowseList locale={locale} code={view.code} items={view.items} onChange={setBrowseDelta} />}
           {/* ——— Grille de produits ——— */}
           {sorted.length === 0 && !canAdd && <p className="mt-10 text-center text-muted">{t.filterEmpty}</p>}
           {!(canAdd && browse) && groups.map((g) => (
