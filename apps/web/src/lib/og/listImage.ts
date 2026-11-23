@@ -46,6 +46,8 @@ const TXT: Record<Locale, { invite: string; sub: string; zero: string }> = {
 };
 
 /** Texte latin : satori. Texte arabe : satori ne gère pas bien le sens ni les espaces, on le dessine avec resvg (voir arabic()). */
+/** Lettres arabes : la police Almarai du site ne contient que l'arabe, un prénom en lettres latines passe par Figtree. */
+const AR = /[\u0600-\u06FF]/;
 function words(text: string, style: Record<string, unknown>): El {
   return h("div", { display: "flex", ...style }, text);
 }
@@ -130,14 +132,14 @@ export async function renderListImage(p: DossierPreview, origin: string): Promis
           ? img(av, { width: 92, height: 92, borderRadius: 46, border: "5px solid #fff", boxShadow: "0 8px 24px rgba(0,0,0,0.12)" })
           : h("div", { display: "flex", width: 92, height: 92, borderRadius: 46, border: "5px solid #fff", background: c.accent, color: "#fff", fontSize: 44, fontWeight: 700, alignItems: "center", justifyContent: "center", fontFamily: font }, by.slice(0, 1).toUpperCase()),
         h("div", { display: "flex", flexDirection: "column", alignItems: align, [rtl ? "marginRight" : "marginLeft"]: 18 },
-          (rtl ? await arabic(by, 30, 700, "#0D0D0D", ar) : h("div", { display: "flex", fontSize: 30, fontWeight: 700, fontFamily: font }, by)),
+          (rtl && AR.test(by) ? await arabic(by, 30, 700, "#0D0D0D", ar) : h("div", { display: "flex", fontSize: 30, fontWeight: 700, fontFamily: "F" }, by)),
           (rtl ? await arabic(t.invite, 26, 400, "#5A5A66", ar, 8) : words(t.invite, { fontSize: 26, color: "#5A5A66", marginTop: 2, fontFamily: font }))))
     : null;
 
   const text = h("div", { position: "absolute", top: 0, bottom: 0, [rtl ? "right" : "left"]: 80, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: align },
     ...[byRow,
       rtl ? await arabic(preShown, 40, 700, "#33333D", ar, by ? 40 : 0) : words(preShown, { marginTop: by ? 34 : 0, fontSize: 40, fontWeight: 500, color: "#33333D", fontFamily: font }),
-      name ? (rtl ? await arabic(name, nameSize, 700, c.accent, ar, 22) : words(name, { fontSize: nameSize, fontWeight: 800, color: c.accent, lineHeight: 1.1, letterSpacing: -3, fontFamily: "F, A" })) : null,
+      name ? (rtl && AR.test(name) ? await arabic(name, nameSize, 700, c.accent, ar, 22) : words(name, { fontSize: nameSize, fontWeight: 800, color: c.accent, lineHeight: 1.1, letterSpacing: -3, fontFamily: "F, A" })) : null,
       h("div", { display: "flex", flexDirection: "column", alignItems: align, marginTop: 18, fontSize: 30, color: "#4A4A55", fontFamily: font },
         rtl ? await arabic(t.sub, 30, 400, "#4A4A55", ar, 6) : words(t.sub, {}), rtl ? await arabic(t.zero, 30, 700, c.accent, ar, 14) : words(t.zero, { color: c.accent, fontWeight: 700, marginTop: 4 })),
     ].filter(Boolean));
