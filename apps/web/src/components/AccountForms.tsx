@@ -170,13 +170,13 @@ export function AuthPanel({
       )}
       <form onSubmit={submit} noValidate className={`grid gap-3 ${guide ? "guide-form" : ""}`}>
         {tab === "signup" && stage === "email" ? (
-          <label className={label}>{t.authEmail}<input name="email" type="email" required maxLength={120} dir="ltr" autoComplete="email" aria-invalid={!!errs.email} value={email} onChange={(e) => { setEmail(e.target.value); clear("email"); }} className={field + bad(!!errs.email)} /><Err text={errs.email} /></label>
+          <label className={label}>{t.authEmail}<input name="email" type="email" required maxLength={120} dir="ltr" autoComplete="email" aria-invalid={!!errs.email} value={email} onChange={(e) => { setEmail(e.target.value); clear("email"); }} className={field + bad(!!errs.email)} /><Err text={errs.email} /><span className="mt-1 block text-xs font-normal text-muted">{t.authEmailKeep}</span></label>
         ) : tab === "signup" ? (
           <>
-            <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-sand px-3 py-2 text-sm">
-              <span dir="ltr" className="min-w-0 truncate font-semibold text-ink">{email.trim()}</span>
-              <button type="button" onClick={() => { setStage("email"); setErrs({}); setError(null); }} className="shrink-0 font-semibold text-pistache underline-offset-4 hover:underline">{t.authChange}</button>
-            </div>
+            {/* 2e étape : l'e-mail n'est plus montré (choix d'El Mehdi), « ← Retour » permet de le changer. */}
+            <button type="button" onClick={() => { setStage("email"); setErrs({}); setError(null); }} className="-mb-1 flex items-center gap-1 justify-self-start text-sm font-semibold text-ink-soft hover:text-ink">
+              <span aria-hidden="true" className="rtl:rotate-180">←</span>{t.back}
+            </button>
             <Err text={errs.email} />
             <label className={label}>{t.authFullName}<input name="name" required minLength={2} maxLength={40} autoComplete="name" aria-invalid={!!errs.name} value={name} onChange={(e) => { setName(e.target.value); clear("name"); }} className={field + bad(!!errs.name)} /><Err text={errs.name} /></label>
             {!role && (

@@ -50,8 +50,11 @@ export class AuthController {
   /** Création de compte en deux temps : l'e-mail seul d'abord. Déjà un compte → la page propose de se connecter. */
   @Post("email")
   @HttpCode(200)
-  async email(@Body(new Zod(EmailCheck)) input: z.infer<typeof EmailCheck>): Promise<Result<{ exists: boolean }>> {
-    return { ok: true, exists: await this.auth.hasAccount(normalizeEmail(input.email)) };
+  async email(@Body(new Zod(EmailCheck)) input: z.infer<typeof EmailCheck>, @Req() req: Request): Promise<Result<{ exists: boolean }>> {
+    const email = normalizeEmail(input.email);
+    const exists = await this.auth.hasAccount(email);
+    if (!exists) await this.tracking.lead(req, email);
+    return { ok: true, exists };
   }
 
   @Post("login")

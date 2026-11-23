@@ -45,6 +45,14 @@ export class Tracking {
         with ordinality as t(k, p, l, h, i)`;
   }
 
+  /** E-mail tapé à la première étape de la création de compte : gardé même si la personne s'arrête là. */
+  async lead(req: Request, email: string) {
+    const vid = visitorId(req);
+    if (!vid || BOT_RE.test(req.headers["user-agent"] ?? "")) return;
+    await this.sql`insert into mn_visitors (id, lead_email, lead_at) values (${vid}, ${email}, now())
+      on conflict (id) do update set lead_email = excluded.lead_email, lead_at = now(), last_seen = now()`;
+  }
+
   /**
    * Relie ce navigateur au compte (inscription ou connexion) et lui rend ce qu'il a fait avant.
    * À l'inscription, la source de la première visite devient celle du compte.
