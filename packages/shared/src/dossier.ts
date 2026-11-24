@@ -44,7 +44,8 @@ export const TOPIC_IDS = CATEGORIES.map((c) => c.id) as CategoryId[];
  */
 export const OCCASION_QUESTIONS: Record<OccasionId, QuestionId[]> = {
   // Une seule question (2026-11-12) : il veut un large choix, tous les produits sont proposés et la maman coche ce qu'elle veut.
-  naissance: ["baby"],
+  // + la gamme (2026-11-24, sa demande) : un vrai produit par idée, dans cette gamme.
+  naissance: ["baby", "gamme"],
   mariage: ["settled", "place", "style", "gift"],
   fiancailles: ["who", "settled", "style", "gift"],
   // L'âge d'abord : « Fille ou garçon » devient « Femme ou homme » pour un adulte.
@@ -85,6 +86,7 @@ export function completeAnswers(partial: Partial<Answers>, topics: CategoryId[])
     baby: "unknown",
     arrival: "mid",
     gift: "any",
+    gamme: "mid",
     style: "mix",
     settled: "new",
     place: "flat",

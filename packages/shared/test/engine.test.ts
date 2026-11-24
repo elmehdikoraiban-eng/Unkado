@@ -10,7 +10,7 @@ const base: Answers = {
   stage: "t3", age: "a1", first: "yes", babies: "one",
   sex: "unknown", season: "mid", region: "coast", home: "lift", car: "yes",
   feeding: "breast", sleep: "parents", diapers: "disposable", budget: "confort",
-  baby: "unknown", arrival: "mid", gift: "any", style: "mix", settled: "new", place: "flat", who: "both",
+  baby: "unknown", arrival: "mid", gift: "any", gamme: "mid", style: "mix", settled: "new", place: "flat", who: "both",
   party: "yes", kids: "yes", next: "near", laptop: "no", prefs: [],
 };
 const ids = (a: Answers) => buildList(a).lines.filter((l) => l.fits).map((l) => l.id);
@@ -60,8 +60,8 @@ describe("questions par occasion", () => {
       for (const q of qs) expect(QUESTIONS.some((x) => x.id === q), `${o} ${q}`).toBe(true);
     }
   });
-  it("naissance : une seule question, fille, garçon ou surprise", () => {
-    expect(questionsFor("naissance")).toEqual(["baby"]);
+  it("naissance : fille, garçon ou surprise, puis la gamme", () => {
+    expect(questionsFor("naissance")).toEqual(["baby", "gamme"]);
     expect(QUESTIONS.find((q) => q.id === "baby")!.options.map((o) => o.value)).toEqual(["girl", "boy", "unknown"]);
   });
   it("demande l'âge avant fille ou garçon pour un anniversaire", () => {

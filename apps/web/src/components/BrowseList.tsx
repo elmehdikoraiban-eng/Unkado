@@ -12,7 +12,6 @@ const T = {
   models: { fr: "Voir les {n} modèles", en: "See the {n} models", ar: "عرض {n} طراز" },
   change: { fr: "Changer de modèle", en: "Change model", ar: "تغيير الطراز" },
   qty: { fr: "{n} conseillés", en: "{n} recommended", ar: "{n} موصى بها" },
-  must: { fr: "Indispensable", en: "Essential", ar: "ضروري" },
   added: { fr: "Ajouté à ta liste", en: "Added to your list", ar: "أُضيف إلى قائمتك" },
   removed: { fr: "Enlevé de ta liste", en: "Removed from your list", ar: "أُزيل من قائمتك" },
   changed: { fr: "Modèle changé", en: "Model changed", ar: "تم تغيير الطراز" },
@@ -135,7 +134,6 @@ export function BrowseList({ locale, code, items, onChange }: { locale: Locale; 
           <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
             {models.length > 0 && <span className="font-semibold text-pistache">{fill(T.nModels[locale], { n: models.length })}</span>}
             {p.qty > 1 && <span className="text-muted">{fill(T.qty[locale], { n: p.qty })}</span>}
-            {p.must && <span className="font-medium text-sun">★ {T.must[locale]}</span>}
           </p>
         </div>
       </div>

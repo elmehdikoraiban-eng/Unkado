@@ -16,6 +16,7 @@ import {
   type Text,
 } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
+import { type Candidate, pickModel, qtyFor } from "./pickModels";
 
 /** Recalcule les vrais modèles de chaque idée du quiz (table mn_idea_models), à chaque déploiement. */
 export async function refreshIdeaModels(sql: Sql): Promise<number> {
@@ -136,6 +137,21 @@ export type ProductEdit = {
 @Injectable()
 export class CatalogueService {
   constructor(@Inject(SQL) private readonly sql: Sql) {}
+
+  /** Vrais produits pour les idées d'une liste créée sans choix (voir pickModels.ts) ; une idée sans modèle reste l'idée. */
+  async modelsFor(ideas: { id: string; qty: number }[], answers: Partial<Answers>): Promise<{ id: string; qty: number }[]> {
+    if (!ideas.length) return [];
+    const rows = await this.sql<Candidate & { idea: string }>`select m.idea, p.id, p.price, p.shop, coalesce(p.search, '') as search, coalesce(p.name->>'fr', '') as title, cardinality(p.gallery) as photos
+      from mn_idea_models m join mn_products p on p.id = m.product_id
+      where m.idea = any(${ideas.map((i) => i.id)}) and p.active and p.price > 0`;
+    const taken: Candidate[] = [];
+    return ideas.map((i) => {
+      const m = pickModel(i.id, rows.filter((r) => r.idea === i.id), answers, taken);
+      if (!m) return { id: i.id, qty: i.qty };
+      taken.push(m);
+      return { id: m.id, qty: qtyFor(i.qty, m) };
+    });
+  }
 
   /** Produits proposés pour ces sujets, avec les prix et photos du catalogue vendu, pour que la maman choisisse. */
   async preview(topics: CategoryId[], answers: Partial<Answers>): Promise<PreviewProduct[]> {

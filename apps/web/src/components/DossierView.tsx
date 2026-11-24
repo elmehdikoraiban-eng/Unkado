@@ -70,7 +70,7 @@ const BROWSE_T = {
   empty: { fr: "Ta liste est vide pour l'instant.", en: "Your list is empty for now.", ar: "قائمتك فارغة حاليًا." },
   mine: { fr: "Ma liste", en: "My list", ar: "قائمتي" },
   browse: { fr: "Parcourir", en: "Browse", ar: "تصفّح" },
-  tip: { fr: "Ta liste est prête avec l'essentiel. Tu veux ajouter ou changer des cadeaux ?", en: "Your list is ready with the essentials. Want to add or change gifts?", ar: "قائمتك جاهزة بالأساسيات. تريد إضافة هدايا أو تغييرها؟" },
+  tip: { fr: "Ta liste est prête. Tu veux ajouter ou changer des cadeaux ?", en: "Your list is ready. Want to add or change gifts?", ar: "قائمتك جاهزة. هل تريدين إضافة هدايا أو تغييرها؟" },
 } as const;
 
 const M = {

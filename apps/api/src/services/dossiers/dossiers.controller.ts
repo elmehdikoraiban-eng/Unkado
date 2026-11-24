@@ -55,15 +55,21 @@ export class DossiersController {
     // Rien de choisi (le questionnaire n'a plus l'écran des produits) : les indispensables qui ont de vrais produits en boutique,
     // comme cochés d'avance avant ; sinon le serveur reprenait l'ancienne liste par défaut (ex. seulement « Chemises de nuit »).
     let products = v.products;
+    let qtys: Record<string, number> | undefined;
     if (!products?.length) {
       const list = await this.catalogue.preview(v.topics as CategoryId[], v.answers).catch(() => []);
       const withModels = list.some((p) => p.models) ? list.filter((p) => p.models) : list;
-      const pre = withModels.filter((p) => p.pre).map((p) => p.id);
-      if (pre.length) products = pre;
+      const pre = withModels.filter((p) => p.pre).map((p) => ({ id: p.id, qty: p.qty }));
+      // Une pièce par idée (2026-11-24) : le vrai produit qui colle au quiz (saison, fille/garçon, taille), dans la gamme choisie.
+      const picked = await this.catalogue.modelsFor(pre, v.answers).catch(() => pre);
+      if (picked.length) {
+        products = picked.map((p) => p.id);
+        qtys = Object.fromEntries(picked.map((p) => [p.id, p.qty]));
+      }
     }
     const code = await this.dossiers.create({ refCode,
       ownerId: user.id, ownerRole: v.role, babyName: v.babyName, shared: v.shared, mode: v.mode, lang: v.lang, occasion: v.occasion,
-      topics: v.topics as CategoryId[], answers: v.answers, products,
+      topics: v.topics as CategoryId[], answers: v.answers, products, qtys,
     });
     if (!code) return { ok: false, reason: "noproducts" };
     // Pub Meta : « liste créée » = Lead (même event_id que le pixel du navigateur).
