@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickModels, sameProduct, type Candidate } from "../src/services/catalogue/pickModels";
+import { packSize, pickModel, qtyFor, sameProduct, type Candidate } from "../src/services/catalogue/pickModels";
 
 const c = (id: string, price: number, shop: string, name: string, photos = 1): Candidate => ({ id, price, shop, search: name, photos });
 const PYJ = [
@@ -11,35 +11,22 @@ const PYJ = [
   c("f", 400, "s4", "pyjama coton ete fille naissance"),
 ];
 
-describe("pickModels (méthode en 4 étapes)", () => {
-  it("hiver + fille : velours rose d'abord, jamais le bleu", () => {
-    const r = pickModels("pyjamas", 3, PYJ, { season: "winter", sex: "girl", gift: "mid" });
-    expect(r[0].id).toBe("b");
-    expect(r.map((x) => x.id)).not.toContain("c");
-  });
-  it("garçon : pas de rose", () => {
-    const r = pickModels("pyjamas", 3, PYJ, { season: "winter", sex: "boy", gift: "mid" });
-    expect(r.map((x) => x.id)).not.toContain("b");
-  });
+describe("pickModel (une pièce par idée)", () => {
+  const id = (a: Parameters<typeof pickModel>[2], taken: Candidate[] = []) => pickModel("pyjamas", PYJ, a, taken)!.id;
+  it("hiver + fille : velours rose", () => expect(id({ season: "winter", sex: "girl" })).toBe("b"));
+  it("garçon : pas de rose", () => expect(id({ season: "winter", sex: "boy" })).not.toBe("b"));
   it("taille : pas de 12 mois pour un vêtement de naissance", () => {
-    const r = pickModels("pyjamas", 3, PYJ, { season: "winter", sex: "unknown", gift: "any" });
-    expect(r.map((x) => x.id)).not.toContain("e");
+    for (const gamme of ["low", "mid", "high"] as const) expect(id({ sex: "unknown", gamme })).not.toBe("e");
   });
-  it("× 3 = 3 modèles de boutiques différentes, quantité répartie", () => {
-    const r = pickModels("pyjamas", 3, PYJ, { season: "mid", sex: "unknown", gift: "mid" });
-    expect(r).toHaveLength(3);
-    expect(new Set(r.map((x) => PYJ.find((p) => p.id === x.id)!.shop)).size).toBe(3);
-    expect(r.reduce((s, x) => s + x.qty, 0)).toBe(3);
+  it("gamme : bas = moins cher que milieu, milieu = moins cher que haut", () => {
+    const BAIN = [10, 20, 30, 40, 50, 60, 70, 80, 90].map((p, i) => c(`t${i}`, p * 10, `s${i}`, `transat bebe modele ${i}`));
+    const price = (gamme: "low" | "mid" | "high") => pickModel("transat", BAIN, { gamme })!.price;
+    expect(price("low")).toBeLessThan(price("mid"));
+    expect(price("mid")).toBeLessThan(price("high"));
   });
-  it("× 8 = au plus 3 modèles, total 8", () => {
-    const r = pickModels("bodies", 8, PYJ, { gift: "mid" });
-    expect(r).toHaveLength(3);
-    expect(r.reduce((s, x) => s + x.qty, 0)).toBe(8);
-  });
-  it("petit budget : parmi les moins chers ; grand budget : parmi les plus chers", () => {
-    const cheap = pickModels("x", 1, PYJ, { gift: "small" })[0].id;
-    const dear = pickModels("x", 1, PYJ, { gift: "any" })[0].id;
-    expect(PYJ.find((p) => p.id === cheap)!.price).toBeLessThan(PYJ.find((p) => p.id === dear)!.price);
+  it("jamais le même produit pour deux idées", () => {
+    const first = pickModel("pyjamas", PYJ, { gamme: "low" })!;
+    expect(pickModel("pyjamas", PYJ, { gamme: "low" }, [first])!.id).not.toBe(first.id);
   });
 });
 
@@ -48,5 +35,18 @@ describe("sameProduct", () => {
     expect(sameProduct("serviettes maternite abena premium 15u", "serviettes maternite abena")).toBe(true);
     expect(sameProduct("pyjama velours rose naissance", "pyjama velours ecru naissance")).toBe(false);
     expect(sameProduct("body rose sophie la girafe", "grenouillere polaire carter s")).toBe(false);
+  });
+});
+
+describe("lots", () => {
+  it("un lot de 4 compte pour 4 pièces", () => {
+    expect(packSize("Lot de 4 Bodies à Manches Longues Éléphant")).toBe(4);
+    expect(packSize("Ensemble de 2 Gigoteuses Bébé Carter's")).toBe(2);
+    expect(packSize("Culottes de maternité jetables 5 pcs")).toBe(5);
+    expect(packSize("Body Rose (1Mois) Sophie la girafe")).toBe(1);
+    expect(packSize("Lot 2 Body demi Manches 100% Coton")).toBe(2);
+    expect(packSize("Ensemble 2 Pièces Combinaison Et Bandeau")).toBe(1);
+    expect(qtyFor(8, c("x", 339, "s", "Lot de 4 Bodies"))).toBe(2);
+    expect(qtyFor(3, c("y", 80, "s", "Ensemble de 2 gigoteuses"))).toBe(2);
   });
 });

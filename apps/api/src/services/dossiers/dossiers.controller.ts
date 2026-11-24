@@ -60,7 +60,7 @@ export class DossiersController {
       const list = await this.catalogue.preview(v.topics as CategoryId[], v.answers).catch(() => []);
       const withModels = list.some((p) => p.models) ? list.filter((p) => p.models) : list;
       const pre = withModels.filter((p) => p.pre).map((p) => ({ id: p.id, qty: p.qty }));
-      // Méthode en 4 étapes (2026-11-24) : chaque idée devient de vrais produits choisis selon le quiz, le budget et la variété.
+      // Une pièce par idée (2026-11-24) : le vrai produit qui colle au quiz (saison, fille/garçon, taille), dans la gamme choisie.
       const picked = await this.catalogue.modelsFor(pre, v.answers).catch(() => pre);
       if (picked.length) {
         products = picked.map((p) => p.id);

@@ -22,6 +22,8 @@ export type Answers = {
   arrival: "summer" | "winter" | "mid" | "born";
   /** Prix d'un cadeau, au plus : les plus chers restent proposés mais ne sont pas cochés d'avance. */
   gift: "small" | "mid" | "any";
+  /** Gamme des vrais produits choisis pour la liste (2026-11-24, demande d'El Mehdi) : bas, milieu ou haut de gamme. */
+  gamme: "low" | "mid" | "high";
   /** Plutôt traditionnel marocain ou moderne : les articles du style choisi sont cochés d'avance. */
   style: "trad" | "modern" | "mix";
   /** Déjà installés : les articles de base (batterie, service, parure…) ne sont pas cochés d'avance. */
@@ -313,6 +315,17 @@ export const QUESTIONS: Question[] = [
       { value: "small", emoji: "🪙", label: { fr: "500 DH", en: "500 MAD", ar: "500 درهم" }, hint: { fr: "Des petits cadeaux, faciles à offrir", en: "Small gifts, easy to give", ar: "هدايا صغيرة وبسيطة" } },
       { value: "mid", emoji: "💵", label: { fr: "1 500 DH", en: "1,500 MAD", ar: "1500 درهم" } },
       { value: "any", emoji: "💎", label: { fr: "Pas de limite", en: "No limit", ar: "دون حد" }, hint: { fr: "Les gros cadeaux aussi, à plusieurs", en: "Big gifts too, shared by several", ar: "حتى الهدايا الكبيرة، يشتركون فيها" } },
+    ],
+  },
+  {
+    id: "gamme",
+    emojiOnly: true,
+    title: { fr: "Quelle gamme de produits ?", en: "Which product range?", ar: "أي فئة من المنتجات؟" },
+    help: { fr: "On choisit un produit par idée dans cette gamme. Tu pourras le changer sur ta liste.", en: "We pick one product per idea in this range. You can change it on your list.", ar: "نختار منتجًا واحدًا لكل فكرة من هذه الفئة. يمكنك تغييره في قائمتك." },
+    options: [
+      { value: "low", emoji: "🪙", label: { fr: "Bas de gamme", en: "Budget", ar: "فئة اقتصادية" }, hint: { fr: "Les petits prix", en: "Low prices", ar: "أسعار منخفضة" } },
+      { value: "mid", emoji: "💵", label: { fr: "Milieu de gamme", en: "Mid-range", ar: "فئة متوسطة" }, hint: { fr: "Le bon rapport qualité-prix", en: "Good value", ar: "جودة جيدة بسعر معقول" } },
+      { value: "high", emoji: "💎", label: { fr: "Haut de gamme", en: "High-end", ar: "فئة راقية" }, hint: { fr: "Les plus beaux produits", en: "The finest products", ar: "أجمل المنتجات" } },
     ],
   },
   {

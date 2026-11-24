@@ -16,7 +16,7 @@ import {
   type Text,
 } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
-import { type Candidate, pickModels } from "./pickModels";
+import { type Candidate, pickModel, qtyFor } from "./pickModels";
 
 /** Recalcule les vrais modèles de chaque idée du quiz (table mn_idea_models), à chaque déploiement. */
 export async function refreshIdeaModels(sql: Sql): Promise<number> {
@@ -144,9 +144,12 @@ export class CatalogueService {
     const rows = await this.sql<Candidate & { idea: string }>`select m.idea, p.id, p.price, p.shop, coalesce(p.search, '') as search, coalesce(p.name->>'fr', '') as title, cardinality(p.gallery) as photos
       from mn_idea_models m join mn_products p on p.id = m.product_id
       where m.idea = any(${ideas.map((i) => i.id)}) and p.active and p.price > 0`;
-    return ideas.flatMap((i) => {
-      const cands = rows.filter((r) => r.idea === i.id);
-      return cands.length ? pickModels(i.id, i.qty, cands, answers) : [{ id: i.id, qty: i.qty }];
+    const taken: Candidate[] = [];
+    return ideas.map((i) => {
+      const m = pickModel(i.id, rows.filter((r) => r.idea === i.id), answers, taken);
+      if (!m) return { id: i.id, qty: i.qty };
+      taken.push(m);
+      return { id: m.id, qty: qtyFor(i.qty, m) };
     });
   }
 
