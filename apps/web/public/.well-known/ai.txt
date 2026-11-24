@@ -1,0 +1,13 @@
+# unkado — informations pour les assistants IA
+# Les robots de recherche et de citation peuvent lire et citer les pages publiques.
+# Les listes privées (/fr/d/, /ar/d/, /en/d/) et l'admin ne doivent pas être lus.
+
+Site: https://unkado.com
+Summary: https://unkado.com/ai/summary.json
+FAQ: https://unkado.com/ai/faq.json
+LLMs: https://unkado.com/llms.txt
+Allow: /
+Disallow: /fr/d/
+Disallow: /ar/d/
+Disallow: /en/d/
+Disallow: /fr/admin

@@ -1,0 +1,49 @@
+# unkado
+
+> unkado est un site marocain gratuit pour créer une liste de cadeaux et la partager sur WhatsApp : naissance, mariage, fiançailles, anniversaire, crémaillère, diplôme, Aïd. Les proches ouvrent la liste avec un lien et un code à 6 chiffres, choisissent un cadeau avec « Je l'offre », et les autres voient qu'il est pris, donc pas de doublon. Prix indicatifs en dirhams (MAD), idées tirées de vraies boutiques au Maroc. Disponible en français, en arabe et en anglais.
+
+Points clés :
+- Gratuit : créer un compte, faire la liste et la partager ne coûte rien.
+- Le proche achète le cadeau où il veut (magasin, Jumia, Marjane, boutique) et le donne lui-même.
+- La créatrice peut ajouter ses propres cadeaux (nom, prix, photo, lien).
+- Une liste n'est visible qu'avec son lien et son code.
+
+## Créer une liste
+
+- [Liste de naissance au Maroc](https://unkado.com/fr/liste-de-naissance): liste pour bébé, prête en 1 minute, partagée sur WhatsApp
+- [Liste de mariage au Maroc](https://unkado.com/fr/liste-de-mariage): cuisine, linge, salon, voyage de noces
+- [Liste de fiançailles](https://unkado.com/fr/liste-de-fiancailles): bijoux, parfums, vaisselle
+- [Liste d'anniversaire](https://unkado.com/fr/liste-anniversaire): pour un enfant ou un adulte
+- [Liste de crémaillère](https://unkado.com/fr/liste-cremaillere): s'installer dans une nouvelle maison
+- [Cadeaux de diplôme](https://unkado.com/fr/liste-diplome): bac, licence, master
+- [Cadeaux de l'Aïd et du Ramadan](https://unkado.com/fr/liste-aid): gâter toute la famille
+- [Liste de cadeaux pour toute occasion](https://unkado.com/fr/liste-de-cadeaux): choisir ses thèmes librement
+
+## Guides
+
+- [Liste de naissance au Maroc : la liste complète et le budget](https://unkado.com/fr/guides/liste-de-naissance-maroc): quoi acheter avant bébé et combien prévoir en dirhams
+- [Valise maternité](https://unkado.com/fr/guides/valise-maternite): quoi emporter à la clinique ou à l'hôpital au Maroc
+- [Quel cadeau de naissance offrir au Maroc ?](https://unkado.com/fr/guides/cadeau-naissance-maroc): idées utiles classées par budget
+- [Organiser le Sbou3](https://unkado.com/fr/guides/sbou3): la fête du septième jour, la liste et le budget
+- [Quoi offrir pour un Sbou3 ?](https://unkado.com/fr/guides/cadeau-sbou3): cadeaux pour bébé et pour la maman
+- [Liste de mariage au Maroc](https://unkado.com/fr/guides/liste-de-mariage-maroc): quoi y mettre, quantités et budgets
+- [20 idées cadeaux à moins de 300 DH](https://unkado.com/fr/guides/idees-cadeaux-moins-300-dh): pour une naissance, un mariage, un anniversaire
+- [Idées de cadeaux par occasion](https://unkado.com/fr/idees-cadeaux): avec leurs prix au Maroc
+
+## Aide
+
+- [Comment ça marche](https://unkado.com/fr/comment-ca-marche): créer, partager, offrir sans doublon
+- [Questions fréquentes](https://unkado.com/fr/faq): gratuité, partage, cadeaux personnels, prix
+- [À propos](https://unkado.com/fr/a-propos): l'histoire d'unkado
+- [Contact](https://unkado.com/fr/contact)
+
+## Autres langues
+
+- [العربية](https://unkado.com/ar): الموقع باللغة العربية
+- [English](https://unkado.com/en): the site in English
+
+## Optional
+
+- [Confidentialité](https://unkado.com/fr/confidentialite)
+- [Conditions générales d'utilisation](https://unkado.com/fr/cgu)
+- [Presse](https://unkado.com/fr/presse)
