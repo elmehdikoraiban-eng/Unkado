@@ -265,3 +265,31 @@ details[open] .faq-plus { transform: rotate(45deg); }
 @media (min-width: 640px) { .occ-float { width: 4.5rem; height: 4.5rem; } }
 @keyframes occ-bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14px) rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .occ-blob, .occ-float { animation: none; } }
+
+/* Liste à imprimer / PDF avec QR code (PrintList.tsx) : cachée à l'écran ; à l'impression, seule elle reste. */
+.print-root { display: none; }
+@media print {
+  @page { size: A4; margin: 16mm 16mm 14mm; }
+  body:has(.print-root) > *:not(.print-root) { display: none !important; }
+  .print-root { display: block; color: #0d0d0d; font-size: 10.5pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-root .ps-logo { height: 16px; width: auto; fill: #2f7bf5; }
+  .print-root .ps-top { margin-top: 10mm; display: flex; justify-content: space-between; align-items: flex-start; gap: 10mm; }
+  .print-root .ps-title { font-size: 28pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+  .print-root .ps-qr { flex: none; width: 42mm; text-align: center; }
+  .print-root .ps-qr-img svg { width: 34mm; height: 34mm; display: block; margin: 0 auto; }
+  .print-root .ps-scan { margin-top: 2mm; font-size: 8pt; color: #5d5d5d; line-height: 1.3; }
+  .print-root .ps-code { margin-top: 1.5mm; font-size: 9pt; }
+  .print-root .ps-code b { font-size: 12pt; letter-spacing: 0.15em; }
+  .print-root .ps-url { margin-top: 1mm; font-size: 7.5pt; color: #8e8e8e; }
+  .print-root .ps-grid { margin-top: 9mm; column-count: 2; column-gap: 11mm; }
+  .print-root .ps-group { break-inside: avoid; margin-bottom: 5.5mm; }
+  .print-root .ps-group h2 { font-size: 9pt; font-weight: 600; color: #8e8e8e; text-transform: uppercase; letter-spacing: 0.06em; padding-bottom: 2mm; border-bottom: 0.6pt solid #0d0d0d; }
+  .print-root[dir="rtl"] .ps-group h2 { text-transform: none; letter-spacing: 0; }
+  .print-root .ps-row { display: flex; align-items: baseline; gap: 2.5mm; padding: 1.6mm 0; border-bottom: 0.4pt solid #e5e5e5; break-inside: avoid; }
+  .print-root .ps-box { flex: none; width: 3.2mm; height: 3.2mm; border: 0.8pt solid #0d0d0d; border-radius: 0.8mm; font-size: 7pt; line-height: 3mm; text-align: center; transform: translateY(0.4mm); }
+  .print-root .ps-name { flex: 1; }
+  .print-root .ps-qty { color: #8e8e8e; white-space: nowrap; }
+  .print-root .ps-price { white-space: nowrap; min-width: 16mm; text-align: end; font-variant-numeric: tabular-nums; }
+  .print-root .ps-taken .ps-name, .print-root .ps-taken .ps-price { color: #8e8e8e; }
+  .print-root .ps-cta { margin-top: 6mm; padding-top: 3mm; border-top: 0.6pt solid #0d0d0d; font-weight: 600; font-size: 10pt; }
+}
