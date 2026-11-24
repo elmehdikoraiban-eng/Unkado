@@ -51,7 +51,7 @@ export class DossiersService {
 
   async create(input: {
     ownerId: string; ownerRole: string; babyName: string; occasion: OccasionId; refCode?: string | null; shared: boolean; mode: DossierMode; lang: string;
-    topics: CategoryId[]; answers: Partial<Answers>; products?: string[];
+    topics: CategoryId[]; answers: Partial<Answers>; products?: string[]; qtys?: Record<string, number>;
   }): Promise<string | null> {
     const answers = completeAnswers(input.answers, input.topics);
     // MVP sans vente : pas de cagnotte, un cadeau chacun.
@@ -67,7 +67,7 @@ export class DossiersService {
       lines.push(...shop.map((p) => ({ productId: p.id, qty: 1 })));
       // Vrais modèles des boutiques marocaines choisis à la place d'une idée (« Voir les modèles »).
       const models = await this.sql<{ id: string }>`select p.id from mn_products p where p.id = any(${extra}) and p.shop is not null and p.active`;
-      lines.push(...models.map((p) => ({ productId: p.id, qty: 1 })));
+      lines.push(...models.map((p) => ({ productId: p.id, qty: input.qtys?.[p.id] ?? 1 })));
     }
     if (!lines.length) return null;
     for (let attempt = 0; attempt < 4; attempt++) {
