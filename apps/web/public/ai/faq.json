@@ -1,0 +1,30 @@
+{
+  "source": "https://unkado.com/fr/faq",
+  "language": "fr",
+  "questions": [
+    {
+      "question": "unkado, c'est gratuit ?",
+      "answer": "Oui. Créer un compte, faire ta liste et la partager ne coûte rien. Rien ne se paie sur le site."
+    },
+    {
+      "question": "Comment mes proches voient ma liste ?",
+      "answer": "Tu leur envoies le lien de ta liste, par exemple sur WhatsApp, avec son code à 6 chiffres. Sans le lien et le code, personne ne peut l'ouvrir."
+    },
+    {
+      "question": "Je peux ajouter mes propres cadeaux ?",
+      "answer": "Oui. Sur ta liste, appuie sur « Ajouter un cadeau » : un nom, un prix indicatif, une photo et le lien où l'acheter (Jumia, Marjane, une boutique…). Tu peux aussi ajouter une de nos idées."
+    },
+    {
+      "question": "Comment offrir un cadeau ?",
+      "answer": "Ouvre la liste, choisis un cadeau et appuie sur « Je l'offre ». Il est mis de côté pour toi : les autres voient qu'il est pris, donc pas de doublon. Tu l'achètes où tu veux et tu le donnes toi-même."
+    },
+    {
+      "question": "Je peux changer d'avis ?",
+      "answer": "Oui : « Je ne l'offre plus » sur le cadeau, il redevient libre pour les autres."
+    },
+    {
+      "question": "Les prix sont-ils exacts ?",
+      "answer": "Ce sont des prix indicatifs en dirhams, pour donner une idée. Le vrai prix est celui du magasin où tu achètes."
+    }
+  ]
+}

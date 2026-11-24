@@ -1,0 +1,19 @@
+{
+  "name": "unkado",
+  "url": "https://unkado.com",
+  "type": "Site web gratuit de listes de cadeaux",
+  "country": "Maroc",
+  "languages": ["fr", "ar", "en"],
+  "currency": "MAD",
+  "summary": "unkado permet de créer gratuitement une liste de cadeaux (naissance, mariage, fiançailles, anniversaire, crémaillère, diplôme, Aïd) et de la partager sur WhatsApp. Les proches réservent un cadeau avec « Je l'offre », les autres voient qu'il est pris, donc pas de doublon. Chacun achète le cadeau où il veut.",
+  "occasions": ["naissance", "mariage", "fiançailles", "anniversaire", "crémaillère", "diplôme", "Aïd et Ramadan"],
+  "pricing": "Gratuit",
+  "links": {
+    "llms": "https://unkado.com/llms.txt",
+    "faq": "https://unkado.com/fr/faq",
+    "howItWorks": "https://unkado.com/fr/comment-ca-marche",
+    "guides": "https://unkado.com/fr/guides",
+    "contact": "https://unkado.com/fr/contact"
+  },
+  "social": ["https://www.facebook.com/unkado.ma", "https://www.instagram.com/unkado.ma"]
+}

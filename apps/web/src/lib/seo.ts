@@ -73,6 +73,10 @@ export function homeJsonLd(lang: Locale) {
         name: BRAND,
         url: SITE_URL,
         logo: `${SITE_URL}/icon-512.png`,
+        description: "Site marocain gratuit pour créer une liste de cadeaux (naissance, mariage, anniversaire…) et la partager sur WhatsApp, sans doublon.",
+        areaServed: { "@type": "Country", name: "Maroc" },
+        knowsLanguage: ["fr", "ar", "en"],
+        contactPoint: { "@type": "ContactPoint", contactType: "customer support", url: `${SITE_URL}/fr/contact`, availableLanguage: ["French", "Arabic", "English"] },
         sameAs: ["https://www.facebook.com/unkado.ma", "https://www.instagram.com/unkado.ma", "https://www.linkedin.com/unkado"],
       },
       {
