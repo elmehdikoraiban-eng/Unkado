@@ -3,9 +3,9 @@ import AppShell from "@/components/AppShell.astro";
 import { matches, searchWords } from "@/lib/searchText";
 import { AdminPhoto } from "@/components/AdminPhoto";
 import { periodeFrom } from "@/lib/periode";
-import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Messages, Roles, SettingsForm, UserDetail, LeadDetail, Users } from "@/components/admin/AdminViews";
+import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Emails, Roles, SettingsForm, UserDetail, LeadDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
-import { CATEGORIES, PASSWORD_MIN, OCCASION_IDS, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminUser, type AdminUserDetail, type AdminLead, type AdminLeadDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
+import { CATEGORIES, PASSWORD_MIN, OCCASION_IDS, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminMail, type AdminUser, type AdminUserDetail, type AdminLead, type AdminLeadDetail, type AdminSupplier, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
 
 /**
  * Admin : rubriques dans la barre de gauche, contenu rendu sur le serveur.
@@ -19,7 +19,7 @@ const TABS = [
   { id: "produits", label: "Produits et stock", icon: "box" },
   { id: "utilisateurs", label: "Utilisateurs", icon: "users" },
   { id: "partenaires", label: "Partenaires", icon: "box" },
-  { id: "messages", label: "Messages", icon: "mail" },
+  { id: "messages", label: "E-mails", icon: "mail" },
   { id: "roles", label: "Rôles", icon: "lock" },
   { id: "reglages", label: "Réglages", icon: "settings" },
 ] as const;
@@ -157,7 +157,7 @@ const msg = sp.get("msg") ?? undefined;
 let failure: string | null = null;
 const data: {
   dashboard?: AdminDashboard; claims?: AdminClaim[]; dossiers?: AdminDossier[]; shipping?: ShippingRate[]; products?: Product[];
-  users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; payouts?: AdminPayout[]; user?: AdminUserDetail | null; leads?: AdminLead[]; lead?: AdminLeadDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[];
+  users?: AdminUser[]; suppliers?: AdminSupplier[]; affiliates?: AdminAffiliate[]; payouts?: AdminPayout[]; user?: AdminUserDetail | null; leads?: AdminLead[]; lead?: AdminLeadDetail | null; members?: AdminMember[]; settings?: Settings; messages?: AdminMessage[]; sent?: AdminMail[];
   shop?: ShopAdmin;
 } = {};
 // Pastille « Utilisateurs » : comptes créés depuis la dernière ouverture de l'onglet (cookie propre à ce navigateur).
@@ -191,7 +191,7 @@ const [review, unread, partners, counts] = await Promise.all([
       else if (tab === "partenaires") [data.suppliers, data.affiliates, data.payouts] = await Promise.all([api.get<AdminSupplier[]>("catalogue/admin/fournisseurs"), api.get<AdminAffiliate[]>("dossiers/admin/affilies"), api.get<AdminPayout[]>("admin/payouts")]);
       else if (tab === "roles") data.members = await api.get("admin/members");
       else if (tab === "reglages") data.settings = await api.settings();
-      else if (tab === "messages") data.messages = await api.get("admin/messages");
+      else if (tab === "messages") [data.messages, data.sent, data.leads] = await Promise.all([api.get<AdminMessage[]>("admin/messages"), api.get<AdminMail[]>("admin/messages/envoyes").catch(() => []), api.get<AdminLead[]>("admin/leads").catch(() => [])]);
     } catch (e) {
       failure = e instanceof Error ? e.message.slice(0, 200) : "erreur inconnue";
     }
@@ -254,7 +254,7 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
           {tab === "utilisateurs" && data.users && <Users all={data.users} leads={data.leads ?? []} q={sp.get("q") ?? ""} role={sp.get("role") ?? ""} msg={msg} />}
           {tab === "utilisateurs" && sp.get("inscription") && <LeadDetail l={data.lead ?? null} />}
           {tab === "utilisateurs" && !data.users && !sp.get("inscription") && <UserDetail u={data.user ?? null} msg={msg} />}
-          {tab === "messages" && data.messages && <Messages list={data.messages} msg={msg} />}
+          {tab === "messages" && data.messages && <Emails type={sp.get("type") ?? ""} messages={data.messages} sent={data.sent ?? []} leads={data.leads ?? []} msg={msg} />}
           {tab === "partenaires" && data.suppliers && data.affiliates && (
             <div class="grid gap-6">
               <Flash msg={msg} />

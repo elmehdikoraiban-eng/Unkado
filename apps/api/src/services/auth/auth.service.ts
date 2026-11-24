@@ -81,17 +81,23 @@ export class AuthService {
    * Mot de passe oublié : prépare un lien (jeton aléatoire, 30 minutes) pour le compte de cet e-mail.
    * null si aucun compte avec mot de passe, compte bloqué, ou déjà 3 demandes dans l'heure (pour ne pas inonder une boîte).
    */
-  async startReset(email: string): Promise<{ token: string; name: string; email: string } | null> {
+  async startReset(email: string): Promise<{ token: string; name: string; email: string; userId: string } | { limit: true; email: string; userId: string } | null> {
     const u = (await this.sql<{ id: string; name: string; email: string }>`
       select id, name, email from mn_users where lower(email) = ${email} and password_hash is not null and blocked_at is null limit 1`)[0];
     if (!u) return null;
     const recent = (await this.sql<{ n: number }>`
       select count(*)::int as n from mn_password_resets where user_id = ${u.id} and created_at > now() - interval '1 hour'`)[0]?.n ?? 0;
-    if (recent >= 3) return null;
+    if (recent >= 3) return { limit: true, email: u.email, userId: u.id };
     const token = newToken();
     await this.sql`insert into mn_password_resets (token_hash, user_id, expires_at) values (${hashToken(token)}, ${u.id}, now() + interval '30 minutes')`;
     await this.sql`delete from mn_password_resets where created_at < now() - interval '2 days'`;
-    return { token, name: u.name, email: u.email };
+    return { token, name: u.name, email: u.email, userId: u.id };
+  }
+
+  /** Trace d'un e-mail envoyé (ou non) par le site, pour Admin → E-mails. On garde 180 jours. */
+  async logMail(kind: string, to: string, userId: string | null, status: "sent" | "failed" | "limit", error: string | null): Promise<void> {
+    await this.sql`insert into mn_mail_log (kind, to_email, user_id, status, error) values (${kind}, ${to}, ${userId}, ${status}, ${error})`;
+    await this.sql`delete from mn_mail_log where created_at < now() - interval '180 days'`;
   }
 
   /** Lien encore valable (pas expiré, pas déjà utilisé) ? */

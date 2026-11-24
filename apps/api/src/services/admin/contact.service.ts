@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { AdminMessage, ContactInput } from "@mamanona/shared";
+import type { AdminMail, AdminMessage, ContactInput } from "@mamanona/shared";
 import type { z } from "zod";
 import { SQL, type Sql } from "../../common/db";
 
@@ -23,6 +23,11 @@ export class ContactService {
   list(): Promise<AdminMessage[]> {
     return this.sql<AdminMessage>`select id, user_id, name, email, phone, topic, message, lang, done, created_at
       from mn_messages order by done, created_at desc limit 300`;
+  }
+
+  /** E-mails envoyés par le site, les plus récents en haut. */
+  sent(): Promise<AdminMail[]> {
+    return this.sql<AdminMail>`select id, kind, to_email, user_id, status, error, created_at from mn_mail_log order by created_at desc limit 300`;
   }
 
   async unread(): Promise<number> {

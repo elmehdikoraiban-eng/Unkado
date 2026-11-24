@@ -249,6 +249,9 @@ export type AdminLeadDetail = { id: string; email: string; at: string; source: T
 export type DossierBrowse = { topics: CategoryId[]; answers: Record<string, string>;
   links: { itemId: string; productId: string; idea: string; claimed: boolean }[] };
 
+/** E-mail envoyé par le site (Admin → E-mails). status : sent = parti, failed = refusé, limit = pas envoyé (trop de demandes). */
+export type AdminMail = { id: string; kind: string; to_email: string; user_id: string | null; status: "sent" | "failed" | "limit"; error: string | null; created_at: string };
+
 export type AdminMessage = { id: string; user_id: string | null; name: string; email: string; phone: string | null; topic: string; message: string; lang: string; done: boolean; created_at: string };
 
 export type AdminMember = { id: string; name: string; email: string | null; added_at: string | null };

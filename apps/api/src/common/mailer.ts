@@ -21,19 +21,25 @@ function smtp(): Transporter | null {
 /** Dernier e-mail « envoyé » sans SMTP, pour les tests. */
 export const outbox: Mail[] = [];
 
-export async function sendMail(mail: Mail): Promise<boolean> {
+/** Envoie l'e-mail ; renvoie l'erreur (texte court) si ça n'a pas marché, null sinon. */
+export async function deliver(mail: Mail): Promise<string | null> {
   const t = smtp();
   if (!t) {
     outbox.push(mail);
     if (outbox.length > 20) outbox.shift();
     console.warn(`[mail] SMTP non configuré, e-mail non envoyé : « ${mail.subject} »`);
-    return false;
+    return "SMTP non configuré";
   }
   try {
     await t.sendMail({ from: { name: "unkado", address: (process.env.SMTP_FROM || process.env.SMTP_USER)!.trim() }, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
-    return true;
+    return null;
   } catch (e) {
-    console.error("[mail] échec de l'envoi :", (e as Error).message);
-    return false;
+    const err = (e as Error).message;
+    console.error("[mail] échec de l'envoi :", err);
+    return err.slice(0, 300);
   }
+}
+
+export async function sendMail(mail: Mail): Promise<boolean> {
+  return (await deliver(mail)) === null;
 }
