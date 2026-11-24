@@ -1,12 +1,17 @@
-# Après chaque mise en ligne réussie sur Vercel (production), on prévient Bing et les autres moteurs IndexNow.
+# Après chaque publication sur main, on attend la fin de la mise en ligne Vercel (environ 5 minutes),
+# puis on prévient Bing et les autres moteurs IndexNow. (Vercel n'envoie pas d'événement deployment_status à ce dépôt.)
 name: IndexNow
 on:
-  deployment_status:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
 jobs:
   ping:
-    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,4 +21,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: sleep 360
+        if: github.event_name == 'push'
       - run: node scripts/indexnow.mjs
