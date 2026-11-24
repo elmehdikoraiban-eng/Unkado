@@ -19,12 +19,12 @@ const T: Record<Locale, Txt> = {
     preview: "Clique sur le bouton pour choisir un nouveau mot de passe. Le lien marche 30 minutes.",
     title: "Choisis un nouveau mot de passe",
     hello: (n) => `Bonjour ${n},`,
-    body: "Tu as demandé à changer le mot de passe de ton compte unkado. Clique sur le bouton pour en choisir un nouveau.",
-    cta: "Choisir un nouveau mot de passe",
-    expireT: "Valable 30 minutes",
+    body: "clique sur le bouton pour choisir un nouveau mot de passe.",
+    cta: "Nouveau mot de passe",
+    expireT: "Lien valable 30 min.",
     expire: "Le lien ne marche qu'une seule fois.",
-    safeT: "Ce n'est pas toi ?",
-    safe: "Ignore simplement cet e-mail : ton mot de passe ne change pas.",
+    safeT: "Pas toi ?",
+    safe: "Ignore cet e-mail.",
     fallback: "Le bouton ne marche pas ? Copie ce lien dans ton navigateur :",
     helpT: "Besoin d'aide ?",
     help: "Écris-nous, on te répond vite.",
@@ -37,12 +37,12 @@ const T: Record<Locale, Txt> = {
     preview: "Click the button to choose a new password. The link works for 30 minutes.",
     title: "Choose a new password",
     hello: (n) => `Hello ${n},`,
-    body: "You asked to change the password of your unkado account. Click the button to choose a new one.",
-    cta: "Choose a new password",
-    expireT: "Valid for 30 minutes",
+    body: "click the button to choose a new password.",
+    cta: "New password",
+    expireT: "Link valid for 30 min.",
     expire: "The link works only once.",
-    safeT: "Wasn't you?",
-    safe: "Just ignore this email: your password stays the same.",
+    safeT: "Not you?",
+    safe: "Ignore this email.",
     fallback: "Button not working? Copy this link into your browser:",
     helpT: "Need help?",
     help: "Write to us, we answer quickly.",
@@ -55,12 +55,12 @@ const T: Record<Locale, Txt> = {
     preview: "اضغط على الزر لاختيار كلمة مرور جديدة. يعمل الرابط مدة 30 دقيقة.",
     title: "اختر كلمة مرور جديدة",
     hello: (n) => `مرحبًا ${n}،`,
-    body: "طلبت تغيير كلمة مرور حسابك في unkado. اضغط على الزر لاختيار كلمة مرور جديدة.",
-    cta: "اختيار كلمة مرور جديدة",
-    expireT: "صالح مدة 30 دقيقة",
+    body: "اضغط على الزر لاختيار كلمة مرور جديدة.",
+    cta: "كلمة مرور جديدة",
+    expireT: "الرابط صالح 30 دقيقة.",
     expire: "يعمل الرابط مرة واحدة فقط.",
     safeT: "لست صاحب الطلب؟",
-    safe: "تجاهل هذه الرسالة: كلمة المرور لن تتغيّر.",
+    safe: "تجاهل هذه الرسالة.",
     fallback: "الزر لا يعمل؟ انسخ هذا الرابط في متصفحك:",
     helpT: "تحتاج إلى مساعدة؟",
     help: "راسلنا، وسنجيبك بسرعة.",
@@ -72,12 +72,6 @@ const T: Record<Locale, Txt> = {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-const SOCIAL = [
-  { k: "instagram", href: "https://www.instagram.com/unkado.ma" },
-  { k: "facebook", href: "https://www.facebook.com/unkado.ma" },
-  { k: "linkedin", href: "https://www.linkedin.com/company/unkado" },
-];
-
 export function resetMail(lang: Locale, to: string, name: string, link: string): Mail {
   const t = T[lang];
   const rtl = lang === "ar";
@@ -86,7 +80,6 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
   const font = rtl ? "Tahoma,Arial,sans-serif" : "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const first = name.trim().split(/\s+/)[0] || name;
   const text = [t.title, "", t.hello(first), "", t.body, "", link, "", `${t.expireT}. ${t.expire}`, `${t.safeT} ${t.safe}`, `${t.helpT} ${t.help} ${SITE}/${lang}/contact`, "", "unkado.com"].join("\n");
-  const social = SOCIAL.map((s) => `<a href="${s.href}" style="display:inline-block;margin:0 8px"><img src="${IMG}/${s.k}.png" width="20" height="20" alt="${s.k}" style="display:block;border:0"></a>`).join("");
   const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(t.subject)}</title>
 <style>@media only screen and (max-width:600px){.wrap{padding:24px 0 !important}.bg{background:#ffffff !important}.card{border:0 !important;border-radius:0 !important}.ban{border-radius:0 !important}.pad{padding-left:20px !important;padding-right:20px !important}}</style></head>
 <body class="bg" style="margin:0;padding:0;background:#f8f7fa;font-family:${font};color:#1f2430;-webkit-font-smoothing:antialiased">
@@ -99,15 +92,13 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
 <tr><td><img src="${IMG}/bandeau-mot-de-passe.gif" width="520" alt="" class="ban" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:20px 20px 0 0"></td></tr>
 <tr><td dir="${dir}" class="pad" style="padding:32px 32px 8px 32px;text-align:${align}">
 <h1 style="margin:0 0 16px 0;font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-0.3px;color:#0d0d0d">${esc(t.title)}</h1>
-<p style="margin:0 0 6px 0;font-size:16px;line-height:1.6;color:#1f2430">${esc(t.hello(first))}</p>
-<p style="margin:0 0 24px 0;font-size:16px;line-height:1.6;color:#4b5160">${esc(t.body)}</p>
+<p style="margin:0 0 24px 0;font-size:16px;line-height:1.6;color:#4b5160">${esc(t.hello(first))} ${esc(t.body)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" dir="${dir}"><tr><td style="border-radius:999px;background:#2f7bf5">
 <a href="${esc(link)}" style="display:inline-block;padding:15px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${esc(t.cta)}&nbsp;&nbsp;${rtl ? "&larr;" : "&rarr;"}</a></td></tr></table>
 </td></tr>
-<tr><td dir="${dir}" class="pad" style="padding:20px 32px 32px 32px;text-align:${align};font-size:13px;line-height:1.6;color:#8a8f9c">${esc(t.expireT)} · ${esc(t.safeT)} ${esc(t.safe)}</td></tr>
+<tr><td dir="${dir}" class="pad" style="padding:20px 32px 32px 32px;text-align:${align};font-size:13px;line-height:1.6;color:#8a8f9c">${esc(t.expireT)} ${esc(t.safeT)} ${esc(t.safe)}</td></tr>
 </table></td></tr>
-<tr><td align="center" style="padding:28px 16px 8px 16px">${social}</td></tr>
-<tr><td align="center" dir="${dir}" style="padding:4px 24px 0 24px;font-size:12px;line-height:1.6;color:#8a8f9c">${esc(t.helpT)} <a href="${SITE}/${lang}/contact" style="color:#2f7bf5;text-decoration:none">${esc(t.helpLink)}</a></td></tr>
+<tr><td align="center" dir="${dir}" style="padding:24px 24px 0 24px;font-size:12px;line-height:1.6;color:#8a8f9c">${esc(t.helpT)} <a href="${SITE}/${lang}/contact" style="color:#2f7bf5;text-decoration:none">${esc(t.helpLink)}</a></td></tr>
 </table></td></tr></table></body></html>`;
   return { to, subject: t.subject, text, html };
 }
