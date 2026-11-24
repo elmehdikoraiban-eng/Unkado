@@ -233,12 +233,8 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
   function submit() {
     setError(null);
     start(async () => {
-      // L'essentiel coché d'avance (comme l'ancien écran des produits) ; rien à cocher : le serveur prend la liste par défaut.
-      let chosen = [...picked].flatMap((id) => (models[id]?.length ? models[id].map((x) => x.id) : [id]));
-      if (!products) {
-        const r = await previewProductsAction({ topics, answers }).catch(() => null);
-        if (r?.ok) chosen = withModels(r.products).filter((p) => p.pre).map((p) => p.id);
-      }
+      // Plus d'écran des produits : le serveur choisit (idées essentielles et utiles, un vrai produit par idée dans la gamme choisie).
+      // Avant, on envoyait les idées cochées d'avance : la gamme et la liste plus riche n'étaient pas appliquées (2026-11-24).
       const res = await createDossierAction({
         lang: locale,
         role,
@@ -248,7 +244,6 @@ export function NewDossier({ locale, user, topic, occasion, occasions = OCCASION
         babyName: (isBaby && babyUnknown ? "" : baby.trim()) || t.babyDefault,
         topics,
         answers,
-        ...(chosen.length ? { products: chosen } : {}),
       });
       if (res.ok) {
         try { sessionStorage.setItem(NEW_LIST_KEY, res.code); localStorage.removeItem(DRAFT_KEY); } catch { /* stockage bloqué : pas de confettis */ }
