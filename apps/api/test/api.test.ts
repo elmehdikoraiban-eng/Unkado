@@ -499,5 +499,11 @@ run("API Mamanona", () => {
     // Pas plus de 3 e-mails par heure pour un même compte.
     for (let i = 0; i < 4; i++) await request(server()).post("/api/auth/forgot").send({ email: who.email });
     expect(outbox.filter((m) => m.to === who.email)).toHaveLength(3);
+    // L'admin voit chaque demande : envoyée, ou bloquée par la limite.
+    const log = ((await owner.get("/api/admin/messages/envoyes")).body as { to_email: string; status: string; kind: string }[]).filter((m) => m.to_email === who.email);
+    // Sans SMTP (tests), l'envoi est noté « échec : SMTP non configuré ».
+    expect(log.filter((m) => m.status === "failed")).toHaveLength(3);
+    expect(log.filter((m) => m.status === "limit")).toHaveLength(2);
+    expect((await mom.get("/api/admin/messages/envoyes")).status).toBe(403);
   });
 });

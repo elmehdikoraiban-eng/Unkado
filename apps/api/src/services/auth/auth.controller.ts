@@ -9,7 +9,7 @@ import { isOwnerEmail, SessionReader, SESSION_COOKIE, SIGNED_IN_COOKIE, TWO_YEAR
 import { AuthService } from "./auth.service";
 import { sendMetaEvent } from "../../common/meta";
 import { Tracking } from "../../common/tracking";
-import { sendMail } from "../../common/mailer";
+import { deliver } from "../../common/mailer";
 import { resetMail } from "./resetMail";
 
 const EmailCheck = z.object({ email: z.string().trim().email().max(120) });
@@ -83,7 +83,11 @@ export class AuthController {
   @HttpCode(200)
   async forgot(@Body(new Zod(ForgotInput)) input: z.infer<typeof ForgotInput>): Promise<Result> {
     const r = await this.auth.startReset(normalizeEmail(input.email));
-    if (r) await sendMail(resetMail(input.lang, r.email, r.name, `${SITE}/${input.lang}/mot-de-passe?t=${r.token}`));
+    if (r && "limit" in r) await this.auth.logMail("reset", r.email, r.userId, "limit", null);
+    else if (r) {
+      const err = await deliver(resetMail(input.lang, r.email, r.name, `${SITE}/${input.lang}/mot-de-passe?t=${r.token}`));
+      await this.auth.logMail("reset", r.email, r.userId, err ? "failed" : "sent", err);
+    }
     return { ok: true };
   }
 

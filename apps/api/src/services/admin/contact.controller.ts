@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, UseGuards } from "@nestjs/common";
-import { ContactInput, MessageDoneInput, Uuid, type AdminMessage, type Result, type User } from "@mamanona/shared";
+import { ContactInput, MessageDoneInput, Uuid, type AdminMail, type AdminMessage, type Result, type User } from "@mamanona/shared";
 import type { z } from "zod";
 import { AdminOnly, CurrentUser, Viewer } from "../../common/guards";
 import { Zod } from "../../common/http";
@@ -32,6 +32,11 @@ export class AdminMessagesController {
   @Get()
   list(): Promise<AdminMessage[]> {
     return this.contact.list();
+  }
+
+  @Get("envoyes")
+  sent(): Promise<AdminMail[]> {
+    return this.contact.sent();
   }
 
   @Get("unread")

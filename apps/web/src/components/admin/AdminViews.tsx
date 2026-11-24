@@ -16,6 +16,7 @@ import {
   type AdminUser,
   type AdminUserDetail,
   type AdminLead,
+  type AdminMail,
   type AdminLeadDetail,
   type Settings,
   type SettingKey,
@@ -1221,6 +1222,54 @@ export function Messages({ list, msg }: { list: AdminMessage[]; msg?: string }) 
               </div>
             </li>
           ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const MAIL_STATUS = {
+  sent: { label: "Envoyé", cls: "bg-pistache/10 text-pistache-strong" },
+  failed: { label: "Échec", cls: "bg-danger-soft text-danger" },
+  limit: { label: "Pas envoyé · limite 3 par heure", cls: "bg-sand text-ink-soft" },
+} as const;
+
+/** Onglet E-mails : messages de la page Contact, e-mails « mot de passe oublié » envoyés, e-mails sans compte. */
+export function Emails({ type = "", messages, sent, leads, msg }: { type?: string; messages: AdminMessage[]; sent: AdminMail[]; leads: AdminLead[]; msg?: string }) {
+  const base = "/fr/admin?onglet=messages";
+  const resets = sent.filter((m) => m.kind === "reset");
+  const items = [
+    { href: base, label: "Contact", count: messages.filter((m) => !m.done).length, on: type !== "mdp" && type !== "sans-compte" },
+    { href: `${base}&type=mdp`, label: "Mot de passe oublié", count: resets.length, on: type === "mdp" },
+    { href: `${base}&type=sans-compte`, label: "Sans compte", count: leads.length, on: type === "sans-compte" },
+  ];
+  return (
+    <div>
+      <div className="mb-4"><Pills items={items} /></div>
+      {type === "mdp" ? <ResetMails list={resets} /> : type === "sans-compte" ? (leads.length ? <Leads leads={leads} /> : <p className="text-ink-soft">Aucun e-mail sans compte pour le moment.</p>) : <Messages list={messages} msg={msg} />}
+    </div>
+  );
+}
+
+function ResetMails({ list }: { list: AdminMail[] }) {
+  const failed = list.filter((m) => m.status === "failed").length;
+  return (
+    <div>
+      <p className="mb-4 text-sm text-ink-soft">
+        E-mails « mot de passe oublié » envoyés par le site (gardés 6 mois). {failed > 0 ? <strong className="text-danger">{failed} en échec.</strong> : list.length ? "Aucun échec." : ""}
+      </p>
+      {!list.length ? <p className="text-ink-soft">Aucun e-mail envoyé pour le moment.</p> : (
+        <ul className={`${card} divide-y divide-line px-4`}>
+          {list.map((m) => {
+            const st = MAIL_STATUS[m.status];
+            return (
+              <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-sm" dir="ltr">{m.user_id ? <Link href={`/fr/admin?onglet=utilisateurs&id=${m.user_id}`} className="font-semibold underline underline-offset-4">{m.to_email}</Link> : <span className="font-semibold">{m.to_email}</span>}</span>
+                <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
+                <span className="w-full text-xs text-muted">{when(m.created_at)}{m.error && <span dir="ltr"> · {m.error}</span>}</span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
