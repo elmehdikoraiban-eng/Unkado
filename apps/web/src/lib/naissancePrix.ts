@@ -21,7 +21,21 @@ export const NAISSANCE_PRIX: { cat: CategoryId; rows: { id: string; qty?: number
 ];
 
 type T = Record<Locale, string>;
-export const PRIX_T: Record<"h" | "lead" | "qty" | "price" | "models" | "source", T> = {
+export const PRIX_T: Record<"h" | "lead" | "qty" | "price" | "models" | "source" | "updated" | "pdf" | "pdfTitle" | "pdfSub" | "total" | "cta", T> = {
+  updated: { fr: "Mis à jour le 24 novembre 2026", en: "Updated on 24 November 2026", ar: "آخر تحديث: 24 نونبر 2026" },
+  pdf: { fr: "Télécharger la checklist (PDF)", en: "Download the checklist (PDF)", ar: "حمّلي القائمة (PDF)" },
+  pdfTitle: { fr: "Ma checklist de naissance", en: "My baby checklist", ar: "قائمتي لاستقبال المولود" },
+  pdfSub: {
+    fr: "Les indispensables pour bébé, pièce par pièce, avec la quantité conseillée et le prix habituel au Maroc.",
+    en: "Baby essentials, room by room, with the suggested quantity and the usual price in Morocco.",
+    ar: "أساسيات المولود، قسمًا قسمًا، مع الكمية المقترحة والسعر المعتاد في المغرب.",
+  },
+  total: { fr: "Budget indicatif pour tout", en: "Rough budget for everything", ar: "الميزانية التقريبية للكل" },
+  cta: {
+    fr: "Crée ta liste gratuite et partage-la sur WhatsApp : unkado.com",
+    en: "Create your free list and share it on WhatsApp: unkado.com",
+    ar: "أنشئي قائمتك مجانًا وشاركيها عبر واتساب: unkado.com",
+  },
   h: { fr: "Les indispensables de la liste de naissance, avec les prix au Maroc", en: "Baby registry essentials, with prices in Morocco", ar: "أساسيات قائمة الولادة، مع الأسعار في المغرب" },
   lead: {
     fr: "Ce qu'il faut vraiment pour bébé, pièce par pièce, avec la quantité conseillée et le prix habituel en dirhams.",

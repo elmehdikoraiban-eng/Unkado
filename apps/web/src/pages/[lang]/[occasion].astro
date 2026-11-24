@@ -4,7 +4,7 @@ import { QuizIsland } from "@/components/islands";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, OCCASIONS, type Locale, type Me, type Occasion } from "@mamanona/shared";
 import { OCC_FAQ, OCC_FAQ_TITLE, OCC_SEO } from "@/lib/occasionSeo";
-import { NAISSANCE_FAQ, NAISSANCE_PRIX, PRIX_T } from "@/lib/naissancePrix";
+import { NAISSANCE_FAQ, NAISSANCE_PRIX, PRIX_DATE, PRIX_T } from "@/lib/naissancePrix";
 import { CATEGORIES, ITEMS } from "@mamanona/shared";
 
 /**
@@ -29,9 +29,11 @@ const itemName = (id: string) => ITEMS.find((i) => i.id === id)?.name[lang] ?? i
 const catName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name[lang] ?? id;
 const nf = new Intl.NumberFormat(lang === "ar" ? "ar-MA" : lang === "en" ? "en-US" : "fr-FR", { numberingSystem: "latn" });
 const dh = (n: number) => (lang === "ar" ? `${nf.format(n)} درهم` : `${nf.format(n)} DH`);
+// Date de mise à jour visible et pour Google (dateModified) : les pages fraîches passent mieux (analyse du 2026-11-24).
 const faqLd = seo && {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  dateModified: PRIX_DATE,
   mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
 };
 const MORE = { fr: "En savoir plus", en: "Learn more", ar: "اعرف المزيد" } as const;
@@ -53,7 +55,8 @@ const MORE = { fr: "En savoir plus", en: "Learn more", ar: "اعرف المزي�
             {MORE[lang]}<span aria-hidden="true" class="transition group-open:rotate-180">▾</span>
           </summary>
           <div class="mt-6">
-            <h2 class="text-base font-semibold text-slate-600">{seo.h[lang]}</h2>
+            <p class="text-xs text-slate-400"><time datetime={PRIX_DATE}>{PRIX_T.updated[lang]}</time></p>
+            <h2 class="mt-2 text-base font-semibold text-slate-600">{seo.h[lang]}</h2>
             <p class="mt-2 leading-relaxed">{seo.p[lang]}</p>
             <p class="mt-2"><a href={`/${lang}/idees-cadeaux/${occ.id}`} class="font-semibold text-slate-600 underline">{seo.ideas[lang]}</a></p>
             {baby && (
@@ -80,6 +83,8 @@ const MORE = { fr: "En savoir plus", en: "Learn more", ar: "اعرف المزي�
                   ))}
                 </div>
                 <p class="mt-3 text-xs">{PRIX_T.source[lang]}</p>
+                {/* Checklist à imprimer (scripts/checklist-pdf.ts), en français, arabe et anglais. */}
+                <p class="mt-3"><a href={`/checklist/liste-de-naissance-maroc-${lang}.pdf`} download class="font-semibold text-slate-600 underline">{PRIX_T.pdf[lang]}</a></p>
               </>
             )}
             <h2 class="mt-6 text-base font-semibold text-slate-600">{OCC_FAQ_TITLE[lang]}</h2>

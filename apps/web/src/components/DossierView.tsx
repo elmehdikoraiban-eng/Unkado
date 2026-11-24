@@ -2,7 +2,7 @@
 import { PhotoCarousel } from "@/components/PhotoCarousel";
 import Link from "@/components/Link";
 import { useRouter } from "@/lib/router";
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { addProductAction, searchShops, offerAction, unofferAction, batchAction, batchReceiptAction, cancelClaimAction, cancelContributionAction, claimAction, contributeAction, contributionReceiptAction, deleteDossierAction, finalizeAction, receiptAction, removeItemAction, resetAccessAction, setDeliveryAction, setRestPotAction, setSharedAction } from "@/lib/actions";
 import { openCart } from "@/lib/cart";
 import { AuthPanel } from "@/components/AccountForms";
@@ -24,6 +24,11 @@ import { CreatedShare } from "@/components/CreatedShare";
 import { createPortal } from "react-dom";
 import { CitySelect } from "@/components/CitySelect";
 import { useDialogFocus } from "@/lib/useDialogFocus";
+import { PrintList } from "@/components/PrintList";
+
+/** Bouton des réglages : la liste en PDF avec un QR code et le code (2026-11-24). */
+const PDF_LABEL = { fr: "Ma liste en PDF avec QR code", en: "My list as PDF with QR code", ar: "قائمتي PDF مع رمز QR" } as const;
+const PDF_HINT = { fr: "À imprimer ou à envoyer : on scanne le QR code pour ouvrir la liste.", en: "Print it or send it: scan the QR code to open the list.", ar: "للطباعة أو الإرسال: يُمسح الرمز لفتح القائمة." } as const;
 
 type T = ReturnType<typeof v2>;
 
@@ -162,6 +167,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
   const [deliverySaved, setDeliverySaved] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [password, setPassword] = useState(accessCode ?? null);
+  const [printing, setPrinting] = useState(false);
+  const stopPrinting = useCallback(() => setPrinting(false), []);
   const [avatarSet, setAvatarSet] = useState(false);
   // Cadeaux payés depuis la dernière visite sur cet appareil : leur tampon « Payé » se pose avec une petite animation.
   const [freshPaid, setFreshPaid] = useState<Set<string>>(new Set());
@@ -418,6 +425,8 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
               <h2 className="text-lg font-semibold"><Icon name="share" className="me-1.5 text-muted" />{t.shareTitle}</h2>
               <p className="mt-1 text-sm text-ink-soft">{t.shareText}</p>
               <div className="mt-4"><ShareGrid {...shareProps} /></div>
+              <button type="button" onClick={() => setPrinting(true)} disabled={!privateUrl} className="btn btn-secondary mt-4 w-full">{PDF_LABEL[locale]}</button>
+              <p className="mt-1.5 text-xs text-muted">{PDF_HINT[locale]}</p>
               {password && (
                 <div className="mt-5 rounded-[var(--radius-control)] bg-sand p-4">
                   <p className="text-sm font-semibold"><Icon name="lock" className="me-1.5 text-muted" />{t.accessTitle}</p>
@@ -567,6 +576,16 @@ export function DossierView({ locale, view, bank, signedIn, me, accessCode }: { 
       ) : null)}
 
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} {...shareProps} />
+      {printing && privateUrl && (
+        <PrintList
+          locale={locale}
+          name={view.babyName}
+          url={privateUrl}
+          password={password}
+          onDone={stopPrinting}
+          groups={groups.map((g) => ({ title: g.title, items: g.items.map((i) => ({ key: i.id, name: i.productId ? shortName({ id: i.productId, name: i.name }, locale) : i.name[locale], qty: i.qty, price: i.unitPrice, taken: !!i.claim })) }))}
+        />
+      )}
       {created && (
         <CreatedShare locale={locale} name={view.babyName} url={privateUrl} password={null} baby={view.occasion === "naissance"}
           onClose={() => setCreated(false)}
