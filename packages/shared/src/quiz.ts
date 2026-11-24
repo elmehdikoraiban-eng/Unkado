@@ -323,9 +323,9 @@ export const QUESTIONS: Question[] = [
     title: { fr: "Quelle gamme de produits ?", en: "Which product range?", ar: "أي فئة من المنتجات؟" },
     help: { fr: "On choisit un produit par idée dans cette gamme. Tu pourras le changer sur ta liste.", en: "We pick one product per idea in this range. You can change it on your list.", ar: "نختار منتجًا واحدًا لكل فكرة من هذه الفئة. يمكنك تغييره في قائمتك." },
     options: [
-      { value: "low", emoji: "🪙", label: { fr: "Bas de gamme", en: "Budget", ar: "فئة اقتصادية" }, hint: { fr: "Les petits prix", en: "Low prices", ar: "أسعار منخفضة" } },
-      { value: "mid", emoji: "💵", label: { fr: "Milieu de gamme", en: "Mid-range", ar: "فئة متوسطة" }, hint: { fr: "Le bon rapport qualité-prix", en: "Good value", ar: "جودة جيدة بسعر معقول" } },
-      { value: "high", emoji: "💎", label: { fr: "Haut de gamme", en: "High-end", ar: "فئة راقية" }, hint: { fr: "Les plus beaux produits", en: "The finest products", ar: "أجمل المنتجات" } },
+      { value: "low", emoji: "🪙", label: { fr: "Malin", en: "Smart", ar: "اختيار ذكي" }, hint: { fr: "Les petits prix bien choisis", en: "Well-chosen low prices", ar: "أسعار منخفضة مختارة بعناية" } },
+      { value: "mid", emoji: "💵", label: { fr: "Équilibré", en: "Balanced", ar: "متوازن" }, hint: { fr: "Le bon rapport qualité-prix", en: "Good value", ar: "جودة جيدة بسعر معقول" } },
+      { value: "high", emoji: "💎", label: { fr: "Premium", en: "Premium", ar: "مميز" }, hint: { fr: "Les plus beaux produits", en: "The finest products", ar: "أجمل المنتجات" } },
     ],
   },
   {

@@ -70,15 +70,19 @@ run("API Mamanona", () => {
     expect(res.body).toMatchObject({ ok: false, reason: "invalid", field: "email" });
   });
 
-  it("connecte par téléphone et bloque après 5 essais ratés", async () => {
+  it("connecte par téléphone et bloque après 5 essais ratés, seulement depuis la même adresse", async () => {
     const ok = await request(server()).post("/api/auth/login").send({ identifier: "06 00 00 00 03", password: AUNT.password });
     expect(ok.body).toEqual({ ok: true });
     expect(String(ok.headers["set-cookie"])).toMatch(/mn_s=.*HttpOnly/);
     const tries = [];
-    for (let i = 0; i < 5; i++) tries.push((await request(server()).post("/api/auth/login").send({ identifier: OWNER.email, password: "mauvais!!" })).body.reason);
+    const attacker = () => request(server()).post("/api/auth/login").set("x-forwarded-for", "203.0.113.9");
+    for (let i = 0; i < 5; i++) tries.push((await attacker().send({ identifier: OWNER.email, password: "mauvais!!" })).body.reason);
     expect(tries).toEqual(["wrong", "wrong", "wrong", "wrong", "locked"]);
-    const blocked = await request(server()).post("/api/auth/login").send({ identifier: OWNER.email, password: OWNER.password });
-    expect(blocked.body).toEqual({ ok: false, reason: "locked" });
+    // L'inconnu reste bloqué, même avec le bon mot de passe…
+    expect((await attacker().send({ identifier: OWNER.email, password: OWNER.password })).body).toEqual({ ok: false, reason: "locked" });
+    // … mais la vraie personne, depuis son adresse, se connecte normalement (audit AUD-01).
+    const real = await request(server()).post("/api/auth/login").set("x-forwarded-for", "198.51.100.4").send({ identifier: OWNER.email, password: OWNER.password });
+    expect(real.body).toEqual({ ok: true });
   });
 
   it("propose des produits d'après le quiz puis crée le dossier", async () => {

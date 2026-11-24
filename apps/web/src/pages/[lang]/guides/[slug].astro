@@ -49,6 +49,14 @@ const me: Me = { signedIn: false };
           "h2" in b ? <h2>{b.h2}</h2>
           : "h3" in b ? <h3>{b.h3}</h3>
           : "p" in b ? <p><Rich text={b.p} /></p>
+          : "table" in b ? (
+            <div class="guide-table">
+              <table>
+                <thead><tr>{b.table.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+                <tbody>{b.table.rows.map((r) => <tr>{r.map((c) => <td><Rich text={c} /></td>)}</tr>)}</tbody>
+              </table>
+            </div>
+          )
           : <ul>{b.ul.map((li) => <li><Rich text={li} /></li>)}</ul>,
         )}
       </div>

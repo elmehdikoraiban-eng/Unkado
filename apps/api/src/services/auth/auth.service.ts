@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { normalizeEmail, normalizePhone, type User } from "@mamanona/shared";
 import { SQL, type Sql } from "../../common/db";
@@ -95,29 +95,38 @@ export class AuthService {
     return lock ? "locked" : "wrong";
   }
 
-  /** Connexion avec l'email ou le téléphone. Après 5 essais ratés, le compte est bloqué 15 minutes. */
-  async login(identifier: string, password: string): Promise<LoginResult> {
+  /**
+   * Connexion avec l'email ou le téléphone. Les essais ratés sont comptés par compte ET par adresse IP :
+   * après 5 essais ratés depuis la même adresse, cette adresse attend 15 minutes pour ce compte.
+   * Quelqu'un qui essaie au hasard ne bloque donc que lui-même, jamais la vraie personne (audit AUD-01).
+   */
+  async login(identifier: string, password: string, ip = ""): Promise<LoginResult> {
     const id = identifier.trim();
     const [col, value] = id.includes("@") ? ["lower(email)", normalizeEmail(id)] : ["phone", normalizePhone(id)];
-    const rows = await this.sql.query<User & { password_hash: string; pin_fails: number; locked: boolean; blocked: boolean }>(
-      `select ${USER_COLS}, password_hash, pin_fails, (locked_until > now()) as locked, (blocked_at is not null) as blocked
+    const rows = await this.sql.query<User & { password_hash: string; blocked: boolean }>(
+      `select ${USER_COLS}, password_hash, (blocked_at is not null) as blocked
        from mn_users where ${col} = $1 and password_hash is not null`,
       [value],
     );
     const u = rows[0];
     if (!u) return { ok: false, reason: "wrong" };
-    if (u.locked) return { ok: false, reason: "locked" };
+    const key = createHash("sha256").update(`${u.id}|${ip}`).digest("hex");
+    const fail = (await this.sql<{ fails: number; locked: boolean }>`
+      select fails, coalesce(locked_until > now(), false) as locked from mn_login_fails where key = ${key}`)[0];
+    if (fail?.locked) return { ok: false, reason: "locked" };
     // Bloqué par l'admin : refusé seulement avec le bon mot de passe, pour ne rien dire à qui essaie au hasard.
     if (u.blocked && checkPassword(password, u.password_hash)) return { ok: false, reason: "blocked" };
     if (!checkPassword(password, u.password_hash)) {
-      const fails = u.pin_fails + 1;
+      const fails = (fail?.fails ?? 0) + 1;
       const lock = fails >= MAX_FAILS;
-      await this.sql`update mn_users set pin_fails = ${lock ? 0 : fails},
-        locked_until = case when ${lock} then now() + interval '15 minutes' else locked_until end where id = ${u.id}`;
+      await this.sql`insert into mn_login_fails (key, user_id, fails, locked_until) values (${key}, ${u.id}, ${lock ? 0 : fails}, ${lock ? new Date(Date.now() + 15 * 60_000) : null})
+        on conflict (key) do update set fails = excluded.fails, locked_until = excluded.locked_until, updated_at = now()`;
       return { ok: false, reason: lock ? "locked" : "wrong" };
     }
-    await this.sql`update mn_users set pin_fails = 0, locked_until = null where id = ${u.id}`;
-    const { password_hash: _h, pin_fails: _f, locked: _l, blocked: _b, ...user } = u;
+    if (fail) await this.sql`delete from mn_login_fails where key = ${key}`;
+    // Un peu de ménage : les essais de plus d'un jour ne servent plus.
+    await this.sql`delete from mn_login_fails where updated_at < now() - interval '1 day'`;
+    const { password_hash: _h, blocked: _b, ...user } = u;
     return { ok: true, user, token: await this.openSession(u.id) };
   }
 

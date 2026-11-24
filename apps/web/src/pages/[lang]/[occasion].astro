@@ -85,6 +85,7 @@ const MORE = { fr: "En savoir plus", en: "Learn more", ar: "اعرف المزي�
                 <p class="mt-3 text-xs">{PRIX_T.source[lang]}</p>
                 {/* Checklist à imprimer (scripts/checklist-pdf.ts), en français, arabe et anglais. */}
                 <p class="mt-3"><a href={`/checklist/liste-de-naissance-maroc-${lang}.pdf`} download class="font-semibold text-slate-600 underline">{PRIX_T.pdf[lang]}</a></p>
+                {lang !== "en" && <p class="mt-2"><a href={`/${lang}/guides/budget-naissance-maroc`} class="font-semibold text-slate-600 underline">{PRIX_T.study[lang]}</a></p>}
               </>
             )}
             <h2 class="mt-6 text-base font-semibold text-slate-600">{OCC_FAQ_TITLE[lang]}</h2>

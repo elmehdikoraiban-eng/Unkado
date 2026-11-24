@@ -21,7 +21,8 @@ export const NAISSANCE_PRIX: { cat: CategoryId; rows: { id: string; qty?: number
 ];
 
 type T = Record<Locale, string>;
-export const PRIX_T: Record<"h" | "lead" | "qty" | "price" | "models" | "source" | "updated" | "pdf" | "pdfTitle" | "pdfSub" | "total" | "cta", T> = {
+export const PRIX_T: Record<"h" | "lead" | "qty" | "price" | "models" | "source" | "updated" | "pdf" | "pdfTitle" | "pdfSub" | "total" | "cta" | "study", T> = {
+  study: { fr: "Étude : le budget naissance au Maroc en 2026", en: "Study: baby budget in Morocco in 2026", ar: "دراسة: ميزانية الولادة في المغرب سنة 2026" },
   updated: { fr: "Mis à jour le 24 novembre 2026", en: "Updated on 24 November 2026", ar: "آخر تحديث: 24 نونبر 2026" },
   pdf: { fr: "Télécharger la checklist (PDF)", en: "Download the checklist (PDF)", ar: "حمّلي القائمة (PDF)" },
   pdfTitle: { fr: "Ma checklist de naissance", en: "My baby checklist", ar: "قائمتي لاستقبال المولود" },
@@ -58,15 +59,21 @@ export const NAISSANCE_FAQ: Record<Locale, { q: string; a: string }[]> = {
     { q: "Quand faire sa liste de naissance ?", a: "Vers le 5e ou le 6e mois de grossesse. Tu as le temps de choisir, et tes proches ont le temps d'offrir avant l'arrivée de bébé, valise maternité comprise." },
     { q: "Combien d'articles mettre sur une liste de naissance ?", a: "Une vingtaine d'indispensables suffit pour commencer : sommeil, repas, change, vêtements, sorties et santé. Tu peux en ajouter à tout moment." },
     { q: "Quel budget prévoir pour une liste de naissance au Maroc ?", a: "Les petits articles coûtent souvent moins de 300 DH (bodies, biberons, draps). Les gros achats comme la poussette ou le siège auto tournent autour de 2 200 à 2 400 DH : c'est là qu'une liste partagée aide le plus." },
+    { q: "Comment partager sa liste de naissance sur WhatsApp ?", a: "Une fois la liste créée, appuie sur « Inviter » puis WhatsApp : le message est déjà écrit, avec le lien et le code de la liste. Tes proches ouvrent le lien, choisissent un cadeau et appuient sur « Je l'offre ». Tu peux aussi imprimer la liste avec un QR code." },
+    { q: "Que mettre sur une liste pour le Sbou3 ?", a: "Pour le Sbou3, on pense aux tenues de bébé pour la fête, à une gandoura ou un caftan pour la maman, aux petits cadeaux pour les invités et à la décoration. Sur unkado, coche le sujet « Sbou3 » dans le quiz pour avoir ces idées dans ta liste." },
   ],
   en: [
     { q: "When should I make my baby registry?", a: "Around the 5th or 6th month of pregnancy. You have time to choose, and your loved ones have time to give before baby arrives, hospital bag included." },
     { q: "How many items should a baby registry have?", a: "About twenty essentials is enough to start: sleep, feeding, changing, clothes, outings and health. You can add more at any time." },
     { q: "What budget should I plan for a baby registry in Morocco?", a: "Small items often cost under 300 DH (bodysuits, bottles, sheets). Big buys like the stroller or car seat are around 2,200 to 2,400 DH: that is where a shared list helps most." },
+    { q: "How do I share my baby registry on WhatsApp?", a: "Once your list is created, tap “Invite” then WhatsApp: the message is already written, with the link and the list code. Your loved ones open the link, pick a gift and tap “I'll give it”. You can also print the list with a QR code." },
+    { q: "What should I put on a Sbou3 list?", a: "For the Sbou3, think of baby's outfits for the party, a gandoura or caftan for the mother, small gifts for the guests and the decoration. On unkado, tick the “Sbou3” topic in the quiz to get these ideas in your list." },
   ],
   ar: [
     { q: "متى أُعِدّ قائمة الولادة؟", a: "في الشهر الخامس أو السادس من الحمل تقريبًا. يكون لديك وقت للاختيار، ولأحبّتك وقت للإهداء قبل قدوم المولود، بما في ذلك حقيبة الولادة." },
     { q: "كم عدد المنتجات في قائمة الولادة؟", a: "يكفي نحو عشرين منتجًا أساسيًا للبداية: النوم، التغذية، تغيير الحفاض، الملابس، النزهات والصحة. ويمكنك الإضافة في أي وقت." },
     { q: "ما الميزانية المناسبة لقائمة الولادة في المغرب؟", a: "كثير من المنتجات الصغيرة تكلّف أقل من 300 درهم (الملابس الداخلية، الرضّاعات، الأغطية). أما المشتريات الكبيرة كعربة الأطفال أو كرسي السيارة فتتراوح بين 2200 و2400 درهم تقريبًا: وهنا تفيد القائمة المشتركة أكثر." },
+    { q: "كيف أشارك قائمة الولادة عبر واتساب؟", a: "بعد إنشاء القائمة، اضغطي على « دعوة » ثم واتساب: الرسالة مكتوبة مسبقًا مع الرابط ورمز القائمة. يفتح أحبّتك الرابط، ويختارون هدية ويضغطون على « سأهديها ». ويمكنك أيضًا طباعة القائمة مع رمز QR." },
+    { q: "ماذا أضع في قائمة السبوع؟", a: "للسبوع، فكّري في ملابس المولود للحفل، وقندورة أو قفطان للأم، وهدايا صغيرة للضيوف، والديكور. على unkado، اختاري موضوع « السبوع » في الأسئلة لتظهر هذه الأفكار في قائمتك." },
   ],
 };
