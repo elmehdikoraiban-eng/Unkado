@@ -99,6 +99,7 @@ const fr = {
   // Guides
   guidesTitle: "Guides et conseils",
   guidesIntro: "Des conseils concrets, pensés pour les familles au Maroc.",
+  guidesMeta: "Guides pratiques pour préparer l'arrivée de bébé au Maroc : budget naissance, cadeaux, Sbou3 et liste de naissance.",
   guidesOnlyFr: "Les guides sont pour l'instant disponibles en français.",
   readGuide: "Lire le guide",
   guideCta: "Créer ma liste personnalisée",
@@ -204,6 +205,7 @@ const en: Messages = {
   makeMine: "Create my own list",
   guidesTitle: "Guides and tips",
   guidesIntro: "Practical advice for families in Morocco.",
+  guidesMeta: "Practical guides to get ready for a baby in Morocco: birth budget, gifts, Sbou3 and baby registry.",
   guidesOnlyFr: "Guides are available in French for now.",
   readGuide: "Read the guide",
   guideCta: "Create my personalised list",
@@ -307,6 +309,7 @@ const ar: Messages = {
   makeMine: "أنشئي قائمتك",
   guidesTitle: "نصائح وأفكار",
   guidesIntro: "نصائح عملية، مُعدّة للعائلات في المغرب.",
+  guidesMeta: "أدلة عملية للاستعداد لقدوم المولود في المغرب: ميزانية الولادة، الهدايا، السبوع وقائمة الولادة.",
   guidesOnlyFr: "بعض النصائح متوفرة حاليًا بالفرنسية فقط.",
   readGuide: "اقرئي",
   guideCta: "أنشئي قائمتك",
