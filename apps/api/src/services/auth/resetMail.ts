@@ -86,11 +86,6 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
   const font = rtl ? "Tahoma,Arial,sans-serif" : "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const first = name.trim().split(/\s+/)[0] || name;
   const text = [t.title, "", t.hello(first), "", t.body, "", link, "", `${t.expireT}. ${t.expire}`, `${t.safeT} ${t.safe}`, `${t.helpT} ${t.help} ${SITE}/${lang}/contact`, "", "unkado.com"].join("\n");
-  const row = (icon: string, title: string, sub: string, link?: { href: string; label: string }) => `
-<tr><td style="padding:0 0 14px 0"><table role="presentation" cellpadding="0" cellspacing="0" dir="${dir}"><tr>
-<td valign="top" style="width:36px;padding-top:2px"><img src="${IMG}/${icon}.png" width="20" height="20" alt="" style="display:block;border:0"></td>
-<td style="font-size:14px;line-height:1.5;color:#1f2430;text-align:${align}"><strong style="font-weight:600">${esc(title)}</strong><br><span style="color:#6b7280">${esc(sub)}</span>${link ? ` <a href="${link.href}" style="color:#2f7bf5;font-weight:600;text-decoration:none">${esc(link.label)}&nbsp;${rtl ? "&larr;" : "&rarr;"}</a>` : ""}</td>
-</tr></table></td></tr>`;
   const social = SOCIAL.map((s) => `<a href="${s.href}" style="display:inline-block;margin:0 8px"><img src="${IMG}/${s.k}.png" width="20" height="20" alt="${s.k}" style="display:block;border:0"></a>`).join("");
   const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(t.subject)}</title>
 <style>@media only screen and (max-width:600px){.wrap{padding:24px 0 !important}.bg{background:#ffffff !important}.card{border:0 !important;border-radius:0 !important}.ban{border-radius:0 !important}.pad{padding-left:20px !important;padding-right:20px !important}}</style></head>
@@ -105,19 +100,14 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
 <tr><td dir="${dir}" class="pad" style="padding:32px 32px 8px 32px;text-align:${align}">
 <h1 style="margin:0 0 16px 0;font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-0.3px;color:#0d0d0d">${esc(t.title)}</h1>
 <p style="margin:0 0 6px 0;font-size:16px;line-height:1.6;color:#1f2430">${esc(t.hello(first))}</p>
-<p style="margin:0 0 28px 0;font-size:16px;line-height:1.6;color:#4b5160">${esc(t.body)}</p>
+<p style="margin:0 0 24px 0;font-size:16px;line-height:1.6;color:#4b5160">${esc(t.body)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" dir="${dir}"><tr><td style="border-radius:999px;background:#2f7bf5">
 <a href="${esc(link)}" style="display:inline-block;padding:15px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${esc(t.cta)}&nbsp;&nbsp;${rtl ? "&larr;" : "&rarr;"}</a></td></tr></table>
 </td></tr>
-<tr><td dir="${dir}" class="pad" style="padding:28px 32px 4px 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ecebf0"><tr><td style="height:24px;line-height:24px">&nbsp;</td></tr>
-${row("clock", t.expireT, t.expire)}${row("shield", t.safeT, t.safe)}${row("help", t.helpT, t.help, { href: `${SITE}/${lang}/contact`, label: t.helpLink })}
-</table></td></tr>
-<tr><td dir="${dir}" class="pad" style="padding:8px 32px 32px 32px;text-align:${align}">
-<div style="background:#f8f7fa;border-radius:12px;padding:14px 16px;font-size:12px;line-height:1.5;color:#6b7280">${esc(t.fallback)}<br><a href="${esc(link)}" style="color:#2f7bf5;word-break:break-all;text-decoration:none" dir="ltr">${esc(link)}</a></div>
-</td></tr>
+<tr><td dir="${dir}" class="pad" style="padding:20px 32px 32px 32px;text-align:${align};font-size:13px;line-height:1.6;color:#8a8f9c">${esc(t.expireT)} · ${esc(t.safeT)} ${esc(t.safe)}</td></tr>
 </table></td></tr>
 <tr><td align="center" style="padding:28px 16px 8px 16px">${social}</td></tr>
-<tr><td align="center" dir="${dir}" style="padding:4px 24px 0 24px;font-size:12px;line-height:1.6;color:#8a8f9c">${esc(t.tagline)}<br>${esc(t.why)}<br><a href="${SITE}" style="color:#8a8f9c">unkado.com</a></td></tr>
+<tr><td align="center" dir="${dir}" style="padding:4px 24px 0 24px;font-size:12px;line-height:1.6;color:#8a8f9c">${esc(t.helpT)} <a href="${SITE}/${lang}/contact" style="color:#2f7bf5;text-decoration:none">${esc(t.helpLink)}</a></td></tr>
 </table></td></tr></table></body></html>`;
   return { to, subject: t.subject, text, html };
 }
