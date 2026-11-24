@@ -2,9 +2,9 @@ import type { Locale } from "@mamanona/shared";
 import type { Mail } from "../../common/mailer";
 
 /**
- * E-mail « Mot de passe oublié », dans la langue de la page. Style clair (fond presque blanc, carte blanche à bord fin,
- * bandeau dégradé bleu → lavande, gros titre noir, bouton pilule bleu). Les images (logo, bandeau, icônes) sont des PNG/JPG
- * servis par le site (apps/web/public/email/) : le SVG ne s'affiche pas dans Gmail ni Outlook.
+ * E-mail « Mot de passe oublié », dans la langue de la page. Minimal, fond blanc, sans cadre ni image :
+ * logo, titre, une phrase, bouton pilule bleu. Le logo est un PNG servi par le site (apps/web/public/email/),
+ * car le SVG ne s'affiche pas dans Gmail ni Outlook.
  */
 const SITE = (process.env.PUBLIC_SITE_URL || "https://unkado.com").replace(/\/$/, "");
 const IMG = `${SITE}/email`;
@@ -82,14 +82,13 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
   const text = [t.title, "", t.hello(first), "", t.body, "", link, "", `${t.expireT}. ${t.expire}`, `${t.safeT} ${t.safe}`, `${t.helpT} ${t.help} ${SITE}/${lang}/contact`, "", "unkado.com"].join("\n");
   const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(t.subject)}</title>
 <style>@media only screen and (max-width:600px){.wrap{padding:24px 0 !important}.bg{background:#ffffff !important}.card{border:0 !important;border-radius:0 !important}.ban{border-radius:0 !important}.pad{padding-left:20px !important;padding-right:20px !important}}</style></head>
-<body class="bg" style="margin:0;padding:0;background:#f8f7fa;font-family:${font};color:#1f2430;-webkit-font-smoothing:antialiased">
+<body class="bg" style="margin:0;padding:0;background:#ffffff;font-family:${font};color:#1f2430;-webkit-font-smoothing:antialiased">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(t.preview)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#f8f7fa"><tr><td align="center" class="wrap" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#ffffff"><tr><td align="center" class="wrap" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-<tr><td align="center" style="padding:0 0 20px 0"><a href="${SITE}" style="display:inline-block"><img src="${IMG}/logo.png" width="110" height="22" alt="unkado" style="display:block;border:0"></a></td></tr>
-<tr><td class="card" style="background:#ffffff;border:1px solid #ecebf0;border-radius:20px;overflow:hidden">
+<tr><td align="${align}" dir="${dir}" class="pad" style="padding:0 32px 8px 32px"><a href="${SITE}" style="display:inline-block"><img src="${IMG}/logo.png" width="110" height="22" alt="unkado" style="display:block;border:0"></a></td></tr>
+<tr><td class="card" style="background:#ffffff">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td><img src="${IMG}/bandeau-mot-de-passe.gif" width="520" alt="" class="ban" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:20px 20px 0 0"></td></tr>
 <tr><td dir="${dir}" class="pad" style="padding:32px 32px 8px 32px;text-align:${align}">
 <h1 style="margin:0 0 16px 0;font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-0.3px;color:#0d0d0d">${esc(t.title)}</h1>
 <p style="margin:0 0 24px 0;font-size:16px;line-height:1.6;color:#4b5160">${esc(t.hello(first))} ${esc(t.body)}</p>
@@ -98,7 +97,7 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
 </td></tr>
 <tr><td dir="${dir}" class="pad" style="padding:20px 32px 32px 32px;text-align:${align};font-size:13px;line-height:1.6;color:#8a8f9c">${esc(t.expireT)} ${esc(t.safeT)} ${esc(t.safe)}</td></tr>
 </table></td></tr>
-<tr><td align="center" dir="${dir}" style="padding:24px 24px 0 24px;font-size:12px;line-height:1.6;color:#8a8f9c">${esc(t.helpT)} <a href="${SITE}/${lang}/contact" style="color:#2f7bf5;text-decoration:none">${esc(t.helpLink)}</a></td></tr>
+<tr><td align="${align}" dir="${dir}" class="pad" style="padding:8px 32px 0 32px;text-align:${align};font-size:12px;line-height:1.6;color:#8a8f9c">${esc(t.helpT)} <a href="${SITE}/${lang}/contact" style="color:#2f7bf5;text-decoration:none">${esc(t.helpLink)}</a></td></tr>
 </table></td></tr></table></body></html>`;
   return { to, subject: t.subject, text, html };
 }
