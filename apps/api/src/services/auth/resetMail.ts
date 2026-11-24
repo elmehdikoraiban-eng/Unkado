@@ -89,26 +89,27 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
 <td style="font-size:14px;line-height:1.5;color:#1f2430;text-align:${align}"><strong style="font-weight:600">${esc(title)}</strong><br><span style="color:#6b7280">${esc(sub)}</span></td>
 </tr></table></td></tr>`;
   const social = SOCIAL.map((s) => `<a href="${s.href}" style="display:inline-block;margin:0 8px"><img src="${IMG}/${s.k}.png" width="20" height="20" alt="${s.k}" style="display:block;border:0"></a>`).join("");
-  const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(t.subject)}</title></head>
-<body style="margin:0;padding:0;background:#f8f7fa;font-family:${font};color:#1f2430;-webkit-font-smoothing:antialiased">
+  const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(t.subject)}</title>
+<style>@media only screen and (max-width:600px){.wrap{padding:24px 0 !important}.bg{background:#ffffff !important}.card{border:0 !important;border-radius:0 !important}.ban{border-radius:0 !important}.pad{padding-left:20px !important;padding-right:20px !important}}</style></head>
+<body class="bg" style="margin:0;padding:0;background:#f8f7fa;font-family:${font};color:#1f2430;-webkit-font-smoothing:antialiased">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(t.preview)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f7fa"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#f8f7fa"><tr><td align="center" class="wrap" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
 <tr><td align="center" style="padding:0 0 20px 0"><a href="${SITE}" style="display:inline-block"><img src="${IMG}/logo.png" width="110" height="22" alt="unkado" style="display:block;border:0"></a></td></tr>
-<tr><td style="background:#ffffff;border:1px solid #ecebf0;border-radius:20px;overflow:hidden">
+<tr><td class="card" style="background:#ffffff;border:1px solid #ecebf0;border-radius:20px;overflow:hidden">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td><img src="${IMG}/bandeau-mot-de-passe.jpg" width="520" alt="" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:20px 20px 0 0"></td></tr>
-<tr><td dir="${dir}" style="padding:32px 32px 8px 32px;text-align:${align}">
+<tr><td><img src="${IMG}/bandeau-mot-de-passe.jpg" width="520" alt="" class="ban" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:20px 20px 0 0"></td></tr>
+<tr><td dir="${dir}" class="pad" style="padding:32px 32px 8px 32px;text-align:${align}">
 <h1 style="margin:0 0 16px 0;font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-0.3px;color:#0d0d0d">${esc(t.title)}</h1>
 <p style="margin:0 0 6px 0;font-size:16px;line-height:1.6;color:#1f2430">${esc(t.hello(first))}</p>
 <p style="margin:0 0 28px 0;font-size:16px;line-height:1.6;color:#4b5160">${esc(t.body)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" dir="${dir}"><tr><td style="border-radius:999px;background:#2f7bf5">
 <a href="${esc(link)}" style="display:inline-block;padding:15px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${esc(t.cta)}&nbsp;&nbsp;${rtl ? "&larr;" : "&rarr;"}</a></td></tr></table>
 </td></tr>
-<tr><td dir="${dir}" style="padding:28px 32px 4px 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ecebf0"><tr><td style="height:24px;line-height:24px">&nbsp;</td></tr>
+<tr><td dir="${dir}" class="pad" style="padding:28px 32px 4px 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ecebf0"><tr><td style="height:24px;line-height:24px">&nbsp;</td></tr>
 ${row("clock", t.expireT, t.expire)}${row("shield", t.safeT, t.safe)}${row("help", t.helpT, t.help)}
 </table></td></tr>
-<tr><td dir="${dir}" style="padding:8px 32px 32px 32px;text-align:${align}">
+<tr><td dir="${dir}" class="pad" style="padding:8px 32px 32px 32px;text-align:${align}">
 <div style="background:#f8f7fa;border-radius:12px;padding:14px 16px;font-size:12px;line-height:1.5;color:#6b7280">${esc(t.fallback)}<br><a href="${esc(link)}" style="color:#2f7bf5;word-break:break-all;text-decoration:none" dir="ltr">${esc(link)}</a></div>
 </td></tr>
 </table></td></tr>
