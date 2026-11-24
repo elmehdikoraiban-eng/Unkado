@@ -1,0 +1,19 @@
+# Après chaque mise en ligne réussie sur Vercel (production), on prévient Bing et les autres moteurs IndexNow.
+name: IndexNow
+on:
+  deployment_status:
+permissions:
+  contents: read
+jobs:
+  ping:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/indexnow.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/indexnow.mjs
