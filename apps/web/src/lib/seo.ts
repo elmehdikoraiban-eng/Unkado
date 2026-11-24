@@ -77,7 +77,7 @@ export function homeJsonLd(lang: Locale) {
         areaServed: { "@type": "Country", name: "Maroc" },
         knowsLanguage: ["fr", "ar", "en"],
         contactPoint: { "@type": "ContactPoint", contactType: "customer support", url: `${SITE_URL}/fr/contact`, availableLanguage: ["French", "Arabic", "English"] },
-        sameAs: ["https://www.facebook.com/unkado.ma", "https://www.instagram.com/unkado.ma", "https://www.linkedin.com/unkado"],
+        sameAs: ["https://www.facebook.com/unkado.ma", "https://www.instagram.com/unkado.ma", "https://www.linkedin.com/company/unkado"],
       },
       {
         "@type": "WebSite",

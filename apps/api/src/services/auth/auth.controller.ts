@@ -60,7 +60,8 @@ export class AuthController {
   @Post("login")
   @HttpCode(200)
   async login(@Body(new Zod(LoginInput)) input: z.infer<typeof LoginInput>, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<Result> {
-    const r = await this.auth.login(input.identifier, input.password);
+    const ip = String(req.headers["x-forwarded-for"] ?? req.socket?.remoteAddress ?? "").split(",")[0].trim();
+    const r = await this.auth.login(input.identifier, input.password, ip);
     if (!r.ok) return r;
     this.startSession(res, r.token);
     await this.tracking.link(req, r.user.id, false);

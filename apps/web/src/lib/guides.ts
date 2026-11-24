@@ -1,7 +1,8 @@
 import { BRAND, type Locale } from "@mamanona/shared";
+import { BUDGET_GUIDES } from "@/lib/guide-budget";
 import { GIFT_GUIDES } from "@/lib/guides-cadeaux";
 /** Guides SEO. Rédigés en français pour l'instant ; les versions arabe et anglaise viendront ensuite. */
-export type Block = { h2: string } | { h3: string } | { p: string } | { ul: string[] };
+export type Block = { h2: string } | { h3: string } | { p: string } | { ul: string[] } | { table: { head: string[]; rows: string[][] } };
 
 export type Guide = {
   slug: string;
@@ -130,6 +131,7 @@ export const GUIDES: Guide[] = [
       { p: `Dans ${BRAND}, la catégorie Sbou3 apparaît si vous la choisissez dans le questionnaire. Elle reste séparée du reste de la liste, pour que vous voyiez d'un coup d'œil ce que coûte la fête. La décoration ou le coin photo sont aussi de jolis cadeaux à partager entre plusieurs membres de la famille.` },
     ],
   },
+  ...BUDGET_GUIDES,
   ...GIFT_GUIDES,
 ];
 

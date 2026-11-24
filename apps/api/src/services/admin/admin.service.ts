@@ -446,6 +446,7 @@ export class AdminService {
     if (!u) return "missing";
     if (isOwnerEmail(u.email) && id !== actorId) return "self";
     await this.sql`update mn_users set password_hash = ${hashPassword(password)}, pin_fails = 0, locked_until = null where id = ${id}`;
+    await this.sql`delete from mn_login_fails where user_id = ${id}`;
     // Sessions fermées (y compris l'ancien jeton gardé sur le compte), sauf si l'admin change le sien.
     if (id !== actorId) {
       await this.sql`delete from mn_sessions where user_id = ${id}`;
