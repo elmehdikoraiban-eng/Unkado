@@ -4,6 +4,8 @@ import { QuizIsland } from "@/components/islands";
 import Base from "@/layouts/Base.astro";
 import { LOCALES, OCCASIONS, type Locale, type Me, type Occasion } from "@mamanona/shared";
 import { OCC_FAQ, OCC_FAQ_TITLE, OCC_SEO } from "@/lib/occasionSeo";
+import { NAISSANCE_FAQ, NAISSANCE_PRIX, PRIX_T } from "@/lib/naissancePrix";
+import { CATEGORIES, ITEMS } from "@mamanona/shared";
 
 /**
  * Page de chaque occasion (liste de naissance, de mariage…) : le quiz commence tout de suite,
@@ -20,9 +22,22 @@ const { occ } = Astro.props as { occ: Occasion };
 const me: Me = { signedIn: false };
 const seo = OCC_SEO[occ.id];
 const title = { fr: "Nouvelle liste", en: "New list", ar: "قائمة جديدة" }[lang];
+// Page naissance : checklist par pièce avec les prix au Maroc et 3 questions de plus (analyse Google du 2026-11-24).
+const baby = occ.id === "naissance";
+const faq = baby ? [...OCC_FAQ[lang], ...NAISSANCE_FAQ[lang]] : OCC_FAQ[lang];
+const itemName = (id: string) => ITEMS.find((i) => i.id === id)?.name[lang] ?? id;
+const catName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name[lang] ?? id;
+const nf = new Intl.NumberFormat(lang === "ar" ? "ar-MA" : lang === "en" ? "en-US" : "fr-FR", { numberingSystem: "latn" });
+const dh = (n: number) => (lang === "ar" ? `${nf.format(n)} درهم` : `${nf.format(n)} DH`);
+const faqLd = seo && {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+};
 ---
 
 <Base app lang={lang} title={occ.seo[lang]} description={occ.intro[lang]} canonical={`/${lang}/${occ.slug}`}>
+  {faqLd && <script type="application/ld+json" slot="head" set:html={JSON.stringify(faqLd).replace(/</g, "\\u003c")} />}
   <AppShell locale={lang} me={me} active="new" title={title} back="event">
     <h1 class="sr-only">{occ.title[lang]}</h1>
     <QuizIsland client:load locale={lang} occasion={occ.id} />
@@ -32,8 +47,34 @@ const title = { fr: "Nouvelle liste", en: "New list", ar: "قائمة جديدة
         <h2 class="text-base font-bold text-ink">{seo.h[lang]}</h2>
         <p class="mt-2 leading-relaxed">{seo.p[lang]}</p>
         <p class="mt-2"><a href={`/${lang}/idees-cadeaux/${occ.id}`} class="font-semibold text-ink underline">{seo.ideas[lang]}</a></p>
+        {baby && (
+          <>
+            <h2 class="mt-8 text-base font-bold text-ink">{PRIX_T.h[lang]}</h2>
+            <p class="mt-2 leading-relaxed">{PRIX_T.lead[lang]}</p>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              {NAISSANCE_PRIX.map((g) => (
+                <div class="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+                  <h3 class="font-semibold text-ink">{catName(g.cat)}</h3>
+                  <table class="mt-2 w-full text-[13px]">
+                    <thead class="sr-only"><tr><th>{catName(g.cat)}</th><th>{PRIX_T.qty[lang]}</th><th>{PRIX_T.price[lang]}</th></tr></thead>
+                    <tbody>
+                      {g.rows.map((r) => (
+                        <tr class="border-t border-line first:border-0">
+                          <td class="py-1.5 pe-2 text-ink">{itemName(r.id)}</td>
+                          <td class="py-1.5 pe-2 text-end whitespace-nowrap">{r.qty && r.qty > 1 ? `× ${r.qty}` : ""}</td>
+                          <td class="py-1.5 text-end font-semibold whitespace-nowrap text-ink">{dh(r.med)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </div>
+            <p class="mt-3 text-xs">{PRIX_T.source[lang]}</p>
+          </>
+        )}
         <h2 class="mt-6 text-base font-bold text-ink">{OCC_FAQ_TITLE[lang]}</h2>
-        {OCC_FAQ[lang].map((f) => (
+        {faq.map((f) => (
           <>
             <h3 class="mt-3 font-semibold text-ink">{f.q}</h3>
             <p class="mt-1 leading-relaxed">{f.a}</p>
