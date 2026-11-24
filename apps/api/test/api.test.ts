@@ -6,6 +6,7 @@ import { createApp } from "../src/bootstrap";
 import { createSql, type Sql } from "../src/common/db";
 import { migrate } from "../scripts/migrate";
 import { listCheckout } from "@mamanona/shared";
+import { outbox } from "../src/common/mailer";
 
 /**
  * Parcours complet sur une vraie base Postgres (LOCAL_DATABASE_URL, vidée au début) :
@@ -474,5 +475,29 @@ run("API Mamanona", () => {
   it("déconnecte", async () => {
     expect((await mom.post("/api/auth/logout")).body).toEqual({ ok: true });
     expect((await mom.get("/api/auth/me")).body).toEqual({ signedIn: false });
+  });
+  it("mot de passe oublié : lien par e-mail, 30 minutes, une seule fois", async () => {
+    const who = { name: "Samira Alaoui", email: "samira@example.com", phone: "0600000077", password: "ancienmdp1", role: "femme" };
+    expect((await request(server()).post("/api/auth/signup").send(who)).body).toEqual({ ok: true });
+    // Même réponse qu'un compte existe ou non, et aucun e-mail pour une adresse inconnue.
+    const before = outbox.length;
+    expect((await request(server()).post("/api/auth/forgot").send({ email: "personne@example.com" })).body).toEqual({ ok: true });
+    expect(outbox.length).toBe(before);
+    expect((await request(server()).post("/api/auth/forgot").send({ email: "SAMIRA@example.com", lang: "ar" })).body).toEqual({ ok: true });
+    const mail = outbox[outbox.length - 1];
+    expect(mail.to).toBe("samira@example.com");
+    expect(mail.text).toContain("مرحبًا Samira");
+    const token = /\/ar\/mot-de-passe\?t=([A-Za-z0-9_-]+)/.exec(mail.text)![1];
+    expect((await request(server()).post("/api/auth/reset/check").send({ token })).body).toEqual({ ok: true });
+    const reset = await request(server()).post("/api/auth/reset").send({ token, password: "nouveaumdp2" });
+    expect(reset.body).toEqual({ ok: true });
+    expect(String(reset.headers["set-cookie"])).toMatch(/mn_s=/);
+    // Le lien ne sert qu'une fois ; l'ancien mot de passe ne marche plus, le nouveau oui.
+    expect((await request(server()).post("/api/auth/reset").send({ token, password: "autremdp33" })).body).toEqual({ ok: false, reason: "expired" });
+    expect((await request(server()).post("/api/auth/login").send({ identifier: who.email, password: who.password })).body).toEqual({ ok: false, reason: "wrong" });
+    expect((await request(server()).post("/api/auth/login").send({ identifier: who.email, password: "nouveaumdp2" })).body).toEqual({ ok: true });
+    // Pas plus de 3 e-mails par heure pour un même compte.
+    for (let i = 0; i < 4; i++) await request(server()).post("/api/auth/forgot").send({ email: who.email });
+    expect(outbox.filter((m) => m.to === who.email)).toHaveLength(3);
   });
 });

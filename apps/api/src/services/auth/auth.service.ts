@@ -77,6 +77,45 @@ export class AuthService {
     }
   }
 
+  /**
+   * Mot de passe oublié : prépare un lien (jeton aléatoire, 30 minutes) pour le compte de cet e-mail.
+   * null si aucun compte avec mot de passe, compte bloqué, ou déjà 3 demandes dans l'heure (pour ne pas inonder une boîte).
+   */
+  async startReset(email: string): Promise<{ token: string; name: string; email: string } | null> {
+    const u = (await this.sql<{ id: string; name: string; email: string }>`
+      select id, name, email from mn_users where lower(email) = ${email} and password_hash is not null and blocked_at is null limit 1`)[0];
+    if (!u) return null;
+    const recent = (await this.sql<{ n: number }>`
+      select count(*)::int as n from mn_password_resets where user_id = ${u.id} and created_at > now() - interval '1 hour'`)[0]?.n ?? 0;
+    if (recent >= 3) return null;
+    const token = newToken();
+    await this.sql`insert into mn_password_resets (token_hash, user_id, expires_at) values (${hashToken(token)}, ${u.id}, now() + interval '30 minutes')`;
+    await this.sql`delete from mn_password_resets where created_at < now() - interval '2 days'`;
+    return { token, name: u.name, email: u.email };
+  }
+
+  /** Lien encore valable (pas expiré, pas déjà utilisé) ? */
+  async resetValid(token: string): Promise<boolean> {
+    const rows = await this.sql`select 1 from mn_password_resets where token_hash = ${hashToken(token)} and used_at is null and expires_at > now()`;
+    return rows.length > 0;
+  }
+
+  /**
+   * Nouveau mot de passe depuis le lien : le lien ne sert qu'une fois, toutes les sessions du compte sont fermées,
+   * les blocages de connexion sont effacés, puis une nouvelle session est ouverte (la personne est connectée).
+   */
+  async finishReset(token: string, password: string): Promise<string | null> {
+    const rows = await this.sql<{ user_id: string }>`update mn_password_resets set used_at = now()
+      where token_hash = ${hashToken(token)} and used_at is null and expires_at > now() returning user_id`;
+    const userId = rows[0]?.user_id;
+    if (!userId) return null;
+    await this.sql`update mn_users set password_hash = ${hashPassword(password)}, pin_fails = 0, locked_until = null, token_hash = ${hashToken(newToken())} where id = ${userId}`;
+    await this.sql`delete from mn_sessions where user_id = ${userId}`;
+    await this.sql`delete from mn_login_fails where user_id = ${userId}`;
+    await this.sql`update mn_password_resets set used_at = now() where user_id = ${userId} and used_at is null`;
+    return this.openSession(userId);
+  }
+
   /** Vérifie le mot de passe actuel du compte connecté, avec le même blocage qu'à la connexion. */
   async checkCurrent(userId: string, password: string): Promise<"ok" | "wrong" | "locked"> {
     const rows = await this.sql<{ password_hash: string | null; pin_fails: number; locked: boolean }>`

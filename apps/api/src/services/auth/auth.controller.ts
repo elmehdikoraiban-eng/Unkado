@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { AccountInput, AvatarInput, genderOf, LoginInput, SignupInput, type Me, type Result, type User } from "@mamanona/shared";
+import { AccountInput, AvatarInput, genderOf, LoginInput, Password, SignupInput, type Me, type Result, type User } from "@mamanona/shared";
 import { z } from "zod";
 import { normalizeEmail } from "@mamanona/shared";
 import { CurrentUser, SignedIn } from "../../common/guards";
@@ -9,9 +9,16 @@ import { isOwnerEmail, SessionReader, SESSION_COOKIE, SIGNED_IN_COOKIE, TWO_YEAR
 import { AuthService } from "./auth.service";
 import { sendMetaEvent } from "../../common/meta";
 import { Tracking } from "../../common/tracking";
+import { sendMail } from "../../common/mailer";
+import { resetMail } from "./resetMail";
 
 const EmailCheck = z.object({ email: z.string().trim().email().max(120) });
 const UUID_RE = /^[0-9a-f-]{36}$/;
+const ForgotInput = z.object({ email: z.string().trim().email().max(120), lang: z.enum(["fr", "ar", "en"]).default("fr") });
+const ResetToken = z.string().regex(/^[A-Za-z0-9_-]{20,64}$/);
+const ResetInput = z.object({ token: ResetToken, password: Password });
+/** Adresse du site dans les liens envoyés par e-mail (jamais l'en-tête Host, qu'un inconnu pourrait changer). */
+const SITE = (process.env.PUBLIC_SITE_URL || "https://unkado.com").replace(/\/$/, "");
 
 @Controller("auth")
 export class AuthController {
@@ -65,6 +72,35 @@ export class AuthController {
     if (!r.ok) return r;
     this.startSession(res, r.token);
     await this.tracking.link(req, r.user.id, false);
+    return { ok: true };
+  }
+
+  /**
+   * Mot de passe oublié : envoie un lien par e-mail. La réponse est toujours la même, qu'un compte existe ou non,
+   * pour ne rien révéler à qui essaie des adresses au hasard.
+   */
+  @Post("forgot")
+  @HttpCode(200)
+  async forgot(@Body(new Zod(ForgotInput)) input: z.infer<typeof ForgotInput>): Promise<Result> {
+    const r = await this.auth.startReset(normalizeEmail(input.email));
+    if (r) await sendMail(resetMail(input.lang, r.email, r.name, `${SITE}/${input.lang}/mot-de-passe?t=${r.token}`));
+    return { ok: true };
+  }
+
+  /** Le lien reçu est-il encore valable ? (la page montre sinon « lien expiré »). */
+  @Post("reset/check")
+  @HttpCode(200)
+  async resetCheck(@Body(new Zod(z.object({ token: ResetToken }))) input: { token: string }): Promise<Result> {
+    return (await this.auth.resetValid(input.token)) ? { ok: true } : { ok: false, reason: "expired" };
+  }
+
+  /** Nouveau mot de passe depuis le lien : la personne est connectée tout de suite. */
+  @Post("reset")
+  @HttpCode(200)
+  async reset(@Body(new Zod(ResetInput)) input: z.infer<typeof ResetInput>, @Res({ passthrough: true }) res: Response): Promise<Result> {
+    const token = await this.auth.finishReset(input.token, input.password);
+    if (!token) return { ok: false, reason: "expired" };
+    this.startSession(res, token);
     return { ok: true };
   }
 

@@ -212,8 +212,7 @@ export function AuthPanel({
           <>
             <label className={label}>{t.authIdentifier}<input name="identifier" required maxLength={120} dir="ltr" autoComplete="username" aria-invalid={!!errs.identifier} value={identifier} onChange={(e) => { setIdentifier(e.target.value); clear("identifier"); }} className={field + bad(!!errs.identifier)} /><Err text={errs.identifier} /></label>
             <label className={label}>{t.authPassword}<PasswordInput show={show} onToggle={() => setShow((v) => !v)} locale={locale} name="password" invalid={!!errs.password} required autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); clear("password"); }} /><Err text={errs.password} /></label>
-            {/* En attendant la vraie réinitialisation : un message à l'équipe, sujet « Mon compte » déjà choisi. */}
-            <a href={`/${locale}/contact?sujet=account`} className="-mt-1 justify-self-end text-sm font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline">{t.authForgot}</a>
+            <a href={`/${locale}/mot-de-passe`} className="-mt-1 justify-self-end text-sm font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline">{t.authForgot}</a>
           </>
         )}
         {notice && tab === "login" && <p className="text-sm font-semibold text-ink-soft">{notice}</p>}
