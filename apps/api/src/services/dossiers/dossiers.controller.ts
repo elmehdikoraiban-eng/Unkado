@@ -18,6 +18,8 @@ import {
   UnlockInput,
   Uuid,
   type CategoryId,
+  buildList,
+  completeAnswers,
   type DossierPage,
   type DossierSummary,
   type Result,
@@ -34,6 +36,8 @@ import { DossiersService } from "./dossiers.service";
 
 const CodeParam = new Zod(Code);
 const ONE_YEAR = 60 * 60 * 24 * 365;
+
+const LIST_PRIORITIES: string[] = ["must", "useful"];
 
 @Controller("dossiers")
 export class DossiersController {
@@ -59,7 +63,12 @@ export class DossiersController {
     if (!products?.length) {
       const list = await this.catalogue.preview(v.topics as CategoryId[], v.answers).catch(() => []);
       const withModels = list.some((p) => p.models) ? list.filter((p) => p.models) : list;
-      const pre = withModels.filter((p) => p.pre).map((p) => ({ id: p.id, qty: p.qty }));
+      // Naissance (2026-11-24, « c'est très petit ») : en plus des idées de base, toutes les idées essentielles et utiles des sujets choisis.
+      // Les gadgets (« bonus ») restent dans Parcourir.
+      const fuller = v.occasion === "naissance"
+        ? new Set(buildList(completeAnswers(v.answers, v.topics as CategoryId[]), "confort").lines.filter((l) => l.fits && !l.maybeOwned && LIST_PRIORITIES.includes(l.priority)).map((l) => l.id))
+        : new Set<string>();
+      const pre = withModels.filter((p) => p.pre || (p.available && fuller.has(p.id))).map((p) => ({ id: p.id, qty: p.qty }));
       // Une pièce par idée (2026-11-24) : le vrai produit qui colle au quiz (saison, fille/garçon, taille), dans la gamme choisie.
       const picked = await this.catalogue.modelsFor(pre, v.answers).catch(() => pre);
       if (picked.length) {
