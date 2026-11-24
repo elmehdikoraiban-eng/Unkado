@@ -41,7 +41,7 @@ export const OCCASIONS: Occasion[] = [
     topics: BABY_TOPICS.filter((t) => t !== "anniversaire"),
     cta: { fr: "Créer ma liste de naissance", en: "Start my baby registry", ar: "أنشئي قائمة الولادة" },
     // Titre Google (2026-11-24) : « gratuite » et « WhatsApp » comme les 10 premiers résultats.
-    seo: { fr: "Liste de naissance au Maroc, gratuite et sur WhatsApp", en: "Free baby registry in Morocco, shared on WhatsApp", ar: "قائمة الولادة في المغرب مجانًا وعبر واتساب" },
+    seo: { fr: "Liste de naissance gratuite au Maroc, sur WhatsApp", en: "Free baby registry in Morocco, shared on WhatsApp", ar: "قائمة الولادة في المغرب مجانًا وعبر واتساب" },
     title: { fr: "Ta liste de naissance", en: "Your baby registry", ar: "قائمة ولادتك" },
     intro: { fr: "Gratuit, prête en 1 minute. Partage ta liste sur WhatsApp : ta famille offre ce dont bébé a vraiment besoin, sans doublons.", en: "Free, ready in 1 minute. Share your list on WhatsApp: your family gives what baby really needs, with no duplicates.", ar: "مجانية وجاهزة في دقيقة. شاركي قائمتك عبر واتساب: تُهدي العائلة ما يحتاجه المولود حقًا، دون تكرار." },
     name: { fr: "Naissance", en: "New baby", ar: "الولادة" },

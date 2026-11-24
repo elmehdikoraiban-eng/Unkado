@@ -18,12 +18,19 @@ const m = messages(lang);
 const me: Me = { signedIn: false };
 const articles = ideaArticles(lang);
 const a = articles.find((x) => x.id === Astro.params.occasion)!;
+// Description Google propre à la naissance : avant, la même que /liste-de-naissance (audit OpenSEO 2026-11-24).
+const NAISSANCE_DESC: Record<Locale, string> = {
+  fr: "Idées de cadeaux de naissance au Maroc, classées par thème : sommeil, repas, soins, sorties… avec leurs prix en dirhams.",
+  en: "Baby gift ideas in Morocco, sorted by theme: sleep, feeding, care, outings… with their prices in dirhams.",
+  ar: "أفكار هدايا الولادة في المغرب، مرتّبة حسب الموضوع: النوم، التغذية، العناية، الخروج… بأسعارها بالدرهم.",
+};
+const desc = a.id === "naissance" ? NAISSANCE_DESC[lang] : a.intro;
 const title = fill(t.articleTitle[lang], { n: a.count, name: a.name });
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Article",
   headline: title,
-  description: a.intro,
+  description: desc,
   inLanguage: lang === "ar" ? "ar-MA" : lang === "en" ? "en" : "fr-MA",
   mainEntityOfPage: `${SITE_URL}/${lang}/idees-cadeaux/${a.id}`,
   // Date de mise en ligne des pages idées et auteur : demandés par Google pour un Article (audit SEO 2026-11-23).
@@ -34,7 +41,7 @@ const jsonLd = {
 };
 ---
 
-<Base app lang={lang} title={title} description={a.intro} canonical={`/${lang}/idees-cadeaux/${a.id}`} ogType="article">
+<Base app lang={lang} title={title} description={desc} canonical={`/${lang}/idees-cadeaux/${a.id}`} ogType="article">
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
   <AppShell locale={lang} me={me} active="home" title={t.title[lang]}>
     <article class="mx-auto max-w-2xl px-4 pb-16 pt-6 lg:pt-2">
