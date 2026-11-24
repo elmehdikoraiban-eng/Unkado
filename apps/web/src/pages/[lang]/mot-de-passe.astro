@@ -1,0 +1,24 @@
+---
+import AppShell from "@/components/AppShell.astro";
+import { ResetPassword } from "@/components/ResetPassword";
+import Base from "@/layouts/Base.astro";
+import { isLocale } from "@mamanona/shared";
+import { v2 } from "@/lib/i18n/v2";
+
+/** Mot de passe oublié : demande du lien par e-mail, puis nouveau mot de passe avec le lien reçu (?t=). */
+const { lang } = Astro.params;
+if (!isLocale(lang)) return Astro.rewrite("/404");
+const t = v2(lang);
+const raw = Astro.url.searchParams.get("t");
+const token = raw && /^[A-Za-z0-9_-]{20,64}$/.test(raw) ? raw : null;
+const me = await Astro.locals.api.me();
+// Le lien ne doit pas partir vers d'autres sites (Referer) ni être gardé en cache.
+Astro.response.headers.set("referrer-policy", "no-referrer");
+Astro.response.headers.set("cache-control", "no-store");
+---
+
+<Base app lang={lang} title={t.authForgot.replace(/\s*[?؟]$/, "")} noindex>
+  <AppShell locale={lang} me={me} active="account" title={t.authForgot.replace(/\s*[?؟]$/, "")}>
+    <ResetPassword client:load locale={lang} token={token} />
+  </AppShell>
+</Base>

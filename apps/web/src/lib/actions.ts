@@ -50,6 +50,10 @@ export const loginAction = async (input: Body) => {
 /** L'e-mail a-t-il déjà un compte (avec mot de passe) ? Création de compte en deux temps : l'e-mail d'abord. */
 export const emailCheckAction = (email: string) => call<{ exists: boolean }>("POST", "auth/email", { email });
 export const logoutAction = () => call("POST", "auth/logout");
+/** Mot de passe oublié : envoi du lien, vérification du lien, nouveau mot de passe (connecte la personne). */
+export const forgotAction = (email: string, lang: string) => call("POST", "auth/forgot", { email, lang });
+export const resetCheckAction = (token: string) => call("POST", "auth/reset/check", { token });
+export const resetAction = (token: string, password: string) => call("POST", "auth/reset", { token, password });
 export const updateAccountAction = async (input: Body) => fieldReason(await call("PUT", "auth/account", input));
 export const avatarAction = (input: { photo: string | null }) => call<{ url: string | null }>("PUT", "auth/avatar", input);
 

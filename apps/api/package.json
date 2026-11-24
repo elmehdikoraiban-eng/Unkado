@@ -11,10 +11,11 @@
   },
   "dependencies": {
     "@mamanona/shared": "*",
+    "@neondatabase/serverless": "^1.2.0",
     "@nestjs/common": "^11.1.0",
     "@nestjs/core": "^11.1.0",
     "@nestjs/platform-express": "^11.1.0",
-    "@neondatabase/serverless": "^1.2.0",
+    "nodemailer": "^10.6.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^4.6.7"
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "^6.4.24",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.0",
     "esbuild": "^0.25.0",
