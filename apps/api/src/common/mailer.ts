@@ -9,7 +9,8 @@ export type Mail = { to: string; subject: string; text: string; html: string };
 let transport: Transporter | null | undefined;
 function smtp(): Transporter | null {
   if (transport !== undefined) return transport;
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
+  // Espaces ou retours à la ligne copiés par erreur dans Vercel : retirés (sinon « 535 Authentication failed »).
+  const [SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS] = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"].map((k) => process.env[k]?.trim());
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return (transport = null);
   const port = Number(SMTP_PORT || 465);
   transport = createTransport({ host: SMTP_HOST, port, secure: port === 465, auth: { user: SMTP_USER, pass: SMTP_PASS } });
@@ -28,7 +29,7 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     return false;
   }
   try {
-    await t.sendMail({ from: { name: "unkado", address: process.env.SMTP_USER! }, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
+    await t.sendMail({ from: { name: "unkado", address: process.env.SMTP_USER!.trim() }, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
     return true;
   } catch (e) {
     console.error("[mail] échec de l'envoi :", (e as Error).message);
