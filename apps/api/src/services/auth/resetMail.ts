@@ -101,7 +101,7 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
 <tr><td align="center" style="padding:0 0 20px 0"><a href="${SITE}" style="display:inline-block"><img src="${IMG}/logo.png" width="110" height="22" alt="unkado" style="display:block;border:0"></a></td></tr>
 <tr><td class="card" style="background:#ffffff;border:1px solid #ecebf0;border-radius:20px;overflow:hidden">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td><img src="${IMG}/bandeau-mot-de-passe.jpg" width="520" alt="" class="ban" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:20px 20px 0 0"></td></tr>
+<tr><td><img src="${IMG}/bandeau-mot-de-passe.gif" width="520" alt="" class="ban" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:20px 20px 0 0"></td></tr>
 <tr><td dir="${dir}" class="pad" style="padding:32px 32px 8px 32px;text-align:${align}">
 <h1 style="margin:0 0 16px 0;font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-0.3px;color:#0d0d0d">${esc(t.title)}</h1>
 <p style="margin:0 0 6px 0;font-size:16px;line-height:1.6;color:#1f2430">${esc(t.hello(first))}</p>
