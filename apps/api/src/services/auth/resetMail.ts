@@ -11,7 +11,7 @@ const IMG = `${SITE}/email`;
 
 type Txt = {
   subject: string; preview: string; title: string; hello: (n: string) => string; body: string; cta: string;
-  expireT: string; expire: string; safeT: string; safe: string; fallback: string; helpT: string; help: string; why: string; tagline: string;
+  expireT: string; expire: string; safeT: string; safe: string; fallback: string; helpT: string; help: string; helpLink: string; why: string; tagline: string;
 };
 const T: Record<Locale, Txt> = {
   fr: {
@@ -27,7 +27,8 @@ const T: Record<Locale, Txt> = {
     safe: "Ignore simplement cet e-mail : ton mot de passe ne change pas.",
     fallback: "Le bouton ne marche pas ? Copie ce lien dans ton navigateur :",
     helpT: "Besoin d'aide ?",
-    help: "Réponds à cet e-mail, on te répond vite.",
+    help: "Écris-nous, on te répond vite.",
+    helpLink: "Nous contacter",
     why: "Tu reçois cet e-mail parce qu'une demande de nouveau mot de passe a été faite sur unkado.com.",
     tagline: "La liste de naissance simple, au Maroc.",
   },
@@ -44,7 +45,8 @@ const T: Record<Locale, Txt> = {
     safe: "Just ignore this email: your password stays the same.",
     fallback: "Button not working? Copy this link into your browser:",
     helpT: "Need help?",
-    help: "Reply to this email, we answer quickly.",
+    help: "Write to us, we answer quickly.",
+    helpLink: "Contact us",
     why: "You get this email because a new password was requested on unkado.com.",
     tagline: "The simple baby registry, in Morocco.",
   },
@@ -61,7 +63,8 @@ const T: Record<Locale, Txt> = {
     safe: "تجاهل هذه الرسالة: كلمة المرور لن تتغيّر.",
     fallback: "الزر لا يعمل؟ انسخ هذا الرابط في متصفحك:",
     helpT: "تحتاج إلى مساعدة؟",
-    help: "ردّ على هذه الرسالة، وسنجيبك بسرعة.",
+    help: "راسلنا، وسنجيبك بسرعة.",
+    helpLink: "اتصل بنا",
     why: "وصلتك هذه الرسالة لأن طلبًا لكلمة مرور جديدة أُرسل من unkado.com.",
     tagline: "قائمة الولادة البسيطة، في المغرب.",
   },
@@ -82,11 +85,11 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
   const align = rtl ? "right" : "left";
   const font = rtl ? "Tahoma,Arial,sans-serif" : "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const first = name.trim().split(/\s+/)[0] || name;
-  const text = [t.title, "", t.hello(first), "", t.body, "", link, "", `${t.expireT}. ${t.expire}`, `${t.safeT} ${t.safe}`, `${t.helpT} ${t.help}`, "", "unkado.com"].join("\n");
-  const row = (icon: string, title: string, sub: string) => `
+  const text = [t.title, "", t.hello(first), "", t.body, "", link, "", `${t.expireT}. ${t.expire}`, `${t.safeT} ${t.safe}`, `${t.helpT} ${t.help} ${SITE}/${lang}/contact`, "", "unkado.com"].join("\n");
+  const row = (icon: string, title: string, sub: string, link?: { href: string; label: string }) => `
 <tr><td style="padding:0 0 14px 0"><table role="presentation" cellpadding="0" cellspacing="0" dir="${dir}"><tr>
 <td valign="top" style="width:36px;padding-top:2px"><img src="${IMG}/${icon}.png" width="20" height="20" alt="" style="display:block;border:0"></td>
-<td style="font-size:14px;line-height:1.5;color:#1f2430;text-align:${align}"><strong style="font-weight:600">${esc(title)}</strong><br><span style="color:#6b7280">${esc(sub)}</span></td>
+<td style="font-size:14px;line-height:1.5;color:#1f2430;text-align:${align}"><strong style="font-weight:600">${esc(title)}</strong><br><span style="color:#6b7280">${esc(sub)}</span>${link ? ` <a href="${link.href}" style="color:#2f7bf5;font-weight:600;text-decoration:none">${esc(link.label)}&nbsp;${rtl ? "&larr;" : "&rarr;"}</a>` : ""}</td>
 </tr></table></td></tr>`;
   const social = SOCIAL.map((s) => `<a href="${s.href}" style="display:inline-block;margin:0 8px"><img src="${IMG}/${s.k}.png" width="20" height="20" alt="${s.k}" style="display:block;border:0"></a>`).join("");
   const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(t.subject)}</title>
@@ -107,7 +110,7 @@ export function resetMail(lang: Locale, to: string, name: string, link: string):
 <a href="${esc(link)}" style="display:inline-block;padding:15px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${esc(t.cta)}&nbsp;&nbsp;${rtl ? "&larr;" : "&rarr;"}</a></td></tr></table>
 </td></tr>
 <tr><td dir="${dir}" class="pad" style="padding:28px 32px 4px 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ecebf0"><tr><td style="height:24px;line-height:24px">&nbsp;</td></tr>
-${row("clock", t.expireT, t.expire)}${row("shield", t.safeT, t.safe)}${row("help", t.helpT, t.help)}
+${row("clock", t.expireT, t.expire)}${row("shield", t.safeT, t.safe)}${row("help", t.helpT, t.help, { href: `${SITE}/${lang}/contact`, label: t.helpLink })}
 </table></td></tr>
 <tr><td dir="${dir}" class="pad" style="padding:8px 32px 32px 32px;text-align:${align}">
 <div style="background:#f8f7fa;border-radius:12px;padding:14px 16px;font-size:12px;line-height:1.5;color:#6b7280">${esc(t.fallback)}<br><a href="${esc(link)}" style="color:#2f7bf5;word-break:break-all;text-decoration:none" dir="ltr">${esc(link)}</a></div>
