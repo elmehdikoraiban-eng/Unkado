@@ -41,10 +41,12 @@ const MORE = { fr: "En savoir plus", en: "Learn more", ar: "اعرف المزي�
   {faqLd && <script type="application/ld+json" slot="head" set:html={JSON.stringify(faqLd).replace(/</g, "\\u003c")} />}
   <AppShell locale={lang} me={me} active="new" title={title} back="event">
     <h1 class="sr-only">{occ.title[lang]}</h1>
+    {/* « En savoir plus » tout en bas de l'écran (2026-11-24, sa demande) : la page prend au moins la hauteur de l'écran. */}
+    <div class="flex min-h-[calc(100dvh-4rem)] flex-col">
     <QuizIsland client:load locale={lang} occasion={occ.id} />
     {/* Texte pour Google, sous le quiz (audit SEO 2026-11-23) : ce qu'est la page, 3 questions, lien vers les idées. */}
     {seo && (
-      <section data-occ-seo class="mx-auto max-w-2xl px-4 pb-16 pt-10 text-sm text-slate-500">
+      <section data-occ-seo class="mx-auto mt-auto w-full max-w-2xl px-4 pb-4 pt-10 text-sm text-slate-500">
         {/* Fermé par défaut (2026-11-24, demande d'El Mehdi) : le texte reste dans la page pour Google. */}
         <details class="group">
           <summary class="mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full px-4 py-2 text-[13px] text-slate-400 hover:bg-line/50 [&::-webkit-details-marker]:hidden">
@@ -91,5 +93,6 @@ const MORE = { fr: "En savoir plus", en: "Learn more", ar: "اعرف المزي�
         </details>
       </section>
     )}
+    </div>
   </AppShell>
 </Base>
