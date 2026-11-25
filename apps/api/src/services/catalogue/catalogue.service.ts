@@ -91,7 +91,11 @@ export const normalizeSearch = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
 
 /** Une ligne de apps/api/data/boutiques.json (produit des boutiques marocaines, préparé par scripts/import-boutiques). */
-export type ShopImportRow = { id: string; category: string; name: string; brand: string | null; shop: string; url: string; price: number; image: string; gallery?: string[]; offers: { shop: string; price: number; url: string }[] };
+export type ShopImportRow = { id: string; category: string; name: string; brand: string | null; shop: string; url: string; price: number; image: string; gallery?: string[]; offers: { shop: string; price: number; url: string }[];
+  /** Photo principale sur fond blanc (mesurée par scripts/clean-catalogue.mjs). */
+  white?: boolean;
+  /** Ids des doublons fusionnés dans cette fiche : les listes et offres qui les utilisent passent sur celle-ci. */
+  aliases?: string[] };
 
 /**
  * Met le catalogue des boutiques à jour depuis le fichier d'import : ajoute ou met à jour chaque produit,
@@ -101,20 +105,57 @@ export async function seedShopProducts(sql: Sql, rows: ShopImportRow[]) {
   for (let i = 0; i < rows.length; i += 1000) {
     const chunk = rows.slice(i, i + 1000).map((r) => ({
       id: r.id, category: r.category, name: { fr: r.name, ar: r.name, en: r.name }, price: r.price, image_url: r.image, gallery: r.gallery ?? [],
-      brand: r.brand, shop: r.shop, source_url: r.url, offers: r.offers, search: normalizeSearch(`${r.name} ${r.brand ?? ""} ${r.shop}`),
+      brand: r.brand, shop: r.shop, source_url: r.url, offers: r.offers, search: normalizeSearch(`${r.name} ${r.brand ?? ""}`), photo_white: r.white ?? null,
     }));
     await sql.query(
-      `insert into mn_products (id, category, emoji, name, why, price, sort, image_url, gallery, brand, shop, source_url, offers, search, active)
-       select id, category, '🎁', name, '{}'::jsonb, price, 10000, image_url, array(select jsonb_array_elements_text(gallery)), brand, shop, source_url, offers, search, true
-       from jsonb_to_recordset($1::jsonb) as x(id text, category text, name jsonb, price int, image_url text, gallery jsonb, brand text, shop text, source_url text, offers jsonb, search text)
+      `insert into mn_products (id, category, emoji, name, why, price, sort, image_url, gallery, brand, shop, source_url, offers, search, photo_white, active)
+       select id, category, '🎁', name, '{}'::jsonb, price, 10000, image_url, array(select jsonb_array_elements_text(gallery)), brand, shop, source_url, offers, search, photo_white, true
+       from jsonb_to_recordset($1::jsonb) as x(id text, category text, name jsonb, price int, image_url text, gallery jsonb, brand text, shop text, source_url text, offers jsonb, search text, photo_white boolean)
        on conflict (id) do update set category = case when mn_products.admin_locked then mn_products.category else excluded.category end, name = excluded.name, price = excluded.price, image_url = excluded.image_url, gallery = excluded.gallery,
-         brand = excluded.brand, shop = excluded.shop, source_url = excluded.source_url, offers = excluded.offers, search = excluded.search,
+         brand = excluded.brand, shop = excluded.shop, source_url = excluded.source_url, offers = excluded.offers, search = excluded.search, photo_white = excluded.photo_white,
          active = mn_products.active or not mn_products.admin_locked, updated_at = now()
        where mn_products.shop is not null`,
       [JSON.stringify(chunk)],
     );
   }
   if (rows.length) await sql.query(`update mn_products set active = false where shop is not null and requested_by is null and active and not (id = any($1::text[]))`, [rows.map((r) => r.id)]);
+  const pairs = rows.flatMap((r) => (r.aliases ?? []).map((old) => ({ old, id: r.id })));
+  if (pairs.length) await sql.query(`insert into mn_product_alias (old_id, new_id) select old, id from jsonb_to_recordset($1::jsonb) as x(old text, id text)
+    on conflict (old_id) do update set new_id = excluded.new_id`, [JSON.stringify(pairs)]);
+  await followAliases(sql);
+}
+
+/** Une fiche d'un groupe de doublons, dans l'Admin. */
+export type DupItem = { id: string; name: string; brand: string | null; shop: string; price: number; image: string | null; url: string | null; category: string; white: boolean; photos: number; lists: number; sellers: number };
+
+/** Doublons probables (data/doublons.json, préparé par scripts/clean-catalogue.mjs) : rechargés à chaque déploiement pour l'Admin. */
+export async function seedDupGroups(sql: Sql, groups: string[][]) {
+  await sql`delete from mn_dup_groups`;
+  if (groups.length) await sql.query(`insert into mn_dup_groups (ids) select array(select jsonb_array_elements_text(g)) from jsonb_array_elements($1::jsonb) g`, [JSON.stringify(groups)]);
+}
+
+/**
+ * Doublons fusionnés : les listes, offres et modèles d'idées qui utilisent une ancienne fiche passent sur la fiche gardée.
+ * Si la liste (ou le vendeur) a déjà la fiche gardée, on laisse l'ancienne ligne telle quelle (rien n'est perdu).
+ */
+export async function followAliases(sql: Sql): Promise<number> {
+  // Chaînes (a → b, puis b → c) : on va directement à la dernière fiche.
+  for (let i = 0; i < 5; i++) {
+    const r = await sql.query(`update mn_product_alias a set new_id = b.new_id from mn_product_alias b where a.new_id = b.old_id and a.new_id <> b.new_id returning a.old_id`);
+    if (!(r as unknown[]).length) break;
+  }
+  await sql.query(`delete from mn_product_alias where old_id = new_id`);
+  await sql.query(`update mn_products p set active = false from mn_product_alias a where p.id = a.old_id and p.active and p.requested_by is null`);
+  const items = await sql.query(`update mn_dossier_items d set product_id = a.new_id from mn_product_alias a, mn_products p
+    where d.product_id = a.old_id and p.id = a.new_id
+      and not exists (select 1 from mn_dossier_items x where x.dossier_id = d.dossier_id and x.product_id = a.new_id) returning d.id`);
+  await sql.query(`update mn_offers o set product_id = a.new_id from mn_product_alias a, mn_products p
+    where o.product_id = a.old_id and p.id = a.new_id
+      and not exists (select 1 from mn_offers x where x.supplier_id = o.supplier_id and x.product_id = a.new_id)`);
+  await sql.query(`update mn_idea_models m set product_id = a.new_id from mn_product_alias a
+    where m.product_id = a.old_id and not exists (select 1 from mn_idea_models x where x.idea = m.idea and x.product_id = a.new_id)`);
+  await sql.query(`delete from mn_idea_models m using mn_product_alias a where m.product_id = a.old_id`);
+  return (items as unknown[]).length;
 }
 
 const slug = (s: string) =>
@@ -259,20 +300,78 @@ export class CatalogueService {
   }
 
   /** Admin : produits des boutiques marocaines (aussi masqués), recherche, sujet, boutique et état, 60 par page. */
-  async adminShopProducts(o: { q: string; category: string | null; shop: string | null; state: "" | "visible" | "hidden"; page: number }) {
+  async adminShopProducts(o: { q: string; category: string | null; shop: string | null; state: "" | "visible" | "hidden"; photos?: boolean; page: number }) {
     const words = normalizeSearch(o.q).split(" ").filter((w) => w.length > 1).slice(0, 6);
     const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "")}%`);
     const where = `shop is not null and review is null and search like all ($1::text[]) and ($2::text is null or category = $2)
-      and ($3::text is null or shop = $3) and ($4 = '' or active = ($4 = 'visible'))`;
-    const params = [patterns, o.category, o.shop, o.state];
-    const [count, items, shops] = await Promise.all([
+      and ($3::text is null or shop = $3) and ($4 = '' or active = ($4 = 'visible')) and (not $5::boolean or photo_white is false)`;
+    const params = [patterns, o.category, o.shop, o.state, !!o.photos];
+    const [count, items, shops, photos, doublons] = await Promise.all([
       this.sql.query<{ n: number }>(`select count(*)::int as n from mn_products where ${where}`, params),
       this.sql.query<{ id: string; category: string; name: Text; brand: string | null; shop: string; price: number; image_url: string | null; source_url: string | null; active: boolean }>(
         `select id, category, name, brand, shop, price, image_url, source_url, active from mn_products where ${where}
-         order by shop, name->>'fr', id limit 60 offset $5`, [...params, Math.max(0, Math.min(o.page, 500)) * 60]),
+         order by shop, name->>'fr', id limit 60 offset $6`, [...params, Math.max(0, Math.min(o.page, 500)) * 60]),
       this.sql<{ shop: string; n: number }>`select shop, count(*)::int as n from mn_products where shop is not null and review is null group by shop order by shop`,
+      this.sql<{ n: number }>`select count(*)::int as n from mn_products where shop is not null and review is null and active and photo_white is false`,
+      this.dupCount(),
     ]);
-    return { total: count[0]?.n ?? 0, items, shops };
+    return { total: count[0]?.n ?? 0, items, shops, counts: { photos: photos[0]?.n ?? 0, doublons } };
+  }
+
+  /** Groupes de doublons probables encore à voir : au moins deux fiches visibles, pas marqués « Pas des doublons ». */
+  private openDupGroups() {
+    return this.sql<{ id: number; key: string; ids: string[] }>`select g.id, array_to_string(array(select unnest(g.ids) order by 1), ' ') as key, array(select p.id from mn_products p where p.id = any(g.ids) and p.active order by p.id) as ids from mn_dup_groups g
+      where not exists (select 1 from mn_dup_ignored i where i.key = array_to_string(array(select unnest(g.ids) order by 1), ' '))
+        and (select count(*) from mn_products p where p.id = any(g.ids) and p.active) >= 2
+      order by g.id`;
+  }
+
+  async dupCount(): Promise<number> {
+    return (await this.openDupGroups()).length;
+  }
+
+  /** Admin → Doublons à vérifier : 20 groupes par page, chaque fiche avec ce qui aide à choisir celle à garder. */
+  async dupGroups(page: number) {
+    const all = await this.openDupGroups();
+    const slice = all.slice(Math.max(0, page) * 20, Math.max(0, page) * 20 + 20);
+    const ids = slice.flatMap((g) => g.ids);
+    const rows = ids.length ? await this.sql<DupItem>`select p.id, p.name->>'fr' as name, p.brand, p.shop, p.price, p.image_url as image, p.source_url as url, p.category,
+        coalesce(p.photo_white, false) as white, cardinality(p.gallery) as photos,
+        (select count(*)::int from mn_dossier_items d where d.product_id = p.id) as lists,
+        (select count(*)::int from mn_offers o where o.product_id = p.id) as sellers
+      from mn_products p where p.id = any(${ids})` : [];
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const rank = (a: DupItem, b: DupItem) => Number(b.white) - Number(a.white) || b.lists - a.lists || b.photos - a.photos || a.id.localeCompare(b.id);
+    return { total: all.length, groups: slice.map((g) => ({ key: g.key, ids: g.ids, items: g.ids.flatMap((id) => byId.get(id) ?? []).sort(rank) })) };
+  }
+
+  /**
+   * Fusionne des doublons dans la fiche « keep » : les autres sont cachées pour de bon, et leurs listes, offres
+   * et prix des autres boutiques passent sur la fiche gardée.
+   */
+  async mergeProducts(keep: string, ids: string[]): Promise<boolean> {
+    const others = [...new Set(ids)].filter((id) => id !== keep);
+    if (!others.length || others.length > 10) return false;
+    const rows = await this.sql<{ id: string; shop: string | null; price: number; source_url: string | null; offers: { shop: string; price: number; url: string }[] | null; brand: string | null }>`
+      select id, shop, price, source_url, offers, brand from mn_products where id = any(${[keep, ...others]}) and shop is not null`;
+    const head = rows.find((r) => r.id === keep);
+    if (!head || rows.length !== others.length + 1) return false;
+    const rest = rows.filter((r) => r.id !== keep);
+    const offers = [...(head.offers ?? []), ...rest.flatMap((r) => [{ shop: r.shop!, price: r.price, url: r.source_url ?? "" }, ...(r.offers ?? [])])];
+    const merged = [...new Map(offers.filter((o) => o.shop && o.shop !== head.shop).map((o) => [o.shop, o])).values()];
+    await this.sql`update mn_products set offers = ${JSON.stringify(merged)}::jsonb, brand = coalesce(brand, ${rest.find((r) => r.brand)?.brand ?? null}), updated_at = now() where id = ${keep}`;
+    await this.sql`update mn_products set active = false, admin_locked = true, updated_at = now() where id = any(${others})`;
+    for (const id of others) {
+      await this.sql`insert into mn_product_alias (old_id, new_id) values (${id}, ${keep}) on conflict (old_id) do update set new_id = excluded.new_id`;
+    }
+    await this.sql`update mn_product_alias set new_id = ${keep} where new_id = any(${others})`;
+    await followAliases(this.sql);
+    return true;
+  }
+
+  /** « Pas des doublons » : le groupe ne revient plus dans la liste à vérifier. */
+  async ignoreDup(key: string): Promise<void> {
+    await this.sql`insert into mn_dup_ignored (key) values (${key}) on conflict do nothing`;
   }
 
   /** Admin : masquer / remontrer un produit de boutique, ou changer son sujet. */

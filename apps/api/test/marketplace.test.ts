@@ -65,7 +65,7 @@ run("Marketplace des vendeurs", () => {
   });
 
   it("le vendeur cherche dans le catalogue et vend un produit avec seulement son prix et son stock", async () => {
-    const hits = (await a.get("/api/catalogue/fournisseur/catalogue?q=poussette")).body as { id: string; sellers: number; mine: unknown; refPrice: number }[];
+    const hits = (await a.get("/api/catalogue/fournisseur/catalogue?q=poussette")).body as { id: string; sellers: number; mine: unknown }[];
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0]).toMatchObject({ sellers: 0, mine: null });
     productId = hits[0].id;
@@ -157,13 +157,64 @@ run("Marketplace des vendeurs", () => {
     const [p2] = await sql<{ id: string; name: { fr: string } }>`select id, name from mn_products where shop is not null and active and id <> ${productId} order by id limit 1`;
     const res = await a.post("/api/catalogue/fournisseur/import").send({ rows: [
       { line: 2, ref: productId.toUpperCase(), name: "", price: 990, stock: 7 },
-      { line: 3, ref: "", name: p2.name.fr, price: null, stock: 3 },
+      { line: 3, ref: "", name: p2.name.fr, price: 120, stock: 3 },
       { line: 4, ref: "nexiste-pas", name: "", price: 10, stock: 1 },
+      // Sans prix et pas encore vendu : le vendeur doit mettre son prix (plus de « Prix conseillé »).
+      { line: 5, ref: p2.id, name: "", price: null, stock: 8 },
     ] });
-    expect(res.body).toEqual({ ok: true, result: { updated: 2, unknown: [{ line: 4, label: "nexiste-pas", reason: "notfound" }] } });
+    expect(res.body).toEqual({ ok: true, result: { updated: 2, unknown: [{ line: 4, label: "nexiste-pas", reason: "notfound" }, { line: 5, label: p2.id, reason: "price" }] } });
     const offers = (await a.get("/api/catalogue/fournisseur")).body.offers as { productId: string; price: number; stock: number }[];
     expect(offers.find((o) => o.productId === productId)).toMatchObject({ price: 990, stock: 7 });
     expect(offers.find((o) => o.productId === p2.id)).toMatchObject({ stock: 3 });
     expect((await a.delete(`/api/catalogue/fournisseur/offres/${p2.id}`)).body).toEqual({ ok: true });
+  });
+
+  it("catalogue propre : noms sans boutique, doublons sûrs déjà fusionnés, pas de « Prix conseillé » pour le vendeur", async () => {
+    const [shopWords] = await sql<{ n: number }>`select count(*)::int as n from mn_products where shop is not null and active and (name->>'fr' ~* 'baby and mom|au maroc')`;
+    expect(shopWords.n).toBe(0);
+    const [alias] = await sql<{ old_id: string; new_id: string }>`select old_id, new_id from mn_product_alias limit 1`;
+    expect(alias).toBeTruthy();
+    const [old] = await sql<{ active: boolean }>`select active from mn_products where id = ${alias.old_id}`;
+    expect(old?.active ?? false).toBe(false);
+    const hits = (await a.get("/api/catalogue/fournisseur/catalogue?q=poussette")).body as Record<string, unknown>[];
+    expect(hits[0]).not.toHaveProperty("refPrice");
+  });
+
+  it("l'admin fusionne deux fiches : listes et offres passent sur la fiche gardée", async () => {
+    const [x, y] = await sql<{ id: string }>`select id from mn_products where shop is not null and active and category = 'sommeil' order by id limit 2`;
+    const created = await mom.post("/api/dossiers").send({ lang: "fr", role: "maman", shared: true, babyName: "Doublon", topics: ["valise"], answers: {} });
+    expect(created.body.ok).toBe(true);
+    const [d] = await sql<{ id: string }>`select id from mn_dossiers where baby_name = 'Doublon'`;
+    await sql`insert into mn_dossier_items (dossier_id, product_id, qty) values (${d.id}, ${y.id}, 1)`;
+    expect((await a.put(`/api/catalogue/fournisseur/offres/${y.id}`).send({ price: 300, stock: 4 })).body).toEqual({ ok: true });
+
+    expect((await mom.post("/api/catalogue/admin/doublons/fusion").send({ keep: x.id, ids: [x.id, y.id] })).status).toBe(403);
+    expect((await owner.post("/api/catalogue/admin/doublons/fusion").send({ keep: "autre", ids: [x.id, y.id] })).body).toEqual({ ok: false, reason: "invalid" });
+    expect((await owner.post("/api/catalogue/admin/doublons/fusion").send({ keep: x.id, ids: [x.id, y.id] })).body).toEqual({ ok: true });
+
+    const [gone] = await sql<{ active: boolean; admin_locked: boolean }>`select active, admin_locked from mn_products where id = ${y.id}`;
+    expect(gone).toEqual({ active: false, admin_locked: true });
+    expect((await sql<{ product_id: string }>`select product_id from mn_dossier_items where dossier_id = ${d.id}`).map((r) => r.product_id)).toContain(x.id);
+    expect((await sql<{ product_id: string }>`select product_id from mn_dossier_items where dossier_id = ${d.id}`).map((r) => r.product_id)).not.toContain(y.id);
+    const offers = (await a.get("/api/catalogue/fournisseur")).body.offers as { productId: string }[];
+    expect(offers.some((o) => o.productId === x.id)).toBe(true);
+    expect(offers.some((o) => o.productId === y.id)).toBe(false);
+    await a.delete(`/api/catalogue/fournisseur/offres/${x.id}`);
+
+    // Le déploiement suivant ne remet pas la fiche fusionnée.
+    await migrate(sql, () => {});
+    expect((await sql<{ active: boolean }>`select active from mn_products where id = ${y.id}`)[0].active).toBe(false);
+  });
+
+  it("doublons à vérifier : liste pour l'admin, « Pas des doublons » les retire", async () => {
+    const list = (await owner.get("/api/catalogue/admin/doublons")).body as { total: number; groups: { key: string; items: { id: string }[] }[] };
+    expect(list.total).toBeGreaterThan(0);
+    expect(list.groups[0].items.length).toBeGreaterThanOrEqual(2);
+    expect((await owner.post("/api/catalogue/admin/doublons/ignorer").send({ key: list.groups[0].key })).body).toEqual({ ok: true });
+    const after = (await owner.get("/api/catalogue/admin/doublons")).body as { total: number };
+    expect(after.total).toBe(list.total - 1);
+    const shop = (await owner.get("/api/catalogue/admin/boutiques?photos=1")).body as { total: number; counts: { photos: number; doublons: number } };
+    expect(shop.counts.doublons).toBe(after.total);
+    expect(shop.total).toBeGreaterThan(0);
   });
 });

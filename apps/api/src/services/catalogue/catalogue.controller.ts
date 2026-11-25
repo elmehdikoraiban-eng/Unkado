@@ -78,14 +78,43 @@ export class CatalogueController {
   /** Admin : les produits des boutiques marocaines (onglet Produits et stock → Boutiques). */
   @Get("catalogue/admin/boutiques")
   @UseGuards(AdminOnly)
-  shopProducts(@Query("q") q?: string, @Query("cat") cat?: string, @Query("shop") shop?: string, @Query("etat") etat?: string, @Query("page") page?: string) {
+  shopProducts(@Query("q") q?: string, @Query("cat") cat?: string, @Query("shop") shop?: string, @Query("etat") etat?: string, @Query("page") page?: string, @Query("photos") photos?: string) {
     return this.catalogue.adminShopProducts({
+      photos: photos === "1",
       q: String(q ?? "").slice(0, 80),
       category: cat && /^[a-z0-9]{2,20}$/.test(cat) ? cat : null,
       shop: shop ? String(shop).slice(0, 60) : null,
       state: etat === "visible" || etat === "hidden" ? etat : "",
       page: Number.parseInt(page ?? "0", 10) || 0,
     });
+  }
+
+  /** Admin → Produits et stock → Doublons à vérifier. */
+  @Get("catalogue/admin/doublons")
+  @UseGuards(AdminOnly)
+  dupGroups(@Query("page") page?: string) {
+    return this.catalogue.dupGroups(Math.min(500, Number.parseInt(page ?? "0", 10) || 0));
+  }
+
+  /** Fusionne des doublons dans la fiche « keep ». */
+  @Post("catalogue/admin/doublons/fusion")
+  @HttpCode(200)
+  @UseGuards(AdminOnly)
+  async merge(@Body() v: { keep?: unknown; ids?: unknown }): Promise<Result> {
+    const ok = (x: unknown): x is string => typeof x === "string" && /^[a-z0-9-]{2,80}$/.test(x);
+    const ids = Array.isArray(v?.ids) ? v.ids.filter(ok) : [];
+    if (!ok(v?.keep) || !ids.includes(v.keep) || ids.length < 2) return { ok: false, reason: "invalid" };
+    return (await this.catalogue.mergeProducts(v.keep, ids)) ? { ok: true } : { ok: false, reason: "invalid" };
+  }
+
+  /** « Pas des doublons » : le groupe ne revient plus. */
+  @Post("catalogue/admin/doublons/ignorer")
+  @HttpCode(200)
+  @UseGuards(AdminOnly)
+  async ignoreDup(@Body() v: { key?: unknown }): Promise<Result> {
+    if (typeof v?.key !== "string" || !/^[a-z0-9-]{2,80}( [a-z0-9-]{2,80}){1,9}$/.test(v.key)) return { ok: false, reason: "invalid" };
+    await this.catalogue.ignoreDup(v.key);
+    return { ok: true };
   }
 
   @Post("catalogue/admin/boutiques/:id")

@@ -120,7 +120,7 @@ export class FournisseurService {
       order by (p.id = any(${ids}::text[])) desc, (o.price is not null) desc, (cardinality(p.gallery) > 0) desc, p.price, p.id
       limit 24 offset ${Math.max(0, Math.min(page, 100)) * 24}`;
     return rows.map((r) => ({
-      id: r.id, name: r.name.fr, brand: r.brand, image: r.image_url, category: r.category, refPrice: r.price, sellers: r.sellers, best: r.best,
+      id: r.id, name: r.name.fr, brand: r.brand, image: r.image_url, category: r.category, sellers: r.sellers, best: r.best,
       mine: r.my_price === null ? null : { price: r.my_price, stock: r.my_stock ?? 0 },
     }));
   }
@@ -203,7 +203,7 @@ export class FournisseurService {
       const hit = r.ref ? idMap.get(r.ref.toLowerCase()) : nameMap.get(normalizeSearch(r.name));
       const label = (r.ref || r.name).slice(0, 80);
       if (!hit) { result.unknown.push({ line: r.line, label, reason: "notfound" }); continue; }
-      const price = r.price ?? hit.mine ?? hit.price;
+      const price = r.price ?? hit.mine;
       if (!price || price < 1) { result.unknown.push({ line: r.line, label, reason: "price" }); continue; }
       ok.push({ product_id: hit.id, price, stock: r.stock });
     }
