@@ -207,6 +207,9 @@ run("Marketplace des vendeurs", () => {
   });
 
   it("doublons à vérifier : liste pour l'admin, « Pas des doublons » les retire", async () => {
+    // Le fichier n'en laisse plus (tous revus le 2026-11-25) : on ajoute deux groupes pour le test.
+    const two = await sql<{ id: string }>`select id from mn_products where shop is not null and active order by id desc limit 4`;
+    await sql`insert into mn_dup_groups (ids) values (${[two[0].id, two[1].id]}), (${[two[2].id, two[3].id]})`;
     const list = (await owner.get("/api/catalogue/admin/doublons")).body as { total: number; groups: { key: string; items: { id: string }[] }[] };
     expect(list.total).toBeGreaterThan(0);
     expect(list.groups[0].items.length).toBeGreaterThanOrEqual(2);
