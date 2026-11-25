@@ -71,9 +71,9 @@ export class Domain {
 
   /** Libère les réservations dont le délai est passé sans reçu, et rend leur stock. */
   async releaseExpired() {
-    const freed = await this.sql<{ product_id: string; qty: number }>`delete from mn_claims c using mn_dossier_items i
+    const freed = await this.sql<{ product_id: string; qty: number; seller_id: string | null }>`delete from mn_claims c using mn_dossier_items i
       where c.item_id = i.id and c.status = 'reserved' and c.expires_at < now()
-      returning i.product_id, c.qty`;
+      returning i.product_id, c.qty, c.seller_id`;
     await this.restock(freed);
     await this.sql`delete from mn_contributions where status = 'reserved' and expires_at < now()`;
     // Achats pour soi : un article dont la réservation a expiré sort de la commande.
@@ -81,8 +81,12 @@ export class Domain {
       where i.dossier_id = d.id and d.kind = 'self' and d.status = 'open' and not exists (select 1 from mn_claims c where c.item_id = i.id)`;
   }
 
-  async restock(rows: Array<{ product_id: string; qty: number }>) {
-    for (const r of rows) await this.sql`update mn_products set stock = stock + ${r.qty} where id = ${r.product_id} and stock is not null`;
+  /** Rend le stock : chez le vendeur choisi pour le cadeau (marketplace), sinon sur la fiche du produit. */
+  async restock(rows: Array<{ product_id: string; qty: number; seller_id?: string | null }>) {
+    for (const r of rows) {
+      if (r.seller_id) await this.sql`update mn_offers set stock = stock + ${r.qty}, updated_at = now() where supplier_id = ${r.seller_id} and product_id = ${r.product_id}`;
+      else await this.sql`update mn_products set stock = stock + ${r.qty} where id = ${r.product_id} and stock is not null`;
+    }
   }
 
   /** Clé de signature des cookies de dossier, créée une seule fois et gardée dans la base. */

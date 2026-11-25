@@ -169,16 +169,18 @@ run("Audit de sécurité", () => {
     expect((await owner.put(`/api/catalogue/admin/fournisseurs/${shopId}`).send({ status: "active" })).body).toEqual({ ok: true });
     const added = await shop.post("/api/catalogue/fournisseur/produits").send({ category: "valise", name: "Body brodé", price: 150, stock: 5 });
     expect(added.body.ok).toBe(true);
-    await sql`update mn_products set active = true where id = ${added.body.id}`;
-    const ids = async () => ((await request(server()).post("/api/catalogue/preview").send({ topics: ["valise"], answers: {} })).body.products as { id: string }[]).map((p) => p.id);
-    expect(await ids()).toContain(added.body.id);
+    // Marketplace : la demande passe par l'admin, puis le produit entre dans le catalogue commun avec l'offre de la boutique.
+    expect((await owner.put(`/api/catalogue/admin/demandes/${added.body.id}`).send({ decision: "accept" })).body).toEqual({ ok: true });
+    const hits = async () => ((await shop.get("/api/catalogue/fournisseur/catalogue?q=body brode")).body as { id: string; sellers: number }[]).find((h) => h.id === added.body.id);
+    expect(await hits()).toMatchObject({ sellers: 1 });
 
-    // L'admin repasse la boutique en « refusée » : ses produits ne sont plus proposés, réservables ni modifiables.
+    // L'admin repasse la boutique en « refusée » : ses offres ne comptent plus et elle ne peut plus rien modifier.
     expect((await owner.put(`/api/catalogue/admin/fournisseurs/${shopId}`).send({ status: "refused" })).body).toEqual({ ok: true });
-    expect(await ids()).not.toContain(added.body.id);
+    expect((await shop.put(`/api/catalogue/fournisseur/offres/${added.body.id}`).send({ price: 1, stock: 99 })).body).toEqual({ ok: false, reason: "forbidden" });
     expect((await shop.put(`/api/catalogue/fournisseur/produits/${added.body.id}/stock`).send({ stock: 99 })).body).toEqual({ ok: false, reason: "forbidden" });
-    const created = await mom.post("/api/dossiers").send({ lang: "fr", role: "maman", shared: true, babyName: "Shop", topics: ["valise"], answers: {}, products: [added.body.id] });
-    expect(created.body).toEqual({ ok: false, reason: "noproducts" });
+    expect((await owner.get("/api/catalogue/admin/demandes")).body).toEqual([]);
+    const [{ n }] = await sql<{ n: number }>`select count(*)::int as n from mn_offers o join mn_suppliers s on s.user_id = o.supplier_id and s.status = 'active' where o.product_id = ${added.body.id}`;
+    expect(n).toBe(0);
   });
 
   it("SEC-009 : les routes admin refusent les visiteurs et les comptes simples", async () => {

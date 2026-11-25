@@ -1,11 +1,12 @@
 ---
 import AppShell from "@/components/AppShell.astro";
 import Base from "@/layouts/Base.astro";
-import { BRAND, CATEGORIES, formatMad, IMAGE_DATA_RE, occasionOf, type Result, type SupplierSpace } from "@mamanona/shared";
+import { BRAND, CATEGORIES, formatMad, IMAGE_DATA_RE, occasionOf, type CatalogueHit, type Result, type SupplierSpace } from "@mamanona/shared";
 
 /**
- * Espace fournisseur : une boutique demande à vendre sur la plateforme, l'admin la valide,
- * puis elle propose ses produits (validés à leur tour) et suit les cadeaux payés à préparer.
+ * Espace vendeur (marketplace) : une boutique demande à vendre, l'admin la valide. Ensuite elle choisit des produits
+ * du catalogue commun (12 000+ fiches déjà remplies) et ne met que son prix et son stock. Un produit introuvable
+ * est demandé, l'admin le valide ou le refuse. Plusieurs vendeurs par produit : la meilleure offre est choisie.
  * Les formulaires reviennent ici (POST, champ « _action »), comme l'admin. En français pour l'instant.
  */
 if (Astro.params.lang !== "fr") return Astro.redirect("/fr/fournisseur");
@@ -14,9 +15,12 @@ const me = await api.me();
 if (!me.signedIn) return Astro.redirect("/fr/connexion?retour=/fr/fournisseur");
 
 const MSG: Record<string, [string, string]> = {
-  applied: ["Demande envoyée. On te répond sous 48 h.", "bg-brand-soft"],
-  added: ["Produit envoyé. Il sera en ligne dès qu'on l'aura validé.", "bg-brand-soft"],
-  saved: ["C'est enregistré.", "bg-brand-soft"],
+  applied: ["Demande envoyée. On te répond sous 48 h.", "bg-blush-soft"],
+  added: ["Demande envoyée. Le produit sera en ligne dès qu'on l'aura validé, avec ton prix et ton stock.", "bg-blush-soft"],
+  saved: ["C'est enregistré.", "bg-blush-soft"],
+  selling: ["C'est fait : tu vends ce produit. Il est dans « Mes offres ».", "bg-blush-soft"],
+  removed: ["Offre retirée. Le produit reste dans le catalogue pour les autres vendeurs.", "bg-blush-soft"],
+  alert: ["Alerte enregistrée.", "bg-blush-soft"],
   photo: ["Photo trop lourde ou format non pris en charge (JPEG, PNG ou WebP, 900 Ko maximum).", "bg-sun-soft"],
   error: ["Ça n'a pas marché. Vérifie les champs et réessaie.", "bg-sun-soft"],
 };
@@ -40,24 +44,48 @@ if (Astro.request.method === "POST") {
           await api.send<Result>("PUT", `catalogue/fournisseur/produits/${encodeURIComponent(r.id)}/photo`, { photo, pos });
         }
       }
-    } else if (action === "stock") {
-      const r = await api.send<Result>("PUT", `catalogue/fournisseur/produits/${encodeURIComponent(f("id"))}/stock`, { stock: f("stock") || 0 });
-      if (r.ok) msg = "saved";
+    } else if (action === "offer") {
+      // « Je le vends » depuis le catalogue, ou mise à jour d'une ligne de « Mes offres ».
+      const r = await api.send<Result>("PUT", `catalogue/fournisseur/offres/${encodeURIComponent(f("id"))}`, { price: f("price"), stock: f("stock") || 0 });
+      if (r.ok) msg = f("from") === "catalogue" ? "selling" : "saved";
+    } else if (action === "removeOffer") {
+      const r = await api.send<Result>("DELETE", `catalogue/fournisseur/offres/${encodeURIComponent(f("id"))}`);
+      if (r.ok) msg = "removed";
+    } else if (action === "alert") {
+      const r = await api.send<Result>("PUT", "catalogue/fournisseur/alerte", { lowStock: f("lowStock") || 0 });
+      if (r.ok) msg = "alert";
     }
   } catch { /* msg reste « error » */ }
-  return Astro.redirect(`/fr/fournisseur?msg=${msg}`, 303);
+  // On revient là où on était (recherche, section).
+  const back = new URLSearchParams();
+  back.set("msg", msg);
+  if (f("q")) back.set("q", f("q").slice(0, 80));
+  return Astro.redirect(`/fr/fournisseur?${back}${f("hash") ? `#${f("hash").replace(/[^a-z-]/g, "")}` : ""}`, 303);
 }
 
-let space: SupplierSpace = { supplier: null, products: [], orders: [], sales: 0, payout: 0 };
+let space: SupplierSpace = { supplier: null, products: [], offers: [], requests: [], orders: [], sales: 0, payout: 0 };
 let failure = false;
 try { space = await api.get<SupplierSpace>("catalogue/fournisseur"); } catch { failure = true; }
 const s = space.supplier;
+// Recherche dans le catalogue commun (« p » : un produit précis, depuis « C'est celui-là »).
+const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 80);
+const pick = (Astro.url.searchParams.get("p") ?? "").replace(/[^a-z0-9-]/g, "").slice(0, 80);
+const page = Math.max(0, Number.parseInt(Astro.url.searchParams.get("page") ?? "0", 10) || 0);
+let hits: CatalogueHit[] = [];
+if (s?.status === "active" && (q || pick)) {
+  try { hits = await api.get<CatalogueHit[]>(`catalogue/fournisseur/catalogue?q=${encodeURIComponent(q)}&page=${page}${pick ? `&ids=${pick}` : ""}`); } catch { failure = true; }
+}
+const pageHref = (n: number) => `/fr/fournisseur?q=${encodeURIComponent(q)}${n ? `&page=${n}` : ""}#vendre`;
 const flash = MSG[Astro.url.searchParams.get("msg") ?? ""];
-const card = "rounded-[var(--radius-card)] border border-line bg-surface";
+// Sans cadres (comme le reste du site) : des sections séparées par un trait fin.
+const card = "";
+const sec = "border-t border-line pt-6";
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-3 py-2 text-base font-normal";
 const toPrepare = space.orders.filter((o) => o.status === "open" || o.status === "preparing");
-const online = space.products.filter((p) => p.active).length;
-const waiting = space.products.length - online;
+const inStock = space.offers.filter((o) => o.stock > 0).length;
+const pendingRequests = space.requests.filter((r) => r.review === "pending").length;
+const catName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name.fr ?? "";
+const mini = "rounded-[var(--radius-small)] border border-line-strong bg-surface px-2 py-1.5 text-sm tabular-nums";
 const STATUS: Record<string, [string, string]> = {
   open: ["À préparer", "bg-sun-soft text-ink"], preparing: ["En préparation", "bg-sun-soft text-ink"],
   shipped: ["Expédiée", "bg-blush-soft text-ink"], delivered: ["Livrée", "bg-brand-soft text-ink"],
@@ -66,9 +94,9 @@ const kpis = [
   ["Ventes payées", formatMad(space.sales, "fr"), `${space.orders.length} cadeau${space.orders.length > 1 ? "x" : ""}`],
   ["À te verser", formatMad(space.payout, "fr"), s ? `après ${s.commission} % de commission` : ""],
   ["À préparer", String(toPrepare.length), "commandes payées"],
-  ["Produits en ligne", String(online), waiting ? `${waiting} en attente de validation` : "tous validés"],
+  ["Mes offres", String(space.offers.length), `${inStock} en stock${pendingRequests ? ` · ${pendingRequests} demande${pendingRequests > 1 ? "s" : ""} en attente` : ""}`],
 ];
-const title = "Espace fournisseur";
+const title = "Espace vendeur";
 ---
 
 <Base app lang="fr" title={title} noindex>
@@ -107,16 +135,168 @@ const title = "Espace fournisseur";
 
       {s?.status === "active" && (
         <>
-          <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
             {kpis.map(([l, v, h]) => (
-              <div class={`${card} p-4`}><p class="text-sm text-muted">{l}</p><p class="mt-1 text-2xl font-bold tabular-nums">{v}</p><p class="mt-1 text-xs font-medium text-brand">{h}</p></div>
+              <div><p class="text-sm text-muted">{l}</p><p class="mt-1 text-2xl font-bold tabular-nums">{v}</p><p class="mt-1 text-xs font-medium text-ink-soft">{h}</p></div>
             ))}
           </div>
 
-          <section class={`${card} mt-6 p-4`}>
+          {/* 1. Vendre un produit du catalogue : la fiche existe déjà, on ne met que son prix et son stock. */}
+          <section id="vendre" class={`${sec} mt-8 scroll-mt-20`}>
+            <h2 class="font-semibold">Vendre un produit du catalogue</h2>
+            <p class="mt-1 text-sm text-ink-soft">Plus de 12 000 produits ont déjà leur nom, leurs photos et leur description. Trouve le tien et mets seulement ton prix et ton stock.</p>
+            <form method="get" action="/fr/fournisseur#vendre" class="mt-3 flex gap-2">
+              <input name="q" value={q} placeholder="Nom, marque… ex. : poussette Chicco" aria-label="Chercher un produit" class={`${field} mt-0 min-w-0 flex-1`} />
+              <button class="btn btn-primary btn-sm shrink-0">Chercher</button>
+            </form>
+            {(q || pick) && hits.length === 0 && (
+              <p class="mt-4 rounded-[var(--radius-control)] bg-sand px-4 py-3 text-sm">Aucun produit trouvé{q ? ` pour « ${q} »` : ""}. Essaie un autre mot, ou <a href="#demander" class="font-semibold text-pistache underline-offset-4 hover:underline">demande ce produit</a>.</p>
+            )}
+            {hits.length > 0 && (
+              <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+                {hits.map((h) => (
+                  <li class="flex flex-col">
+                    <img src={h.image ?? ""} alt="" loading="lazy" width="320" height="320" class="aspect-square w-full rounded-xl bg-white object-contain" />
+                    <div class="flex flex-1 flex-col gap-1 pt-2 text-sm">
+                      {h.mine && <span class="w-fit rounded-full bg-blush-soft px-2 py-0.5 text-xs font-semibold text-pistache">Je le vends</span>}
+                      {h.brand && <span class="text-xs font-semibold uppercase tracking-wide text-muted">{h.brand}</span>}
+                      <span class="line-clamp-2 font-semibold leading-snug">{h.name}</span>
+                      <span class="text-xs text-muted">Prix conseillé {formatMad(h.refPrice, "fr")}</span>
+                      <span class="text-xs text-ink-soft">{h.sellers === 0 ? "Aucun vendeur pour l'instant" : `${h.sellers} vendeur${h.sellers > 1 ? "s" : ""}${h.best ? ` · meilleur prix ${formatMad(h.best, "fr")}` : ""}`}</span>
+                      <form method="post" class="mt-auto grid gap-2 pt-2">
+                        <input type="hidden" name="_action" value="offer" /><input type="hidden" name="from" value="catalogue" />
+                        <input type="hidden" name="id" value={h.id} /><input type="hidden" name="q" value={q} /><input type="hidden" name="hash" value="vendre" />
+                        <div class="grid grid-cols-2 gap-2">
+                          <label class="text-xs text-muted">Mon prix (DH)<input name="price" type="number" required min="1" max="100000" value={h.mine?.price ?? h.refPrice} class={`${mini} w-full`} /></label>
+                          <label class="text-xs text-muted">Stock<input name="stock" type="number" required min="0" max="100000" value={h.mine?.stock ?? 1} class={`${mini} w-full`} /></label>
+                        </div>
+                        <button class={`btn btn-sm ${h.mine ? "btn-secondary" : "btn-primary"}`}>{h.mine ? "Mettre à jour" : "Je le vends"}</button>
+                      </form>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {q && (page > 0 || hits.length === 24) && (
+              <div class="mt-4 flex items-center justify-center gap-3 text-sm font-semibold">
+                {page > 0 && <a href={pageHref(page - 1)} class="rounded-full border border-line-strong px-4 py-1.5">← Précédents</a>}
+                {hits.length === 24 && <a href={pageHref(page + 1)} class="rounded-full border border-line-strong px-4 py-1.5">Suivants →</a>}
+              </div>
+            )}
+          </section>
+
+          {/* 2. Mes offres : prix et stock, et si une autre boutique est moins chère. */}
+          <section id="mes-offres" class={`${sec} mt-10 scroll-mt-20`}>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h2 class="flex-1 font-semibold">Mes offres ({space.offers.length})</h2>
+              <button type="button" data-export class="btn btn-secondary btn-sm">Télécharger mon fichier</button>
+              <label class="btn btn-secondary btn-sm cursor-pointer">Importer un fichier Excel
+                <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-import class="sr-only" />
+              </label>
+            </div>
+            <p class="mt-1 text-sm text-ink-soft">Quand plusieurs boutiques vendent le même produit, on choisit pour chaque commande la meilleure offre en stock : la moins chère, ou une boutique de la ville de livraison si elle est presque au même prix.</p>
+            <p data-import-status role="status" class="mt-3 hidden rounded-[var(--radius-control)] bg-blush-soft px-4 py-2.5 text-sm"></p>
+            <form method="post" class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              <input type="hidden" name="_action" value="alert" /><input type="hidden" name="hash" value="mes-offres" />
+              <span>M'envoyer un e-mail quand il reste</span>
+              <input name="lowStock" type="number" min="0" max="1000" value={s.lowStock} aria-label="Seuil de stock bas" class={`${mini} w-16`} />
+              <span>pièce(s) ou moins <span class="text-muted">(0 = jamais)</span></span>
+              <button class="rounded-[var(--radius-control)] border border-line-strong px-2.5 py-1 text-xs font-semibold">OK</button>
+            </form>
+            {space.offers.length === 0 ? (
+              <p class="mt-3 text-sm text-muted">Pas encore d'offre. Cherche un produit plus haut et clique « Je le vends », ou importe ton fichier Excel.</p>
+            ) : (
+              <ul class="mt-3 divide-y divide-line">
+                {space.offers.map((o) => (
+                  <li class="flex flex-wrap items-center gap-3 py-2.5">
+                    {o.image ? <img src={o.image} alt="" class="size-12 shrink-0 rounded-lg bg-white object-contain" /> : <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-sand">🎁</span>}
+                    <div class="min-w-0 flex-1 basis-48">
+                      <p class="truncate font-semibold">{o.name}</p>
+                      <p class="text-xs">
+                        {o.stock === 0 ? <span class="rounded-full bg-sand px-2 py-0.5 font-semibold">Épuisé</span>
+                          : o.winning ? <span class="rounded-full bg-blush-soft px-2 py-0.5 font-semibold text-pistache">{o.sellers > 1 ? "Meilleure offre" : "Seul vendeur"}</span>
+                          : <span class="rounded-full bg-sun-soft px-2 py-0.5 font-semibold text-sun">Moins cher ailleurs : {formatMad(o.best ?? 0, "fr")}</span>}
+                        {o.sellers > 1 && <span class="ms-1.5 text-muted">{o.sellers} vendeurs</span>}
+                      </p>
+                    </div>
+                    <form method="post" class="flex items-end gap-1.5">
+                      <input type="hidden" name="_action" value="offer" /><input type="hidden" name="id" value={o.productId} /><input type="hidden" name="hash" value="mes-offres" />
+                      <label class="text-xs text-muted">Prix (DH)<input name="price" type="number" required min="1" max="100000" value={o.price} class={`${mini} w-24`} /></label>
+                      <label class="text-xs text-muted">Stock<input name="stock" type="number" required min="0" max="100000" value={o.stock} class={`${mini} w-20 ${o.stock <= s.lowStock ? "border-sun" : ""}`} /></label>
+                      <button class="rounded-[var(--radius-control)] border border-line-strong px-2.5 py-1.5 text-xs font-semibold">Enregistrer</button>
+                    </form>
+                    <form method="post">
+                      <input type="hidden" name="_action" value="removeOffer" /><input type="hidden" name="id" value={o.productId} /><input type="hidden" name="hash" value="mes-offres" />
+                      <button class="text-xs font-semibold text-ink-soft underline-offset-4 hover:underline">Retirer</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div class="mt-10 grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            {/* 3. Produit introuvable : il le demande, l'admin valide. « Est-ce celui-là ? » évite les doublons. */}
+            <section id="demander" class={`${sec} scroll-mt-20`}>
+              <h2 class="font-semibold">Produit introuvable ? Demande-le</h2>
+              <p class="mt-1 text-sm text-ink-soft">On vérifie la fiche avant de l'ajouter au catalogue. Ton prix et ton stock sont gardés : l'offre s'ouvre dès qu'on a validé.</p>
+              <form method="post" enctype="multipart/form-data" class="mt-3 grid gap-3">
+                <input type="hidden" name="_action" value="product" /><input type="hidden" name="hash" value="mes-demandes" />
+                <label class="text-sm font-semibold">Nom du produit<input name="name" required minlength="2" maxlength="120" autocomplete="off" placeholder="Ex. : Gigoteuse en coton brodée" data-similar class={field} /></label>
+                <div data-similar-box class="hidden">
+                  <p class="text-sm font-semibold">Est-ce que c'est l'un de ceux-là ?</p>
+                  <p class="text-xs text-ink-soft">Il est peut-être déjà dans le catalogue : il te suffit alors de mettre ton prix et ton stock.</p>
+                  <ul data-similar-list class="mt-1 divide-y divide-line"></ul>
+                </div>
+                <label class="text-sm font-semibold">Sujet
+                  <select name="category" required class={field}>
+                    <option value="" disabled selected>Choisir un sujet</option>
+                    {CATEGORIES.map((c) => <option value={c.id}>{c.name.fr}</option>)}
+                  </select>
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="text-sm font-semibold">Mon prix (DH)<input name="price" type="number" required min="1" max="100000" class={field} /></label>
+                  <label class="text-sm font-semibold">Stock<input name="stock" type="number" min="0" max="100000" value="1" class={field} /></label>
+                </div>
+                <label class="text-sm font-semibold">Photos
+                  {/* Le champ fichier natif affiche le texte du navigateur (souvent en anglais) : on le cache et on montre notre propre zone. */}
+                  <input type="file" multiple accept="image/jpeg,image/png,image/webp" class="peer sr-only" data-photo />
+                  <span class="mt-1 flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-surface px-3 py-2.5 font-normal hover:border-pistache peer-focus-visible:border-pistache">
+                    <span class="btn btn-secondary btn-sm shrink-0">Choisir des photos</span>
+                    <span data-photo-name class="min-w-0 text-sm text-muted">Jusqu'à 4 photos, sur fond blanc si possible. La première est la photo principale.</span>
+                  </span>
+                </label>
+                <div data-photo-list class="flex flex-wrap gap-2 empty:hidden"></div>
+                <button class="btn btn-primary mt-1">Envoyer pour validation</button>
+              </form>
+            </section>
+
+            <section id="mes-demandes" class={`${sec} scroll-mt-20`}>
+              <h2 class="font-semibold">Mes demandes</h2>
+              {space.requests.length === 0 ? (
+                <p class="mt-2 text-sm text-muted">Aucune demande en cours. Un produit validé passe dans « Mes offres ».</p>
+              ) : (
+                <ul class="mt-3 divide-y divide-line">
+                  {space.requests.map((r) => (
+                    <li class="flex items-center gap-3 py-2.5">
+                      {r.image ? <img src={r.image} alt="" class="size-12 shrink-0 rounded-lg bg-white object-contain" /> : <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-sand">🎁</span>}
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold">{r.name}</p>
+                        <p class="text-sm text-muted">{catName(r.category)} · {formatMad(r.price, "fr")} · stock {r.stock}</p>
+                        {r.review === "refused" && r.note && <p class="mt-0.5 text-sm text-ink-soft">Raison : {r.note}</p>}
+                      </div>
+                      <span class={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${r.review === "pending" ? "bg-sun-soft" : "bg-sand"}`}>{r.review === "pending" ? "En attente" : "Refusé"}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <section class={`${sec} mt-10`}>
             <h2 class="font-semibold">Cadeaux payés par les familles</h2>
             {space.orders.length === 0 ? (
-              <p class="mt-2 text-sm text-muted">Pas encore de commande. Elles s'affichent ici dès qu'un proche a payé un de tes produits.</p>
+              <p class="mt-2 text-sm text-muted">Pas encore de commande. Elles s'affichent ici dès qu'un proche a payé un produit que tu vends.</p>
             ) : (
               <ul class="mt-3 divide-y divide-line">
                 {space.orders.map((o) => (
@@ -133,61 +313,7 @@ const title = "Espace fournisseur";
               </ul>
             )}
           </section>
-
-          <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <section class={`${card} p-4`}>
-              <h2 class="font-semibold">Mes produits</h2>
-              {space.products.length === 0 ? (
-                <p class="mt-2 text-sm text-muted">Ajoute ton premier produit avec le formulaire.</p>
-              ) : (
-                <ul class="mt-3 divide-y divide-line">
-                  {space.products.map((p) => (
-                    <li class="flex flex-wrap items-center gap-3 py-2.5">
-                      {p.image ? <img src={p.image} alt="" class="size-12 shrink-0 rounded-lg object-cover" /> : <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-sand">🎁</span>}
-                      <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold">{p.name}</p>
-                        <p class="text-sm text-muted">{CATEGORIES.find((c) => c.id === p.category)?.name.fr} · {formatMad(p.price, "fr")}</p>
-                      </div>
-                      <span class={`rounded-full px-2.5 py-1 text-xs font-bold ${p.active ? "bg-brand-soft" : "bg-sun-soft"}`}>{p.active ? "En ligne" : "À valider"}</span>
-                      <form method="post" class="flex items-center gap-1.5">
-                        <input type="hidden" name="_action" value="stock" /><input type="hidden" name="id" value={p.id} />
-                        <label class="text-xs text-muted">Stock <input name="stock" type="number" min="0" max="100000" value={p.stock ?? 0} class="w-16 rounded-[var(--radius-small)] border border-line-strong bg-surface px-2 py-1 text-sm" /></label>
-                        <button class="rounded-[var(--radius-control)] border border-line-strong px-2.5 py-1 text-xs font-semibold">OK</button>
-                      </form>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section class={`${card} p-4`}>
-              <h2 class="font-semibold">Ajouter un produit</h2>
-              <form method="post" enctype="multipart/form-data" class="mt-3 grid gap-3">
-                <input type="hidden" name="_action" value="product" />
-                <label class="text-sm font-semibold">Nom<input name="name" required minlength="2" maxlength="120" placeholder="Ex. : Théière et 6 verres beldi" class={field} /></label>
-                <label class="text-sm font-semibold">Thème
-                  <select name="category" required class={field}>
-                    <option value="" disabled selected>Choisir un thème</option>
-                    {CATEGORIES.map((c) => <option value={c.id}>{c.name.fr}</option>)}
-                  </select>
-                </label>
-                <div class="grid grid-cols-2 gap-3">
-                  <label class="text-sm font-semibold">Prix (MAD)<input name="price" type="number" required min="1" max="100000" class={field} /></label>
-                  <label class="text-sm font-semibold">Stock<input name="stock" type="number" min="0" max="100000" value="1" class={field} /></label>
-                </div>
-                <label class="text-sm font-semibold">Photos
-                  {/* Le champ fichier natif affiche le texte du navigateur (souvent en anglais) : on le cache et on montre notre propre zone. */}
-                  <input type="file" multiple accept="image/jpeg,image/png,image/webp" class="peer sr-only" data-photo />
-                  <span class="mt-1 flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-surface px-3 py-2.5 font-normal hover:border-pistache peer-focus-visible:border-pistache">
-                    <span class="btn btn-secondary btn-sm shrink-0">Choisir des photos</span>
-                    <span data-photo-name class="min-w-0 text-sm text-muted">Jusqu'à 4 photos. La première est la photo principale, les autres défilent en carrousel.</span>
-                  </span>
-                </label>
-                <div data-photo-list class="flex flex-wrap gap-2 empty:hidden"></div>
-                <button class="btn btn-primary mt-1">Envoyer pour validation</button>
-              </form>
-            </section>
-          </div>
+          <script is:inline type="application/json" id="mes-offres-data" set:html={JSON.stringify(space.offers.map((o) => [o.productId, o.name, o.price, o.stock])).replace(/</g, "\\u003c")} />
         </>
       )}
     </div>
@@ -196,6 +322,119 @@ const title = "Espace fournisseur";
 
 <script>
   import { compressImage } from "@/lib/compress";
+  import { readSheet } from "read-excel-file/browser";
+
+  // ——— « Est-ce celui-là ? » : produits du catalogue qui ressemblent au nom tapé ———
+  const nameInput = document.querySelector<HTMLInputElement>("[data-similar]");
+  const box = document.querySelector<HTMLElement>("[data-similar-box]");
+  const list = document.querySelector<HTMLElement>("[data-similar-list]");
+  if (nameInput && box && list) {
+    let timer = 0;
+    let last = "";
+    nameInput.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        const v = nameInput.value.trim();
+        if (v.length < 4 || v === last) { if (v.length < 4) box.classList.add("hidden"); return; }
+        last = v;
+        const rows = (await fetch(`/api/catalogue/fournisseur/semblables?q=${encodeURIComponent(v)}`, { headers: { accept: "application/json" } })
+          .then((r) => (r.ok ? r.json() : [])).catch(() => [])) as { id: string; name: string; image: string | null; price: number }[];
+        if (nameInput.value.trim() !== v) return;
+        list.replaceChildren(...rows.map((p) => {
+          const li = document.createElement("li");
+          li.className = "flex items-center gap-3 py-2";
+          const img = Object.assign(document.createElement("img"), { src: p.image ?? "", alt: "", className: "size-11 shrink-0 rounded-md bg-white object-contain" });
+          const label = Object.assign(document.createElement("span"), { className: "min-w-0 flex-1 text-sm leading-snug", textContent: p.name });
+          const link = Object.assign(document.createElement("a"), { href: `/fr/fournisseur?p=${encodeURIComponent(p.id)}#vendre`, className: "btn btn-primary btn-sm shrink-0", textContent: "C'est celui-là" });
+          li.append(img, label, link);
+          return li;
+        }));
+        box.classList.toggle("hidden", rows.length === 0);
+      }, 350);
+    });
+  }
+
+  // ——— Fichier Excel : télécharger ses offres, ou importer son stock ———
+  const offers = JSON.parse(document.getElementById("mes-offres-data")?.textContent || "[]") as [string, string, number, number][];
+  document.querySelector("[data-export]")?.addEventListener("click", () => {
+    // CSV avec « ; » et BOM : Excel l'ouvre directement, accents compris.
+    const cell = (v: string | number) => { const t = String(v); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const rows = [["Référence", "Produit", "Prix (DH)", "Stock"], ...offers.map(([id, name, price, stock]) => [id, name, price, stock])];
+    if (offers.length === 0) rows.push(["", "Nom exact du produit (ou sa référence à gauche)", "199", "5"]);
+    const blob = new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "mes-offres-unkado.csv" });
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  /** Lit un CSV (« ; » ou « , »), guillemets compris. */
+  function parseCsv(text: string): string[][] {
+    const sep = (text.split("\n")[0].match(/;/g)?.length ?? 0) >= (text.split("\n")[0].match(/,/g)?.length ?? 0) ? ";" : ",";
+    const out: string[][] = [];
+    let row: string[] = [], cur = "", quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+        else if (c === '"') quoted = false;
+        else cur += c;
+      } else if (c === '"') quoted = true;
+      else if (c === sep) { row.push(cur); cur = ""; }
+      else if (c === "\n") { row.push(cur); out.push(row); row = []; cur = ""; }
+      else if (c !== "\r") cur += c;
+    }
+    if (cur || row.length) { row.push(cur); out.push(row); }
+    return out;
+  }
+
+  const norm = (v: unknown) => String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const num = (v: unknown) => { const n = Number(String(v ?? "").replace(/\s|dh|mad/gi, "").replace(",", ".")); return Number.isFinite(n) ? Math.round(n) : NaN; };
+
+  const status = document.querySelector<HTMLElement>("[data-import-status]");
+  const say = (text: string, warn = false) => {
+    if (!status) return;
+    status.textContent = text;
+    status.classList.remove("hidden");
+    status.classList.toggle("bg-sun-soft", warn);
+    status.classList.toggle("bg-blush-soft", !warn);
+  };
+  document.querySelector<HTMLInputElement>("[data-import]")?.addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    say("Lecture du fichier…");
+    let grid: unknown[][];
+    try {
+      grid = /\.csv$/i.test(file.name) || file.type === "text/csv" ? parseCsv(await file.text()) : ((await readSheet(file)) as unknown[][]);
+    } catch {
+      return say("Ce fichier ne se lit pas. Enregistre-le en .xlsx ou .csv, puis réessaie.", true);
+    }
+    // Colonnes reconnues par leur titre ; sans titre : référence, produit, prix, stock.
+    const head = (grid[0] ?? []).map(norm);
+    const find = (...keys: string[]) => head.findIndex((h) => keys.some((k) => h.includes(k)));
+    const hasHead = find("stock", "quantite", "qte") >= 0;
+    const col = hasHead
+      ? { ref: find("reference", "ref", "code", "id"), name: find("produit", "nom", "article", "designation"), price: find("prix", "price"), stock: find("stock", "quantite", "qte") }
+      : { ref: 0, name: 1, price: 2, stock: 3 };
+    const rows = grid.slice(hasHead ? 1 : 0).map((r, i) => ({
+      line: i + (hasHead ? 2 : 1),
+      ref: col.ref >= 0 ? String(r[col.ref] ?? "").trim().slice(0, 80) : "",
+      name: col.name >= 0 ? String(r[col.name] ?? "").trim().slice(0, 200) : "",
+      price: col.price >= 0 && num(r[col.price]) >= 1 ? Math.min(100000, num(r[col.price])) : null,
+      stock: Math.max(0, Math.min(100000, num(r[col.stock]))),
+    })).filter((r) => (r.ref || r.name) && Number.isFinite(r.stock));
+    if (!rows.length) return say("Aucune ligne utilisable. Il faut au moins une colonne « Produit » (ou « Référence ») et une colonne « Stock ».", true);
+    if (rows.length > 3000) return say("Trop de lignes : 3 000 au maximum par fichier.", true);
+    say(`Envoi de ${rows.length} ligne${rows.length > 1 ? "s" : ""}…`);
+    const res = await fetch("/api/catalogue/fournisseur/import", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ rows }) })
+      .then((r) => r.json()).catch(() => null) as { ok: boolean; result?: { updated: number; unknown: { line: number; label: string; reason: string }[] } } | null;
+    if (!res?.ok || !res.result) return say("L'import n'a pas marché. Réessaie dans un instant.", true);
+    const { updated, unknown } = res.result;
+    const miss = unknown.slice(0, 8).map((u) => `ligne ${u.line} (${u.label})`).join(", ");
+    say(`${updated} offre${updated > 1 ? "s" : ""} mise${updated > 1 ? "s" : ""} à jour.${unknown.length ? ` ${unknown.length} ligne${unknown.length > 1 ? "s" : ""} pas reconnue${unknown.length > 1 ? "s" : ""} : ${miss}${unknown.length > 8 ? "…" : ""}. Vérifie le nom exact ou la référence.` : ""} La page se recharge…`, unknown.length > 0);
+    setTimeout(() => location.assign("/fr/fournisseur?msg=saved#mes-offres"), unknown.length ? 6000 : 1500);
+  });
   // Réduit les photos choisies (4 au plus), les montre en vignettes et les met dans le formulaire.
   for (const input of document.querySelectorAll<HTMLInputElement>("[data-photo]")) {
     const form = input.form!;
