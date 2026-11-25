@@ -3,6 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { SQL, type Sql } from "../../common/db";
 import { SALES, listCheckout, shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type PurchaseEntry, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
 import { Domain, newCode, reservationHours } from "../../common/domain";
+import { hasOffers, takeOffer } from "../../common/offers";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
 
@@ -41,8 +42,8 @@ export class PaiementsService {
     // MVP sans vente sur le site : on ne réserve plus pour payer ici (voir SALES).
     if (!SALES) return { ok: false, reason: "notfound" };
     await this.domain.releaseExpired();
-    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; kind: string; rest_pot: boolean; finalized: boolean }>`
-      select id, owner_id, shared, mode, kind, rest_pot, finalized_at is not null as finalized from mn_dossiers where code = ${code}`)[0];
+    const d = (await this.sql<{ id: string; owner_id: string; shared: boolean; mode: string; kind: string; rest_pot: boolean; finalized: boolean; city: string | null }>`
+      select id, owner_id, shared, mode, kind, rest_pot, finalized_at is not null as finalized, delivery_city as city from mn_dossiers where code = ${code}`)[0];
     if (!d) return { ok: false, reason: "notfound" };
     const owner = d.owner_id === userId;
     // Liste finalisée : seule la créatrice prend encore des articles, avec le crédit de sa cagnotte, au prix de La boutique.
@@ -64,17 +65,26 @@ export class PaiementsService {
     }
     const [{ n }] = await this.sql<{ n: number }>`select count(*)::int as n from mn_claims where user_id = ${userId} and status = 'reserved'`;
     if (n >= MAX_OPEN_CLAIMS) return { ok: false, reason: "limit" };
-    const stock = await this.sql`update mn_products set stock = stock - ${item.qty}
-      where id = ${item.product_id} and stock is not null and stock >= ${item.qty} returning stock`;
-    if (!stock.length) return { ok: false, reason: "unavailable" };
+    // Marketplace : le produit a des vendeurs → le stock se prend chez la meilleure offre (prix, ville de livraison) ;
+    // sinon, sur la fiche du produit comme avant.
+    let seller: string | null = null;
+    if (await hasOffers(this.sql, item.product_id)) {
+      const best = await takeOffer(this.sql, item.product_id, item.qty, d.city);
+      if (!best) return { ok: false, reason: "unavailable" };
+      seller = best.supplierId;
+    } else {
+      const stock = await this.sql`update mn_products set stock = stock - ${item.qty}
+        where id = ${item.product_id} and stock is not null and stock >= ${item.qty} returning stock`;
+      if (!stock.length) return { ok: false, reason: "unavailable" };
+    }
     const hours = reservationHours(await this.domain.settings());
     try {
-      await this.sql`insert into mn_claims (item_id, user_id, status, reference, amount, qty, expires_at)
-        values (${item.id}, ${userId}, 'reserved', ${newReference(code)}, ${item.price * item.qty}, ${item.qty}, now() + ${hours}::int * interval '1 hour')`;
+      await this.sql`insert into mn_claims (item_id, user_id, status, reference, amount, qty, expires_at, seller_id)
+        values (${item.id}, ${userId}, 'reserved', ${newReference(code)}, ${item.price * item.qty}, ${item.qty}, now() + ${hours}::int * interval '1 hour', ${seller})`;
       return { ok: true };
     } catch {
       // Quelqu'un a réservé le même article au même moment : on rend le stock.
-      await this.domain.restock([{ product_id: item.product_id, qty: item.qty }]);
+      await this.domain.restock([{ product_id: item.product_id, qty: item.qty, seller_id: seller }]);
       return { ok: false, reason: "taken" };
     }
   }
@@ -126,9 +136,9 @@ export class PaiementsService {
    * peut-être déjà parti : seule l'admin peut libérer l'article, pour garder la trace du virement.
    */
   async cancel(itemId: string, userId: string): Promise<boolean> {
-    const rows = await this.sql<{ product_id: string; qty: number }>`delete from mn_claims c using mn_dossier_items i
+    const rows = await this.sql<{ product_id: string; qty: number; seller_id: string | null }>`delete from mn_claims c using mn_dossier_items i
       where c.item_id = i.id and c.item_id = ${itemId} and c.user_id = ${userId} and c.status = 'reserved' and c.receipt is null
-      returning i.product_id, c.qty`;
+      returning i.product_id, c.qty, c.seller_id`;
     await this.domain.restock(rows);
     // Achat pour soi, ou article ajouté à une liste finalisée : il n'a plus de raison d'être dans la commande.
     if (rows.length) await this.sql`delete from mn_dossier_items i using mn_dossiers d
@@ -198,15 +208,20 @@ export class PaiementsService {
   }
 
   private async addTo(target: { id: string; code: string }, userId: string, p: { id: string; price: number }): Promise<ClaimResult> {
-    const existing = (await this.sql<{ id: string; qty: number; claim_id: string | null; claim_user: string | null; claim_status: string | null }>`
-      select i.id, i.qty, c.id as claim_id, c.user_id as claim_user, c.status as claim_status from mn_dossier_items i
+    const existing = (await this.sql<{ id: string; qty: number; claim_id: string | null; claim_user: string | null; claim_status: string | null; seller_id: string | null }>`
+      select i.id, i.qty, c.id as claim_id, c.user_id as claim_user, c.status as claim_status, c.seller_id from mn_dossier_items i
       left join mn_claims c on c.item_id = i.id where i.dossier_id = ${target.id} and i.product_id = ${p.id}`)[0];
     if (existing?.claim_id) {
       // Déjà offert par un proche, ou déjà payé : on ne touche pas à son article.
       if (existing.claim_user !== userId || existing.claim_status !== "reserved") return { ok: false, reason: "taken" };
       if (existing.qty >= MAX_SELF_QTY) return { ok: false, reason: "limit" };
-      const stock = await this.sql`update mn_products set stock = stock - 1 where id = ${p.id} and stock is not null and stock >= 1 returning stock`;
-      if (!stock.length) return { ok: false, reason: "unavailable" };
+      // Un exemplaire de plus, chez le même vendeur que les autres (marketplace) ou sur la fiche.
+      if (existing.seller_id) {
+        if (!(await takeOffer(this.sql, p.id, 1, null, existing.seller_id))) return { ok: false, reason: "unavailable" };
+      } else {
+        const stock = await this.sql`update mn_products set stock = stock - 1 where id = ${p.id} and stock is not null and stock >= 1 returning stock`;
+        if (!stock.length) return { ok: false, reason: "unavailable" };
+      }
       const hours = reservationHours(await this.domain.settings());
       // Nouveau total : l'ancienne référence de virement groupé ne vaut plus.
       await this.sql`update mn_dossier_items set qty = qty + 1 where id = ${existing.id}`;
@@ -223,14 +238,14 @@ export class PaiementsService {
 
   /** Panier, achat pour soi : un exemplaire de moins (le dernier ne s'enlève qu'avec « Annuler »). */
   async removeOneSelf(userId: string, itemId: string): Promise<boolean> {
-    const rows = await this.sql<{ product_id: string }>`update mn_claims c set qty = c.qty - 1, amount = c.amount - c.amount / c.qty, batch_ref = null
+    const rows = await this.sql<{ product_id: string; seller_id: string | null }>`update mn_claims c set qty = c.qty - 1, amount = c.amount - c.amount / c.qty, batch_ref = null
       from mn_dossier_items i, mn_dossiers d, mn_products p
       where c.item_id = i.id and i.dossier_id = d.id and p.id = i.product_id and c.item_id = ${itemId} and c.user_id = ${userId}
         and (d.kind = 'self' or d.finalized_at is not null) and d.owner_id = ${userId} and c.status = 'reserved' and c.receipt is null and c.qty > 1
-      returning i.product_id`;
+      returning i.product_id, c.seller_id`;
     if (!rows.length) return false;
     await this.sql`update mn_dossier_items set qty = qty - 1 where id = ${itemId} and qty > 1`;
-    await this.domain.restock([{ product_id: rows[0].product_id, qty: 1 }]);
+    await this.domain.restock([{ product_id: rows[0].product_id, qty: 1, seller_id: rows[0].seller_id }]);
     return true;
   }
 
@@ -481,8 +496,8 @@ export class PaiementsService {
   }
 
   async release(claimId: string) {
-    const rows = await this.sql<{ product_id: string; qty: number }>`delete from mn_claims c using mn_dossier_items i
-      where c.item_id = i.id and c.id = ${claimId} returning i.product_id, c.qty`;
+    const rows = await this.sql<{ product_id: string; qty: number; seller_id: string | null }>`delete from mn_claims c using mn_dossier_items i
+      where c.item_id = i.id and c.id = ${claimId} returning i.product_id, c.qty, c.seller_id`;
     await this.domain.restock(rows);
     await this.sql`delete from mn_contributions where id = ${claimId}`;
   }

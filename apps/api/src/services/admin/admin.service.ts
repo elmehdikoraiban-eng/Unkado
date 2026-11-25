@@ -194,7 +194,8 @@ export class AdminService {
         (select count(*)::int from mn_dossiers d where d.status = 'open' and (
            exists(select 1 from mn_claims c join mn_dossier_items i on i.id = c.item_id where i.dossier_id = d.id and c.status = 'paid')
            or exists(select 1 from mn_contributions k where k.dossier_id = d.id and k.status = 'paid'))) as "toPrepare",
-        ((select count(*) from mn_suppliers where status = 'pending') + (select count(*) from mn_affiliates where status = 'pending'))::int as "pendingPartners",
+        ((select count(*) from mn_suppliers where status = 'pending') + (select count(*) from mn_affiliates where status = 'pending')
+          + (select count(*) from mn_products where review = 'pending'))::int as "pendingPartners",
         (select count(*)::int from mn_messages where not done) as "unreadMessages",
         (select count(*)::int from mn_products where active and stock is null) as "toValidate"`,
       // Courbe : au plus 365 jours, à partir de la première donnée si la période est « depuis le début ».

@@ -114,7 +114,7 @@ export async function seedShopProducts(sql: Sql, rows: ShopImportRow[]) {
       [JSON.stringify(chunk)],
     );
   }
-  if (rows.length) await sql.query(`update mn_products set active = false where shop is not null and active and not (id = any($1::text[]))`, [rows.map((r) => r.id)]);
+  if (rows.length) await sql.query(`update mn_products set active = false where shop is not null and requested_by is null and active and not (id = any($1::text[]))`, [rows.map((r) => r.id)]);
 }
 
 const slug = (s: string) =>
@@ -262,7 +262,7 @@ export class CatalogueService {
   async adminShopProducts(o: { q: string; category: string | null; shop: string | null; state: "" | "visible" | "hidden"; page: number }) {
     const words = normalizeSearch(o.q).split(" ").filter((w) => w.length > 1).slice(0, 6);
     const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "")}%`);
-    const where = `shop is not null and search like all ($1::text[]) and ($2::text is null or category = $2)
+    const where = `shop is not null and review is null and search like all ($1::text[]) and ($2::text is null or category = $2)
       and ($3::text is null or shop = $3) and ($4 = '' or active = ($4 = 'visible'))`;
     const params = [patterns, o.category, o.shop, o.state];
     const [count, items, shops] = await Promise.all([
@@ -270,7 +270,7 @@ export class CatalogueService {
       this.sql.query<{ id: string; category: string; name: Text; brand: string | null; shop: string; price: number; image_url: string | null; source_url: string | null; active: boolean }>(
         `select id, category, name, brand, shop, price, image_url, source_url, active from mn_products where ${where}
          order by shop, name->>'fr', id limit 60 offset $5`, [...params, Math.max(0, Math.min(o.page, 500)) * 60]),
-      this.sql<{ shop: string; n: number }>`select shop, count(*)::int as n from mn_products where shop is not null group by shop order by shop`,
+      this.sql<{ shop: string; n: number }>`select shop, count(*)::int as n from mn_products where shop is not null and review is null group by shop order by shop`,
     ]);
     return { total: count[0]?.n ?? 0, items, shops };
   }

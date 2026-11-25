@@ -223,6 +223,31 @@ export const SupplierProductInput = z.object({
   stock: z.coerce.number().int().min(0).max(100000),
 });
 
+/** Marketplace : le vendeur ne met que son prix et son stock sur un produit du catalogue. */
+export const SellerOfferInput = z.object({
+  price: z.coerce.number().int().min(1).max(100000),
+  stock: z.coerce.number().int().min(0).max(100000),
+});
+export const LowStockInput = z.object({ lowStock: z.coerce.number().int().min(0).max(1000) });
+/** Import Excel : une ligne = référence unkado (ou nom exact), prix (facultatif : garde l'ancien) et stock. */
+export const OfferImportInput = z.object({
+  rows: z.array(z.object({
+    line: z.number().int().min(1).max(100000),
+    ref: z.string().trim().max(80).default(""),
+    name: z.string().trim().max(200).default(""),
+    price: z.coerce.number().int().min(1).max(100000).nullable().default(null),
+    stock: z.coerce.number().int().min(0).max(100000),
+  })).min(1).max(3000),
+});
+/** Admin : valider (en corrigeant au besoin le nom, le sujet ou le prix) ou refuser un produit demandé par un vendeur. */
+export const RequestReviewInput = z.object({
+  decision: z.enum(["accept", "refuse"]),
+  name: z.string().trim().min(2).max(120).optional(),
+  category: z.enum(CATEGORIES.map((c) => c.id) as [string, ...string[]]).optional(),
+  price: z.coerce.number().int().min(1).max(100000).optional(),
+  note: z.string().trim().max(300).default(""),
+});
+
 export const SupplierStatusInput = z.object({ status: z.enum(SUPPLIER_STATUSES), commission: z.coerce.number().int().min(0).max(50).optional() });
 
 export const AffiliateJoinInput = z.object({

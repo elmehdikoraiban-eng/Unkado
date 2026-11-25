@@ -338,6 +338,8 @@ const MSG: Record<string, [string, string]> = {
   stocks: ["Stocks enregistrés.", "bg-brand-soft"],
   payout: ["Versement noté.", "bg-brand-soft"],
   payoutRemoved: ["Versement annulé.", "bg-brand-soft"],
+  requestAccepted: ["Produit validé : il est dans le catalogue, et le vendeur est prévenu par e-mail.", "bg-brand-soft"],
+  requestRefused: ["Demande refusée. Le vendeur voit la raison dans son espace.", "bg-brand-soft"],
   nostock: ["Aucun stock modifié.", "bg-sun-soft"],
   removed: ["Message supprimé.", "bg-brand-soft"],
   error: ["L'action n'a pas abouti. Vérifie les champs puis réessaie.", "bg-sun-soft"],
@@ -1238,25 +1240,28 @@ const MAIL_STATUS = {
 export function Emails({ type = "", messages, sent, leads, msg }: { type?: string; messages: AdminMessage[]; sent: AdminMail[]; leads: AdminLead[]; msg?: string }) {
   const base = "/fr/admin?onglet=messages";
   const resets = sent.filter((m) => m.kind === "reset");
+  // E-mails aux vendeurs : alerte « stock bas », produit validé ou refusé.
+  const sellers = sent.filter((m) => m.kind === "stock" || m.kind === "product");
   const items = [
-    { href: base, label: "Contact", count: messages.filter((m) => !m.done).length, on: type !== "mdp" && type !== "sans-compte" },
+    { href: base, label: "Contact", count: messages.filter((m) => !m.done).length, on: type !== "mdp" && type !== "sans-compte" && type !== "vendeurs" },
     { href: `${base}&type=mdp`, label: "Mot de passe oublié", count: resets.length, on: type === "mdp" },
+    { href: `${base}&type=vendeurs`, label: "Vendeurs", count: sellers.length, on: type === "vendeurs" },
     { href: `${base}&type=sans-compte`, label: "Sans compte", count: leads.length, on: type === "sans-compte" },
   ];
   return (
     <div>
       <div className="mb-4"><Pills items={items} /></div>
-      {type === "mdp" ? <ResetMails list={resets} /> : type === "sans-compte" ? (leads.length ? <Leads leads={leads} /> : <p className="text-ink-soft">Aucun e-mail sans compte pour le moment.</p>) : <Messages list={messages} msg={msg} />}
+      {type === "mdp" ? <ResetMails list={resets} /> : type === "vendeurs" ? <ResetMails list={sellers} intro="E-mails aux vendeurs : alerte « stock bas », produit validé ou refusé (gardés 6 mois)." /> : type === "sans-compte" ? (leads.length ? <Leads leads={leads} /> : <p className="text-ink-soft">Aucun e-mail sans compte pour le moment.</p>) : <Messages list={messages} msg={msg} />}
     </div>
   );
 }
 
-function ResetMails({ list }: { list: AdminMail[] }) {
+function ResetMails({ list, intro = "E-mails « mot de passe oublié » envoyés par le site (gardés 6 mois)." }: { list: AdminMail[]; intro?: string }) {
   const failed = list.filter((m) => m.status === "failed").length;
   return (
     <div>
       <p className="mb-4 text-sm text-ink-soft">
-        E-mails « mot de passe oublié » envoyés par le site (gardés 6 mois). {failed > 0 ? <strong className="text-danger">{failed} en échec.</strong> : list.length ? "Aucun échec." : ""}
+        {intro} {failed > 0 ? <strong className="text-danger">{failed} en échec.</strong> : list.length ? "Aucun échec." : ""}
       </p>
       {!list.length ? <p className="text-ink-soft">Aucun e-mail envoyé pour le moment.</p> : (
         <ul className={`${card} divide-y divide-line px-4`}>
