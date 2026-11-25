@@ -77,7 +77,9 @@ if (s?.status === "active" && (q || pick)) {
 }
 const pageHref = (n: number) => `/fr/fournisseur?q=${encodeURIComponent(q)}${n ? `&page=${n}` : ""}#vendre`;
 const flash = MSG[Astro.url.searchParams.get("msg") ?? ""];
-const card = "rounded-[var(--radius-card)] border border-line bg-surface";
+// Sans cadres (comme le reste du site) : des sections séparées par un trait fin.
+const card = "";
+const sec = "border-t border-line pt-6";
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-3 py-2 text-base font-normal";
 const toPrepare = space.orders.filter((o) => o.status === "open" || o.status === "preparing");
 const inStock = space.offers.filter((o) => o.stock > 0).length;
@@ -133,14 +135,14 @@ const title = "Espace vendeur";
 
       {s?.status === "active" && (
         <>
-          <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
             {kpis.map(([l, v, h]) => (
-              <div class={`${card} p-4`}><p class="text-sm text-muted">{l}</p><p class="mt-1 text-2xl font-bold tabular-nums">{v}</p><p class="mt-1 text-xs font-medium text-ink-soft">{h}</p></div>
+              <div><p class="text-sm text-muted">{l}</p><p class="mt-1 text-2xl font-bold tabular-nums">{v}</p><p class="mt-1 text-xs font-medium text-ink-soft">{h}</p></div>
             ))}
           </div>
 
           {/* 1. Vendre un produit du catalogue : la fiche existe déjà, on ne met que son prix et son stock. */}
-          <section id="vendre" class={`${card} mt-6 scroll-mt-20 p-4`}>
+          <section id="vendre" class={`${sec} mt-8 scroll-mt-20`}>
             <h2 class="font-semibold">Vendre un produit du catalogue</h2>
             <p class="mt-1 text-sm text-ink-soft">Plus de 12 000 produits ont déjà leur nom, leurs photos et leur description. Trouve le tien et mets seulement ton prix et ton stock.</p>
             <form method="get" action="/fr/fournisseur#vendre" class="mt-3 flex gap-2">
@@ -151,11 +153,12 @@ const title = "Espace vendeur";
               <p class="mt-4 rounded-[var(--radius-control)] bg-sand px-4 py-3 text-sm">Aucun produit trouvé{q ? ` pour « ${q} »` : ""}. Essaie un autre mot, ou <a href="#demander" class="font-semibold text-pistache underline-offset-4 hover:underline">demande ce produit</a>.</p>
             )}
             {hits.length > 0 && (
-              <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
                 {hits.map((h) => (
-                  <li class={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border ${h.mine ? "border-pistache" : "border-line"} bg-surface`}>
-                    <img src={h.image ?? ""} alt="" loading="lazy" width="320" height="320" class="aspect-square w-full bg-white object-contain" />
-                    <div class="flex flex-1 flex-col gap-1 p-3 text-sm">
+                  <li class="flex flex-col">
+                    <img src={h.image ?? ""} alt="" loading="lazy" width="320" height="320" class="aspect-square w-full rounded-xl bg-white object-contain" />
+                    <div class="flex flex-1 flex-col gap-1 pt-2 text-sm">
+                      {h.mine && <span class="w-fit rounded-full bg-blush-soft px-2 py-0.5 text-xs font-semibold text-pistache">Je le vends</span>}
                       {h.brand && <span class="text-xs font-semibold uppercase tracking-wide text-muted">{h.brand}</span>}
                       <span class="line-clamp-2 font-semibold leading-snug">{h.name}</span>
                       <span class="text-xs text-muted">Prix conseillé {formatMad(h.refPrice, "fr")}</span>
@@ -183,7 +186,7 @@ const title = "Espace vendeur";
           </section>
 
           {/* 2. Mes offres : prix et stock, et si une autre boutique est moins chère. */}
-          <section id="mes-offres" class={`${card} mt-6 scroll-mt-20 p-4`}>
+          <section id="mes-offres" class={`${sec} mt-10 scroll-mt-20`}>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 class="flex-1 font-semibold">Mes offres ({space.offers.length})</h2>
               <button type="button" data-export class="btn btn-secondary btn-sm">Télécharger mon fichier</button>
@@ -232,18 +235,18 @@ const title = "Espace vendeur";
             )}
           </section>
 
-          <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div class="mt-10 grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             {/* 3. Produit introuvable : il le demande, l'admin valide. « Est-ce celui-là ? » évite les doublons. */}
-            <section id="demander" class={`${card} scroll-mt-20 p-4`}>
+            <section id="demander" class={`${sec} scroll-mt-20`}>
               <h2 class="font-semibold">Produit introuvable ? Demande-le</h2>
               <p class="mt-1 text-sm text-ink-soft">On vérifie la fiche avant de l'ajouter au catalogue. Ton prix et ton stock sont gardés : l'offre s'ouvre dès qu'on a validé.</p>
               <form method="post" enctype="multipart/form-data" class="mt-3 grid gap-3">
                 <input type="hidden" name="_action" value="product" /><input type="hidden" name="hash" value="mes-demandes" />
                 <label class="text-sm font-semibold">Nom du produit<input name="name" required minlength="2" maxlength="120" autocomplete="off" placeholder="Ex. : Gigoteuse en coton brodée" data-similar class={field} /></label>
-                <div data-similar-box class="hidden rounded-[var(--radius-control)] border border-sun bg-sun-soft p-3">
+                <div data-similar-box class="hidden">
                   <p class="text-sm font-semibold">Est-ce que c'est l'un de ceux-là ?</p>
                   <p class="text-xs text-ink-soft">Il est peut-être déjà dans le catalogue : il te suffit alors de mettre ton prix et ton stock.</p>
-                  <ul data-similar-list class="mt-2 grid gap-2"></ul>
+                  <ul data-similar-list class="mt-1 divide-y divide-line"></ul>
                 </div>
                 <label class="text-sm font-semibold">Sujet
                   <select name="category" required class={field}>
@@ -268,7 +271,7 @@ const title = "Espace vendeur";
               </form>
             </section>
 
-            <section id="mes-demandes" class={`${card} scroll-mt-20 p-4`}>
+            <section id="mes-demandes" class={`${sec} scroll-mt-20`}>
               <h2 class="font-semibold">Mes demandes</h2>
               {space.requests.length === 0 ? (
                 <p class="mt-2 text-sm text-muted">Aucune demande en cours. Un produit validé passe dans « Mes offres ».</p>
@@ -290,7 +293,7 @@ const title = "Espace vendeur";
             </section>
           </div>
 
-          <section class={`${card} mt-6 p-4`}>
+          <section class={`${sec} mt-10`}>
             <h2 class="font-semibold">Cadeaux payés par les familles</h2>
             {space.orders.length === 0 ? (
               <p class="mt-2 text-sm text-muted">Pas encore de commande. Elles s'affichent ici dès qu'un proche a payé un produit que tu vends.</p>
@@ -339,7 +342,7 @@ const title = "Espace vendeur";
         if (nameInput.value.trim() !== v) return;
         list.replaceChildren(...rows.map((p) => {
           const li = document.createElement("li");
-          li.className = "flex items-center gap-3 rounded-[var(--radius-control)] bg-surface p-2";
+          li.className = "flex items-center gap-3 py-2";
           const img = Object.assign(document.createElement("img"), { src: p.image ?? "", alt: "", className: "size-11 shrink-0 rounded-md bg-white object-contain" });
           const label = Object.assign(document.createElement("span"), { className: "min-w-0 flex-1 text-sm leading-snug", textContent: p.name });
           const link = Object.assign(document.createElement("a"), { href: `/fr/fournisseur?p=${encodeURIComponent(p.id)}#vendre`, className: "btn btn-primary btn-sm shrink-0", textContent: "C'est celui-là" });
