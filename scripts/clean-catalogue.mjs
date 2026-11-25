@@ -4,7 +4,8 @@
 //  3. photo sur fond blanc ou non (« white »), mesurée sur les bords de la photo principale ;
 //  4. doublons sûrs (même nom une fois nettoyé) fusionnés en une fiche : les autres ids vont dans « aliases »
 //     (au déploiement, listes et offres qui les utilisent passent sur la fiche gardée) ;
-//  5. doublons probables (même marque/sujet, noms proches) écrits dans apps/api/data/doublons.json pour l'Admin.
+//  5. doublons revus un par un (data/doublons-revus.json) : fusionnés, ou écartés s'ils n'en sont pas ;
+//  6. doublons probables (même marque/sujet, noms proches) écrits dans apps/api/data/doublons.json pour l'Admin.
 // Relancer après chaque import : node scripts/clean-catalogue.mjs  (le résultat ne change pas si on le relance).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -102,7 +103,15 @@ for (const r of rows) {
   if (k.split(" ").length < 2) { groups.set(`#${r.id}`, [r]); continue; }
   groups.set(k, [...(groups.get(k) ?? []), r]);
 }
-const kept = [];
+/** Fusionne « same » dans « head » : ids en alias, prix des autres boutiques en offres, prix le plus bas. */
+function mergeInto(head, same) {
+  head.aliases = [...new Set([...(head.aliases ?? []), ...same.flatMap((r) => [r.id, ...(r.aliases ?? [])])])];
+  const offers = [...(head.offers ?? []), ...same.flatMap((r) => [{ shop: r.shop, price: r.price, url: r.url }, ...(r.offers ?? [])])];
+  head.offers = [...new Map(offers.filter((o) => o.shop !== head.shop).map((o) => [o.shop, o])).values()];
+  head.price = Math.min(head.price, ...same.map((r) => r.price));
+  if (!head.brand) head.brand = same.find((r) => r.brand)?.brand ?? null;
+}
+let kept = [];
 let merged = 0;
 for (const g of groups.values()) {
   // Prix trop différents (lot et pièce seule, tailles…) : pas le même produit.
@@ -110,16 +119,31 @@ for (const g of groups.values()) {
   const head = g[0];
   const same = g.slice(1).filter((r) => Math.max(r.price, head.price) <= Math.min(r.price, head.price) * 1.6);
   const others = g.slice(1).filter((r) => !same.includes(r));
-  if (same.length) {
-    head.aliases = [...new Set([...(head.aliases ?? []), ...same.flatMap((r) => [r.id, ...(r.aliases ?? [])])])];
-    const offers = [...(head.offers ?? []), ...same.flatMap((r) => [{ shop: r.shop, price: r.price, url: r.url }, ...(r.offers ?? [])])];
-    head.offers = [...new Map(offers.filter((o) => o.shop !== head.shop).map((o) => [o.shop, o])).values()];
-    head.price = Math.min(head.price, ...same.map((r) => r.price));
-    if (!head.brand) head.brand = same.find((r) => r.brand)?.brand ?? null;
-    merged += same.length;
-  }
+  if (same.length) { mergeInto(head, same); merged += same.length; }
   kept.push(head, ...others);
 }
+
+// ——— Doublons revus un par un (data/doublons-revus.json, 2026-11-25) : « merge » = vrais doublons, fusionnés ;
+// les autres groupes de « reviewed » ne sont pas des doublons (couleurs, tailles, modèles) et ne reviennent plus. ———
+const REVIEWED = join(ROOT, "apps/api/data/doublons-revus.json");
+const revus = existsSync(REVIEWED) ? JSON.parse(readFileSync(REVIEWED, "utf8")) : { merge: [], reviewed: [] };
+const owner = new Map(); // id (ou ancien id fusionné) → fiche gardée
+const refresh = () => { owner.clear(); for (const r of kept) for (const id of [r.id, ...(r.aliases ?? [])]) owner.set(id, r); };
+refresh();
+let reviewedMerged = 0;
+for (const ids of revus.merge) {
+  const g = [...new Set(ids.map((id) => owner.get(id)).filter(Boolean))].sort(better);
+  if (g.length < 2) continue;
+  mergeInto(g[0], g.slice(1));
+  const gone = new Set(g.slice(1));
+  kept = kept.filter((r) => !gone.has(r));
+  reviewedMerged += gone.size;
+  refresh();
+}
+merged += reviewedMerged;
+const reviewedSets = revus.reviewed.map((ids) => new Set(ids));
+/** Un groupe probable déjà revu : toutes ses fiches (ou les fiches fusionnées dedans) viennent d'un même groupe revu. */
+const alreadyReviewed = (ids) => reviewedSets.some((set) => ids.every((id) => [id, ...(owner.get(id)?.aliases ?? [])].some((x) => set.has(x))));
 
 // ——— Doublons probables : même sujet, mêmes chiffres, même couleur, et le nom le plus court presque contenu dans l'autre ———
 const COLORS = new Set("blanc blanche noir noire gris grise rose bleu bleue vert verte rouge jaune beige marron violet orange turquoise lila olive creme cream ivoire white black grey gray pink blue green red yellow navy sage taupe camel dore doree argent kaki corail menthe ciel fuchsia mauve prune bordeaux anthracite nude sable lilas".split(" "));
@@ -161,8 +185,8 @@ for (const list of blocks.values()) {
 }
 const sets = new Map();
 for (const x of info) { const p = find(x.r.id); sets.set(p, [...(sets.get(p) ?? []), x.r.id]); }
-const probable = [...sets.values()].filter((g) => g.length >= 2 && g.length <= 4).map((g) => g.sort());
+const probable = [...sets.values()].filter((g) => g.length >= 2 && g.length <= 4).map((g) => g.sort()).filter((g) => !alreadyReviewed(g));
 
 writeFileSync(FILE, JSON.stringify(kept));
 writeFileSync(DUPS, JSON.stringify(probable));
-console.log({ before, after: kept.length, merged, namesChanged, brandsCleared, brandsFilled, notWhite: kept.filter((r) => !r.white).length, probableGroups: probable.length, probableItems: probable.flat().length });
+console.log({ before, after: kept.length, merged, reviewedMerged, namesChanged, brandsCleared, brandsFilled, notWhite: kept.filter((r) => !r.white).length, probableGroups: probable.length, probableItems: probable.flat().length });

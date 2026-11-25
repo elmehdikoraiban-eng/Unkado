@@ -120,8 +120,11 @@ export async function seedShopProducts(sql: Sql, rows: ShopImportRow[]) {
   }
   if (rows.length) await sql.query(`update mn_products set active = false where shop is not null and requested_by is null and active and not (id = any($1::text[]))`, [rows.map((r) => r.id)]);
   const pairs = rows.flatMap((r) => (r.aliases ?? []).map((old) => ({ old, id: r.id })));
-  if (pairs.length) await sql.query(`insert into mn_product_alias (old_id, new_id) select old, id from jsonb_to_recordset($1::jsonb) as x(old text, id text)
-    on conflict (old_id) do update set new_id = excluded.new_id`, [JSON.stringify(pairs)]);
+  // Une fusion faite dans l'Admin gagne : si la fiche gardée par le fichier a été fusionnée ailleurs, on suit le choix de l'admin.
+  if (pairs.length) await sql.query(`insert into mn_product_alias (old_id, new_id)
+    select x.old, coalesce(a.new_id, x.id) from jsonb_to_recordset($1::jsonb) as x(old text, id text) left join mn_product_alias a on a.old_id = x.id
+    where x.old <> coalesce(a.new_id, x.id)
+    on conflict (old_id) do nothing`, [JSON.stringify(pairs)]);
   await followAliases(sql);
 }
 
@@ -155,6 +158,9 @@ export async function followAliases(sql: Sql): Promise<number> {
   await sql.query(`update mn_idea_models m set product_id = a.new_id from mn_product_alias a
     where m.product_id = a.old_id and not exists (select 1 from mn_idea_models x where x.idea = m.idea and x.product_id = a.new_id)`);
   await sql.query(`delete from mn_idea_models m using mn_product_alias a where m.product_id = a.old_id`);
+  // La fiche gardée reste visible, même si le fichier l'avait fusionnée ailleurs (sauf si l'admin l'a cachée).
+  await sql.query(`update mn_products p set active = true from mn_product_alias a
+    where p.id = a.new_id and not p.active and not p.admin_locked and p.shop is not null and p.review is null`);
   return (items as unknown[]).length;
 }
 
