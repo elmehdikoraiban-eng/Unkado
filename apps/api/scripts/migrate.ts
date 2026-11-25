@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { connectionString, createSql, type Sql } from "../src/common/db";
-import { fillIdeaPhotos, photosFromModels, refreshIdeaModels, seedProducts, seedShopProducts, type ShopImportRow } from "../src/services/catalogue/catalogue.service";
+import { fillIdeaPhotos, photosFromModels, refreshIdeaModels, seedDupGroups, seedProducts, seedShopProducts, type ShopImportRow } from "../src/services/catalogue/catalogue.service";
 
 /**
  * Applique les migrations SQL pas encore passées (dossier migrations/, dans l'ordre des numéros),
@@ -28,6 +28,9 @@ export async function migrate(sql: Sql, log = console.log) {
   if (rows) {
     await seedShopProducts(sql, rows);
     log(`catalogue des boutiques : ${rows.length} produits`);
+    const dups = await readFile(join(import.meta.dirname, "..", "data", "doublons.json"), "utf8").then((t) => JSON.parse(t) as string[][]).catch(() => []);
+    await seedDupGroups(sql, dups);
+    log(`doublons à vérifier : ${dups.length} groupes`);
     log(`modèles des idées : ${await refreshIdeaModels(sql)}`);
     log(`idées sans photo complétées : ${await fillIdeaPhotos(sql)}`);
     if (!done.has("photos-modeles-2026-11-21")) {

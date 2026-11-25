@@ -23,7 +23,7 @@ export type SellerOffer = { productId: string; name: string; image: string | nul
 /** Produit demandé par le vendeur (introuvable dans le catalogue), en attente de l'admin ou refusé. */
 export type SellerRequest = { id: string; name: string; image: string | null; category: CategoryId; price: number; stock: number; review: "pending" | "refused"; note: string | null; createdAt: string };
 /** Un produit du catalogue vu par un vendeur : combien de vendeurs, le meilleur prix, et sa propre offre s'il le vend déjà. */
-export type CatalogueHit = { id: string; name: string; brand: string | null; image: string | null; category: CategoryId; refPrice: number; sellers: number; best: number | null; mine: { price: number; stock: number } | null };
+export type CatalogueHit = { id: string; name: string; brand: string | null; image: string | null; category: CategoryId; sellers: number; best: number | null; mine: { price: number; stock: number } | null };
 /** Résultat d'un import Excel : lignes mises à jour, et lignes pas reconnues (numéro de ligne + raison). */
 export type OfferImportResult = { updated: number; unknown: { line: number; label: string; reason: "notfound" | "price" }[] };
 /** Admin : produit demandé par un vendeur, avec les produits du catalogue qui lui ressemblent (doublon possible). */
