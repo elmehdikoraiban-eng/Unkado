@@ -3,7 +3,7 @@ import AppShell from "@/components/AppShell.astro";
 import { matches, searchWords } from "@/lib/searchText";
 import { AdminPhoto } from "@/components/AdminPhoto";
 import { periodeFrom } from "@/lib/periode";
-import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, Dossiers, Flash, input, Emails, Roles, SettingsForm, UserDetail, LeadDetail, Users } from "@/components/admin/AdminViews";
+import { btn, Claims, DeliveryByCity, PayoutForm, Dashboard, Pills, ShipBadge, Dossiers, Flash, input, Emails, Roles, SettingsForm, UserDetail, LeadDetail, Users } from "@/components/admin/AdminViews";
 import Base from "@/layouts/Base.astro";
 import { CATEGORIES, PASSWORD_MIN, OCCASION_IDS, SETTING_KEYS, type AdminClaim, type AdminDashboard, type AdminDossier, type AdminMember, type AdminMessage, type AdminMail, type AdminUser, type AdminUserDetail, type AdminLead, type AdminLeadDetail, type AdminSupplier, type AdminProductRequest, type AdminAffiliate, type AdminPayout, formatMad, type Product, type Result, type Settings, type ShippingRate } from "@mamanona/shared";
 
@@ -343,6 +343,20 @@ const productsHref = (o: { etat?: string; vue?: string }) => {
                           {x.about && <p class="mt-1 text-sm text-ink-soft">{x.about}</p>}
                           {(due(x.sales, 100 - x.commission) > 0 || x.paidOut > 0) && <p class="mt-1 text-sm">Sa part {formatMad(due(x.sales, 100 - x.commission), "fr")} · déjà versé {formatMad(x.paidOut, "fr")} · <strong>reste à verser {formatMad(Math.max(0, due(x.sales, 100 - x.commission) - x.paidOut), "fr")}</strong></p>}
                           {x.status === "active" && <PayoutForm id={x.userId} kind="supplier" rest={Math.max(0, due(x.sales, 100 - x.commission) - x.paidOut)} />}
+                          {x.orders.length > 0 && (
+                            <details class="mt-2 text-sm">
+                              <summary class="font-semibold text-ink-soft">Commandes : {x.orders.filter((o) => !o.ship).length} à préparer · {x.orders.filter((o) => o.ship === "prepared").length} préparée(s) · {x.orders.filter((o) => o.ship === "shipped").length} envoyée(s)</summary>
+                              <ul class="mt-2 divide-y divide-line">
+                                {x.orders.map((o) => (
+                                  <li class="flex flex-wrap items-center gap-x-2 py-1.5">
+                                    <span class="min-w-0 flex-1">{o.product}{o.qty > 1 ? ` × ${o.qty}` : ""} <span class="text-muted">· liste de {o.list} (<a class="underline" href={`/fr/d/${o.code}`}>{o.code}</a>){o.city ? ` · ${o.city}` : ""}</span></span>
+                                    <span class="tabular-nums">{formatMad(o.amount, "fr")}</span>
+                                    <ShipBadge ship={o.ship} />
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
                         </div>
                         <form method="post" class="flex items-center gap-2">
                           <input type="hidden" name="_action" value="supplier" /><input type="hidden" name="id" value={x.userId} />

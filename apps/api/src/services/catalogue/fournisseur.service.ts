@@ -92,13 +92,22 @@ export class FournisseurService {
   private async orders(userId: string): Promise<SupplierSpace["orders"]> {
     return this.sql<SupplierSpace["orders"][number]>`
       select c.id, p.name->>'fr' as product, p.image_url as image, c.qty, c.amount, d.baby_name as list, d.occasion,
-             d.delivery_city as city, d.status, c.paid_at as "paidAt"
+             d.delivery_city as city, d.status, c.paid_at as "paidAt", c.ship_status as ship
       from mn_claims c
       join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id
       join mn_dossiers d on d.id = i.dossier_id
       where (c.seller_id = ${userId} or (c.seller_id is null and p.supplier_id = ${userId})) and c.status = 'paid'
-      order by c.paid_at desc limit 200`;
+      order by (c.ship_status is null) desc, (c.ship_status = 'prepared') desc, c.paid_at desc limit 200`;
+  }
+
+  /** Le vendeur marque un de ses cadeaux payés : préparé, envoyé, ou de nouveau à préparer (null). */
+  async setShip(userId: string, claimId: string, status: "prepared" | "shipped" | null): Promise<boolean> {
+    const rows = await this.sql`update mn_claims c set ship_status = ${status}, ship_at = now()
+      from mn_dossier_items i, mn_products p
+      where c.id = ${claimId}::uuid and i.id = c.item_id and p.id = i.product_id and c.status = 'paid'
+        and (c.seller_id = ${userId} or (c.seller_id is null and p.supplier_id = ${userId})) returning c.id`;
+    return rows.length > 0;
   }
 
   /**
@@ -255,7 +264,12 @@ export class FournisseurService {
         (select count(*)::int from mn_offers o where o.supplier_id = s.user_id) as products,
         (select coalesce(sum(c.amount), 0)::int from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_products p on p.id = i.product_id
           where (c.seller_id = s.user_id or (c.seller_id is null and p.supplier_id = s.user_id)) and c.status = 'paid') as sales,
-        (select coalesce(sum(amount), 0)::int from mn_payouts y where y.user_id = s.user_id and y.kind = 'supplier') as "paidOut"
+        (select coalesce(sum(amount), 0)::int from mn_payouts y where y.user_id = s.user_id and y.kind = 'supplier') as "paidOut",
+        (select coalesce(jsonb_agg(o order by (o.ship is null) desc, (o.ship = 'prepared') desc, o."paidAt" desc), '[]'::jsonb) from (
+          select c.id, p.name->>'fr' as product, c.qty, c.amount, d.baby_name as list, d.code, d.delivery_city as city, c.ship_status as ship, c.paid_at as "paidAt"
+          from mn_claims c join mn_dossier_items i on i.id = c.item_id join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
+          where (c.seller_id = s.user_id or (c.seller_id is null and p.supplier_id = s.user_id)) and c.status = 'paid'
+          order by c.paid_at desc limit 50) o) as orders
       from mn_suppliers s join mn_users u on u.id = s.user_id order by (s.status = 'pending') desc, s.created_at desc`;
   }
 

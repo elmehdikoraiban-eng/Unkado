@@ -38,15 +38,18 @@ export class AdminService {
       select 'item' as kind, c.id, c.status, c.reference, c.batch_ref, c.gift_note, (c.amount - c.credit + c.shipping) as amount, c.qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone, p.name as product, d.code, d.baby_name, d.kind as dossier_kind,
-        case when d.kind = 'self' then d.shipping_fee else 0 end as shipping
+        case when d.kind = 'self' then d.shipping_fee else 0 end as shipping,
+        s.shop as seller_shop, nullif(s.city, '') as seller_city, nullif(s.phone, '') as seller_phone, c.ship_status
       from mn_claims c join mn_users u on u.id = c.user_id join mn_dossier_items i on i.id = c.item_id
       join mn_products p on p.id = i.product_id join mn_dossiers d on d.id = i.dossier_id
+      left join mn_suppliers s on s.user_id = coalesce(c.seller_id, p.supplier_id)
       where c.status <> 'offered' and (c.status <> 'paid' or c.paid_at > ${since})
       union all
       select 'pot' as kind, c.id, c.status, c.reference, null as batch_ref, c.gift_note, c.amount, 1 as qty,
         case when c.receipt is null then null else '/api/admin/receipts/' || c.id end as receipt, c.admin_note, c.created_at, c.expires_at,
         u.name as payer, u.role as payer_role, u.phone as payer_phone,
-        '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name, d.kind as dossier_kind, 0 as shipping
+        '{"fr":"Participation à la cagnotte","en":"Group gift contribution","ar":"مساهمة جماعية"}'::jsonb as product, d.code, d.baby_name, d.kind as dossier_kind, 0 as shipping,
+        null as seller_shop, null as seller_city, null as seller_phone, null as ship_status
       from mn_contributions c join mn_users u on u.id = c.user_id join mn_dossiers d on d.id = c.dossier_id
       where c.status <> 'paid' or c.paid_at > ${since}
     ) x order by (status = 'review') desc, batch_ref nulls last, created_at desc limit 500`;
@@ -71,8 +74,9 @@ export class AdminService {
         (select coalesce(sum(k.amount), 0) from mn_contributions k where k.dossier_id = d.id and k.status = 'review')::int as pot_review,
         (select coalesce(sum(i2.qty * p2.price), 0) from mn_dossier_items i2 join mn_products p2 on p2.id = i2.product_id where i2.dossier_id = d.id)::int as pot_total,
         -- Articles payés : ce qu'il faut préparer pour la livraison.
-        (select coalesce(jsonb_agg(jsonb_build_object('name', p3.name->>'fr', 'qty', c3.qty) order by c3.paid_at), '[]'::jsonb)
+        (select coalesce(jsonb_agg(jsonb_build_object('name', p3.name->>'fr', 'qty', c3.qty, 'seller', s3.shop, 'ship', c3.ship_status) order by c3.paid_at), '[]'::jsonb)
            from mn_claims c3 join mn_dossier_items i3 on i3.id = c3.item_id join mn_products p3 on p3.id = i3.product_id
+           left join mn_suppliers s3 on s3.user_id = coalesce(c3.seller_id, p3.supplier_id)
            where i3.dossier_id = d.id and c3.status = 'paid') as paid_items
       from mn_dossiers d join mn_users u on u.id = d.owner_id
       left join mn_dossier_items i on i.dossier_id = d.id left join mn_claims c on c.item_id = i.id

@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { SQL, type Sql } from "../../common/db";
 import { SALES, listCheckout, shippingFee, type CartGroup, type CartView, type ClaimStatus, type DossierKind, type DossierStatus, type PotContribution, type PurchaseEntry, type SelfOrder, type ShippingRate, type Text } from "@mamanona/shared";
 import { Domain, newCode, reservationHours } from "../../common/domain";
-import { hasOffers, takeOffer } from "../../common/offers";
+import { hasOffers, newOrderMails, takeOffer } from "../../common/offers";
 
 /** Cadeaux réservés et virements. Écrit dans mn_claims, et dans le stock des produits réservés. */
 
@@ -355,6 +355,7 @@ export class PaiementsService {
     // Tout est couvert par le crédit : rien à virer, les articles sont payés tout de suite.
     if (total <= 0) {
       await this.sql`update mn_claims set status = 'paid', paid_at = now(), expires_at = null where id = any(${rows.map((r) => r.id)}::uuid[]) and status = 'reserved'`;
+      await newOrderMails(this.sql);
       return { ok: true, reference, total: 0, shipping: shipping + listShipping, paid: true };
     }
     return { ok: true, reference, total, shipping: shipping + listShipping, paid: false };
@@ -473,6 +474,7 @@ export class PaiementsService {
   async confirm(claimId: string) {
     await this.sql`update mn_claims set status = 'paid', paid_at = now(), expires_at = null where id = ${claimId}`;
     await this.sql`update mn_contributions set status = 'paid', paid_at = now(), expires_at = null where id = ${claimId}`;
+    await newOrderMails(this.sql);
   }
 
   /** Virement introuvable : la réservation repart en attente, avec un nouveau délai et un mot pour la personne. */
@@ -487,6 +489,7 @@ export class PaiementsService {
   /** Virement groupé : confirme ou refuse d'un coup tous les articles qui partagent sa référence. */
   async confirmBatch(reference: string) {
     await this.sql`update mn_claims set status = 'paid', paid_at = now(), expires_at = null where batch_ref = ${reference} and status <> 'paid'`;
+    await newOrderMails(this.sql);
   }
 
   async rejectBatch(reference: string, note: string) {

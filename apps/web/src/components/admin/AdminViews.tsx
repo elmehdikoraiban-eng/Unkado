@@ -742,6 +742,12 @@ function ClaimInfo({ c, compact }: { c: AdminClaim; compact?: boolean }) {
         {c.product.fr}{c.qty > 1 ? ` × ${c.qty}` : ""}{compact ? <> · <span className="font-semibold text-ink">{formatMad(c.amount, "fr")}</span> · <span dir="ltr" className="font-mono">{c.reference}</span></> : null} · {c.dossier_kind === "self" ? <span className="rounded-full bg-lilac-soft px-2 py-0.5 text-xs font-semibold text-lilac">Achat direct</span> : <>dossier de {c.baby_name}</>} (<Link className="underline" href={`/fr/d/${c.code}`}>{c.code}</Link>)
       </p>
       {c.gift_note && <p className="text-sm italic text-ink-soft" dir="auto">Mot : « {c.gift_note} »</p>}
+      {c.seller_shop && (
+        <p className="text-sm text-ink-soft">
+          Vendeur : <span className="font-semibold text-ink">{c.seller_shop}</span>{c.seller_city ? ` · ${c.seller_city}` : ""}{c.seller_phone ? <> · <span dir="ltr">{c.seller_phone}</span></> : null}
+          {c.status === "paid" && <ShipBadge ship={c.ship_status} />}
+        </p>
+      )}
       {!compact && (
         <p className="text-sm text-ink-soft">
           Par {c.payer}{roleLabel(c.payer_role) ? ` (${roleLabel(c.payer_role)!.fr})` : ""}{c.payer_phone ? ` · ${c.payer_phone}` : ""} · réservé le {when(c.created_at)}
@@ -750,6 +756,13 @@ function ClaimInfo({ c, compact }: { c: AdminClaim; compact?: boolean }) {
       )}
     </>
   );
+}
+
+/** État d'un colis marqué par le vendeur : à préparer, préparé, envoyé. */
+const SHIP_LABEL = { todo: ["À préparer", "bg-sun-soft"], prepared: ["Préparé", "bg-blush-soft"], shipped: ["Envoyé", "bg-brand-soft"] } as const;
+export function ShipBadge({ ship }: { ship: "prepared" | "shipped" | null }) {
+  const [label, tone] = SHIP_LABEL[ship ?? "todo"];
+  return <span className={`ms-2 rounded-full px-2 py-0.5 text-xs font-semibold text-ink ${tone}`}>{label}</span>;
 }
 
 /** Partenaires : noter un virement envoyé à une boutique ou à un affilié (montant prérempli avec ce qu'il reste à verser). */
@@ -792,7 +805,7 @@ export function Pills({ items }: { items: { href: string; label: string; count?:
 export function Claims({ claims: all, status = "", q = "" }: { claims: AdminClaim[]; status?: string; q?: string }) {
   const tab = CLAIM_TABS.find((t) => t.id === status) ?? CLAIM_TABS[0];
   const needle = q.trim().toLowerCase();
-  const found = all.filter((c) => !needle || adminMatch(needle, c.reference, c.batch_ref, c.payer, c.payer_phone, c.baby_name, c.code, c.product.fr));
+  const found = all.filter((c) => !needle || adminMatch(needle, c.reference, c.batch_ref, c.payer, c.payer_phone, c.baby_name, c.code, c.product.fr, c.seller_shop));
   const claims = found.filter(tab.keep);
   const total = claims.reduce((sum, c) => sum + c.amount, 0);
   const href = (id: string) => `/fr/admin?onglet=virements${id ? `&statut=${id}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
@@ -803,7 +816,7 @@ export function Claims({ claims: all, status = "", q = "" }: { claims: AdminClai
         <form method="get" className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="onglet" value="virements" />
           {tab.id && <input type="hidden" name="statut" value={tab.id} />}
-          <input name="q" defaultValue={q} placeholder="Référence, nom, téléphone ou liste" aria-label="Rechercher un paiement" className={`${input} h-10 min-w-0 flex-1`} />
+          <input name="q" defaultValue={q} placeholder="Référence, nom, téléphone, liste ou vendeur" aria-label="Rechercher un paiement" className={`${input} h-10 min-w-0 flex-1`} />
           <button className={btnGhost}>Rechercher</button>
           {q && <a href={href(tab.id).replace(/&q=.*/, "")} className="text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">Effacer</a>}
         </form>
@@ -1059,7 +1072,7 @@ function DossierList({ list }: { list: AdminDossier[] }) {
                   <details className="mt-2 text-sm" open={d.status === "open" || d.status === "preparing"}>
                     <summary className="font-semibold">Articles payés à préparer ({d.paid_items.reduce((n, x) => n + x.qty, 0)})</summary>
                     <ul className="mt-1 list-disc ps-5 text-ink-soft">
-                      {d.paid_items.map((x, i) => <li key={i}>{x.name}{x.qty > 1 ? ` × ${x.qty}` : ""}</li>)}
+                      {d.paid_items.map((x, i) => <li key={i}>{x.name}{x.qty > 1 ? ` × ${x.qty}` : ""}{x.seller ? <span className="text-muted"> · {x.seller}</span> : null}{x.seller ? <ShipBadge ship={x.ship} /> : null}</li>)}
                     </ul>
                   </details>
                 )}
@@ -1244,7 +1257,7 @@ export function Emails({ type = "", messages, sent, leads, msg }: { type?: strin
   const base = "/fr/admin?onglet=messages";
   const resets = sent.filter((m) => m.kind === "reset");
   // E-mails aux vendeurs : alerte « stock bas », produit validé ou refusé.
-  const sellers = sent.filter((m) => m.kind === "stock" || m.kind === "product");
+  const sellers = sent.filter((m) => m.kind === "stock" || m.kind === "product" || m.kind === "order");
   const items = [
     { href: base, label: "Contact", count: messages.filter((m) => !m.done).length, on: type !== "mdp" && type !== "sans-compte" && type !== "vendeurs" },
     { href: `${base}&type=mdp`, label: "Mot de passe oublié", count: resets.length, on: type === "mdp" },
@@ -1254,7 +1267,7 @@ export function Emails({ type = "", messages, sent, leads, msg }: { type?: strin
   return (
     <div>
       <div className="mb-4"><Pills items={items} /></div>
-      {type === "mdp" ? <ResetMails list={resets} /> : type === "vendeurs" ? <ResetMails list={sellers} intro="E-mails aux vendeurs : alerte « stock bas », produit validé ou refusé (gardés 6 mois)." /> : type === "sans-compte" ? (leads.length ? <Leads leads={leads} /> : <p className="text-ink-soft">Aucun e-mail sans compte pour le moment.</p>) : <Messages list={messages} msg={msg} />}
+      {type === "mdp" ? <ResetMails list={resets} /> : type === "vendeurs" ? <ResetMails list={sellers} intro="E-mails aux vendeurs : nouvelle commande, alerte « stock bas », produit validé ou refusé (gardés 6 mois)." /> : type === "sans-compte" ? (leads.length ? <Leads leads={leads} /> : <p className="text-ink-soft">Aucun e-mail sans compte pour le moment.</p>) : <Messages list={messages} msg={msg} />}
     </div>
   );
 }
