@@ -154,6 +154,8 @@ export type AdminClaim = {
   dossier_kind: DossierKind;
   /** Frais de livraison de la commande pour soi (0 sinon), à ajouter une fois au total du virement. */
   shipping: number;
+  /** Vendeur à qui part le cadeau (null : pas de vendeur, ou cagnotte), et où il en est. */
+  seller_shop: string | null; seller_city: string | null; seller_phone: string | null; ship_status: "prepared" | "shipped" | null;
 };
 
 export type AdminDossier = {
@@ -164,7 +166,7 @@ export type AdminDossier = {
   /** Cagnotte : montant en vérification et total de la liste, en dirhams. */
   pot_review: number; pot_total: number;
   /** Articles payés, à préparer pour la livraison. */
-  paid_items: { name: string; qty: number }[];
+  paid_items: { name: string; qty: number; seller: string | null; ship: "prepared" | "shipped" | null }[];
 };
 
 export type Dist = { key: string; count: number }[];

@@ -3,6 +3,7 @@ import {
   LowStockInput,
   OfferImportInput,
   SellerOfferInput,
+  ShipInput,
   RequestReviewInput,
   type AdminProductRequest,
   type CatalogueHit,
@@ -98,6 +99,13 @@ export class FournisseurController {
   @UseGuards(SignedIn)
   async lowStock(@CurrentUser() user: User, @Body(new Zod(LowStockInput)) v: z.infer<typeof LowStockInput>): Promise<Result> {
     return (await this.shops.setLowStock(user.id, v.lowStock)) ? { ok: true } : { ok: false, reason: "missing" };
+  }
+
+  /** Le vendeur marque une commande « Préparé » ou « Envoyé » (null = annuler). */
+  @Put("fournisseur/commandes/:id")
+  @UseGuards(SignedIn)
+  async ship(@CurrentUser() user: User, @Param("id", new Zod(Uuid)) id: string, @Body(new Zod(ShipInput)) v: z.infer<typeof ShipInput>): Promise<Result> {
+    return (await this.shops.setShip(user.id, id, v.status)) ? { ok: true } : { ok: false, reason: "forbidden" };
   }
 
   @Put("fournisseur/produits/:id/stock")

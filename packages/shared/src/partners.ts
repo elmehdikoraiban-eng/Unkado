@@ -14,7 +14,9 @@ export type Supplier = { shop: string; city: string; phone: string; about: strin
   /** Alerte par e-mail quand une offre descend à ce stock ou moins (0 = jamais). */
   lowStock: number };
 export type SupplierProduct = { id: string; category: CategoryId; name: string; price: number; stock: number | null; active: boolean; image: string | null };
-export type SupplierOrder = { id: string; product: string; image: string | null; qty: number; amount: number; list: string; occasion: OccasionId; city: string | null; status: string; paidAt: string };
+/** Où en est un cadeau payé chez le vendeur : null = à préparer. */
+export type ShipStatus = "prepared" | "shipped";
+export type SupplierOrder = { id: string; product: string; image: string | null; qty: number; amount: number; list: string; occasion: OccasionId; city: string | null; status: string; paidAt: string; ship: ShipStatus | null };
 /**
  * Marketplace : une offre = un produit du catalogue commun + le prix et le stock du vendeur.
  * « best » : le meilleur prix des AUTRES vendeurs en stock (null s'il est seul) ; « winning » : c'est son offre qui est choisie.
@@ -46,7 +48,9 @@ export type Affiliate = { code: string; channel: string; rate: number; active: b
 export type AffiliateList = { list: string; occasion: OccasionId; createdAt: string; paid: number };
 export type AffiliateSpace = { affiliate: Affiliate | null; lists: AffiliateList[]; paid: number; earned: number };
 
-export type AdminSupplier = Supplier & { userId: string; name: string; email: string | null; products: number; sales: number; /** Déjà versé à la boutique, en dirhams. */ paidOut: number };
+export type AdminSupplier = Supplier & { userId: string; name: string; email: string | null; products: number; sales: number; /** Déjà versé à la boutique, en dirhams. */ paidOut: number;
+  /** Ses cadeaux payés (les plus récents d'abord, 50 au plus) et où ils en sont. */
+  orders: { id: string; product: string; qty: number; amount: number; list: string; code: string; city: string | null; ship: ShipStatus | null; paidAt: string }[] };
 export type AdminAffiliate = Affiliate & { userId: string; name: string; email: string | null; lists: number; paid: number; /** Déjà versé à l'affilié, en dirhams. */ paidOut: number };
 
 /** Un versement noté par l'admin (boutique ou affilié). */

@@ -256,3 +256,6 @@ export const AffiliateJoinInput = z.object({
 });
 
 export const AffiliateUpdateInput = z.object({ active: z.boolean(), status: z.enum(AFFILIATE_STATUSES).optional(), rate: z.coerce.number().int().min(0).max(30).optional() });
+
+/** Le vendeur marque un cadeau payé : préparé, envoyé, ou de nouveau à préparer (null). */
+export const ShipInput = z.object({ status: z.enum(["prepared", "shipped"]).nullable() });

@@ -21,6 +21,9 @@ const MSG: Record<string, [string, string]> = {
   selling: ["C'est fait : tu vends ce produit. Il est dans « Mes offres ».", "bg-blush-soft"],
   removed: ["Offre retirée. Le produit reste dans le catalogue pour les autres vendeurs.", "bg-blush-soft"],
   alert: ["Alerte enregistrée.", "bg-blush-soft"],
+  prepared: ["Noté : commande préparée.", "bg-blush-soft"],
+  shipped: ["Noté : commande envoyée.", "bg-blush-soft"],
+  unship: ["Commande remise « À préparer ».", "bg-blush-soft"],
   photo: ["Photo trop lourde ou format non pris en charge (JPEG, PNG ou WebP, 900 Ko maximum).", "bg-sun-soft"],
   error: ["Ça n'a pas marché. Vérifie les champs et réessaie.", "bg-sun-soft"],
 };
@@ -54,6 +57,11 @@ if (Astro.request.method === "POST") {
     } else if (action === "alert") {
       const r = await api.send<Result>("PUT", "catalogue/fournisseur/alerte", { lowStock: f("lowStock") || 0 });
       if (r.ok) msg = "alert";
+    } else if (action === "ship") {
+      const st = f("status");
+      const status = st === "prepared" || st === "shipped" ? st : null;
+      const r = await api.send<Result>("PUT", `catalogue/fournisseur/commandes/${encodeURIComponent(f("id"))}`, { status });
+      if (r.ok) msg = status ?? "unship";
     }
   } catch { /* msg reste « error » */ }
   // On revient là où on était (recherche, section).
@@ -81,15 +89,16 @@ const flash = MSG[Astro.url.searchParams.get("msg") ?? ""];
 const card = "";
 const sec = "border-t border-line pt-6";
 const field = "mt-1 block w-full rounded-[var(--radius-control)] border-2 border-line bg-surface px-3 py-2 text-base font-normal";
-const toPrepare = space.orders.filter((o) => o.status === "open" || o.status === "preparing");
+const toPrepare = space.orders.filter((o) => o.ship !== "shipped");
 const inStock = space.offers.filter((o) => o.stock > 0).length;
 const pendingRequests = space.requests.filter((r) => r.review === "pending").length;
 const catName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name.fr ?? "";
 const mini = "rounded-[var(--radius-small)] border border-line-strong bg-surface px-2 py-1.5 text-sm tabular-nums";
-const STATUS: Record<string, [string, string]> = {
-  open: ["À préparer", "bg-sun-soft text-ink"], preparing: ["En préparation", "bg-sun-soft text-ink"],
-  shipped: ["Expédiée", "bg-blush-soft text-ink"], delivered: ["Livrée", "bg-brand-soft text-ink"],
+// État du colis, marqué par le vendeur lui-même.
+const SHIP: Record<string, [string, string]> = {
+  todo: ["À préparer", "bg-sun-soft text-ink"], prepared: ["Préparé", "bg-blush-soft text-ink"], shipped: ["Envoyé", "bg-brand-soft text-ink"],
 };
+const shipBtn = "rounded-full border border-line-strong px-3 py-1 text-xs font-semibold hover:bg-sand";
 const kpis = [
   ["Ventes payées", formatMad(space.sales, "fr"), `${space.orders.length} cadeau${space.orders.length > 1 ? "x" : ""}`],
   ["À te verser", formatMad(space.payout, "fr"), s ? `après ${s.commission} % de commission` : ""],
@@ -292,8 +301,9 @@ const title = "Espace vendeur";
             </section>
           </div>
 
-          <section class={`${sec} mt-10`}>
+          <section id="commandes" class={`${sec} mt-10 scroll-mt-20`}>
             <h2 class="font-semibold">Cadeaux payés par les familles</h2>
+            {space.orders.length > 0 && <p class="mt-1 text-sm text-muted">Prépare chaque cadeau, puis marque-le « Préparé » et « Envoyé ». L'équipe unkado suit l'état ici.</p>}
             {space.orders.length === 0 ? (
               <p class="mt-2 text-sm text-muted">Pas encore de commande. Elles s'affichent ici dès qu'un proche a payé un produit que tu vends.</p>
             ) : (
@@ -306,7 +316,15 @@ const title = "Espace vendeur";
                       <p class="truncate text-sm text-muted">Liste de {o.list} · {occasionOf(o.occasion).name.fr}{o.city ? ` · ${o.city}` : ""}</p>
                     </div>
                     <span class="hidden font-semibold tabular-nums sm:block">{formatMad(o.amount, "fr")}</span>
-                    <span class={`rounded-full px-2.5 py-1 text-xs font-bold ${(STATUS[o.status] ?? STATUS.open)[1]}`}>{(STATUS[o.status] ?? STATUS.open)[0]}</span>
+                    <div class="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center">
+                      <span class={`rounded-full px-2.5 py-1 text-xs font-bold ${SHIP[o.ship ?? "todo"][1]}`}>{SHIP[o.ship ?? "todo"][0]}</span>
+                      <form method="post" class="flex gap-1.5">
+                        <input type="hidden" name="_action" value="ship" /><input type="hidden" name="id" value={o.id} /><input type="hidden" name="hash" value="commandes" />
+                        {o.ship === null && <button name="status" value="prepared" class={shipBtn}>Préparé</button>}
+                        {o.ship !== "shipped" && <button name="status" value="shipped" class="btn-primary rounded-full px-3 py-1 text-xs font-semibold">Envoyé</button>}
+                        {o.ship !== null && <button name="status" value="" class="px-1 text-xs text-muted underline">Annuler</button>}
+                      </form>
+                    </div>
                   </li>
                 ))}
               </ul>

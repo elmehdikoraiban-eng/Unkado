@@ -111,3 +111,31 @@ export async function lowStockAlerts(sql: Sql, supplierIds: string[]): Promise<n
   }
   return sent;
 }
+
+/**
+ * Nouvelle commande : chaque cadeau payé attribué à un vendeur (meilleure offre, ou son ancien produit) lui est annoncé
+ * une seule fois par e-mail. Un e-mail par vendeur, qui liste ses nouvelles commandes. Noté dans Admin → E-mails → Vendeurs.
+ */
+export async function newOrderMails(sql: Sql): Promise<number> {
+  const rows = await sql<{ seller: string; email: string | null; shop: string; product: string; qty: number; city: string | null }>`
+    update mn_claims c set seller_notified_at = now()
+    from mn_dossier_items i, mn_products p, mn_dossiers d, mn_suppliers s, mn_users u
+    where i.id = c.item_id and p.id = i.product_id and d.id = i.dossier_id and s.user_id = coalesce(c.seller_id, p.supplier_id) and u.id = s.user_id
+      and c.status = 'paid' and c.seller_notified_at is null
+    returning s.user_id as seller, u.email, s.shop, p.name->>'fr' as product, c.qty, d.delivery_city as city`;
+  const bySeller = new Map<string, typeof rows>();
+  for (const r of rows) bySeller.set(r.seller, [...(bySeller.get(r.seller) ?? []), r]);
+  let sent = 0;
+  for (const [id, list] of bySeller) {
+    const to = list[0].email;
+    if (!to) continue;
+    const n = list.length;
+    const lines = list.slice(0, 20).map((r) => `• ${r.product}${r.qty > 1 ? ` × ${r.qty}` : ""}${r.city ? ` (livraison : ${r.city})` : ""}`);
+    if (n > 20) lines.push(`… et ${n - 20} autres.`);
+    const mail = sellerMail(to, n > 1 ? `${n} nouvelles commandes` : `Nouvelle commande : ${list[0].product}`, n > 1 ? "Nouvelles commandes à préparer" : "Nouvelle commande à préparer",
+      [`Bonjour ${list[0].shop},`, n > 1 ? "ces cadeaux viennent d'être payés :" : "ce cadeau vient d'être payé :", ...lines, "Prépare-les, puis marque-les « Préparé » et « Envoyé » dans ton espace."],
+      "Voir mes commandes", `${SITE}/fr/fournisseur#commandes`);
+    if (await mailAndLog(sql, "order", id, mail)) sent++;
+  }
+  return sent;
+}

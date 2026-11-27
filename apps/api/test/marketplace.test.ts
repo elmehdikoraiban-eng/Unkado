@@ -126,6 +126,38 @@ run("Marketplace des vendeurs", () => {
     expect(back[0].stock).toBe(3);
   });
 
+  it("commande payée : e-mail au vendeur, il la marque Préparé puis Envoyé, l'admin voit le vendeur", async () => {
+    await sql`update mn_offers set stock = 3 where product_id = ${productId}`;
+    const created = await mom.post("/api/dossiers").send({ lang: "fr", role: "maman", shared: true, babyName: "Yasmine", topics: ["sorties"], answers: {}, products: [productId] });
+    const item = ((await mom.get(`/api/dossiers/${created.body.code}`)).body.dossier.items as { id: string; productId: string }[]).find((i) => i.productId === productId)!;
+    await sql`update mn_dossiers set access_code = null, delivery_city = 'Rabat' where code = ${created.body.code}`;
+    const uncle = await signup({ name: "Karim", email: "k@example.com", phone: "0600000014", password: "motdepasse6", role: "oncle" });
+    expect((await uncle.post("/api/paiements/claims").send({ code: created.body.code, itemId: item.id })).body).toEqual({ ok: true });
+    const claim = ((await owner.get("/api/admin/claims")).body as { id: string; code: string; seller_shop: string | null; ship_status: string | null }[]).find((c) => c.code === created.body.code)!;
+    expect(claim).toMatchObject({ seller_shop: "Bébé Brahim", ship_status: null });
+
+    const before = outbox.length;
+    expect((await owner.post(`/api/paiements/admin/${claim.id}/confirm`)).body).toEqual({ ok: true });
+    expect(outbox.length).toBe(before + 1);
+    expect(outbox.at(-1)).toMatchObject({ to: SHOP_B.email, subject: expect.stringContaining("Nouvelle commande") });
+    expect((await sql<{ n: number }>`select count(*)::int as n from mn_mail_log where kind = 'order'`)[0].n).toBe(1);
+
+    // Le vendeur la voit « À préparer » ; l'autre vendeur ne peut pas la marquer.
+    const order = ((await b.get("/api/catalogue/fournisseur")).body.orders as { id: string; ship: string | null }[]).find((o) => o.id === claim.id)!;
+    expect(order.ship).toBeNull();
+    expect((await a.put(`/api/catalogue/fournisseur/commandes/${claim.id}`).send({ status: "prepared" })).body).toEqual({ ok: false, reason: "forbidden" });
+    expect((await b.put(`/api/catalogue/fournisseur/commandes/${claim.id}`).send({ status: "prepared" })).body).toEqual({ ok: true });
+    expect((await b.put(`/api/catalogue/fournisseur/commandes/${claim.id}`).send({ status: "shipped" })).body).toEqual({ ok: true });
+
+    // L'admin suit l'état : dans Paiements, et sous la boutique dans Partenaires.
+    const paid = ((await owner.get("/api/admin/claims?jours=90")).body as { id: string; ship_status: string | null }[]).find((c) => c.id === claim.id)!;
+    expect(paid.ship_status).toBe("shipped");
+    const shops = (await owner.get("/api/catalogue/admin/fournisseurs")).body as { shop: string; orders: { id: string; ship: string | null }[] }[];
+    expect(shops.find((x) => x.shop === "Bébé Brahim")!.orders.find((o) => o.id === claim.id)!.ship).toBe("shipped");
+    // Pas de deuxième e-mail pour la même commande.
+    expect(outbox.length).toBe(before + 1);
+  });
+
   it("produit introuvable : demande, « est-ce celui-là ? », puis validation par l'admin", async () => {
     const dup = (await a.get("/api/catalogue/fournisseur/semblables?q=poussette%20compacte%20noire")).body as unknown[];
     expect(Array.isArray(dup)).toBe(true);
