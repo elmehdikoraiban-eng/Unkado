@@ -15,7 +15,11 @@ const next = retour && new RegExp(`^/${lang}/[a-z0-9/-]*(\\?produit=[a-z0-9-]+(&
 const fromShop = next.includes("ajouter=1");
 const me = await Astro.locals.api.me();
 // Déjà connecté·e : rien à faire ici, on va directement à la suite.
-if (me.signedIn) return Astro.redirect(next, 302);
+if (me.signedIn) {
+  // Remet le repère lisible « mn_in » : sans lui, la page croit la personne déconnectée et la renverrait ici en boucle.
+  Astro.cookies.set("mn_in", "1", { path: "/", sameSite: "lax", secure: Astro.url.protocol === "https:", maxAge: 60 * 60 * 24 * 365 * 2 });
+  return Astro.redirect(next, 302);
+}
 ---
 
 <Base app lang={lang} title={t.loginTitle} noindex>
